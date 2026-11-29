@@ -10,33 +10,45 @@ import {
   explainMax,
   fullName,
   newGame,
+  statMax,
   type Human,
 } from '@/sim';
+import { useGameStore } from '@/store/gameStore';
 import { SurvivorCard } from './SurvivorCard';
+import { SurvivorPanel } from './SurvivorPanel';
 
 const group = newGame('TEST-1').humans;
 const human = group[0] as Human;
 
-/** Renders a survivor card and expands it to the full view. */
-const renderCard = (h: Human = human) => {
-  const result = render(
+/** Puts `h` in the store (as the first survivor) and renders their card with the panel. */
+const renderRow = (h: Human = human) => {
+  const game = newGame('TEST-1');
+  useGameStore.setState({
+    game: { ...game, humans: [h, ...game.humans.slice(1)] },
+    orders: [],
+    tactics: {},
+    survivorPanel: null,
+  });
+  return render(
     <Tooltip.Provider>
-      <SurvivorCard human={h} group={group} />
+      <SurvivorCard human={h} />
+      <SurvivorPanel />
     </Tooltip.Provider>,
   );
-  fireEvent.click(screen.getByRole('button', { expanded: false, name: new RegExp(fullName(h)) }));
+};
+
+/** Renders a survivor's card and opens their panel (full details). */
+const renderCard = (h: Human = human) => {
+  const result = renderRow(h);
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(fullName(h)) }));
   return result;
 };
 
 describe('SurvivorCard condensed view', () => {
   it('starts condensed: name, level and status, but no full details', () => {
-    render(
-      <Tooltip.Provider>
-        <SurvivorCard human={human} group={group} />
-      </Tooltip.Provider>,
-    );
-    const toggle = screen.getByRole('button', { name: new RegExp(fullName(human)) });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    renderRow();
+    const row = screen.getByRole('button', { name: new RegExp(fullName(human)) });
+    expect(row).toHaveAttribute('aria-haspopup', 'dialog');
     expect(screen.getByTestId('survivor-status')).toHaveTextContent('At Base');
     expect(screen.queryByRole('list', { name: 'Skills' })).not.toBeInTheDocument();
     expect(screen.queryByRole('meter', { name: 'Health' })).not.toBeInTheDocument();
@@ -44,11 +56,7 @@ describe('SurvivorCard condensed view', () => {
 
   it('shows health, stamina, hunger and thirst as numbers', () => {
     const tired: Human = { ...human, stats: { ...human.stats, stamina: 10, hunger: 40 } };
-    render(
-      <Tooltip.Provider>
-        <SurvivorCard human={tired} group={group} />
-      </Tooltip.Provider>,
-    );
+    renderRow(tired);
     const stats = screen.getByRole('definition', { name: /^Health / });
     expect(stats).toHaveTextContent(String(human.stats.health));
     // Same colour rules as the full bars.
@@ -61,16 +69,46 @@ describe('SurvivorCard condensed view', () => {
     );
   });
 
-  it('expands to the full card and condenses again', () => {
+  it('opens everything about the survivor in a pop-up panel', () => {
     renderCard();
-    const toggle = screen.getByRole('button', {
-      expanded: true,
-      name: new RegExp(fullName(human)),
-    });
-    expect(screen.getByRole('list', { name: 'Skills' })).toBeInTheDocument();
-    expect(screen.getByRole('meter', { name: 'Health' })).toBeInTheDocument();
-    fireEvent.click(toggle);
-    expect(screen.queryByRole('list', { name: 'Skills' })).not.toBeInTheDocument();
+    const panel = screen.getByRole('dialog', { name: fullName(human) });
+    expect(within(panel).getByRole('list', { name: 'Skills' })).toBeInTheDocument();
+    expect(within(panel).getByRole('meter', { name: 'Health' })).toBeInTheDocument();
+    expect(within(panel).getByRole('region', { name: 'Inventory' })).toBeInTheDocument();
+    expect(within(panel).getByRole('region', { name: 'Relationships' })).toBeInTheDocument();
+    fireEvent.click(within(panel).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('puts inventory top right and relationships, scrolling after 5, pinned bottom right', () => {
+    renderCard();
+    const panel = screen.getByRole('dialog', { name: fullName(human) });
+    const inventory = within(panel).getByRole('region', { name: 'Inventory' });
+    const relationships = within(panel).getByRole('region', { name: 'Relationships' });
+    // Same column, inventory first, relationships pushed to the bottom.
+    const column = inventory.parentElement;
+    expect(column).toHaveClass('flex', 'flex-col');
+    expect(column?.contains(relationships)).toBe(true);
+    expect(relationships.parentElement).toHaveClass('mt-auto');
+    // Both scroll; relationships has room for 5 rows.
+    expect(inventory.querySelector('[data-scroll]')).toHaveClass('overflow-y-auto');
+    expect(relationships.querySelector('[data-scroll]')).toHaveClass(
+      'overflow-y-auto',
+      'max-h-[6.75rem]',
+    );
+  });
+
+  it('shows stress (amber) and trauma (red) as pips in the short list', () => {
+    renderRow({ ...human, stats: { ...human.stats, stress: 2, trauma: 1 } });
+    const pips = screen.getByTestId('threat-pips');
+    const stress = within(pips).getByRole('meter', { name: 'Stress' });
+    const trauma = within(pips).getByRole('meter', { name: 'Trauma' });
+    expect(stress).toHaveAttribute('aria-valuenow', '2');
+    expect(trauma).toHaveAttribute('aria-valuenow', '1');
+    expect(stress.querySelectorAll('.bg-warn')).toHaveLength(2);
+    expect(trauma.querySelectorAll('.bg-danger')).toHaveLength(1);
+    // One pip per point up to the survivor's maximum.
+    expect(stress.querySelectorAll('.rounded-full')).toHaveLength(statMax(human, 'stress'));
   });
 });
 
@@ -87,7 +125,7 @@ describe('SurvivorCard', () => {
     expect(list.children).toHaveLength(2);
     expect(list.children[0]).toHaveTextContent(`${ITEMS.crowbar.name}100/10015 dmgMelee2.5 kg`);
     expect(list.children[1]).toHaveTextContent(`${ITEMS.bandages.name}×3Medicine0.3 kg`);
-    expect(screen.getByRole('button', { name: /inventory/i })).toHaveTextContent('4 items');
+    expect(screen.getByRole('region', { name: 'Inventory' })).toHaveTextContent('4 items');
   });
 
   it('shows carried weight against capacity on the encumbrance bar', () => {
@@ -104,21 +142,6 @@ describe('SurvivorCard', () => {
       'data-tone',
       'danger',
     );
-  });
-
-  it('collapses and expands the skill and inventory sections', () => {
-    renderCard({ ...human, inventory: addItem([], 'rope') });
-    expect(screen.getByRole('list', { name: 'Skills' })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /skills/i }));
-    expect(screen.queryByRole('list', { name: 'Skills' })).not.toBeInTheDocument();
-    expect(screen.getByRole('list', { name: 'Inventory' })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /inventory/i }));
-    expect(screen.queryByRole('list', { name: 'Inventory' })).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /skills/i }));
-    expect(screen.getByRole('list', { name: 'Skills' })).toBeInTheDocument();
   });
 });
 
@@ -169,13 +192,6 @@ describe('SurvivorCard relationships', () => {
     const list = screen.getByRole('list', { name: 'Relationships' });
     expect(list.children[0]).toHaveTextContent(`${fullName(b)} (Friend)45`);
     expect(list.children[1]).toHaveTextContent(`${fullName(c)} (Partners)90`);
-  });
-
-  it('can be collapsed like the other sections', () => {
-    renderCard();
-    expect(screen.getByRole('list', { name: 'Relationships' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /relationships/i }));
-    expect(screen.queryByRole('list', { name: 'Relationships' })).not.toBeInTheDocument();
   });
 });
 

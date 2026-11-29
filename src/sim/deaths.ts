@@ -1,0 +1,78 @@
+import { BASE } from '@/content';
+import { addStack, maxStress, maxTrauma, type Human } from './humans';
+import { addLog } from './log';
+import { whereabouts } from './missions';
+import type { GameState } from './state';
+
+/**
+ * Deaths. A survivor dies when their health, hunger or thirst reaches 0, or
+ * their stress or trauma reaches its maximum. Their items are left where
+ * they died (the location they were at, or the base), and they're recorded
+ * in GameState.fallen.
+ */
+
+export interface FallenSurvivor {
+  name: string;
+  /** GameState.turnsElapsed when they died. */
+  turn: number;
+  cause: string;
+  /** Name of the place they died. */
+  place: string;
+}
+
+/** Why a survivor is dead, or null if they're alive. */
+export function causeOfDeath(human: Human): string | null {
+  const { health, hunger, thirst, stress, trauma } = human.stats;
+  if (health <= 0) return 'Died of their wounds';
+  if (hunger <= 0) return 'Starved';
+  if (thirst <= 0) return 'Died of thirst';
+  if (stress >= maxStress(human)) return 'Broke under the stress';
+  if (trauma >= maxTrauma(human)) return 'Overcome by trauma';
+  return null;
+}
+
+/**
+ * Turn phase: removes everyone who has died. Their items go into the
+ * inventory of where they were (a location, or the base); they're taken off
+ * missions, constructions and everyone's relationships.
+ */
+export function removeDead(draft: GameState): void {
+  const dead = draft.humans.filter((h) => causeOfDeath(h) !== null);
+  for (const human of dead) {
+    const cause = causeOfDeath(human) ?? 'Died';
+    const where = whereabouts(draft, [], human.id);
+    const location =
+      where.type === 'mission'
+        ? draft.locations.find((l) => l.id === where.location.id)
+        : undefined;
+
+    // Their belongings stay where they fell.
+    for (const stack of human.inventory) {
+      if (location) location.hidden.items = addStack(location.hidden.items, stack);
+      else draft.baseInventory = addStack(draft.baseInventory, stack);
+    }
+
+    const name = `${human.info.firstName} ${human.info.lastName}`;
+    const place = location?.name ?? BASE.name;
+    draft.fallen.push({ name, turn: draft.turnsElapsed, cause, place });
+    addLog(draft, {
+      turn: draft.turnsElapsed,
+      tone: 'danger',
+      message: `${name} has died at ${place}. ${cause}.`,
+      ...(location ? { locationId: location.id } : {}),
+    });
+
+    // Take them out of everything else.
+    draft.humans = draft.humans.filter((h) => h.id !== human.id);
+    for (const mission of draft.missions) {
+      mission.humanIds = mission.humanIds.filter((id) => id !== human.id);
+    }
+    draft.missions = draft.missions.filter((m) => m.humanIds.length > 0);
+    for (const c of draft.base.construction) if (c.builderId === human.id) c.builderId = null;
+    for (const other of draft.humans) {
+      other.info.relationships = Object.fromEntries(
+        Object.entries(other.info.relationships).filter(([id]) => id !== human.id),
+      );
+    }
+  }
+}

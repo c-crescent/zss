@@ -1,0 +1,119 @@
+import { ATTRIBUTE_IDS, ATTRIBUTES, GENDERS, ITEMS, SKILL_IDS, SKILLS } from '@/content';
+import { fullName, skillValue, statMax, type Human } from '@/sim';
+import { useGameStore } from '@/store/gameStore';
+import { PopupPanel } from '../PopupPanel';
+import { OccupationTag } from '../survivors/OccupationTag';
+
+/**
+ * Starting a run: pick one of three candidates, three times. Can't be
+ * closed until the group is complete; the run starts with the last pick.
+ */
+export function RecruitPanel() {
+  const recruit = useGameStore((s) => s.recruit);
+  const recruitSurvivor = useGameStore((s) => s.recruitSurvivor);
+  if (!recruit) return null;
+
+  const roundIndex = recruit.picked.length;
+  const round = recruit.rounds[roundIndex] ?? [];
+  const total = recruit.rounds.length;
+
+  return (
+    <PopupPanel
+      open
+      onOpenChange={() => {}}
+      closable={false}
+      title="Recruit your survivors"
+      subtitle={
+        <span className="flex flex-wrap gap-x-4">
+          <span>
+            Pick {roundIndex + 1} of {total}: choose one survivor to join your group.
+          </span>
+          <span>
+            Seed <code className="font-mono text-ink">{recruit.seed}</code>
+          </span>
+        </span>
+      }
+      footer={
+        recruit.picked.length > 0 && (
+          <span className="mr-auto text-sm text-muted" data-testid="recruited">
+            So far: {recruit.picked.map(fullName).join(', ')}
+          </span>
+        )
+      }
+    >
+      <ul className="grid gap-3 md:grid-cols-3" aria-label="Candidates">
+        {round.map((h) => (
+          <CandidateCard key={h.id} human={h} onPick={() => recruitSurvivor(h.id)} />
+        ))}
+      </ul>
+    </PopupPanel>
+  );
+}
+
+/** A candidate: who they are, their attributes, best skills and what they'd bring. */
+function CandidateCard({ human, onPick }: { human: Human; onPick: () => void }) {
+  const { info, attributes } = human;
+  const topSkills = [...SKILL_IDS]
+    .sort(
+      (a, b) =>
+        skillValue(human, b) - skillValue(human, a) || SKILLS[a].name.localeCompare(SKILLS[b].name),
+    )
+    .slice(0, 4);
+
+  return (
+    <li
+      aria-label={fullName(human)}
+      className="flex flex-col rounded-lg border border-line bg-raised/40 p-3"
+    >
+      <h3 className="font-semibold">{fullName(human)}</h3>
+      <p className="text-sm text-muted">
+        {info.age} · {GENDERS[info.gender].name} · <OccupationTag occupation={info.occupation} />
+      </p>
+
+      <ul className="mt-2 grid grid-cols-6 gap-1 text-center" aria-label="Attributes">
+        {ATTRIBUTE_IDS.map((id) => (
+          <li key={id} className="rounded bg-raised py-0.5" title={ATTRIBUTES[id].name}>
+            <div className="text-[10px] text-muted">{ATTRIBUTES[id].short}</div>
+            <div className="text-sm font-semibold tabular-nums">{attributes[id]}</div>
+          </li>
+        ))}
+      </ul>
+
+      <p className="mt-2 text-xs text-muted">
+        Health <span className="text-ink tabular-nums">{statMax(human, 'health')}</span> · Stamina{' '}
+        <span className="text-ink tabular-nums">{statMax(human, 'stamina')}</span>
+      </p>
+
+      <h4 className="mt-2 text-xs tracking-wide text-muted uppercase">Best skills</h4>
+      <ul className="text-sm" aria-label="Best skills">
+        {topSkills.map((s) => (
+          <li key={s} className="flex justify-between">
+            <span className="text-muted">{SKILLS[s].name}</span>
+            <span className="tabular-nums">{skillValue(human, s)}</span>
+          </li>
+        ))}
+      </ul>
+
+      {human.inventory.length > 0 && (
+        <p className="mt-2 text-xs text-muted">
+          Brings to the base:{' '}
+          <span className="text-ink">
+            {human.inventory
+              .map((s) =>
+                s.quantity > 1 ? `${ITEMS[s.item].name} ×${s.quantity}` : ITEMS[s.item].name,
+              )
+              .join(', ')}
+          </span>
+        </p>
+      )}
+
+      <button
+        type="button"
+        onClick={onPick}
+        className="mt-3 rounded bg-accent px-3 py-1.5 text-sm font-medium text-accent-ink hover:opacity-90 md:mt-auto"
+      >
+        Recruit {info.firstName}
+      </button>
+    </li>
+  );
+}

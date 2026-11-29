@@ -18,7 +18,14 @@ export {
   type MaxFormula,
   type Worked,
 } from './formulas';
-export { fullName, generateHuman, generateSurvivors, rollAttributes } from './generate';
+export {
+  fullName,
+  generateHuman,
+  generateSurvivors,
+  recruitCandidates,
+  rollAttributes,
+  startingGroup,
+} from './generate';
 export type { Human, HumanId, InventoryStack } from './human';
 export {
   addItem,
@@ -39,4 +46,11 @@ export {
   withoutSpoiled,
 } from './inventory';
 export { relationshipTier } from './relationships';
+export {
+  canSpendSkillPoints,
+  gainExperience,
+  roomInSkill,
+  spendSkillPoints,
+  type SkillAllocation,
+} from './progression';
 export { HumanSchema, InventorySchema } from './schema';

@@ -21,8 +21,7 @@ Read this file before making changes; keep it up to date when conventions change
   - Humans: data in `src/content/humans/` (attributes, skills, names,
     genders, occupations, and all limits in `rules.ts`). Model in
     `src/sim/humans/human.ts`, generation in `generate.ts`, calculated values
-    such as max health in `formulas.ts` (all set by the designer, except
-    `experienceToNextLevel`, which is still a placeholder).
+    such as max health in `formulas.ts` (all set by the designer).
   - **All statistic maximums are formulas**, each written once in
     `MAX_FORMULAS` (`src/sim/humans/formulas.ts`) together with its
     player-facing explanation (`formula`, `working`, `result`). The card's
@@ -31,14 +30,38 @@ Read this file before making changes; keep it up to date when conventions change
     max; read it with `statMax(human, stat)`.
   - Health, stamina, hunger and thirst count **down** (max = fine; everyone
     starts full). Stress and trauma count **up** (0 = fine).
+  - **Experience and levels** (`src/sim/humans/progression.ts`; numbers in
+    `src/content/progression.ts`): every point of stamina spent while busy
+    (fighting costs double: `fightingStaminaMultiplier`) is gained as
+    experience (`gainExperience`, in `applyNeeds`). Every 100 XP is a level
+    (extra carries over) worth 5 skill points. `spendSkillPoints()` (instant)
+    adds 1 trained rank per point, up to `roomInSkill()` (max trained ranks =
+    skill max 30 − attribute max 10 = 20). After any turn where someone levelled up, the
+    store queues them in `survivorPanel` (`levelUp: true`) and the survivor
+    panel opens for each in turn, with skill points at the top. Unspent
+    points are kept and can be spent whenever the survivor's panel is opened.
+  - **Survival** (`src/sim/needs.ts`; numbers in `src/content/survival.ts`).
+    Turn phases, in order: `applyNeeds` (every turn −1 hunger, −7 thirst;
+    busy survivors per `activityOf` — travelling, scouting, fighting,
+    building — lose 5 stamina; resting ones, at base or visiting with no
+    horde, gain 15 stamina and lose 1 stress; any stamina gain that would go
+    over the cap eases 1 more stress, via `gainStamina`), then `lookAfterThemselves`
+    (hunger or thirst at or below 20: eat/drink one item at a time until
+    above 20, soonest-to-spoil first; trauma at max or health below 20: use
+    medicine, lowest `heals` first, until trauma is below max and health is
+    20+; each use also heals
+    `medicineHealth()` = heals × 15 health; own inventory first, then the base's
+    if at base), then `stressFromLowNeeds` (+1 stress if any of health,
+    stamina, hunger or thirst is still below 20), then `removeDead`.
   - Bars turn yellow at 50% or less and red at 20% or less (`src/ui/barTone.ts`).
   - **Skill value = linked attribute + trained ranks.** `Human.trainedSkills`
-    stores only the ranks (0–10); always read a skill through `skillValue()`,
+    stores only the ranks (0–20); always read a skill through `skillValue()`,
     never `trainedSkills` directly, when you need its value.
   - **Occupations** (`src/content/humans/occupations.ts`) change starting
     attributes by a net **+3** (e.g. +2/+1, or four +1s and a −1). A content
-    test enforces the total. `rollAttributes()` leaves room so the result
-    always stays within 1–10.
+    test enforces the total. `rollAttributes()` starts every attribute at 1, scatters 20
+    points without rolling any above 8 (`startingMax`), then adds the
+    occupation's changes, leaving room so the result stays within 1–10.
   - **Items** (`src/content/items/`): every item is one category: resource,
     weapon (with a weapon type: melee, ranged or firearm, each linked to a
     skill), food (`restores` hunger, thirst or both: `{ hunger?, thirst? }`,
@@ -64,7 +87,7 @@ Read this file before making changes; keep it up to date when conventions change
     (`src/sim/spoilage.ts`) removes expired food every turn.
   - **Moving items** (`src/sim/transfer.ts`, instant actions): a survivor puts
     down any amount of a stack where they are (`transferStack`; the base, or a
-    location while on site; never while travelling), and a survivor at base
+    location they're visiting; never while travelling, and never as a scout), and a survivor at base
     takes any amount from the base (`takeFromBase`). A move that would break a
     rule is refused, never partly done: `canReceive()` checks one vehicle,
     carry weight and the 99 stack cap; `canDrop()` checks the destination's
@@ -94,9 +117,16 @@ Read this file before making changes; keep it up to date when conventions change
     `carriedWeight()` (weight × quantity). Both are calculated, never stored.
     Its bar fills as load rises: yellow at 50% full, red at 80% full.
   - **Relationships:** 0–100 points, one-way (A → B), each starting at a
-    random 0–29 (own random stream per direction). Tiers
+    random 0–29 (own random stream per direction). At the end of each
+    turn, survivors in the same place (`placeOf`: the base, a group
+    travelling together, or the same location) gain +1 towards each other,
+    both ways, up to 100 (`bondTogether`, `src/sim/bonds.ts`). Tiers
     (Distant, Acquaintance, Friend, Close Friend, Partners) are in
     `src/content/humans/relationships.ts`; read one with `relationshipTier()`.
+    **Teamwork** (`teamwork()`, `src/sim/encounters/chances.ts`): on a visit,
+    every relationship between group members adds its tier's `teamwork`
+    (Distant 0 … Partners 4; a pair counts both ways) to the group fight score
+    and flee target, and takes it off the alert chance.
   - Inventories are **displayed** (not stored) in this order
     (`src/ui/sortItems.ts`): firearms, ranged, melee (each by damage, highest
     first), medicine, food (restores both, then hunger only, then thirst only; each
@@ -115,11 +145,18 @@ Read this file before making changes; keep it up to date when conventions change
   items, maybe an NPC, and the "Signs of other survivors" line) that the UI
   only shows once
   `scouted`, which happens when the scouts get back to base (not when they
-  finish scouting). Scouted locations show "(Scouted)" in `text-success`.
+  finish scouting). Scouted locations show "(Scouted)" in `text-success`, or
+  "(Empty)" in `text-warn` once they have no items left.
   Item categories are derived from the hidden items.
 - **Layout:** locations are the main area; survivors are a side list of
-  condensed rows (name, level, status, and health/stamina/hunger/thirst as
-  coloured numbers) that expand into the full card. There is **no drag and
+  short rows (name, level, status, health/stamina/hunger/thirst as coloured
+  numbers, and stress (amber) / trauma (red) pips). Clicking a row opens the
+  **survivor panel** (`SurvivorPanel`, a `PopupPanel`) with everything else;
+  it is also the level-up panel. The Base card on the board is a short
+  summary (stats, who's home, facility slots, what's being built, item count);
+  **Open base** opens the base panel (`BasePanel`) with the facilities
+  (built, under construction, Build) and the inventory, each scrollable.
+  Rule of thumb: long lists go in a panel, not on the main board. There is **no drag and
   drop**: survivors are assigned by clicking a location's + and picking from
   a list.
 - **Missions** (`src/sim/missions/`): the player assigns survivors with a
@@ -129,11 +166,37 @@ Read this file before making changes; keep it up to date when conventions change
   `startedAtTurn`; the phase (outbound, on site, return) comes from
   `missionProgress()`, and where a survivor is from `whereabouts()`.
   Durations are formulas in `MISSION_SCHEDULES` (`schedule.ts`): scouting is
-  (distance − 1) + 1 + (distance − 1). Gathering is not available yet.
-  `MISSION_KINDS[kind].maxSurvivors` caps a mission's size (scouting: 1);
-  `canAssign(..., orders)` and `startMissions` both enforce it. The + is
-  removed when a location is scouted or the slot is full, and only disabled
-  when the mission isn't possible right now; the tooltip always explains.
+  (distance − 1) + 1 + (distance − 1).
+  `MISSION_KINDS[kind].maxSurvivors` caps a mission's size (scouting: 1,
+  visiting: 4); `canAssign(..., orders)` and `startMissions` both enforce it.
+  The + is removed when a location is scouted or the slot is full, and only
+  disabled when the mission isn't possible right now; the tooltip explains.
+- **Visits** (`kind: 'visit'`): travel the full distance each way and stay on
+  site (`onSite: null` in the schedule) until `leaveLocation()` (instant) or
+  a successful flee sets `Mission.leftSiteAtTurn`. Arriving reveals the
+  location. Nobody can join a visit once it's under way. While on site, the
+  "Open location" button opens `LocationPanel` (a `PopupPanel`).
+- **Looting and hordes** (`src/sim/encounters/`; numbers in
+  `src/content/combat.ts` and the zombie tiers' `tier` / `stealthChance`):
+  `lootStack()` (instant) moves items to a survivor on site, then rolls a
+  d100 against `alertChance()` = (100% − tier stealth chance) − average
+  Stealth. On an alert, `Mission.encounter = { threat: 50 × tier }`; looting
+  and leaving are blocked. Each turn the player picks a `Tactic` per mission
+  (store `tactics`, passed to `resolveTurn(state, orders, tactics)`; default
+  fight). `resolveEncounters()` (turn phase): flee = d100 below
+  `fleeTarget()` (average Reflexes + Climb + Swim, + Driving with a vehicle)
+  escapes home; otherwise fight: threat −= `partyFightScore()` (each
+  survivor's best option: any carried weapon's skill + damage, or bare
+  hands = Unarmed + Strength); at 0 the horde is wiped
+  out (zombies → none). Leftover threat is split evenly as damage: d100
+  below `dodgeTarget()` (own Dodge + own Luck) avoids it, Endurance reduces it, any damage adds 1 trauma.
+  **Luck:** the group's checks (alert chance, flee target) also add
+  the average Luck of everyone there (`groupLuck`); a dodge adds the
+  survivor's own Luck. All rolls use the turn stream (`GameState.rng`), so they're repeatable.
+- **Deaths** (`src/sim/deaths.ts`, turn phase `removeDead`): health, hunger
+  or thirst at 0, or stress/trauma at max. Items stay where they died;
+  they're recorded in `GameState.fallen`. Notable events go in
+  `GameState.log` (`addLog`, last 100), shown in the sidebar and the panel.
 
 ## Commands
 
@@ -142,7 +205,13 @@ Read this file before making changes; keep it up to date when conventions change
 > To check the UI, ask whether the dev server is running, or rely on tests.
 
 - `npm run dev`: dev server at http://localhost:5173 (developer only)
-- `npm run check`: typecheck + lint + format check + unit tests. **Run before calling any change done.**
+- `npm run check`: typecheck + lint + format check + unit tests (the full suite).
+
+> **AI: run only the tests relevant to a change** (e.g.
+> `npx vitest run src/sim/encounters`), after updating them. Don't run the
+> full suite (`npm test`, `npm run check`) unless the developer asks; they
+> run it themselves.
+
 - `npm test` / `npm run test:watch`: Vitest unit tests
 - `npm run e2e`: Playwright browser tests. They start and stop their own throwaway
   server on port 5174 and never touch the dev server on 5173, so AI may run them.

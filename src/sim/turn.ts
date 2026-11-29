@@ -1,6 +1,10 @@
 import { produce } from 'immer';
 import { advanceConstruction } from './base';
+import { bondTogether } from './bonds';
+import { removeDead } from './deaths';
+import { resolveEncounters, type Tactics } from './encounters';
 import { refreshLocationsWeekly } from './locations';
+import { activitiesNow, applyNeeds, lookAfterThemselves, stressFromLowNeeds } from './needs';
 import { advanceMissions, startMissions, type MissionOrder } from './missions';
 import { createRng } from './rng';
 import { spoilFood } from './spoilage';
@@ -13,18 +17,30 @@ import type { GameState } from './state';
  * Pure function: same input → same output, no side effects. The input state
  * is never modified (Immer gives us a draft to mutate and returns a copy).
  *
- * `orders` are the missions the player set up during this turn.
+ * `orders` are the missions the player set up during this turn, and
+ * `tactics` what each group facing a horde does (fight, the default, or flee).
  *
  * Each game system runs as a small named phase, in the fixed order below.
  */
-export function resolveTurn(state: GameState, orders: readonly MissionOrder[] = []): GameState {
+export function resolveTurn(
+  state: GameState,
+  orders: readonly MissionOrder[] = [],
+  tactics: Tactics = {},
+): GameState {
   return produce(state, (draft) => {
     const rng = createRng(draft.rng);
 
     // 1. This turn
     startMissions(draft, orders);
+    const activities = activitiesNow(draft); // what everyone does this turn
+    resolveEncounters(draft, rng, tactics);
     advanceMissions(draft);
     advanceConstruction(draft);
+    applyNeeds(draft, activities);
+    lookAfterThemselves(draft); // eat, drink, use medicine before it's too late
+    stressFromLowNeeds(draft);
+    removeDead(draft);
+    bondTogether(draft); // time together brings people closer
 
     // 2. The clock moves on
     draft.rng = rng.state();

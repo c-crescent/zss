@@ -4,7 +4,7 @@ import type { AttributeId } from './attributes';
  * HUMAN SKILLS
  *
  * Learned abilities. A skill's value is its linked attribute plus the ranks
- * trained in it, from 1 to 20 (limits in HUMAN_RULES, rules.ts). Survivors
+ * trained in it, from 1 to 30 (limits in HUMAN_RULES, rules.ts). Survivors
  * gain skill points by levelling up and spend them on ranks.
  *
  * Design rule: every attribute has 5 skills, except Luck, which has none.

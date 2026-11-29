@@ -4,20 +4,29 @@ import { AUTOSAVE_SLOT, loadGame, saveGame } from '@/persistence/db';
 import {
   assignBuilder,
   assignToOrders,
+  canSpendSkillPoints,
   canAssignBuilder,
   cancelConstruction,
   canAssign,
   generateSeed,
+  normalizeSeed,
+  recruitCandidates,
+  leaveLocation,
+  lootStack,
   newGame,
   resolveTurn,
+  spendSkillPoints,
   startBuilding,
   takeFromBase,
   transferStack,
   unassignFromOrders,
   type GameState,
+  type Human,
   type HumanId,
   type LocationId,
   type MissionOrder,
+  type SkillAllocation,
+  type Tactic,
 } from '@/sim';
 
 /**
@@ -32,10 +41,30 @@ interface GameStore {
   game: GameState;
   /** Missions set up this turn; they leave when the turn ends. Not saved. */
   orders: MissionOrder[];
+  /** What each group facing a horde will do when the turn ends (default: fight). Not saved. */
+  tactics: Record<string, Tactic>;
+  /**
+   * The survivor panel: survivors to show, one at a time (the first is
+   * showing; closing it moves on to the next), or null when it's closed.
+   * `levelUp` marks panels opened because those survivors just levelled up.
+   */
+  survivorPanel: { queue: HumanId[]; levelUp: boolean } | null;
 
   /** Assigns a survivor to a mission. Returns why it isn't allowed, or null. */
   assign: (humanId: HumanId, locationId: LocationId, kind: MissionKindId) => string | null;
   unassign: (humanId: HumanId) => void;
+  /** Chooses fight or flee for a group facing a horde, for this turn. */
+  setTactic: (missionId: string, tactic: Tactic) => void;
+  /** Takes items from a location the survivor is visiting. Instant; may alert the horde. */
+  loot: (locationId: string, stackIndex: number, humanId: HumanId, quantity: number) => boolean;
+  /** Sends a visiting group home. Instant. */
+  leave: (locationId: string) => void;
+  /** Spends a survivor's skill points. Returns why not, or null. */
+  spendSkills: (humanId: HumanId, allocation: SkillAllocation) => string | null;
+  /** Opens a survivor's panel (their full details). */
+  openSurvivor: (humanId: HumanId) => void;
+  /** Closes the survivor showing; the next one queued (if any) opens. */
+  closeSurvivor: () => void;
   /** Moves items from a survivor's stack to wherever they are (base or location). Instant. */
   transferItem: (humanId: HumanId, stackIndex: number, quantity: number) => void;
   /** Starts building a facility (uses its materials now; needs a builder to progress). */
@@ -47,8 +76,20 @@ interface GameStore {
   /** Moves items from a base stack to a survivor at base. Instant. */
   takeFromBase: (stackIndex: number, humanId: HumanId, quantity: number) => void;
   endTurn: () => void;
-  /** Starts a new run. With no seed (or a blank one), a random seed is used. */
+  /**
+   * Starts a new run straight away, with a default group (no picking). With
+   * no seed (or a blank one), a random seed is used. Mostly for tests.
+   */
   startNewGame: (seed?: string) => void;
+  /**
+   * Recruitment for a new run in progress, or null: candidates by round
+   * (from the seed) and who has been picked so far. Not saved.
+   */
+  recruit: { seed: string; rounds: Human[][]; picked: Human[] } | null;
+  /** Starts the new-run flow: pick a survivor from each round of candidates. */
+  beginRecruitment: (seed?: string) => void;
+  /** Picks a candidate for the current round; after the last round, the run starts. */
+  recruitSurvivor: (candidateId: HumanId) => void;
   loadAutosave: () => Promise<void>;
 }
 
@@ -56,9 +97,16 @@ interface GameStore {
 // determined by the seed.
 const randomSeed = () => generateSeed(Math.random);
 
+// The game shown before anything is loaded or started. If there's no
+// autosave, loadAutosave() replaces it by starting the recruit flow.
+const placeholderGame = newGame(randomSeed());
+
 export const useGameStore = create<GameStore>()((set, get) => ({
-  game: newGame(randomSeed()),
+  game: placeholderGame,
+  recruit: null,
   orders: [],
+  tactics: {},
+  survivorPanel: null,
 
   assign: (humanId, locationId, kind) => {
     const { game, orders } = get();
@@ -68,6 +116,41 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   },
 
   unassign: (humanId) => set((s) => ({ orders: unassignFromOrders(s.orders, humanId) })),
+
+  setTactic: (missionId, tactic) =>
+    set((s) => ({ tactics: { ...s.tactics, [missionId]: tactic } })),
+
+  loot: (locationId, stackIndex, humanId, quantity) => {
+    const { state, alerted } = lootStack(get().game, locationId, stackIndex, humanId, quantity);
+    set({ game: state });
+    void saveGame(AUTOSAVE_SLOT, state);
+    return alerted;
+  },
+
+  spendSkills: (humanId, allocation) => {
+    const error = canSpendSkillPoints(get().game, humanId, allocation);
+    if (error) return error;
+    const game = spendSkillPoints(get().game, humanId, allocation);
+    set({ game });
+    void saveGame(AUTOSAVE_SLOT, game);
+    return null;
+  },
+
+  openSurvivor: (humanId) => set({ survivorPanel: { queue: [humanId], levelUp: false } }),
+  closeSurvivor: () =>
+    set((s) => {
+      const rest = s.survivorPanel?.queue.slice(1) ?? [];
+      return {
+        survivorPanel:
+          rest.length > 0 && s.survivorPanel ? { ...s.survivorPanel, queue: rest } : null,
+      };
+    }),
+
+  leave: (locationId) => {
+    const game = leaveLocation(get().game, locationId);
+    set({ game });
+    void saveGame(AUTOSAVE_SLOT, game);
+  },
 
   transferItem: (humanId, stackIndex, quantity) => {
     const game = transferStack(get().game, humanId, stackIndex, quantity);
@@ -105,21 +188,57 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   },
 
   endTurn: () => {
-    const { game, orders } = get();
-    const next = resolveTurn(game, orders);
-    set({ game: next, orders: [] });
+    const { game, orders, tactics } = get();
+    const next = resolveTurn(game, orders, tactics);
+    // Anyone who levelled up this turn gets the level-up panel.
+    const levelledUp = next.humans
+      .filter((h) => h.stats.level > (game.humans.find((x) => x.id === h.id)?.stats.level ?? 0))
+      .map((h) => h.id);
+    set({
+      game: next,
+      orders: [],
+      tactics: {},
+      ...(levelledUp.length > 0 ? { survivorPanel: { queue: levelledUp, levelUp: true } } : {}),
+    });
     void saveGame(AUTOSAVE_SLOT, next);
   },
 
   startNewGame: (seed) => {
     const game = newGame(seed?.trim() ? seed : randomSeed());
-    set({ game, orders: [] });
+    set({ game, orders: [], tactics: {}, survivorPanel: null });
+    void saveGame(AUTOSAVE_SLOT, game);
+  },
+
+  beginRecruitment: (seed) => {
+    const chosen = normalizeSeed(seed?.trim() ? seed : randomSeed());
+    set({ recruit: { seed: chosen, rounds: recruitCandidates(chosen), picked: [] } });
+  },
+
+  recruitSurvivor: (candidateId) => {
+    const { recruit } = get();
+    if (!recruit) return;
+    const round = recruit.rounds[recruit.picked.length];
+    const pick = round?.find((h) => h.id === candidateId);
+    if (!pick) return;
+    const picked = [...recruit.picked, pick];
+    if (picked.length < recruit.rounds.length) {
+      set({ recruit: { ...recruit, picked } });
+      return;
+    }
+    // Everyone's chosen: start the run.
+    const game = newGame(recruit.seed, picked);
+    set({ game, recruit: null, orders: [], tactics: {}, survivorPanel: null });
     void saveGame(AUTOSAVE_SLOT, game);
   },
 
   loadAutosave: async () => {
     // A save that fails validation (e.g. from an older dev build) is ignored.
     const saved = await loadGame(AUTOSAVE_SLOT).catch(() => null);
-    if (saved) set({ game: saved, orders: [] });
+    if (saved) {
+      set({ game: saved, orders: [], tactics: {}, survivorPanel: null });
+    } else if (get().game === placeholderGame && !get().recruit) {
+      // First time playing (nothing saved, nothing started): recruit a group.
+      get().beginRecruitment();
+    }
   },
 }));

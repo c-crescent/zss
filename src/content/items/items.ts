@@ -19,7 +19,8 @@ import type { WeaponTypeId } from './weaponTypes';
  *               back; at least one (e.g. soup restores both),
  *               expiresInTurns (4 turns = 1 day, 28 = 1 week)
  *   - vehicle:  durability (when new). Vehicles never stack: each is its own.
- *   - medicine: heals (trauma stacks healed per use)
+ *   - medicine: heals (trauma stacks healed per use; it also heals
+ *               ITEM_RULES.medicineHealthPerTrauma health per stack)
  */
 
 interface BaseItemDef {
@@ -67,7 +68,7 @@ export interface VehicleItemDef extends BaseItemDef {
 }
 export interface MedicineItemDef extends BaseItemDef {
   category: 'medicine';
-  /** How many trauma stacks one use heals. */
+  /** How many trauma stacks one use heals. Also heals health, scaled by this (see ITEM_RULES). */
   heals: number;
 }
 
@@ -79,6 +80,11 @@ export const ITEM_RULES = {
   stack: { min: 1, max: 99 },
   /** How many vehicles one survivor can have. */
   maxVehiclesPerSurvivor: 1,
+  /**
+   * Medicine also heals health: this much per trauma stack it heals
+   * (Bandages heal 1 trauma → 15 health; a First Aid Kit 3 → 45).
+   */
+  medicineHealthPerTrauma: 15,
 } as const;
 
 export const ITEMS = {

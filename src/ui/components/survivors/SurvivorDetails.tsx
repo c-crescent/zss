@@ -1,0 +1,123 @@
+import type { ReactNode } from 'react';
+import { ATTRIBUTE_IDS, ATTRIBUTES } from '@/content';
+import {
+  carriedWeight,
+  encumbranceCapacity,
+  explainMax,
+  statMax,
+  totalItems,
+  type Human,
+} from '@/sim';
+import { formatKg } from '../../format';
+import { STAT_LABEL } from '../../labels';
+import { Tip } from '../Tip';
+import { FormulaTip } from './FormulaTip';
+import { InventoryList } from './InventoryList';
+import { PipCounter } from './PipCounter';
+import { RelationshipList } from './RelationshipList';
+import { SkillList } from './SkillList';
+import { StatBar } from './StatBar';
+
+const BAR_STATS = ['health', 'stamina', 'hunger', 'thirst'] as const;
+const PIP_STATS = ['stress', 'trauma'] as const;
+
+function Section({ title, meta, children }: { title: string; meta?: string; children: ReactNode }) {
+  return (
+    <section aria-label={title}>
+      <h4 className="mb-1.5 flex justify-between text-xs tracking-wide text-muted uppercase">
+        {title}
+        {meta && <span className="normal-case">{meta}</span>}
+      </h4>
+      {children}
+    </section>
+  );
+}
+
+/**
+ * Everything about a survivor: statistics (hover for formulas), attributes,
+ * skills, inventory and relationships. Shown in the survivor panel.
+ */
+export function SurvivorDetails({ human, group }: { human: Human; group: readonly Human[] }) {
+  const { attributes, stats, info } = human;
+
+  return (
+    <div className="grid gap-5 md:grid-cols-2">
+      <div className="space-y-5">
+        {/* Statistics. Hover a label to see how its maximum is worked out. */}
+        <Section title="Statistics">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+            {BAR_STATS.map((stat) => (
+              <StatBar
+                key={stat}
+                label={STAT_LABEL[stat]}
+                value={stats[stat]}
+                max={statMax(human, stat)}
+                tip={<FormulaTip label={STAT_LABEL[stat]} worked={explainMax(human, stat)} />}
+              />
+            ))}
+            <div className="col-span-2">
+              <StatBar
+                label={STAT_LABEL.encumbrance}
+                value={carriedWeight(human)}
+                max={encumbranceCapacity(human)}
+                format={formatKg}
+                fillMeansBad
+                tip={<FormulaTip label="carry weight" worked={explainMax(human, 'encumbrance')} />}
+              />
+            </div>
+            {PIP_STATS.map((stat) => (
+              <PipCounter
+                key={stat}
+                label={STAT_LABEL[stat]}
+                value={stats[stat]}
+                max={statMax(human, stat)}
+                tip={<FormulaTip label={STAT_LABEL[stat]} worked={explainMax(human, stat)} />}
+              />
+            ))}
+          </div>
+        </Section>
+
+        <Section title="Attributes">
+          <ul className="grid grid-cols-6 gap-1.5">
+            {ATTRIBUTE_IDS.map((id) => (
+              <li key={id}>
+                <Tip content={ATTRIBUTES[id].description}>
+                  <div tabIndex={0} className="cursor-help rounded bg-raised py-1 text-center">
+                    <div className="text-[10px] tracking-wide text-muted uppercase">
+                      {ATTRIBUTES[id].short}
+                    </div>
+                    <div className="font-semibold tabular-nums">{attributes[id]}</div>
+                  </div>
+                </Tip>
+              </li>
+            ))}
+          </ul>
+        </Section>
+
+        <Section title="Skills">
+          <SkillList human={human} />
+        </Section>
+      </div>
+
+      {/* Right column: inventory at the top, relationships pinned to the bottom. */}
+      <div className="flex flex-col gap-5">
+        <Section
+          title="Inventory"
+          meta={`${totalItems(human.inventory)} items · ${formatKg(carriedWeight(human))}`}
+        >
+          <div data-scroll className="max-h-72 overflow-y-auto pr-1">
+            <InventoryList human={human} />
+          </div>
+        </Section>
+        <div className="mt-auto">
+          <Section title="Relationships" meta={`${Object.keys(info.relationships).length} people`}>
+            {/* Room for 5 rows (each 1.25rem, 0.125rem apart), then it scrolls. */}
+            <div data-scroll className="max-h-[6.75rem] overflow-y-auto pr-1">
+              <RelationshipList human={human} group={group} />
+            </div>
+          </Section>
+        </div>
+      </div>
+    </div>
+  );
+}

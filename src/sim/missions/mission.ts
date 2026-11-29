@@ -14,6 +14,19 @@ export interface Mission {
   humanIds: HumanId[];
   /** GameState.turnsElapsed when the mission set off. That turn is its first. */
   startedAtTurn: number;
+  /**
+   * Visits only: the turn the group left the location to head home (that
+   * turn is the first of the trip back). Missing while they're still there.
+   */
+  leftSiteAtTurn?: number;
+  /** Visits only: an alerted horde the group is facing. Missing if none. */
+  encounter?: Encounter;
+}
+
+/** A horde that has noticed the survivors. Looting stops until it's dealt with. */
+export interface Encounter {
+  /** What's left of the horde's threat; the group takes this as damage each turn. */
+  threat: number;
 }
 
 /**

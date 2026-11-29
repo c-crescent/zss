@@ -5,7 +5,7 @@ import { Tip } from '../Tip';
 import { BuildDialog } from './BuildDialog';
 import { ConstructionItem } from './ConstructionItem';
 
-/** Built facilities, ones under construction, and the Build button. */
+/** Built facilities, ones under construction (each its own scrollable list), and the Build button. Shown in the base panel. */
 export function FacilitiesSection() {
   const game = useGameStore((s) => s.game);
   const { facilities, construction } = game.base;
@@ -25,7 +25,11 @@ export function FacilitiesSection() {
         <p className="text-xs text-faint">Nothing built yet.</p>
       )}
       {facilities.length > 0 && (
-        <ul className="flex flex-wrap gap-1" aria-label="Built facilities">
+        <ul
+          data-scroll
+          className="flex max-h-32 flex-wrap gap-1 overflow-y-auto pr-1"
+          aria-label="Built facilities"
+        >
           {facilities.map((id) => (
             <li key={id}>
               <Tip content={FACILITIES[id].description}>
@@ -41,7 +45,11 @@ export function FacilitiesSection() {
         </ul>
       )}
       {construction.length > 0 && (
-        <ul className="mt-1.5 space-y-1" aria-label="Under construction">
+        <ul
+          data-scroll
+          className="mt-1.5 max-h-[45vh] space-y-1 overflow-y-auto pr-1"
+          aria-label="Under construction"
+        >
           {construction.map((c) => (
             <ConstructionItem key={c.facility} construction={c} />
           ))}

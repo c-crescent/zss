@@ -35,7 +35,7 @@ describe('generateSurvivors', () => {
   it('creates the configured number of survivors with unique ids and names', () => {
     for (const seed of SEEDS) {
       const group = generateSurvivors(seed);
-      expect(group).toHaveLength(HUMAN_RULES.startingSurvivors);
+      expect(group).toHaveLength(HUMAN_RULES.recruitment.rounds);
       expect(new Set(group.map((h) => h.id)).size).toBe(group.length);
       expect(new Set(group.map(fullName)).size).toBe(group.length);
     }
@@ -125,7 +125,7 @@ describe('skillValue', () => {
     expect(at(7)).toBe(9);
   });
 
-  it('stays within 1–20 for every generated survivor', () => {
+  it('stays within the skill limits for every generated survivor', () => {
     for (const seed of SEEDS) {
       for (const h of generateSurvivors(seed)) {
         for (const id of SKILL_IDS) {
@@ -200,8 +200,29 @@ describe('rollAttributes (occupation changes)', () => {
         expect(attrs[a]).toBeLessThanOrEqual(max);
         // A +n change always leaves the attribute at least min + n.
         expect(attrs[a]).toBeGreaterThanOrEqual(min + Math.max(0, changes[a] ?? 0));
+        // The random part (before the occupation's change) is never above 8.
+        expect(attrs[a] - (changes[a] ?? 0)).toBeLessThanOrEqual(
+          HUMAN_RULES.attributes.startingMax,
+        );
       }
     }
+  });
+
+  it('rolls 20 points on top of 1 in each attribute, before the occupation', () => {
+    const sum = (r: Record<string, number>) => Object.values(r).reduce((x, y) => x + y, 0);
+    for (let i = 0; i < 100; i++) {
+      const attrs = rollAttributes(createRng(i), {});
+      expect(sum(attrs)).toBe(ATTRIBUTE_IDS.length + 20);
+      for (const a of ATTRIBUTE_IDS) expect(attrs[a]).toBeLessThanOrEqual(8);
+    }
+  });
+
+  it('lets an occupation take an attribute above 8', () => {
+    let above = 0;
+    for (let i = 0; i < 300; i++) {
+      if (rollAttributes(createRng(i), { intelligence: 3 }).intelligence > 8) above++;
+    }
+    expect(above).toBeGreaterThan(0);
   });
 
   it('makes the changed attribute higher on average', () => {

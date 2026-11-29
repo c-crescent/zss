@@ -1652,7 +1652,6 @@ export const LAST_NAMES = [
   'Uchida',
   'Ueda',
   'Underwood',
-  'Ueda',
   'Valdez',
   'Valencia',
   'Valentin',

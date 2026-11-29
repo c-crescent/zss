@@ -40,7 +40,7 @@ describe('App', () => {
   it('shows a card for every survivor', () => {
     render(<App />);
     const expected = newGame('TEST-1').humans.map(fullName);
-    expect(expected).toHaveLength(HUMAN_RULES.startingSurvivors);
+    expect(expected).toHaveLength(HUMAN_RULES.recruitment.rounds);
     for (const name of expected) expect(screen.getByRole('article', { name })).toBeInTheDocument();
   });
 
@@ -51,6 +51,13 @@ describe('App', () => {
     fireEvent.change(within(dialog).getByLabelText(/seed/i), { target: { value: 'zombies' } });
     fireEvent.click(within(dialog).getByRole('button', { name: /start run/i }));
 
+    // Pick the first candidate each round.
+    for (let i = 0; i < HUMAN_RULES.recruitment.rounds; i++) {
+      const panel = screen.getByRole('dialog', { name: 'Recruit your survivors' });
+      fireEvent.click(
+        within(panel).getAllByRole('button', { name: /^Recruit / })[0] as HTMLElement,
+      );
+    }
     expect(screen.getByTestId('seed')).toHaveTextContent('ZOMBIES');
     const first = newGame('ZOMBIES').humans[0];
     expect(first && screen.getByRole('article', { name: fullName(first) })).toBeInTheDocument();

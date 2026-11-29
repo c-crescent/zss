@@ -8,8 +8,8 @@ import type { Mission } from './mission';
 export interface Schedule {
   /** Turns travelling to the location. */
   outbound: number;
-  /** Turns spent at the location. */
-  onSite: number;
+  /** Turns spent at the location, or null: stays until the player sends them home. */
+  onSite: number | null;
   /** Turns travelling back to base. */
   return: number;
 }
@@ -21,46 +21,60 @@ export const MISSION_SCHEDULES: Record<MissionKindId, (distance: number) => Sche
    */
   scout: (distance) => ({ outbound: distance - 1, onSite: 1, return: distance - 1 }),
 
-  /** PLACEHOLDER until gathering is designed: normal travel each way, 1 turn gathering. */
-  gather: (distance) => ({ outbound: distance, onSite: 1, return: distance }),
+  /**
+   * Visitors travel the full distance each way, and stay on site until the
+   * player sends them home (or they flee a horde).
+   */
+  visit: (distance) => ({ outbound: distance, onSite: null, return: distance }),
 };
 
 export function missionSchedule(kind: MissionKindId, distance: number): Schedule {
   return MISSION_SCHEDULES[kind](distance);
 }
 
-export function totalTurns(schedule: Schedule): number {
-  return schedule.outbound + schedule.onSite + schedule.return;
+/** Total turns for a fixed-length mission, or null if the stay is open-ended. */
+export function totalTurns(schedule: Schedule): number | null {
+  return schedule.onSite === null ? null : schedule.outbound + schedule.onSite + schedule.return;
 }
 
 export type MissionPhase = 'outbound' | 'onSite' | 'return';
 
 export interface MissionProgress {
   phase: MissionPhase;
-  /** Turns until the current phase ends. */
-  turnsLeftInPhase: number;
-  /** Turns until the survivors are back at base. */
-  turnsLeft: number;
+  /** Turns until the current phase ends, or null for an open-ended stay. */
+  turnsLeftInPhase: number | null;
+  /** Turns until the survivors are back at base, or null while staying on site. */
+  turnsLeft: number | null;
 }
 
 /**
  * Where a mission is in its trip at the start of turn `turnsElapsed`.
  * A phase of 0 turns (e.g. scouting a distance-1 location has no travel)
- * is skipped.
+ * is skipped. For open-ended stays, the return starts at `leftSiteAtTurn`.
  */
 export function missionProgress(
-  mission: Pick<Mission, 'kind' | 'startedAtTurn'>,
+  mission: Pick<Mission, 'kind' | 'startedAtTurn' | 'leftSiteAtTurn'>,
   distance: number,
   turnsElapsed: number,
 ): MissionProgress {
   const schedule = missionSchedule(mission.kind, distance);
-  const total = totalTurns(schedule);
   const done = turnsElapsed - mission.startedAtTurn;
-  const turnsLeft = Math.max(0, total - done);
 
   if (done < schedule.outbound) {
-    return { phase: 'outbound', turnsLeftInPhase: schedule.outbound - done, turnsLeft };
+    const left = schedule.onSite === null ? null : (totalTurns(schedule) ?? 0) - done;
+    return { phase: 'outbound', turnsLeftInPhase: schedule.outbound - done, turnsLeft: left };
   }
+
+  if (schedule.onSite === null) {
+    if (mission.leftSiteAtTurn === undefined || turnsElapsed < mission.leftSiteAtTurn) {
+      return { phase: 'onSite', turnsLeftInPhase: null, turnsLeft: null };
+    }
+    const left = Math.max(0, schedule.return - (turnsElapsed - mission.leftSiteAtTurn));
+    return { phase: 'return', turnsLeftInPhase: left, turnsLeft: left };
+  }
+
+  const total = schedule.outbound + schedule.onSite + schedule.return;
+  const turnsLeft = Math.max(0, total - done);
   if (done < schedule.outbound + schedule.onSite) {
     return {
       phase: 'onSite',

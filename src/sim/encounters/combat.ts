@@ -1,0 +1,94 @@
+import { COMBAT_RULES } from '@/content';
+import { maxTrauma, skillValue } from '../humans';
+import { addLog } from '../log';
+import type { Rng } from '../rng';
+import type { GameState } from '../state';
+import { chanceBelow, dodgeTarget, fleeTarget, partyFightScore } from './chances';
+import { activeVisitAt } from './party';
+
+/** What a group facing a horde does this turn. Chosen by the player; defaults to fight. */
+export type Tactic = 'fight' | 'flee';
+
+/** Tactics chosen this turn, by mission id. */
+export type Tactics = Readonly<Record<string, Tactic>>;
+
+/**
+ * Turn phase: every group facing an alerted horde either flees or fights.
+ *
+ * Flee: roll a d100; below the group's flee target (fleeTarget) and they
+ * escape, starting home next turn. Otherwise they're caught and must fight.
+ *
+ * Fight: the horde's threat drops by the group's total fight score. If
+ * that leaves nothing, the horde is wiped out (the location is cleared of
+ * zombies and looting can resume). Otherwise what's left is dealt as damage,
+ * split evenly between the group. Each survivor rolls a d100 against their
+ * Dodge: lower and they take nothing; otherwise the damage is reduced by
+ * their Endurance. Any damage taken adds 1 trauma.
+ */
+export function resolveEncounters(draft: GameState, rng: Rng, tactics: Tactics): void {
+  const d100 = () => rng.int(1, COMBAT_RULES.dieSides);
+
+  for (const mission of draft.missions) {
+    if (!mission.encounter) continue;
+    const visit = activeVisitAt(draft, mission.locationId);
+    if (!visit || visit.mission.id !== mission.id || visit.party.length === 0) continue;
+    const { location } = visit;
+    const party = visit.party
+      .map((p) => draft.humans.find((h) => h.id === p.id))
+      .filter((h) => h !== undefined);
+    const log = (message: string, tone: 'info' | 'success' | 'warn' | 'danger') =>
+      addLog(draft, { turn: draft.turnsElapsed, tone, locationId: location.id, message });
+
+    // Flee?
+    if ((tactics[mission.id] ?? 'fight') === 'flee') {
+      const target = fleeTarget(party).result;
+      const roll = d100();
+      if (roll < target) {
+        delete mission.encounter;
+        mission.leftSiteAtTurn = draft.turnsElapsed + 1;
+        log(
+          `The group escaped from ${location.name} (rolled ${roll}, needed under ${target}).`,
+          'success',
+        );
+        continue;
+      }
+      log(
+        `The group couldn’t get away (rolled ${roll}, needed under ${target}) and had to fight.`,
+        'warn',
+      );
+    }
+
+    // Fight.
+    const fight = partyFightScore(party).result;
+    const threat = Math.max(0, mission.encounter.threat - fight);
+    if (threat === 0) {
+      delete mission.encounter;
+      location.hidden.zombies = 'none';
+      log(`The group fought off the horde at ${location.name}!`, 'success');
+      continue;
+    }
+    mission.encounter.threat = threat;
+
+    const share = Math.floor(threat / party.length);
+    for (const human of party) {
+      const dodge = dodgeTarget(human).result; // their own Dodge + Luck
+      const roll = d100();
+      if (roll < dodge) {
+        log(`${human.info.firstName} dodged the attack (rolled ${roll}, under ${dodge}).`, 'info');
+        continue;
+      }
+      const damage = Math.max(0, share - skillValue(human, 'endurance'));
+      if (damage === 0) {
+        log(`${human.info.firstName} shrugged off the attack.`, 'info');
+        continue;
+      }
+      human.stats.health = Math.max(0, human.stats.health - damage);
+      human.stats.trauma = Math.min(maxTrauma(human), human.stats.trauma + 1);
+      log(`${human.info.firstName} took ${damage} damage (+1 trauma).`, 'danger');
+    }
+    log(
+      `The horde has ${threat} threat left (${chanceBelow(fleeTarget(party).result)}% chance to flee).`,
+      'warn',
+    );
+  }
+}

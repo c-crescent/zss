@@ -25,8 +25,10 @@ export type ItemDestination =
   { type: 'base'; name: string } | { type: 'location'; name: string; location: Location };
 
 /**
- * The place a survivor is standing in, or null while they're travelling.
- * (A survivor assigned to a mission this turn hasn't left yet: still at base.)
+ * Where a survivor can put items down right now: the base, or the location
+ * they're visiting. Null while travelling, and for scouts (they only look
+ * around; they can't leave anything behind). A survivor assigned to a
+ * mission this turn hasn't left yet, so they're still at the base.
  */
 export function itemDestination(
   state: Pick<GameState, 'missions' | 'locations' | 'turnsElapsed'>,
@@ -34,7 +36,7 @@ export function itemDestination(
 ): ItemDestination | null {
   const where = whereabouts(state, [], humanId);
   if (where.type === 'base') return { type: 'base', name: BASE.name };
-  if (where.type === 'mission' && where.phase === 'onSite') {
+  if (where.type === 'mission' && where.phase === 'onSite' && where.mission.kind === 'visit') {
     return { type: 'location', name: where.location.name, location: where.location };
   }
   return null;
@@ -45,7 +47,12 @@ export function canTransfer(
   state: Pick<GameState, 'missions' | 'locations' | 'turnsElapsed'>,
   humanId: HumanId,
 ): string | null {
-  return itemDestination(state, humanId) ? null : "Can't drop items while travelling.";
+  if (itemDestination(state, humanId)) return null;
+  const where = whereabouts(state, [], humanId);
+  if (where.type === 'mission' && where.phase === 'onSite' && where.mission.kind === 'scout') {
+    return "Scouts can't leave items behind.";
+  }
+  return "Can't drop items while travelling.";
 }
 
 /** The inventory a destination stores items in. */
@@ -65,7 +72,7 @@ export function canDrop(
   quantity: number,
 ): string | null {
   const destination = itemDestination(state, humanId);
-  if (!destination) return "Can't drop items while travelling.";
+  if (!destination) return canTransfer(state, humanId);
   const stack = state.humans.find((h) => h.id === humanId)?.inventory[stackIndex];
   if (!stack) return 'That item is gone.';
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > stack.quantity) {

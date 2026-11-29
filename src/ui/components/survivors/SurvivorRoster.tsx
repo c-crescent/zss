@@ -1,4 +1,6 @@
 import { useGameStore } from '@/store/gameStore';
+import { EventLog } from '../EventLog';
+import { FallenList } from './FallenList';
 import { SurvivorCard } from './SurvivorCard';
 
 /** The side list of survivors: condensed rows that expand into full cards. */
@@ -16,10 +18,12 @@ export function SurvivorRoster() {
       <ul className="space-y-2">
         {humans.map((h) => (
           <li key={h.id}>
-            <SurvivorCard human={h} group={humans} />
+            <SurvivorCard human={h} />
           </li>
         ))}
       </ul>
+      <FallenList />
+      <EventLog />
     </section>
   );
 }

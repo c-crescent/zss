@@ -51,7 +51,7 @@ export interface Human {
   };
 
   /**
-   * Ranks trained in each skill (0–10), NOT the skill's value. The value
+   * Ranks trained in each skill (0–20), NOT the skill's value. The value
    * adds the linked attribute: use skillValue(human, skill) from formulas.ts.
    */
   trainedSkills: Record<SkillId, number>;

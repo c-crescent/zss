@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   ITEM_CATEGORIES,
   MISSION_KIND_IDS,
@@ -8,6 +9,7 @@ import {
   type ZombieTierId,
 } from '@/content';
 import {
+  activeVisitAt,
   fullName,
   hasSignsOfSurvivors,
   itemCategories,
@@ -19,6 +21,7 @@ import { duration } from '../../format';
 import { stackKey } from '../../itemLabels';
 import { sortInventory } from '../../sortItems';
 import { ItemRow } from '../items/ItemRow';
+import { LocationPanel } from '../visit/LocationPanel';
 import { AssignSlot } from './AssignSlot';
 
 // Full class names so Tailwind can find them.
@@ -36,11 +39,17 @@ const ATTITUDE_TONE: Record<NpcAttitudeId, string> = {
   friendly: 'text-accent',
 };
 
+// Full class names so Tailwind can find them.
+const HEADING_TONE = { unscouted: '', scouted: 'text-success', empty: 'text-warn' } as const;
+
 /** A location's public details, its hidden details once scouted, and its mission slots. */
 export function LocationCard({ location }: { location: Location }) {
   const game = useGameStore((s) => s.game);
   const missions = game.missions.filter((m) => m.locationId === location.id);
   const { zombies, items, npc } = location.hidden;
+  const visit = activeVisitAt(game, location.id);
+  const status = !location.scouted ? 'unscouted' : items.length === 0 ? 'empty' : 'scouted';
+  const [panelOpen, setPanelOpen] = useState(false);
 
   return (
     <article
@@ -50,14 +59,30 @@ export function LocationCard({ location }: { location: Location }) {
     >
       {/* Public details */}
       <header className="flex items-baseline justify-between gap-2">
-        <h3 className={`font-semibold ${location.scouted ? 'text-success' : ''}`}>
+        {/* Scouted: green "(Scouted)", or yellow "(Empty)" once nothing is left. Only
+            known once scouted, so an unscouted location never shows either. */}
+        <h3 className={`font-semibold ${HEADING_TONE[status]}`}>
           {location.name}
-          {location.scouted && <span className="font-normal"> (Scouted)</span>}
+          {status !== 'unscouted' && (
+            <span className="font-normal"> ({status === 'empty' ? 'Empty' : 'Scouted'})</span>
+          )}
         </h3>
         <span className="shrink-0 text-xs text-muted tabular-nums">
           {duration(location.distance)} away
         </span>
       </header>
+      {visit && (
+        <>
+          <button
+            type="button"
+            onClick={() => setPanelOpen(true)}
+            className={`mt-2 w-full rounded px-2 py-1 text-sm font-medium ${visit.mission.encounter ? 'bg-danger text-accent-ink' : 'bg-accent text-accent-ink'} hover:opacity-90`}
+          >
+            {visit.mission.encounter ? 'Horde alerted! Open location' : 'Open location'}
+          </button>
+          <LocationPanel visit={visit} open={panelOpen} onOpenChange={setPanelOpen} />
+        </>
+      )}
       <ul className="mt-2 flex flex-wrap gap-1" aria-label="Resources">
         {itemCategories(location).map((c) => (
           <li key={c} className="rounded bg-raised px-1.5 py-0.5 text-xs text-muted">
@@ -123,8 +148,14 @@ export function LocationCard({ location }: { location: Location }) {
           .join(', ');
         return (
           <p key={m.id} className="mt-2 text-xs text-accent">
-            {m.kind === 'scout' ? 'Scouting' : 'Mission'}: {names} · back in{' '}
-            {duration(progress.turnsLeft)}
+            {m.kind === 'scout' ? 'Scouting' : 'Visiting'}: {names} ·{' '}
+            {progress.phase === 'outbound'
+              ? `arrives in ${duration(progress.turnsLeftInPhase ?? 0)}`
+              : progress.turnsLeft === null
+                ? m.encounter
+                  ? 'fighting a horde!'
+                  : 'on site'
+                : `back in ${duration(progress.turnsLeft)}`}
           </p>
         );
       })}

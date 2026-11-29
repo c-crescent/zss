@@ -17,17 +17,22 @@ export function whereaboutsText(where: Whereabouts): { title: string; detail?: s
         case 'outbound':
           return {
             title: `Travelling to ${where.location.name}`,
-            detail: `Arrives in ${duration(where.turnsLeftInPhase)}`,
+            detail: `Arrives in ${duration(where.turnsLeftInPhase ?? 0)}`,
           };
         case 'onSite':
+          if (where.mission.kind === 'visit') {
+            return where.mission.encounter
+              ? { title: `Fighting at ${where.location.name}`, detail: 'The horde is alerted!' }
+              : { title: `Visiting ${where.location.name}` };
+          }
           return {
-            title: `${where.mission.kind === 'scout' ? 'Scouting' : 'At'} ${where.location.name}`,
-            detail: `${duration(where.turnsLeftInPhase)} left`,
+            title: `Scouting ${where.location.name}`,
+            detail: `${duration(where.turnsLeftInPhase ?? 0)} left`,
           };
         case 'return':
           return {
             title: `Returning from ${where.location.name}`,
-            detail: `Back in ${duration(where.turnsLeft)}`,
+            detail: `Back in ${duration(where.turnsLeft ?? 0)}`,
           };
       }
   }

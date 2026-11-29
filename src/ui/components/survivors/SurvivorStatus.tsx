@@ -1,5 +1,11 @@
 import { FACILITIES } from '@/content';
-import { constructionBy, constructionTurnsLeft, whereabouts, type HumanId } from '@/sim';
+import {
+  activityOf,
+  constructionBy,
+  constructionTurnsLeft,
+  whereabouts,
+  type HumanId,
+} from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { duration } from '../../format';
 import { whereaboutsText } from '../../whereaboutsText';
@@ -26,6 +32,9 @@ export function SurvivorStatus({ humanId }: { humanId: HumanId }) {
     tone = 'building';
     title = `Building ${FACILITIES[building.facility].name}`;
     detail = left === null ? undefined : `${duration(left)} left`;
+  } else if (where.type !== 'assigned' && activityOf(game, humanId) === 'resting') {
+    // Resting (sleeping) restores stamina and eases stress.
+    detail = detail ? `${detail} · resting` : 'Resting';
   }
 
   return (

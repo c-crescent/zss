@@ -16,9 +16,10 @@ describe('human content', () => {
       expect(r.min).toBeLessThanOrEqual(r.max);
   });
 
-  it('can fit the starting attribute points under the maximum', () => {
-    const { min, max, startingPoints } = HUMAN_RULES.attributes;
-    expect(startingPoints).toBeLessThanOrEqual((max - min) * ATTRIBUTE_IDS.length);
+  it('can fit the starting attribute points under the rolled maximum', () => {
+    const { min, max, startingPoints, startingMax } = HUMAN_RULES.attributes;
+    expect(startingMax).toBeLessThanOrEqual(max);
+    expect(startingPoints).toBeLessThanOrEqual((startingMax - min) * ATTRIBUTE_IDS.length);
   });
 
   it('can fit the starting skill ranks under the maximum', () => {
@@ -78,7 +79,8 @@ describe('human content', () => {
   it('has enough unique names for a starting group', () => {
     for (const pool of Object.values(FIRST_NAMES)) expect(pool.length).toBeGreaterThan(0);
     expect(new Set(LAST_NAMES).size).toBe(LAST_NAMES.length);
-    expect(LAST_NAMES.length).toBeGreaterThanOrEqual(HUMAN_RULES.startingSurvivors);
+    const { rounds, choicesPerRound } = HUMAN_RULES.recruitment;
+    expect(LAST_NAMES.length).toBeGreaterThanOrEqual(rounds * choicesPerRound);
   });
 
   it('has at least one occupation and one gender with weight', () => {
@@ -88,6 +90,14 @@ describe('human content', () => {
 });
 
 describe('relationship tiers', () => {
+  it('gives no teamwork for Distant, and never less for a closer tier', () => {
+    expect(RELATIONSHIP_TIERS[0]?.teamwork).toBe(0);
+    RELATIONSHIP_TIERS.forEach((tier, i) => {
+      const prev = RELATIONSHIP_TIERS[i - 1];
+      if (prev) expect(tier.teamwork).toBeGreaterThanOrEqual(prev.teamwork);
+    });
+  });
+
   it('has a starting range inside the overall range', () => {
     const { min, max, starting } = RELATIONSHIP_RULES;
     expect(starting.min).toBeGreaterThanOrEqual(min);

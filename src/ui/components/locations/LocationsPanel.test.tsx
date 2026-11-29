@@ -27,11 +27,14 @@ beforeEach(() => {
   useGameStore.setState({
     game: { ...game, locations: [location, ...game.locations.slice(1)] },
     orders: [],
+    survivorPanel: null,
   });
 });
 
 const card = () => screen.getByRole('article', { name: location.name });
 const survivorCard = () => screen.getByRole('article', { name: fullName(human) });
+/** The open survivor panel (after expand()). */
+const survivorPanel = () => screen.getByRole('dialog', { name: fullName(human) });
 const status = () => within(survivorCard()).getByTestId('survivor-status');
 const scoutPlusName = () => `Add survivor to scout ${location.name}`;
 const scoutPlus = () => within(card()).getByRole('button', { name: scoutPlusName() });
@@ -84,6 +87,35 @@ describe('Locations', () => {
     expect(within(card()).getByText('Signs of other survivors')).toBeInTheDocument();
   });
 
+  it('marks a scouted location with no items left as (Empty), in yellow', () => {
+    const show = (l: Location) => {
+      useGameStore.setState((st) => ({
+        game: { ...st.game, locations: [l, ...st.game.locations.slice(1)] },
+      }));
+      const view = render(<App />);
+      const heading = within(card()).getByRole('heading', { level: 3 });
+      return { heading, unmount: view.unmount };
+    };
+    const empty = { ...location, hidden: { ...location.hidden, items: [] } };
+
+    // Not scouted: nothing is known, so no label at all.
+    let view = show(empty);
+    expect(view.heading).toHaveTextContent(new RegExp(`^${location.name}$`));
+    view.unmount();
+
+    // Scouted with items: (Scouted), green.
+    view = show({ ...location, scouted: true });
+    expect(view.heading).toHaveTextContent(`${location.name} (Scouted)`);
+    expect(view.heading).toHaveClass('text-success');
+    view.unmount();
+
+    // Scouted and empty: (Empty), yellow, instead of (Scouted).
+    view = show({ ...empty, scouted: true });
+    expect(view.heading).toHaveTextContent(`${location.name} (Empty)`);
+    expect(view.heading).not.toHaveTextContent('Scouted');
+    expect(view.heading).toHaveClass('text-warn');
+  });
+
   it('shows the base with every survivor at home', () => {
     render(<App />);
     const base = screen.getByRole('list', { name: 'At base' });
@@ -132,11 +164,12 @@ describe('Locations', () => {
     expect(status()).toHaveTextContent('At Base');
   });
 
-  it('does not allow gathering yet', () => {
+  it('offers visiting, for up to 4 survivors', () => {
     render(<App />);
     expect(
-      within(card()).getByRole('button', { name: `Add survivor to gather ${location.name}` }),
-    ).toBeDisabled();
+      within(card()).getByRole('button', { name: `Add survivor to visit ${location.name}` }),
+    ).toBeEnabled();
+    expect(within(card()).getByTestId('slot-visit')).toHaveTextContent('Visit');
   });
 
   it('plays out a whole scouting trip and reveals the location', async () => {
@@ -183,7 +216,13 @@ describe('Base inventory and transfers', () => {
     }));
   });
 
-  const baseList = () => screen.getByRole('list', { name: 'Base inventory' });
+  /** Opens the base panel (if it isn't open) and returns its inventory list. */
+  const baseList = () => {
+    if (!screen.queryByRole('dialog', { name: 'Base' })) {
+      fireEvent.click(screen.getByRole('button', { name: 'Open base' }));
+    }
+    return screen.getByRole('list', { name: 'Base inventory' });
+  };
   const expand = () =>
     fireEvent.click(
       within(survivorCard()).getByRole('button', { name: new RegExp(fullName(human)) }),
@@ -204,11 +243,12 @@ describe('Base inventory and transfers', () => {
     render(<App />);
     expand();
     const before = useGameStore.getState().game.baseInventory;
-    fireEvent.click(within(survivorCard()).getByRole('button', { name: `Move ${name} to Base` }));
+    fireEvent.click(within(survivorPanel()).getByRole('button', { name: `Move ${name} to Base` }));
 
     const after = useGameStore.getState().game;
     expect(after.humans[0]?.inventory).toHaveLength(human.inventory.length - 1);
     expect(totalItems(after.baseInventory)).toBe(totalItems(before) + first.quantity);
+    fireEvent.click(within(survivorPanel()).getByRole('button', { name: 'Close' }));
     expect(baseList()).toHaveTextContent(name);
   });
 
@@ -223,7 +263,7 @@ describe('Base inventory and transfers', () => {
     const first = human.inventory[0];
     if (!first) throw new Error('survivor has no items');
     expect(
-      within(survivorCard()).getByRole('button', { name: `Move ${ITEMS[first.item].name}` }),
+      within(survivorPanel()).getByRole('button', { name: `Move ${ITEMS[first.item].name}` }),
     ).toBeDisabled();
   });
 });

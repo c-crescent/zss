@@ -1,9 +1,10 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useState } from 'react';
+import { HUMAN_RULES } from '@/content';
 import { useGameStore } from '@/store/gameStore';
 
 export function NewGameDialog() {
-  const startNewGame = useGameStore((s) => s.startNewGame);
+  const beginRecruitment = useGameStore((s) => s.beginRecruitment);
   const [open, setOpen] = useState(false);
   const [seed, setSeed] = useState('');
 
@@ -27,13 +28,14 @@ export function NewGameDialog() {
         <Dialog.Content className="fixed top-1/2 left-1/2 w-96 -translate-1/2 rounded-lg border border-line bg-panel p-6 shadow-xl">
           <Dialog.Title className="text-lg font-semibold">Start a new run?</Dialog.Title>
           <Dialog.Description className="mt-2 text-sm text-muted">
-            Your current run will be replaced. Enter a seed to replay a specific run, or leave it
-            blank for a random one.
+            Your current run will be replaced: you'll pick {HUMAN_RULES.recruitment.rounds}{' '}
+            survivors to start with. Enter a seed to replay a specific run, or leave it blank for a
+            random one.
           </Dialog.Description>
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              startNewGame(seed);
+              beginRecruitment(seed);
               setOpen(false);
             }}
           >

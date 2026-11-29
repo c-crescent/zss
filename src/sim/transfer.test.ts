@@ -110,19 +110,29 @@ describe('transferring items', () => {
     expect(transferStack(game, 'h1', 0, 1)).toBe(game);
   });
 
-  it('drops items at the location while the survivor is there', () => {
-    let game = sendScout(setup());
-    game = resolveTurn(game); // arrived: scouting (on site)
-    const locationId = game.locations[0]?.id;
+  it('drops items at the location while visiting it', () => {
+    const [first, ...rest] = setup().locations;
+    if (!first) throw new Error('no location');
+    let game: GameState = { ...setup(), locations: [{ ...first, distance: 1 }, ...rest] };
+    game = resolveTurn(game, [{ kind: 'visit', locationId: first.id, humanIds: ['h1'] }]);
     expect(itemDestination(game, 'h1')).toMatchObject({ type: 'location' });
 
     const next = transferStack(game, 'h1', 1, 1);
-    const location = next.locations.find((l) => l.id === locationId);
+    const location = next.locations.find((l) => l.id === first.id);
     expect(countItem(location?.hidden.items ?? [], 'crowbar')).toBeGreaterThanOrEqual(1);
     expect(countItem(next.humans[0]?.inventory ?? [], 'crowbar')).toBe(0);
+  });
 
-    // And on the way back, travelling again: not allowed.
-    expect(canTransfer(resolveTurn(next), 'h1')).toMatch(/travelling/);
+  it('does not let a scout leave items at the location', () => {
+    let game = sendScout(setup());
+    game = resolveTurn(game); // arrived: scouting (on site)
+    expect(itemDestination(game, 'h1')).toBeNull();
+    expect(canTransfer(game, 'h1')).toMatch(/Scouts can't leave items behind/);
+    expect(canDrop(game, 'h1', 1, 1)).toMatch(/Scouts can't leave items behind/);
+    expect(transferStack(game, 'h1', 1, 1)).toBe(game);
+
+    // And on the way back, travelling: not allowed either.
+    expect(canTransfer(resolveTurn(game), 'h1')).toMatch(/travelling/);
   });
 });
 

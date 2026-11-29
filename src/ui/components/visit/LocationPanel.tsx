@@ -1,0 +1,187 @@
+import { ZOMBIE_TIERS } from '@/content';
+import { alertChance, canLeave, fullName, statMax, teamwork, type ActiveVisit } from '@/sim';
+import { useGameStore } from '@/store/gameStore';
+import { duration } from '../../format';
+import { stackKey } from '../../itemLabels';
+import { sortInventory } from '../../sortItems';
+import { ItemRow } from '../items/ItemRow';
+import { TransferButton } from '../items/TransferButton';
+import { PopupPanel } from '../PopupPanel';
+import { Tip } from '../Tip';
+import { EncounterSection } from './EncounterSection';
+import { LootButton } from './LootButton';
+
+interface LocationPanelProps {
+  visit: ActiveVisit;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+const TONE = {
+  info: 'text-muted',
+  success: 'text-success',
+  warn: 'text-warn',
+  danger: 'text-danger',
+} as const;
+
+/**
+ * The pop-up panel for a location your survivors are visiting: what's
+ * there, taking items (and the chance of alerting the horde), the horde if
+ * it's alerted, your group's inventories, and recent events here.
+ */
+export function LocationPanel({ visit, open, onOpenChange }: LocationPanelProps) {
+  const game = useGameStore((s) => s.game);
+  const leave = useGameStore((s) => s.leave);
+  const { location, party } = visit;
+  const alert = alertChance(location.hidden.zombies, party);
+  const team = teamwork(party);
+  const leaveBlocked = canLeave(game, location.id);
+  const events = game.log
+    .filter((e) => e.locationId === location.id)
+    .slice(-8)
+    .reverse();
+
+  return (
+    <PopupPanel
+      open={open}
+      onOpenChange={onOpenChange}
+      title={location.name}
+      subtitle={
+        <span className="flex flex-wrap gap-x-4">
+          <span>
+            Zombies: <span className="text-ink">{ZOMBIE_TIERS[location.hidden.zombies].name}</span>
+          </span>
+          <Tip
+            content={
+              <div className="space-y-0.5 tabular-nums">
+                <p>= {alert.formula}</p>
+                <p>
+                  = {alert.working} = {alert.result}%
+                </p>
+              </div>
+            }
+          >
+            <span tabIndex={0} className="cursor-help underline decoration-dotted">
+              Chance to alert the horde per item taken:{' '}
+              <span className="text-ink" data-testid="alert-chance">
+                {alert.result}%
+              </span>
+            </span>
+          </Tip>
+          <Tip
+            content={
+              <div className="space-y-0.5 tabular-nums">
+                <p>{team.formula}</p>
+                <p>
+                  = {team.working} = {team.result}
+                </p>
+                <p className="text-muted">
+                  Adds to fighting and fleeing, and lowers the chance of alerting the horde.
+                </p>
+              </div>
+            }
+          >
+            <span tabIndex={0} className="cursor-help underline decoration-dotted">
+              Teamwork:{' '}
+              <span className="text-success" data-testid="teamwork">
+                +{team.result}
+              </span>
+            </span>
+          </Tip>
+        </span>
+      }
+      footer={
+        <Tip
+          content={leaveBlocked ?? `Head home: ${duration(location.distance)} back to the base.`}
+        >
+          <span tabIndex={0} className="inline-flex">
+            <button
+              type="button"
+              disabled={leaveBlocked !== null}
+              onClick={() => {
+                leave(location.id);
+                onOpenChange(false);
+              }}
+              className="rounded bg-accent px-3 py-1 text-sm font-medium text-accent-ink hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Return home
+            </button>
+          </span>
+        </Tip>
+      }
+    >
+      <div className="space-y-4">
+        <EncounterSection visit={visit} />
+
+        <div className="grid gap-4 md:grid-cols-2">
+          {/* What's here */}
+          <section aria-label="Items here">
+            <h3 className="mb-1 text-xs tracking-wide text-muted uppercase">Items here</h3>
+            {location.hidden.items.length === 0 ? (
+              <p className="text-sm text-faint">Nothing left.</p>
+            ) : (
+              <ul className="space-y-1" aria-label="Location items">
+                {sortInventory(location.hidden.items).map(({ stack, index }) => (
+                  <ItemRow
+                    key={stackKey(stack, index)}
+                    stack={stack}
+                    action={<LootButton visit={visit} stack={stack} stackIndex={index} />}
+                  />
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {/* Your group */}
+          <section aria-label="Your group">
+            <h3 className="mb-1 text-xs tracking-wide text-muted uppercase">
+              Your group ({party.length})
+            </h3>
+            <ul className="space-y-3">
+              {party.map((h) => (
+                <li key={h.id} aria-label={fullName(h)} className="rounded border border-line p-2">
+                  <div className="flex justify-between text-sm">
+                    <span className="font-medium">{fullName(h)}</span>
+                    <span className="text-xs text-muted tabular-nums">
+                      HP {h.stats.health}/{statMax(h, 'health')} · Trauma {h.stats.trauma}/
+                      {statMax(h, 'trauma')}
+                    </span>
+                  </div>
+                  {h.inventory.length === 0 ? (
+                    <p className="mt-1 text-xs text-faint">Carrying nothing.</p>
+                  ) : (
+                    <ul className="mt-1 space-y-0.5" aria-label={`${fullName(h)}'s items`}>
+                      {sortInventory(h.inventory).map(({ stack, index }) => (
+                        <ItemRow
+                          key={stackKey(stack, index)}
+                          stack={stack}
+                          compact
+                          action={
+                            <TransferButton humanId={h.id} stack={stack} stackIndex={index} />
+                          }
+                        />
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+
+        {events.length > 0 && (
+          <section aria-label="What happened here">
+            <h3 className="mb-1 text-xs tracking-wide text-muted uppercase">What happened here</h3>
+            <ul className="space-y-0.5 text-sm">
+              {events.map((e, i) => (
+                <li key={`${e.turn}-${i}`} className={TONE[e.tone]}>
+                  {e.message}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
+    </PopupPanel>
+  );
+}

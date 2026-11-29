@@ -59,26 +59,27 @@ seed. Seeds are not case-sensitive.
 
 ## Where to change things
 
-| To change...                                | Edit                                                |
-| ------------------------------------------- | --------------------------------------------------- |
-| Attributes (strength, speed, ...)           | `src/content/humans/attributes.ts`                  |
-| Skills and their linked attributes          | `src/content/humans/skills.ts`                      |
-| Limits, starting points, group size, age    | `src/content/humans/rules.ts`                       |
-| Occupations and their attribute changes     | `src/content/humans/occupations.ts`                 |
-| Relationship range and descriptions         | `src/content/humans/relationships.ts`               |
-| Names, genders                              | `src/content/humans/names.ts`, `genders.ts`         |
-| Items and their weights                     | `src/content/items/items.ts`                        |
-| Item categories and weapon types            | `src/content/items/categories.ts`, `weaponTypes.ts` |
-| Location types, place names, rules          | `src/content/locations/`                            |
-| Zombie tiers, NPC attitudes                 | `src/content/locations/zombies.ts`, `npcs.ts`       |
-| Mission kinds                               | `src/content/missions.ts`                           |
-| Facilities: cost, build time                | `src/content/base/facilities.ts`                    |
-| Base rules: slots, fortification, materials | `src/content/base/rules.ts`                         |
-| Mission durations                           | `src/sim/missions/schedule.ts`                      |
-| Formulas (max health, XP, encumbrance)      | `src/sim/humans/formulas.ts`                        |
-| What a human is made of                     | `src/sim/humans/human.ts`                           |
-| How survivors are rolled                    | `src/sim/humans/generate.ts`                        |
-| Colours                                     | `src/index.css`                                     |
+| To change...                                       | Edit                                                |
+| -------------------------------------------------- | --------------------------------------------------- |
+| Attributes (strength, speed, ...)                  | `src/content/humans/attributes.ts`                  |
+| Skills and their linked attributes                 | `src/content/humans/skills.ts`                      |
+| Limits, starting points, group size, age           | `src/content/humans/rules.ts`                       |
+| Occupations and their attribute changes            | `src/content/humans/occupations.ts`                 |
+| Relationship range and descriptions                | `src/content/humans/relationships.ts`               |
+| Names, genders                                     | `src/content/humans/names.ts`, `genders.ts`         |
+| Items and their weights                            | `src/content/items/items.ts`                        |
+| Item categories and weapon types                   | `src/content/items/categories.ts`, `weaponTypes.ts` |
+| Location types, place names, rules                 | `src/content/locations/`                            |
+| Zombie tiers (tier, stealth chance), NPC attitudes | `src/content/locations/zombies.ts`, `npcs.ts`       |
+| Mission kinds                                      | `src/content/missions.ts`                           |
+| Facilities: cost, build time                       | `src/content/base/facilities.ts`                    |
+| Base rules: slots, fortification, materials        | `src/content/base/rules.ts`                         |
+| Combat: threat per tier, dice, flee skills         | `src/content/combat.ts`                             |
+| Mission durations                                  | `src/sim/missions/schedule.ts`                      |
+| Formulas (max health, XP, encumbrance)             | `src/sim/humans/formulas.ts`                        |
+| What a human is made of                            | `src/sim/humans/human.ts`                           |
+| How survivors are rolled                           | `src/sim/humans/generate.ts`                        |
+| Colours                                            | `src/index.css`                                     |
 
 See [CLAUDE.md](CLAUDE.md) for the full conventions, which apply to human and
 AI contributors alike.

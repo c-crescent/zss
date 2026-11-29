@@ -1,4 +1,4 @@
-import { ATTRIBUTES, HUMAN_RULES, ITEMS, SKILLS, type SkillId } from '@/content';
+import { ATTRIBUTES, HUMAN_RULES, ITEMS, PROGRESSION_RULES, SKILLS, type SkillId } from '@/content';
 import type { Human } from './human';
 
 /**
@@ -9,7 +9,7 @@ import type { Human } from './human';
  * same few lines, so they can never disagree.
  *
  * "Strength" below is the attribute (1–10). "Endurance", "Fortitude" and
- * "Carry" are skill values (1–20: attribute + trained ranks; see skillValue()).
+ * "Carry" are skill values (1–30: attribute + trained ranks; see skillValue()).
  */
 
 type Skilled = Pick<Human, 'attributes' | 'trainedSkills'>;
@@ -51,7 +51,7 @@ export const MAX_FORMULAS = {
     };
   },
 
-  /** 51–70. */
+  /** 51–80. */
   stamina: (h: Skilled): Worked => {
     const endurance = skillValue(h, 'endurance');
     return {
@@ -81,7 +81,7 @@ export const MAX_FORMULAS = {
     };
   },
 
-  /** 4–7. Fortitude 11 gives 3 + ⌈2.2⌉ = 6. */
+  /** 4–9. Fortitude 11 gives 3 + ⌈2.2⌉ = 6. */
   stress: (h: Skilled): Worked => {
     const fortitude = skillValue(h, 'fortitude');
     return {
@@ -91,7 +91,7 @@ export const MAX_FORMULAS = {
     };
   },
 
-  /** 4–7. */
+  /** 4–9. */
   trauma: (h: Skilled): Worked => {
     const endurance = skillValue(h, 'endurance');
     return {
@@ -101,7 +101,7 @@ export const MAX_FORMULAS = {
     };
   },
 
-  /** Max carry weight, in kg. 11.2 kg at Strength 1 / Carry 1, 24 kg at 10 / 20. */
+  /** Max carry weight, in kg. 11.2 kg at Strength 1 / Carry 1, 26 kg at 10 / 30. */
   encumbrance: (h: Skilled): Worked => {
     const strength = h.attributes.strength;
     const carry = skillValue(h, 'carry');
@@ -151,17 +151,16 @@ export const encumbranceCapacity = (h: Skilled) => statMax(h, 'encumbrance');
 // ── Other formulas ──────────────────────────────────────────
 
 /**
- * Experience needed to go from `level` to `level + 1`.
- *
- * PLACEHOLDER: 100 × level (100 for level 1→2, 200 for 2→3, ...).
+ * Experience needed to go from `level` to `level + 1`: the same at every
+ * level (PROGRESSION_RULES.experiencePerLevel, 100).
  */
-export function experienceToNextLevel(level: number): number {
-  return 100 * level;
+export function experienceToNextLevel(_level: number): number {
+  return PROGRESSION_RULES.experiencePerLevel;
 }
 
 /**
  * A skill's value: its linked attribute plus the ranks trained in it,
- * kept within HUMAN_RULES.skills min–max (1–20).
+ * kept within HUMAN_RULES.skills min–max (1–30).
  */
 export function skillValue(human: Skilled, skill: SkillId): number {
   const { min, max } = HUMAN_RULES.skills;
@@ -169,7 +168,7 @@ export function skillValue(human: Skilled, skill: SkillId): number {
   return Math.min(max, Math.max(min, value));
 }
 
-/** Most ranks a skill can have trained: skill max − attribute max (20 − 10 = 10). */
+/** Most ranks a skill can have trained: skill max − attribute max (30 − 10 = 20). */
 export const MAX_TRAINED_RANKS = HUMAN_RULES.skills.max - HUMAN_RULES.attributes.max;
 
 /** Total weight (kg) of everything in a survivor's inventory. */

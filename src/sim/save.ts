@@ -20,9 +20,9 @@ import type { GameState } from './state';
  * After release: also add a migration from the previous version to
  * MIGRATIONS, and a test that loads an old-version save.
  */
-export const SAVE_VERSION = 11; // 11: survivors start empty-handed
+export const SAVE_VERSION = 13; // 13: 20 attribute points, rolled max 8
 
-export const GameStateSchema: z.ZodType<GameState> = z.object({
+export const GameStateSchema = z.object({
   seed: z.string().min(1),
   rng: z.number().int().nonnegative(),
   turnsElapsed: z.number().int().nonnegative(),
@@ -31,7 +31,23 @@ export const GameStateSchema: z.ZodType<GameState> = z.object({
   baseInventory: InventorySchema,
   locations: z.array(LocationSchema),
   missions: z.array(MissionSchema),
-});
+  log: z.array(
+    z.object({
+      turn: z.number().int().nonnegative(),
+      message: z.string(),
+      tone: z.enum(['info', 'success', 'warn', 'danger']),
+      locationId: z.string().optional(),
+    }),
+  ),
+  fallen: z.array(
+    z.object({
+      name: z.string(),
+      turn: z.number().int().nonnegative(),
+      cause: z.string(),
+      place: z.string(),
+    }),
+  ),
+}) as z.ZodType<GameState>;
 
 export interface SaveFile {
   version: number;

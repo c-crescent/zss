@@ -6,6 +6,7 @@ export {
   encumbranceCapacity,
   experienceToNextLevel,
   fullName,
+  recruitCandidates,
   MAX_TRAINED_RANKS,
   CAPPED_STATS,
   maxHealth,
@@ -23,6 +24,10 @@ export {
   type Worked,
   addItem,
   addStack,
+  canSpendSkillPoints,
+  roomInSkill,
+  spendSkillPoints,
+  type SkillAllocation,
   canCarry,
   canMerge,
   canReceive,
@@ -83,6 +88,31 @@ export {
   type BaseState,
   type Construction,
 } from './base';
+export { causeOfDeath, type FallenSurvivor } from './deaths';
+export {
+  activeVisitAt,
+  activeVisitOf,
+  alertChance,
+  canLeave,
+  canLoot,
+  chanceBelow,
+  dodgeTarget,
+  fightScore,
+  fleeTarget,
+  groupLuck,
+  hordeThreat,
+  leaveLocation,
+  lootStack,
+  partyFightScore,
+  partyOf,
+  teamwork,
+  type ActiveVisit,
+  type LootResult,
+  type Tactic,
+  type Tactics,
+} from './encounters';
+export { LOG_LIMIT, type LogEntry } from './log';
+export { activityOf, medicineHealth, type Activity } from './needs';
 export { newGame } from './newGame';
 export { deserialize, serialize, SAVE_VERSION } from './save';
 export { generateSeed, normalizeSeed } from './seed';

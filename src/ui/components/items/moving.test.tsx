@@ -14,17 +14,29 @@ beforeEach(() => {
   if (!first) throw new Error('no survivor');
   human = { ...first, inventory: addItem(addItem([], 'bandages', 6), 'bicycle') };
   const baseInventory = addItem(addItem(addItem([], 'gasCan', 8), 'car'), 'rope', 4);
-  useGameStore.setState({ game: { ...game, humans: [human, ...rest], baseInventory }, orders: [] });
+  useGameStore.setState({
+    game: { ...game, humans: [human, ...rest], baseInventory },
+    orders: [],
+    survivorPanel: null,
+  });
 });
 
 const state = (): GameState => useGameStore.getState().game;
 const me = () => state().humans.find((h) => h.id === human.id) ?? human;
 const survivorCard = () => screen.getByRole('article', { name: fullName(human) });
+/** The open survivor panel (after expand()). */
+const survivorPanel = () => screen.getByRole('dialog', { name: fullName(human) });
 const expand = () =>
   fireEvent.click(
     within(survivorCard()).getByRole('button', { name: new RegExp(fullName(human)) }),
   );
-const baseList = () => screen.getByRole('list', { name: 'Base inventory' });
+/** Opens the base panel (if it isn't open) and returns its inventory list. */
+const baseList = () => {
+  if (!screen.queryByRole('dialog', { name: 'Base' })) {
+    fireEvent.click(screen.getByRole('button', { name: 'Open base' }));
+  }
+  return screen.getByRole('list', { name: 'Base inventory' });
+};
 const baseRow = (name: string) =>
   within(baseList())
     .getAllByRole('listitem')
@@ -35,7 +47,7 @@ describe('moving items from a survivor', () => {
   it('asks how many when the stack has more than one, starting in the middle', async () => {
     render(<App />);
     expand();
-    fireEvent.click(within(survivorCard()).getByRole('button', { name: 'Move Bandages to Base' }));
+    fireEvent.click(within(survivorPanel()).getByRole('button', { name: 'Move Bandages to Base' }));
     const dialog = await popover('Move Bandages to Base');
     const slider = within(dialog).getByRole('slider');
     expect(slider).toHaveValue('3'); // middle of 1–6
@@ -54,7 +66,7 @@ describe('moving items from a survivor', () => {
   it('moves a single item straight away, with no slider', () => {
     render(<App />);
     expand();
-    fireEvent.click(within(survivorCard()).getByRole('button', { name: 'Move Bicycle to Base' }));
+    fireEvent.click(within(survivorPanel()).getByRole('button', { name: 'Move Bicycle to Base' }));
     expect(screen.queryByRole('slider')).toBeNull();
     expect(countItem(me().inventory, 'bicycle')).toBe(0);
     expect(countItem(state().baseInventory, 'bicycle')).toBe(1);
@@ -127,7 +139,7 @@ describe('moving from a sorted list', () => {
     expand();
     const rows = within(screen.getByRole('list', { name: 'Inventory' })).getAllByRole('listitem');
     expect(rows[0]).toHaveTextContent('Pistol');
-    fireEvent.click(within(survivorCard()).getByRole('button', { name: 'Move Pistol to Base' }));
+    fireEvent.click(within(survivorPanel()).getByRole('button', { name: 'Move Pistol to Base' }));
     expect(countItem(me().inventory, 'pistol')).toBe(0);
     expect(countItem(me().inventory, 'rope')).toBe(1);
   });

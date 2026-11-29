@@ -1,0 +1,244 @@
+import { ITEM_RULES, itemDef, PROGRESSION_RULES, SURVIVAL_RULES, type ItemId } from '@/content';
+import {
+  gainExperience,
+  statMax,
+  takeFromStack,
+  type Human,
+  type HumanId,
+  type InventoryStack,
+} from './humans';
+import { addLog } from './log';
+import { missionProgress, whereabouts } from './missions';
+import type { GameState } from './state';
+
+/**
+ * The survival system: every turn costs hunger and thirst; being busy costs
+ * stamina; resting restores stamina and eases stress. Survivors eat, drink
+ * and use medicine on their own when they need to, and any need still low
+ * at the end of the turn adds stress. Numbers are in SURVIVAL_RULES
+ * (src/content/survival.ts).
+ */
+
+/** What a survivor is doing this turn. Everything except `resting` is busy. */
+export type Activity = 'resting' | 'building' | 'travelling' | 'scouting' | 'fighting';
+
+/** What a survivor is doing at the start of turn `state.turnsElapsed`. */
+export function activityOf(
+  state: Pick<GameState, 'missions' | 'locations' | 'turnsElapsed' | 'base'>,
+  humanId: HumanId,
+): Activity {
+  const mission = state.missions.find((m) => m.humanIds.includes(humanId));
+  if (mission) {
+    const location = state.locations.find((l) => l.id === mission.locationId);
+    const phase = location
+      ? missionProgress(mission, location.distance, state.turnsElapsed).phase
+      : 'outbound';
+    if (phase !== 'onSite') return 'travelling';
+    if (mission.kind === 'scout') return 'scouting';
+    return mission.encounter ? 'fighting' : 'resting';
+  }
+  if (state.base.construction.some((c) => c.builderId === humanId)) return 'building';
+  return 'resting';
+}
+
+/** Everyone's activity this turn, by id. Taken before the turn's events change it. */
+export function activitiesNow(
+  state: Pick<GameState, 'humans' | 'missions' | 'locations' | 'turnsElapsed' | 'base'>,
+): Record<HumanId, Activity> {
+  return Object.fromEntries(state.humans.map((h) => [h.id, activityOf(state, h.id)]));
+}
+
+/** The stats checked for stress at the end of the turn. */
+const WATCHED = ['health', 'stamina', 'hunger', 'thirst'] as const;
+
+/**
+ * Turn phase: applies the turn's survival costs to everyone still alive.
+ *   - everyone: −hunger, −thirst
+ *   - busy (travelling, scouting, fighting, building): −stamina (double when
+ *     fighting); every point spent is gained as experience, which can level
+ *     them up
+ *   - resting: +stamina (up to max; going over eases 1 more stress), −stress
+ */
+export function applyNeeds(
+  draft: GameState,
+  activities: Readonly<Record<HumanId, Activity>>,
+): void {
+  const r = SURVIVAL_RULES;
+  for (const human of draft.humans) {
+    const s = human.stats;
+    s.hunger = Math.max(0, s.hunger - r.hungerPerTurn);
+    s.thirst = Math.max(0, s.thirst - r.thirstPerTurn);
+
+    if ((activities[human.id] ?? 'resting') === 'resting') {
+      gainStamina(human, r.restStaminaGain);
+      s.stress = Math.max(0, s.stress - r.restStressRelief);
+    } else {
+      // Effort: stamina spent becomes experience. Fighting costs (and earns) double.
+      const cost =
+        r.busyStaminaCost * (activities[human.id] === 'fighting' ? r.fightingStaminaMultiplier : 1);
+      const spent = Math.min(s.stamina, cost);
+      s.stamina -= spent;
+      const levels = gainExperience(human, spent * PROGRESSION_RULES.experiencePerStamina);
+      if (levels > 0) {
+        addLog(draft, {
+          turn: draft.turnsElapsed,
+          tone: 'success',
+          message: `${human.info.firstName} reached level ${s.level}!`,
+        });
+      }
+    }
+  }
+}
+
+/** Health a medicine heals: ITEM_RULES.medicineHealthPerTrauma per trauma stack it heals. */
+export function medicineHealth(traumaHealed: number): number {
+  return traumaHealed * ITEM_RULES.medicineHealthPerTrauma;
+}
+
+/**
+ * Adds stamina, up to the cap. Any time a gain would go over the cap, the
+ * extra eases SURVIVAL_RULES.stressWhenStaminaOverflows stress instead.
+ * Use this for every stamina gain.
+ */
+export function gainStamina(human: Human, amount: number): void {
+  const max = statMax(human, 'stamina');
+  const s = human.stats;
+  if (s.stamina + amount > max) {
+    s.stress = Math.max(0, s.stress - SURVIVAL_RULES.stressWhenStaminaOverflows);
+  }
+  s.stamina = Math.min(max, s.stamina + amount);
+}
+
+// ── Looking after themselves ─────────────────────────────────
+
+/** Where a survivor can take food and medicine from: their inventory, and the base's if there. */
+interface Supplies {
+  /** Each inventory to use, in order, with a way to save it back. */
+  sources: { items: () => InventoryStack[]; save: (items: InventoryStack[]) => void }[];
+}
+
+function suppliesFor(draft: GameState, human: Human): Supplies {
+  const sources: Supplies['sources'] = [
+    { items: () => human.inventory, save: (items) => (human.inventory = items) },
+  ];
+  if (whereabouts(draft, [], human.id).type === 'base') {
+    sources.push({
+      items: () => draft.baseInventory,
+      save: (items) => (draft.baseInventory = items),
+    });
+  }
+  return { sources };
+}
+
+/**
+ * Finds the best stack for a purpose across the supplies (in order: own
+ * inventory, then the base), takes one item from it, and returns its id.
+ */
+function takeBest(
+  supplies: Supplies,
+  fits: (stack: InventoryStack) => boolean,
+  order: (a: InventoryStack, b: InventoryStack) => number,
+): ItemId | null {
+  for (const source of supplies.sources) {
+    const items = source.items();
+    const candidates = items
+      .map((stack, index) => ({ stack, index }))
+      .filter(({ stack }) => fits(stack));
+    if (candidates.length === 0) continue;
+    candidates.sort((a, b) => order(a.stack, b.stack));
+    const pick = candidates[0];
+    if (!pick) continue;
+    source.save(takeFromStack(items, pick.index, 1).rest);
+    return pick.stack.item;
+  }
+  return null;
+}
+
+/**
+ * Turn phase: survivors look after themselves, straight away.
+ *   - Hunger or thirst at or below 20: eat or drink, one item at a time,
+ *     until it's above 20 or there's nothing left that helps. Food that
+ *     spoils soonest is eaten first, then whatever restores the most.
+ *   - Trauma at its maximum (which would kill them), or health below 20: use
+ *     medicine, starting with what heals least (saving the best), until
+ *     trauma is below its maximum and health is 20 or more. Each use heals
+ *     both trauma and health (medicineHealth).
+ * Uses their own inventory first, then the base's if they're at the base.
+ */
+export function lookAfterThemselves(draft: GameState): void {
+  const limit = SURVIVAL_RULES.eatAtOrBelow;
+  for (const human of draft.humans) {
+    const supplies = suppliesFor(draft, human);
+    const s = human.stats;
+
+    for (const need of ['thirst', 'hunger'] as const) {
+      while (s[need] <= limit) {
+        const item = takeBest(
+          supplies,
+          (stack) => {
+            const def = itemDef(stack.item);
+            return def.category === 'food' && (def.restores[need] ?? 0) > 0;
+          },
+          (a, b) =>
+            (a.expiresAtTurn ?? Infinity) - (b.expiresAtTurn ?? Infinity) ||
+            restores(b, need) - restores(a, need),
+        );
+        if (!item) break;
+        const def = itemDef(item);
+        if (def.category !== 'food') break;
+        s.hunger = Math.min(statMax(human, 'hunger'), s.hunger + (def.restores.hunger ?? 0));
+        s.thirst = Math.min(statMax(human, 'thirst'), s.thirst + (def.restores.thirst ?? 0));
+        addLog(draft, {
+          turn: draft.turnsElapsed,
+          tone: 'info',
+          message: `${human.info.firstName} ${need === 'thirst' ? 'drank' : 'ate'} ${def.name}.`,
+        });
+      }
+    }
+
+    // Medicine: when trauma would kill them, or health is below the line.
+    const needsMedicine = () =>
+      s.trauma >= statMax(human, 'trauma') || s.health < SURVIVAL_RULES.healBelow;
+    while (needsMedicine()) {
+      const item = takeBest(
+        supplies,
+        (stack) => itemDef(stack.item).category === 'medicine',
+        (a, b) => heals(a) - heals(b),
+      );
+      if (!item) break;
+      const def = itemDef(item);
+      if (def.category !== 'medicine') break;
+      const health = medicineHealth(def.heals);
+      s.trauma = Math.max(0, s.trauma - def.heals);
+      s.health = Math.min(statMax(human, 'health'), s.health + health);
+      addLog(draft, {
+        turn: draft.turnsElapsed,
+        tone: 'warn',
+        message: `${human.info.firstName} used ${def.name} to pull through (−${def.heals} trauma, +${health} health).`,
+      });
+    }
+  }
+}
+
+const restores = (stack: InventoryStack, need: 'hunger' | 'thirst') => {
+  const def = itemDef(stack.item);
+  return def.category === 'food' ? (def.restores[need] ?? 0) : 0;
+};
+const heals = (stack: InventoryStack) => {
+  const def = itemDef(stack.item);
+  return def.category === 'medicine' ? def.heals : 0;
+};
+
+/**
+ * Turn phase, after survivors have looked after themselves: anyone with
+ * health, stamina, hunger or thirst still below 20 gains 1 stress (once,
+ * however many are low).
+ */
+export function stressFromLowNeeds(draft: GameState): void {
+  const r = SURVIVAL_RULES;
+  for (const human of draft.humans) {
+    if (WATCHED.some((stat) => human.stats[stat] < r.lowStatThreshold)) {
+      human.stats.stress = Math.min(statMax(human, 'stress'), human.stats.stress + r.stressWhenLow);
+    }
+  }
+}

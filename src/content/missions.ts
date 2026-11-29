@@ -23,11 +23,12 @@ export const MISSION_KINDS = {
     available: true,
     maxSurvivors: 1,
   },
-  gather: {
-    name: 'Gather',
-    description: 'Collect items from a location. Coming soon.',
-    available: false,
-    maxSurvivors: null,
+  visit: {
+    name: 'Visit',
+    description:
+      'Travel there with up to 4 survivors, look around and take what you can. Stay as long as you like; once a trip is under way, nobody else can join it.',
+    available: true,
+    maxSurvivors: 4,
   },
 } as const satisfies Record<string, MissionKindDef>;
 

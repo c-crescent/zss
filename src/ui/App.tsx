@@ -4,6 +4,8 @@ import { useGameStore } from '@/store/gameStore';
 import { LocationsPanel } from './components/locations/LocationsPanel';
 import { NewGameDialog } from './components/NewGameDialog';
 import { SeedBadge } from './components/SeedBadge';
+import { RecruitPanel } from './components/recruit/RecruitPanel';
+import { SurvivorPanel } from './components/survivors/SurvivorPanel';
 import { SurvivorRoster } from './components/survivors/SurvivorRoster';
 import { TimeCounter } from './components/TimeCounter';
 
@@ -39,6 +41,8 @@ export function App() {
             <SurvivorRoster />
           </aside>
         </main>
+        <SurvivorPanel />
+        <RecruitPanel />
       </div>
     </Tooltip.Provider>
   );

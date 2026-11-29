@@ -74,8 +74,9 @@ export function AssignSlot({ location, kind }: AssignSlotProps) {
               )}
               {def.available && (
                 <p className="mt-1 text-muted tabular-nums">
-                  {duration(schedule.outbound)} there + {duration(schedule.onSite)} on site +{' '}
-                  {duration(schedule.return)} back = {duration(totalTurns(schedule))}
+                  {schedule.onSite === null
+                    ? `${duration(schedule.outbound)} each way; stay as long as you like.`
+                    : `${duration(schedule.outbound)} there + ${duration(schedule.onSite)} on site + ${duration(schedule.return)} back = ${duration(totalTurns(schedule) ?? 0)}`}
                 </p>
               )}
               {blocked && <p className="mt-1 text-warn">{blocked}</p>}
@@ -85,7 +86,11 @@ export function AssignSlot({ location, kind }: AssignSlotProps) {
           <span tabIndex={0} className="flex-1 cursor-help text-sm">
             {def.name}{' '}
             <span className="text-xs text-muted">
-              {def.available ? `· ${duration(totalTurns(schedule))}` : '· coming soon'}
+              {!def.available
+                ? '· coming soon'
+                : schedule.onSite === null
+                  ? `· ${duration(schedule.outbound)} each way`
+                  : `· ${duration(totalTurns(schedule) ?? 0)}`}
             </span>
           </span>
         </Tip>

@@ -13,6 +13,12 @@ export const RELATIONSHIP_RULES = {
    * rolled separately for each direction (A → B and B → A).
    */
   starting: { min: 0, max: 29 },
+  /**
+   * At the end of every turn, survivors in the same place (at the base, or
+   * together on a mission, travelling or at a location) gain this much
+   * towards each other, both ways, up to `max`.
+   */
+  perTurnTogether: 1,
 } as const;
 
 export interface RelationshipTier {
@@ -22,6 +28,13 @@ export interface RelationshipTier {
   min: number;
   /** Highest points for this tier, inclusive. */
   max: number;
+  /**
+   * Teamwork bonus on a location visit, for each relationship at this tier
+   * between two members of the group (see src/sim/encounters/chances.ts):
+   * added to the group's fight score and flee target, and taken off the
+   * chance of alerting the horde (percentage points).
+   */
+  teamwork: number;
 }
 
 /**
@@ -29,9 +42,9 @@ export interface RelationshipTier {
  * with no gaps or overlaps; a test (humans.test.ts) checks this.
  */
 export const RELATIONSHIP_TIERS = [
-  { name: 'Distant', min: 0, max: 20 },
-  { name: 'Acquaintance', min: 21, max: 40 },
-  { name: 'Friend', min: 41, max: 60 },
-  { name: 'Close Friend', min: 61, max: 80 },
-  { name: 'Partners', min: 81, max: 100 },
+  { name: 'Distant', min: 0, max: 20, teamwork: 0 },
+  { name: 'Acquaintance', min: 21, max: 40, teamwork: 1 },
+  { name: 'Friend', min: 41, max: 60, teamwork: 2 },
+  { name: 'Close Friend', min: 61, max: 80, teamwork: 3 },
+  { name: 'Partners', min: 81, max: 100, teamwork: 4 },
 ] as const satisfies readonly RelationshipTier[];

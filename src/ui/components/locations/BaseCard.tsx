@@ -1,23 +1,29 @@
-import { BASE } from '@/content';
-import { fullName, humansOnMissions, totalItems } from '@/sim';
+import { useState } from 'react';
+import { BASE, BASE_RULES, FACILITIES } from '@/content';
+import {
+  builderOf,
+  constructionTurnsLeft,
+  facilitySlotsUsed,
+  fullName,
+  humansOnMissions,
+  totalItems,
+} from '@/sim';
 import { useGameStore } from '@/store/gameStore';
-import { stackKey } from '../../itemLabels';
-import { sortInventory } from '../../sortItems';
-import { FacilitiesSection } from '../base/FacilitiesSection';
-import { BaseMoveButton } from '../items/BaseMoveButton';
-import { ItemRow } from '../items/ItemRow';
+import { duration } from '../../format';
+import { BasePanel } from '../base/BasePanel';
 import { Tip } from '../Tip';
 
 /**
- * The base: its properties (survivor slots, fortification), who is home,
- * its facilities, and what's stored here.
+ * The base on the main board, kept short: its stats, who is home, how many
+ * facility slots are used and what's being built. Long lists (facilities,
+ * inventory) live in the base panel ("Open base").
  */
 export function BaseCard() {
   const game = useGameStore((s) => s.game);
+  const [panelOpen, setPanelOpen] = useState(false);
   const away = humansOnMissions(game);
   const home = game.humans.filter((h) => !away.has(h.id));
-  const items = game.baseInventory;
-  const { survivorSlots, fortification } = game.base;
+  const { survivorSlots, fortification, construction } = game.base;
 
   return (
     <article
@@ -47,50 +53,71 @@ export function BaseCard() {
         </dl>
       </header>
 
-      <div className="mt-2 grid gap-3 md:grid-cols-2">
-        <div className="space-y-3">
-          <section>
-            <h4 className="mb-1 text-xs tracking-wide text-muted uppercase">
-              Home{' '}
-              <span className="normal-case">
-                {home.length}
-                {away.size > 0 ? ` · ${away.size} away` : ''}
-              </span>
-            </h4>
-            <ul className="flex flex-wrap gap-1" aria-label="At base">
-              {home.map((h) => (
-                <li key={h.id} className="rounded bg-raised px-1.5 py-0.5 text-xs">
-                  {fullName(h)}
-                </li>
-              ))}
-              {home.length === 0 && <li className="text-xs text-faint">Nobody is home.</li>}
-            </ul>
-          </section>
-          <FacilitiesSection />
-        </div>
-
+      <div className="mt-2 grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-start">
         <section>
-          <h4 className="mb-1 flex justify-between text-xs tracking-wide text-muted uppercase">
-            Inventory
-            <span className="normal-case">{totalItems(items)} items</span>
+          <h4 className="mb-1 text-xs tracking-wide text-muted uppercase">
+            Home{' '}
+            <span className="normal-case">
+              {home.length}
+              {away.size > 0 ? ` · ${away.size} away` : ''}
+            </span>
           </h4>
-          {items.length === 0 ? (
-            <p className="text-xs text-faint">Nothing stored.</p>
+          <ul className="flex flex-wrap gap-1" aria-label="At base">
+            {home.map((h) => (
+              <li key={h.id} className="rounded bg-raised px-1.5 py-0.5 text-xs">
+                {fullName(h)}
+              </li>
+            ))}
+            {home.length === 0 && <li className="text-xs text-faint">Nobody is home.</li>}
+          </ul>
+        </section>
+
+        <section aria-label="Facilities summary">
+          <h4 className="mb-1 text-xs tracking-wide text-muted uppercase">
+            Facilities{' '}
+            <span className="normal-case tabular-nums">
+              {facilitySlotsUsed(game)}/{BASE_RULES.facilitySlots}
+            </span>
+          </h4>
+          {construction.length === 0 ? (
+            <p className="text-xs text-faint">Nothing being built.</p>
           ) : (
-            <div data-scroll className="max-h-48 overflow-y-auto pr-1">
-              <ul className="space-y-0.5" aria-label="Base inventory">
-                {sortInventory(items).map(({ stack, index: i }) => (
-                  <ItemRow
-                    key={stackKey(stack, i)}
-                    stack={stack}
-                    action={<BaseMoveButton stack={stack} stackIndex={i} />}
-                  />
-                ))}
-              </ul>
-            </div>
+            <ul className="space-y-0.5 text-xs" aria-label="Being built">
+              {construction.map((c) => {
+                const builder = builderOf(game, c);
+                const left = constructionTurnsLeft(game, c);
+                return (
+                  <li key={c.facility} className="text-accent">
+                    {FACILITIES[c.facility].name} ·{' '}
+                    {builder && left !== null ? (
+                      <span className="text-muted">
+                        {builder.info.firstName}, {duration(left)} left
+                      </span>
+                    ) : (
+                      <span className="text-warn">paused: needs a builder</span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </section>
+
+        <div className="flex flex-col items-stretch gap-1 md:items-end">
+          <button
+            type="button"
+            onClick={() => setPanelOpen(true)}
+            className="rounded bg-accent px-3 py-1 text-sm font-medium text-accent-ink hover:opacity-90"
+          >
+            Open base
+          </button>
+          <span className="text-xs text-muted md:text-right" data-testid="base-item-count">
+            {totalItems(game.baseInventory)} items stored
+          </span>
+        </div>
       </div>
+
+      <BasePanel open={panelOpen} onOpenChange={setPanelOpen} />
     </article>
   );
 }

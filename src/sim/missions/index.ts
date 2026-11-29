@@ -1,4 +1,4 @@
-export type { Mission, MissionOrder } from './mission';
+export type { Encounter, Mission, MissionOrder } from './mission';
 export {
   assignedTo,
   assignToOrders,

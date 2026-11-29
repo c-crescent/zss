@@ -6,8 +6,12 @@
  * src/sim/humans/formulas.ts.
  */
 export const HUMAN_RULES = {
-  /** How many survivors a new run starts with. */
-  startingSurvivors: 4,
+  /**
+   * Starting a run: the player recruits survivors over `rounds` rounds,
+   * picking 1 of `choicesPerRound` generated candidates each round. So a run
+   * starts with `rounds` survivors.
+   */
+  recruitment: { rounds: 3, choicesPerRound: 3 },
 
   /** Age range of generated survivors, inclusive. */
   age: { min: 18, max: 65 },
@@ -20,10 +24,13 @@ export const HUMAN_RULES = {
     max: 10,
     /**
      * Every attribute starts at `min`; this many extra points are then
-     * scattered at random across them. With 6 attributes at 1 plus 24 points,
-     * the average attribute is 5.
+     * scattered at random across them, never taking one above `startingMax`.
+     * (6 attributes at 1 plus 20 points: the average is about 4.3.) The
+     * occupation's changes are added after, and can go above `startingMax`
+     * (up to `max`).
      */
-    startingPoints: 24,
+    startingPoints: 20,
+    startingMax: 8,
   },
 
   skills: {

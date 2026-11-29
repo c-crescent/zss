@@ -20,29 +20,39 @@ import type { Human, HumanId, InventoryStack } from './human';
 import { addItem } from './inventory';
 
 /**
- * Generates the starting group of survivors for a run.
+ * The candidates offered when starting a run: `recruitment.rounds` rounds of
+ * `recruitment.choicesPerRound` survivors each, all with different names.
  *
- * Each survivor is rolled from their own random stream (`survivors/h1`,
- * `survivors/h2`, ...), so changing how one survivor is generated, or adding
- * more survivors, does not reshuffle the others.
+ * Each candidate is rolled from their own random stream (`survivors/r1c2` is
+ * round 1, choice 2), so the same seed always offers the same candidates,
+ * and changing how one is generated doesn't reshuffle the others.
  */
-export function generateSurvivors(seed: string): Human[] {
-  const humans: Human[] = [];
+export function recruitCandidates(seed: string): Human[][] {
+  const { rounds, choicesPerRound } = HUMAN_RULES.recruitment;
   const takenNames = new Set<string>();
+  return Array.from({ length: rounds }, (_, r) =>
+    Array.from({ length: choicesPerRound }, (_, c) => {
+      const id: HumanId = `r${r + 1}c${c + 1}`;
+      const rng = createRng(deriveSeed(seed, `${STREAMS.survivors}/${id}`));
+      const human = generateHuman(id, rng, takenNames);
+      takenNames.add(fullName(human));
+      return human;
+    }),
+  );
+}
 
-  for (let i = 1; i <= HUMAN_RULES.startingSurvivors; i++) {
-    const id: HumanId = `h${i}`;
-    const rng = createRng(deriveSeed(seed, `${STREAMS.survivors}/${id}`));
-    const human = generateHuman(id, rng, takenNames);
-    takenNames.add(fullName(human));
-    humans.push(human);
-  }
+/**
+ * Turns the recruited survivors into the starting group: they get the ids
+ * h1, h2, … in the order they were picked, and their relationships towards
+ * each other are rolled (only now, once the group is known).
+ */
+export function startingGroup(seed: string, picks: readonly Human[]): Human[] {
+  const humans = picks.map((h, i) => ({ ...structuredClone(h), id: `h${i + 1}` }));
 
-  // Everyone knows everyone at the start. Each direction (A → B, B → A) is
-  // rolled from its own stream, so adding survivors leaves existing pairs as
-  // they were.
+  // Each direction (A → B, B → A) is rolled from its own stream.
   const { min, max } = RELATIONSHIP_RULES.starting;
   for (const human of humans) {
+    human.info.relationships = {};
     for (const other of humans) {
       if (other.id === human.id) continue;
       const pairRng = createRng(
@@ -51,8 +61,20 @@ export function generateSurvivors(seed: string): Human[] {
       human.info.relationships[other.id] = pairRng.int(min, max);
     }
   }
-
   return humans;
+}
+
+/**
+ * A default starting group, as if the first candidate were picked every
+ * round. Used when a run is started without the recruit flow (e.g. tests).
+ */
+export function generateSurvivors(seed: string): Human[] {
+  return startingGroup(
+    seed,
+    recruitCandidates(seed)
+      .map((round) => round[0])
+      .filter((h): h is Human => h !== undefined),
+  );
 }
 
 /** Rolls one human. Draws from `rng` only, in a fixed order. */
@@ -118,9 +140,11 @@ export function fullName(human: Pick<Human, 'info'>): string {
  * Rolls starting attributes, then applies occupation changes.
  *
  * Every attribute starts at the minimum and the starting points are scattered
- * at random. Room is kept so that, after the occupation's changes are added,
- * every attribute is still within min–max:
- *   - an attribute with a +2 change is rolled no higher than max − 2;
+ * at random, never rolling one above `startingMax` (8). Room is kept so that,
+ * after the occupation's changes are added, every attribute is still within
+ * min–max:
+ *   - an attribute with a +2 change is rolled no higher than max − 2 (or 8,
+ *     whichever is lower);
  *   - an attribute with a −1 change is rolled at least min + 1 (that point
  *     comes out of the starting points).
  * So the total is always (min × attributes) + startingPoints + 3.
@@ -129,14 +153,14 @@ export function rollAttributes(
   rng: Rng,
   changes: Partial<Record<AttributeId, number>>,
 ): Record<AttributeId, number> {
-  const { min, max, startingPoints } = HUMAN_RULES.attributes;
+  const { min, max, startingPoints, startingMax } = HUMAN_RULES.attributes;
   const change = (a: AttributeId) => changes[a] ?? 0;
   const floor = (a: AttributeId) => min + Math.max(0, -change(a));
   const reserved = ATTRIBUTE_IDS.reduce((sum, a) => sum + floor(a) - min, 0);
 
   const rolled = scatterPoints(rng, ATTRIBUTE_IDS, {
     start: floor,
-    max: (a) => max - Math.max(0, change(a)),
+    max: (a) => Math.min(startingMax, max - Math.max(0, change(a))),
     points: startingPoints - reserved,
   });
   return Object.fromEntries(ATTRIBUTE_IDS.map((a) => [a, rolled[a] + change(a)])) as Record<

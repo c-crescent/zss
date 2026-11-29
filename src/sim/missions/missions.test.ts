@@ -136,11 +136,23 @@ describe('scouting missions', () => {
 });
 
 describe('mission rules', () => {
-  it('rejects gathering until it exists', () => {
+  it('lets up to 4 survivors go on a visit, but not a 5th', () => {
     const { game, location } = gameWithLocationAt(2);
-    expect(canAssign(game, game.humans[0]?.id ?? '', location.id, 'gather')).toMatch(
-      /not available/,
-    );
+    const extra = game.humans.map((h, i) => ({ ...h, id: `x${i}` }));
+    const big = { ...game, humans: [...game.humans, ...extra] };
+    let orders: MissionOrder[] = [];
+    for (const h of big.humans.slice(0, 4))
+      orders = assignToOrders(orders, h.id, location.id, 'visit');
+    expect(canAssign(big, big.humans[4]?.id ?? '', location.id, 'visit', orders)).toMatch(/Only 4/);
+  });
+
+  it('does not let anyone join a visit that is already under way', () => {
+    const setup = gameWithLocationAt(2);
+    const [a, b] = setup.game.humans;
+    const game = resolveTurn(setup.game, [
+      { kind: 'visit', locationId: setup.location.id, humanIds: [a?.id ?? ''] },
+    ]);
+    expect(canAssign(game, b?.id ?? '', setup.location.id, 'visit')).toMatch(/already under way/);
   });
 
   it('rejects survivors who are already away', () => {
@@ -181,7 +193,7 @@ describe('mission rules', () => {
 
   it('ignores invalid orders when the turn ends', () => {
     const { game } = gameWithLocationAt(2);
-    const next = resolveTurn(game, [{ kind: 'gather', locationId: 'nowhere', humanIds: ['h1'] }]);
+    const next = resolveTurn(game, [{ kind: 'visit', locationId: 'nowhere', humanIds: ['h1'] }]);
     expect(next.missions).toEqual([]);
   });
 });

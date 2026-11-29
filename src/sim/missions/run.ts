@@ -33,8 +33,11 @@ export function startMissions(draft: GameState, orders: readonly MissionOrder[])
 
 /**
  * Plays out the current turn for every mission, and brings survivors home
- * when the trip is over. A scouted location's hidden details are only
- * revealed once the scouts are back at base to report them.
+ * when the trip is over.
+ *   - Scouting: the location's hidden details are revealed once the scout is
+ *     back at base to report them.
+ *   - Visiting: revealed as soon as the group arrives (they can see it all).
+ *     The group then stays until it leaves (leaveLocation, or fleeing).
  */
 export function advanceMissions(draft: GameState): void {
   for (const mission of [...draft.missions]) {
@@ -46,9 +49,20 @@ export function advanceMissions(draft: GameState): void {
     }
     const schedule = missionSchedule(mission.kind, location.distance);
     const done = draft.turnsElapsed - mission.startedAtTurn + 1; // including this turn
+    const total = totalTurns(schedule);
 
-    if (done >= totalTurns(schedule)) {
-      if (mission.kind === 'scout') location.scouted = true;
+    if (total !== null) {
+      if (done >= total) {
+        if (mission.kind === 'scout') location.scouted = true;
+        draft.missions = draft.missions.filter((m) => m.id !== mission.id);
+      }
+      continue;
+    }
+
+    // Open-ended stay (visits)
+    if (done >= schedule.outbound) location.scouted = true; // arrived
+    const left = mission.leftSiteAtTurn;
+    if (left !== undefined && draft.turnsElapsed - left + 1 >= schedule.return) {
       draft.missions = draft.missions.filter((m) => m.id !== mission.id);
     }
   }

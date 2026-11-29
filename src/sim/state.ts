@@ -1,6 +1,8 @@
 import type { BaseState } from './base';
 import type { Human, InventoryStack } from './humans';
 import type { Location } from './locations';
+import type { FallenSurvivor } from './deaths';
+import type { LogEntry } from './log';
 import type { Mission } from './missions';
 
 /**
@@ -30,4 +32,8 @@ export interface GameState {
   locations: Location[];
   /** Missions under way. */
   missions: Mission[];
+  /** Recent notable events, oldest first (see log.ts). */
+  log: LogEntry[];
+  /** Survivors who have died this run, in order. */
+  fallen: FallenSurvivor[];
 }

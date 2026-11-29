@@ -1,0 +1,109 @@
+import { produce } from 'immer';
+import { COMBAT_RULES, ITEMS } from '@/content';
+import { addStack, canReceive, takeFromStack, type HumanId } from '../humans';
+import { addLog } from '../log';
+import { createRng } from '../rng';
+import type { GameState } from '../state';
+import { alertChance, hordeThreat } from './chances';
+import { activeVisitAt } from './party';
+
+/**
+ * Looting a location during a visit, and leaving it. Both are instant
+ * actions. Looting rolls a d100 against the alert chance, using the run's
+ * turn-by-turn random stream (GameState.rng), so it's repeatable for a seed.
+ */
+
+/**
+ * Why `humanId` can't take `quantity` items from the location's stack at
+ * `stackIndex`, or null if they can.
+ */
+export function canLoot(
+  state: GameState,
+  locationId: string,
+  stackIndex: number,
+  humanId: HumanId,
+  quantity: number,
+): string | null {
+  const visit = activeVisitAt(state, locationId);
+  if (!visit) return 'Nobody is at this location.';
+  if (visit.mission.encounter) return 'The horde is alerted: fight it off or flee first.';
+  const human = visit.party.find((h) => h.id === humanId);
+  if (!human) return 'That survivor isn’t here.';
+  const stack = visit.location.hidden.items[stackIndex];
+  if (!stack) return 'That item is gone.';
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > stack.quantity) {
+    return `Choose between 1 and ${stack.quantity}.`;
+  }
+  return canReceive(human, stack, quantity);
+}
+
+export interface LootResult {
+  state: GameState;
+  /** True if this pickup alerted the horde. */
+  alerted: boolean;
+}
+
+/**
+ * Moves items from the location to a survivor, then rolls to see whether
+ * the horde noticed. If it did, an encounter starts (and looting stops).
+ * Returns the state unchanged if it isn't allowed (see canLoot).
+ */
+export function lootStack(
+  state: GameState,
+  locationId: string,
+  stackIndex: number,
+  humanId: HumanId,
+  quantity: number,
+): LootResult {
+  if (canLoot(state, locationId, stackIndex, humanId, quantity)) return { state, alerted: false };
+  const visit = activeVisitAt(state, locationId);
+  if (!visit) return { state, alerted: false };
+
+  const chance = alertChance(visit.location.hidden.zombies, visit.party).result;
+  const rng = createRng(state.rng);
+  const roll = rng.int(1, COMBAT_RULES.dieSides);
+  const alerted = roll <= chance;
+
+  const next = produce(state, (draft) => {
+    const location = draft.locations.find((l) => l.id === locationId);
+    const human = draft.humans.find((h) => h.id === humanId);
+    const mission = draft.missions.find((m) => m.id === visit.mission.id);
+    if (!location || !human || !mission) return;
+
+    const { taken, rest } = takeFromStack(location.hidden.items, stackIndex, quantity);
+    if (!taken) return;
+    location.hidden.items = rest;
+    human.inventory = addStack(human.inventory, taken);
+    draft.rng = rng.state();
+
+    if (alerted) {
+      mission.encounter = { threat: hordeThreat(location.hidden.zombies).result };
+      addLog(draft, {
+        turn: draft.turnsElapsed,
+        tone: 'danger',
+        locationId,
+        message: `${human.info.firstName} was heard taking the ${ITEMS[taken.item].name}. The horde is coming!`,
+      });
+    }
+  });
+  return { state: next, alerted };
+}
+
+/** Why the group can't head home right now, or null if they can. */
+export function canLeave(state: GameState, locationId: string): string | null {
+  const visit = activeVisitAt(state, locationId);
+  if (!visit) return 'Nobody is at this location.';
+  if (visit.mission.encounter) return 'The horde won’t let you just walk away: fight or flee.';
+  return null;
+}
+
+/** Sends the group home, starting this turn (the trip back takes the location's distance). */
+export function leaveLocation(state: GameState, locationId: string): GameState {
+  if (canLeave(state, locationId)) return state;
+  const visit = activeVisitAt(state, locationId);
+  if (!visit) return state;
+  return produce(state, (draft) => {
+    const mission = draft.missions.find((m) => m.id === visit.mission.id);
+    if (mission) mission.leftSiteAtTurn = draft.turnsElapsed;
+  });
+}

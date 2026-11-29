@@ -14,22 +14,56 @@ beforeEach(() => {
   useGameStore.setState({ game: { ...game, baseInventory, humans }, orders: [] });
 });
 
-const base = () => screen.getByRole('article', { name: 'Base' });
+/** The Base card on the main board (the short summary). */
+const card = () => screen.getByRole('article', { name: 'Base' });
+/** The base panel, opening it first if needed. */
+const basePanel = () => {
+  if (!screen.queryByRole('dialog', { name: 'Base' })) {
+    fireEvent.click(within(card()).getByRole('button', { name: 'Open base' }));
+  }
+  return screen.getByRole('dialog', { name: 'Base' });
+};
+const closeBase = () => fireEvent.click(within(basePanel()).getByRole('button', { name: 'Close' }));
 const openBuild = () => {
-  fireEvent.click(within(base()).getByRole('button', { name: 'Build…' }));
+  fireEvent.click(within(basePanel()).getByRole('button', { name: 'Build…' }));
   return screen.getByRole('dialog', { name: 'Build a facility' });
 };
+const closeBuild = () =>
+  fireEvent.click(
+    within(screen.getByRole('dialog', { name: 'Build a facility' })).getByRole('button', {
+      name: 'Close',
+    }),
+  );
 const option = (dialog: HTMLElement, name: string) =>
   within(dialog).getByRole('listitem', { name });
-const endTurn = () => fireEvent.click(screen.getByRole('button', { name: /end turn/i }));
+/** Ends the turn (the base panel must be closed to reach the button). */
+const endTurn = () => {
+  if (screen.queryByRole('dialog', { name: 'Base' })) closeBase();
+  fireEvent.click(screen.getByRole('button', { name: /end turn/i }));
+};
 
 describe('Base', () => {
-  it('shows survivor slots, fortification and facility slots', () => {
+  it('shows survivor slots, fortification and facility slots on the board', () => {
     render(<App />);
-    expect(within(base()).getByTestId('survivor-slots')).toHaveTextContent('4/10');
-    expect(within(base()).getByTestId('fortification')).toHaveTextContent('0');
-    expect(within(base()).getByRole('region', { name: 'Facilities' })).toHaveTextContent('0/10');
-    expect(within(base()).getByText('Nothing built yet.')).toBeInTheDocument();
+    expect(within(card()).getByTestId('survivor-slots')).toHaveTextContent('3/10');
+    expect(within(card()).getByTestId('fortification')).toHaveTextContent('0');
+    const summary = within(card()).getByRole('region', { name: 'Facilities summary' });
+    expect(summary).toHaveTextContent('0/10');
+    expect(summary).toHaveTextContent('Nothing being built.');
+  });
+
+  it('keeps the long lists in the base panel, not on the board', () => {
+    render(<App />);
+    expect(within(card()).queryByRole('list', { name: 'Base inventory' })).toBeNull();
+    expect(within(card()).getByTestId('base-item-count')).toHaveTextContent('items stored');
+    const panel = basePanel();
+    expect(within(panel).getByRole('list', { name: 'Base inventory' })).toBeInTheDocument();
+    expect(within(panel).getByRole('region', { name: 'Facilities' })).toHaveTextContent(
+      'Nothing built yet.',
+    );
+    expect(
+      within(panel).getByRole('list', { name: 'Base inventory' }).closest('[data-scroll]'),
+    ).toHaveClass('overflow-y-auto');
   });
 });
 
@@ -57,13 +91,18 @@ describe('Build dialog', () => {
     const game = useGameStore.getState().game;
     expect(countItem(game.baseInventory, 'wood')).toBe(2);
     expect(countItem(game.baseInventory, 'components')).toBe(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    closeBuild();
 
     // No builder yet: paused, and turns passing don't help.
-    const item = () => within(base()).getByRole('listitem', { name: 'Building Latrine' });
+    const item = () => within(basePanel()).getByRole('listitem', { name: 'Building Latrine' });
     expect(item()).toHaveTextContent('Paused: needs a builder');
     endTurn();
     expect(item()).toHaveTextContent('Paused: needs a builder');
+    // The board's short list shows it too.
+    closeBase();
+    expect(within(card()).getByRole('list', { name: 'Being built' })).toHaveTextContent(
+      'Latrine · paused: needs a builder',
+    );
 
     // Assign a builder from the + list.
     const builder = useGameStore.getState().game.humans[0];
@@ -75,37 +114,44 @@ describe('Build dialog', () => {
     expect(item()).toHaveTextContent(fullName(builder));
     const needed = buildTime('latrine', builder).result;
     expect(within(item()).getByTestId('time-left')).toHaveTextContent(`${duration(needed)} left`);
+    closeBase();
+    expect(within(card()).getByRole('list', { name: 'Being built' })).toHaveTextContent(
+      `Latrine · ${builder.info.firstName}, ${duration(needed)} left`,
+    );
 
     // Their card says what they're doing.
-    const card = screen.getByRole('article', { name: fullName(builder) });
-    expect(within(card).getByTestId('survivor-status')).toHaveTextContent('Building Latrine');
+    const survivor = () => screen.getByRole('article', { name: fullName(builder) });
+    expect(within(survivor()).getByTestId('survivor-status')).toHaveTextContent('Building Latrine');
 
     for (let i = 0; i < needed; i++) endTurn();
-    expect(within(base()).getByRole('list', { name: 'Built facilities' })).toHaveTextContent(
+    expect(within(card()).getByRole('region', { name: 'Facilities summary' })).toHaveTextContent(
+      '1/10',
+    );
+    expect(within(survivor()).getByTestId('survivor-status')).toHaveTextContent('At Base');
+    const panel = basePanel();
+    expect(within(panel).getByRole('list', { name: 'Built facilities' })).toHaveTextContent(
       'Latrine',
     );
-    expect(within(base()).queryByTestId('under-construction')).toBeNull();
-    expect(within(base()).getByRole('region', { name: 'Facilities' })).toHaveTextContent('1/10');
-    expect(within(card).getByTestId('survivor-status')).toHaveTextContent('At Base');
+    expect(within(panel).queryByTestId('under-construction')).toBeNull();
   });
 
   it('cancels a construction after confirming, giving the materials back', () => {
     render(<App />);
     fireEvent.click(within(option(openBuild(), 'Latrine')).getByRole('button', { name: 'Build' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    closeBuild();
 
-    fireEvent.click(within(base()).getByRole('button', { name: 'Cancel building Latrine' }));
+    fireEvent.click(within(basePanel()).getByRole('button', { name: 'Cancel building Latrine' }));
     const confirm = screen.getByRole('dialog', { name: 'Cancel building the Latrine?' });
     expect(confirm).toHaveTextContent('6 Wood, 2 Components');
 
     // "Keep building" leaves it alone...
     fireEvent.click(within(confirm).getByRole('button', { name: 'Keep building' }));
-    expect(within(base()).getByTestId('under-construction')).toBeInTheDocument();
+    expect(within(basePanel()).getByTestId('under-construction')).toBeInTheDocument();
 
     // ...confirming cancels it and refunds everything.
-    fireEvent.click(within(base()).getByRole('button', { name: 'Cancel building Latrine' }));
+    fireEvent.click(within(basePanel()).getByRole('button', { name: 'Cancel building Latrine' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel construction' }));
-    expect(within(base()).queryByTestId('under-construction')).toBeNull();
+    expect(within(basePanel()).queryByTestId('under-construction')).toBeNull();
     const game = useGameStore.getState().game;
     expect(countItem(game.baseInventory, 'wood')).toBe(8);
     expect(countItem(game.baseInventory, 'components')).toBe(3);

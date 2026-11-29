@@ -33,6 +33,12 @@ export function canSendMission(
       return `${location.name} is already being scouted.`;
     }
   }
+  if (kind === 'visit') {
+    // Once a trip is under way, nobody else can be sent to join it.
+    if (state.missions.some((m) => m.locationId === locationId && m.kind === 'visit')) {
+      return `A trip to ${location.name} is already under way.`;
+    }
+  }
   return null;
 }
 

@@ -1,0 +1,110 @@
+// @vitest-environment jsdom
+import 'fake-indexeddb/auto';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import type { ZombieTierId } from '@/content';
+import { addItem, countItem, newGame, resolveTurn, type GameState, type Location } from '@/sim';
+import { useGameStore } from '@/store/gameStore';
+import { App } from '../../App';
+
+let location: Location;
+
+/** h1 and h2 have just arrived at a location 1 turn away (5 rope, 3 bandages). */
+function arriveAt(zombies: ZombieTierId): GameState {
+  const game = newGame('UI-VISIT');
+  const first = game.locations[0];
+  if (!first) throw new Error('no location');
+  location = {
+    ...first,
+    distance: 1,
+    hidden: {
+      ...first.hidden,
+      zombies,
+      items: addItem(addItem([], 'rope', 5), 'bandages', 3),
+      npc: null,
+    },
+  };
+  const g = { ...game, locations: [location, ...game.locations.slice(1)] };
+  return resolveTurn(g, [{ kind: 'visit', locationId: location.id, humanIds: ['h1', 'h2'] }]);
+}
+
+const card = () => screen.getByRole('article', { name: location.name });
+const openPanel = () => {
+  fireEvent.click(within(card()).getByRole('button', { name: /Open location/ }));
+  return screen.getByRole('dialog', { name: location.name });
+};
+const state = () => useGameStore.getState().game;
+const endTurn = () => fireEvent.click(screen.getByRole('button', { name: /end turn/i }));
+
+describe('Location panel', () => {
+  it('opens from the location card once the group has arrived', () => {
+    useGameStore.setState({ game: arriveAt('none'), orders: [], survivorPanel: null, tactics: {} });
+    render(<App />);
+    const panel = openPanel();
+    expect(within(panel).getByRole('list', { name: 'Location items' })).toHaveTextContent('Rope');
+    expect(within(panel).getByRole('region', { name: 'Your group' })).toHaveTextContent(
+      state().humans[0]?.info.firstName ?? '',
+    );
+    expect(within(panel).getByTestId('alert-chance')).toHaveTextContent('0%');
+  });
+
+  it('takes an item: choose who carries it and how many', async () => {
+    useGameStore.setState({ game: arriveAt('none'), orders: [], survivorPanel: null, tactics: {} });
+    render(<App />);
+    const panel = openPanel();
+    const rope = within(within(panel).getByRole('list', { name: 'Location items' }))
+      .getAllByRole('listitem')
+      .find((li) => li.textContent?.startsWith('Rope')) as HTMLElement;
+    fireEvent.click(within(rope).getByRole('button', { name: 'Take Rope' }));
+    const popover = await screen.findByRole('dialog', { name: 'Take Rope' });
+    expect(within(popover).getByRole('slider')).toHaveValue('3'); // middle of 1–5
+    expect(popover).toHaveTextContent('0% chance to alert the horde');
+    fireEvent.click(within(popover).getByRole('button', { name: 'Take 3' }));
+    expect(countItem(state().humans[0]?.inventory ?? [], 'rope')).toBe(3);
+    expect(countItem(state().locations[0]?.hidden.items ?? [], 'rope')).toBe(2);
+  });
+
+  it('sends the group home', () => {
+    useGameStore.setState({ game: arriveAt('none'), orders: [], survivorPanel: null, tactics: {} });
+    render(<App />);
+    fireEvent.click(within(openPanel()).getByRole('button', { name: 'Return home' }));
+    expect(state().missions[0]?.leftSiteAtTurn).toBe(state().turnsElapsed);
+  });
+});
+
+describe('Location panel with an alerted horde', () => {
+  function withHorde() {
+    const game = arriveAt('many');
+    useGameStore.setState({
+      game: { ...game, missions: game.missions.map((m) => ({ ...m, encounter: { threat: 150 } })) },
+      orders: [],
+      survivorPanel: null,
+      tactics: {},
+    });
+  }
+
+  it('shows the horde, stops looting and blocks going home', () => {
+    withHorde();
+    render(<App />);
+    expect(within(card()).getByRole('button', { name: /Horde alerted/ })).toBeInTheDocument();
+    const panel = openPanel();
+    const horde = within(panel).getByTestId('encounter');
+    expect(within(horde).getByTestId('threat')).toHaveTextContent('150');
+    expect(within(horde).getByRole('radio', { name: /Fight/ })).toBeChecked();
+    expect(within(panel).getAllByRole('button', { name: /^Take / })[0]).toBeDisabled();
+    expect(within(panel).getByRole('button', { name: 'Return home' })).toBeDisabled();
+  });
+
+  it('uses the chosen tactic when the turn ends', () => {
+    withHorde();
+    render(<App />);
+    const panel = openPanel();
+    fireEvent.click(within(panel).getByRole('radio', { name: /Flee/ }));
+    const missionId = state().missions[0]?.id ?? '';
+    expect(useGameStore.getState().tactics[missionId]).toBe('flee');
+    fireEvent.click(within(panel).getByRole('button', { name: 'Close' }));
+    endTurn();
+    // Either they got away or they were caught and fought: either way the log says so.
+    expect(state().log.some((e) => /escaped|couldn’t get away/.test(e.message))).toBe(true);
+    expect(useGameStore.getState().tactics).toEqual({});
+  });
+});

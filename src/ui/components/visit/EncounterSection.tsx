@@ -1,0 +1,130 @@
+import {
+  chanceBelow,
+  fightScore,
+  fleeTarget,
+  fullName,
+  partyFightScore,
+  teamwork,
+  type ActiveVisit,
+  type Tactic,
+} from '@/sim';
+import { useGameStore } from '@/store/gameStore';
+import { Tip } from '../Tip';
+
+const TACTICS: { id: Tactic; label: string; help: string }[] = [
+  {
+    id: 'fight',
+    label: 'Fight',
+    help: 'Wear the horde down with your group’s fight score. Whatever threat is left hits you.',
+  },
+  {
+    id: 'flee',
+    label: 'Flee',
+    help: 'Try to escape and head home. If it fails, the group has to fight this turn anyway.',
+  },
+];
+
+/** The alerted horde: its threat, the group's odds, and fight-or-flee for this turn. */
+export function EncounterSection({ visit }: { visit: ActiveVisit }) {
+  const tactics = useGameStore((s) => s.tactics);
+  const setTactic = useGameStore((s) => s.setTactic);
+  const { encounter } = visit.mission;
+  if (!encounter) return null;
+
+  const tactic = tactics[visit.mission.id] ?? 'fight';
+  const fight = partyFightScore(visit.party);
+  const flee = fleeTarget(visit.party);
+  const left = Math.max(0, encounter.threat - fight.result);
+
+  return (
+    <section
+      aria-label="Horde"
+      className="rounded-lg border border-danger/60 bg-danger/10 p-3"
+      data-testid="encounter"
+    >
+      <h3 className="font-semibold text-danger">The horde is alerted! Looting has stopped.</h3>
+      <dl className="mt-2 grid grid-cols-3 gap-3 text-sm">
+        <div>
+          <dt className="text-xs text-muted">Horde threat</dt>
+          <dd className="text-lg font-semibold text-danger tabular-nums" data-testid="threat">
+            {encounter.threat}
+          </dd>
+        </div>
+        <Tip
+          content={
+            <ul className="space-y-0.5 tabular-nums">
+              {visit.party.map((h) => {
+                const s = fightScore(h);
+                return (
+                  <li key={h.id}>
+                    {h.info.firstName}: {s.formula} = {s.working} = {s.result}
+                  </li>
+                );
+              })}
+              <li className="text-success">Teamwork: +{teamwork(visit.party).result}</li>
+            </ul>
+          }
+        >
+          <div tabIndex={0} className="cursor-help">
+            <dt className="text-xs text-muted underline decoration-dotted">Group fight score</dt>
+            <dd className="text-lg font-semibold tabular-nums" data-testid="fight-score">
+              {fight.result}
+            </dd>
+          </div>
+        </Tip>
+        <Tip
+          content={
+            <div className="space-y-0.5 tabular-nums">
+              <p className="text-muted">Escape if a d100 rolls under</p>
+              <p>= {flee.formula}</p>
+              <p>
+                = {flee.working} = {flee.result}
+              </p>
+            </div>
+          }
+        >
+          <div tabIndex={0} className="cursor-help">
+            <dt className="text-xs text-muted underline decoration-dotted">Chance to flee</dt>
+            <dd className="text-lg font-semibold tabular-nums" data-testid="flee-chance">
+              {chanceBelow(flee.result)}%
+            </dd>
+          </div>
+        </Tip>
+      </dl>
+
+      <fieldset className="mt-3">
+        <legend className="text-xs tracking-wide text-muted uppercase">
+          This turn (happens when you end the turn)
+        </legend>
+        <div className="mt-1 grid gap-2 sm:grid-cols-2">
+          {TACTICS.map((t) => (
+            <label
+              key={t.id}
+              className={`flex cursor-pointer gap-2 rounded border p-2 text-sm ${tactic === t.id ? 'border-accent bg-accent/10' : 'border-line'}`}
+            >
+              <input
+                type="radio"
+                name={`tactic-${visit.mission.id}`}
+                checked={tactic === t.id}
+                onChange={() => setTactic(visit.mission.id, t.id)}
+                className="mt-1 accent-accent"
+              />
+              <span>
+                <span className="font-medium">{t.label}</span>
+                <span className="block text-xs text-muted">{t.help}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-muted">
+          If you fight, the horde drops to {left} threat
+          {left === 0
+            ? ' and is wiped out.'
+            : `, and the ${left} is dealt as damage split between ${visit.party
+                .map((h) => fullName(h))
+                .join(', ')}: each can dodge it, and Endurance soaks some up.`}
+        </p>
+      </fieldset>
+    </section>
+  );
+}

@@ -1,5 +1,6 @@
 import { ITEMS } from '@/content';
 import { newGame } from '../newGame';
+import type { GameState } from '../state';
 import { resolveTurn } from '../turn';
 import {
   addItem,
@@ -82,9 +83,15 @@ describe('food expiry', () => {
     if (!h) throw new Error('no survivor');
     const breadOnly = { ...h, inventory: addItem([], 'bread', 1, 0) };
     game = { ...game, humans: [breadOnly, ...game.humans.slice(1)] };
-    for (let i = 0; i < ITEMS.bread.expiresInTurns - 1; i++) game = resolveTurn(game);
+    // Keep everyone fed and watered, so the survival system doesn't kill them first.
+    const turn = (g: GameState) =>
+      resolveTurn({
+        ...g,
+        humans: g.humans.map((x) => ({ ...x, stats: { ...x.stats, hunger: 80, thirst: 90 } })),
+      });
+    for (let i = 0; i < ITEMS.bread.expiresInTurns - 1; i++) game = turn(game);
     expect(countItem(game.humans[0]?.inventory ?? [], 'bread')).toBe(1);
-    game = resolveTurn(game);
+    game = turn(game);
     expect(countItem(game.humans[0]?.inventory ?? [], 'bread')).toBe(0);
   });
 });

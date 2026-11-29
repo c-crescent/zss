@@ -1,0 +1,475 @@
+import { SKILL_IDS, SKILLS, type SkillId, type ZombieTierId } from '@/content';
+import { addItem, countItem, skillValue, statMax, type Human } from '../humans';
+import type { Location } from '../locations';
+import { missionProgress, whereabouts } from '../missions';
+import { newGame } from '../newGame';
+import { deserialize, serialize } from '../save';
+import type { GameState } from '../state';
+import { resolveTurn } from '../turn';
+import {
+  alertChance,
+  chanceBelow,
+  dodgeTarget,
+  fightScore,
+  fleeTarget,
+  groupLuck,
+  hordeThreat,
+  partyFightScore,
+  teamwork,
+} from './chances';
+import { canLeave, canLoot, leaveLocation, lootStack } from './loot';
+import { activeVisitAt } from './party';
+
+/** A survivor whose given skills have exactly these values (others at 1). */
+function withSkills(h: Human, skills: Partial<Record<SkillId, number>>): Human {
+  const attributes = {
+    ...h.attributes,
+    strength: 1,
+    speed: 1,
+    intelligence: 1,
+    perception: 1,
+    mental: 1,
+    luck: 1,
+  };
+  const trainedSkills = Object.fromEntries(SKILL_IDS.map((s) => [s, 0])) as Human['trainedSkills'];
+  const human = { ...h, attributes, trainedSkills, inventory: [] as Human['inventory'] };
+  for (const [skill, value] of Object.entries(skills) as [SkillId, number][]) {
+    human.trainedSkills[skill] = value - attributes[SKILLS[skill].attribute];
+  }
+  // Strangers: no teamwork bonus unless a test sets relationships itself.
+  human.info = {
+    ...human.info,
+    relationships: Object.fromEntries(Object.keys(h.info.relationships).map((id) => [id, 0])),
+  };
+  // Changing skills changes some maximums: start everyone full again.
+  for (const stat of ['health', 'stamina', 'hunger', 'thirst'] as const) {
+    human.stats = { ...human.stats, [stat]: statMax(human, stat) };
+  }
+  return human;
+}
+
+/**
+ * A game where h1 and h2 (given skills) have just arrived at a location
+ * 1 turn away with the given zombies and 5 rope + 3 bandages.
+ */
+function arrived(
+  zombies: ZombieTierId,
+  skills: Partial<Record<SkillId, number>> = {},
+  seed = 'VISIT',
+) {
+  const game = newGame(seed);
+  const first = game.locations[0];
+  if (!first) throw new Error('no location');
+  const location: Location = {
+    ...first,
+    distance: 1,
+    scouted: false,
+    hidden: {
+      ...first.hidden,
+      zombies,
+      items: addItem(addItem([], 'rope', 5), 'bandages', 3),
+      npc: null,
+    },
+  };
+  const humans = game.humans.map((h) => withSkills(h, skills));
+  let g: GameState = { ...game, humans, locations: [location, ...game.locations.slice(1)] };
+  g = resolveTurn(g, [{ kind: 'visit', locationId: location.id, humanIds: ['h1', 'h2'] }]);
+  return { game: g, locationId: location.id };
+}
+
+const visitOf = (game: GameState, locationId: string) => {
+  const v = activeVisitAt(game, locationId);
+  if (!v) throw new Error('not on site');
+  return v;
+};
+
+describe('visiting', () => {
+  it('takes the full distance to get there, then stays until sent home', () => {
+    const game = newGame('VISIT');
+    const first = game.locations[0];
+    if (!first) throw new Error('no location');
+    let g: GameState = {
+      ...game,
+      locations: [{ ...first, distance: 2, scouted: false }, ...game.locations.slice(1)],
+    };
+    g = resolveTurn(g, [{ kind: 'visit', locationId: first.id, humanIds: ['h1'] }]);
+    expect(whereabouts(g, [], 'h1')).toMatchObject({ phase: 'outbound', turnsLeftInPhase: 1 });
+    g = resolveTurn(g); // arrived
+    expect(activeVisitAt(g, first.id)).not.toBeNull();
+    expect(g.locations[0]?.scouted).toBe(true); // they can see everything
+
+    for (let i = 0; i < 10; i++) g = resolveTurn(g); // still there
+    expect(whereabouts(g, [], 'h1')).toMatchObject({ phase: 'onSite', turnsLeft: null });
+
+    g = leaveLocation(g, first.id);
+    expect(whereabouts(g, [], 'h1')).toMatchObject({ phase: 'return', turnsLeft: 2 });
+    g = resolveTurn(resolveTurn(g));
+    expect(whereabouts(g, [], 'h1')).toEqual({ type: 'base' });
+  });
+});
+
+describe('looting', () => {
+  it('moves items from the location to a survivor who is there', () => {
+    const { game, locationId } = arrived('none');
+    const { state } = lootStack(game, locationId, 0, 'h1', 2); // 2 rope
+    expect(countItem(state.humans[0]?.inventory ?? [], 'rope')).toBe(2);
+    expect(countItem(state.locations[0]?.hidden.items ?? [], 'rope')).toBe(3);
+  });
+
+  it('only works for survivors who are on site', () => {
+    const { game, locationId } = arrived('none');
+    expect(canLoot(game, locationId, 0, 'h3', 1)).toMatch(/isn’t here/);
+  });
+
+  it('never alerts anything when there are no zombies', () => {
+    let { game } = arrived('none');
+    const { locationId } = arrived('none');
+    for (let i = 0; i < 5; i++) {
+      const r = lootStack(game, locationId, 0, 'h1', 1);
+      expect(r.alerted).toBe(false);
+      game = r.state;
+    }
+  });
+
+  it('alerts the horde, stops looting and blocks leaving', () => {
+    const { game, locationId } = arrived('overwhelming'); // 100% − stealth 1 = 99%
+    let state = game;
+    let alerted = false;
+    for (let i = 0; i < 5 && !alerted; i++)
+      ({ state, alerted } = lootStack(state, locationId, 0, 'h1', 1));
+    expect(alerted).toBe(true);
+    const visit = visitOf(state, locationId);
+    expect(visit.mission.encounter).toEqual({ threat: 250 });
+    expect(canLoot(state, locationId, 0, 'h1', 1)).toMatch(/alerted/);
+    expect(canLeave(state, locationId)).toMatch(/fight or flee/);
+    expect(state.log.at(-1)?.message).toMatch(/horde is coming/);
+  });
+
+  it('gives the same result for the same seed and actions', () => {
+    const run = () => lootStack(arrived('many').game, arrived('many').locationId, 0, 'h1', 1);
+    expect(run()).toEqual(run());
+  });
+});
+
+describe('formulas', () => {
+  const h = newGame('VISIT').humans[0] as Human;
+
+  it('alert chance = (100% − tier stealth chance) − average Stealth, within 0–100', () => {
+    const party = (stealth: number) => [withSkills(h, { stealth }), withSkills(h, { stealth })];
+    expect(alertChance('few', party(5)).result).toBe(14); // 20 − 5 − luck 1
+    expect(alertChance('moderate', party(10)).result).toBe(29); // 40 − 10 − 1
+    expect(alertChance('overwhelming', party(20)).result).toBe(79);
+    expect(alertChance('few', party(20)).result).toBe(0); // can't go below 0
+    expect(alertChance('none', party(1)).result).toBe(0);
+    expect(
+      alertChance('few', [withSkills(h, { stealth: 4 }), withSkills(h, { stealth: 8 })]).working,
+    ).toBe('20 − 6 − 0 − 1');
+  });
+
+  it('horde threat = 50 × tier', () => {
+    expect(hordeThreat('few').result).toBe(50);
+    expect(hordeThreat('many').result).toBe(150);
+    expect(hordeThreat('overwhelming').result).toBe(250);
+  });
+
+  it('fight score = the best of each weapon (skill + damage) and bare hands (Unarmed + Strength)', () => {
+    // Bare hands: Unarmed 7 + Strength 1.
+    const fighter = withSkills(h, { unarmed: 7, meleeWeapons: 6, firearms: 4 });
+    expect(fightScore(fighter)).toMatchObject({ result: 8, working: '7 + 1' });
+    const armed = { ...fighter, inventory: addItem(addItem([], 'crowbar'), 'pistol') };
+    expect(fightScore(armed)).toMatchObject({ result: 34, working: '4 + 30' }); // pistol beats 6 + 15
+    expect(partyFightScore([fighter, armed]).result).toBe(42);
+  });
+
+  it('prefers a strong weapon with low skill over a weak one with high skill', () => {
+    // Firearms 3 + Pistol 30 = 33 beats Melee Weapons 8 + Baseball Bat 12 = 20.
+    const s = withSkills(h, { firearms: 3, meleeWeapons: 8 });
+    const both = { ...s, inventory: addItem(addItem([], 'baseballBat'), 'pistol') };
+    expect(fightScore(both)).toMatchObject({ result: 33, working: '3 + 30' });
+  });
+
+  it('uses bare hands when they beat every weapon carried', () => {
+    // Unarmed 18 + Strength 8 = 26 beats Melee Weapons 8 + Kitchen Knife 8 = 16.
+    const brawler = withSkills(h, { meleeWeapons: 8 });
+    const strong = {
+      ...brawler,
+      attributes: { ...brawler.attributes, strength: 8 },
+      trainedSkills: { ...brawler.trainedSkills, unarmed: 10, meleeWeapons: 0 },
+      inventory: addItem([], 'kitchenKnife'),
+    };
+    expect(fightScore(strong)).toMatchObject({ result: 26, working: '18 + 8' });
+  });
+
+  it('flee target = average Reflexes + Climb + Swim, plus Driving with a vehicle', () => {
+    const runner = withSkills(h, { reflexes: 10, climb: 5, swim: 5, driving: 12 });
+    expect(fleeTarget([runner]).result).toBe(21); // + luck 1
+    const withCar = { ...runner, inventory: addItem([], 'car') };
+    expect(fleeTarget([withCar]).result).toBe(33);
+    expect(fleeTarget([runner, withCar]).result).toBe(27);
+    expect(chanceBelow(26)).toBe(25); // rolls 1–25 are under 26
+  });
+});
+
+/** Arrived at a location, and the horde alerted. */
+function alerted(zombies: ZombieTierId, skills: Partial<Record<SkillId, number>>, seed = 'FIGHT') {
+  const { game, locationId } = arrived(zombies, skills, seed);
+  const withHorde: GameState = {
+    ...game,
+    missions: game.missions.map((m) => ({
+      ...m,
+      encounter: { threat: hordeThreat(zombies).result },
+    })),
+  };
+  return { game: withHorde, locationId, missionId: game.missions[0]?.id ?? '' };
+}
+
+describe('teamwork', () => {
+  /** A two-person group whose relationships towards each other are `ab` and `ba` points. */
+  const pair = (ab: number, ba: number, skills: Partial<Record<SkillId, number>> = {}) => {
+    const [x, y] = newGame('TEAM').humans;
+    if (!x || !y) throw new Error('need 2 survivors');
+    const a = withSkills(x, skills);
+    const b = withSkills(y, skills);
+    a.info.relationships = { [b.id]: ab };
+    b.info.relationships = { [a.id]: ba };
+    return [a, b];
+  };
+
+  it('adds the tier bonus of every relationship in the group, both ways', () => {
+    expect(teamwork(pair(10, 10)).result).toBe(0); // Distant both ways
+    expect(teamwork(pair(25, 10)).result).toBe(1); // Acquaintance one way
+    expect(teamwork(pair(50, 70)).result).toBe(2 + 3); // Friend + Close Friend
+    expect(teamwork(pair(90, 90)).result).toBe(8); // Partners both ways
+  });
+
+  it('raises the group fight score', () => {
+    // Unarmed 1 + Strength 1 = 2 each, + Friend both ways (2 + 2).
+    expect(partyFightScore(pair(50, 50, { unarmed: 1 }))).toMatchObject({
+      result: 2 + 2 + 4,
+      working: '2 + 2 + 4',
+    });
+  });
+
+  it('raises the flee target', () => {
+    // Reflexes 5 + Climb 5 + Swim 5 = 15 each; + Partners both ways = 8.
+    expect(fleeTarget(pair(90, 90, { reflexes: 5, climb: 5, swim: 5 })).result).toBe(24); // + luck 1
+  });
+
+  it('lowers the chance of alerting the horde', () => {
+    // Moderate: 40 − Stealth 1 − Close Friend both ways (6) = 33.
+    expect(alertChance('moderate', pair(70, 70, { stealth: 1 })).result).toBe(32); // − luck 1
+    expect(alertChance('moderate', pair(10, 10, { stealth: 1 })).result).toBe(38);
+  });
+
+  it('only counts people in the group', () => {
+    const [a] = pair(90, 90);
+    expect(teamwork(a ? [a] : []).result).toBe(0);
+  });
+});
+
+describe('luck', () => {
+  const h = newGame('LUCK').humans[0] as Human;
+  const lucky = (luck: number, skills: Partial<Record<SkillId, number>> = {}) => {
+    const x = withSkills(h, skills);
+    return { ...x, attributes: { ...x.attributes, luck } };
+  };
+
+  it('is the average Luck of everyone there', () => {
+    expect(groupLuck([lucky(2), lucky(8)])).toMatchObject({ result: 5, working: '(2 + 8) ÷ 2' });
+  });
+
+  it('lowers the alert chance and raises the flee target by the group’s average Luck', () => {
+    const group = [lucky(4, { stealth: 1 }), lucky(6, { stealth: 1 })]; // average 5
+    expect(alertChance('moderate', group).result).toBe(40 - 1 - 0 - 5);
+    const runners = [
+      lucky(4, { reflexes: 5, climb: 5, swim: 5 }),
+      lucky(6, { reflexes: 5, climb: 5, swim: 5 }),
+    ];
+    expect(fleeTarget(runners).result).toBe(15 + 0 + 5);
+  });
+
+  it('adds each survivor’s own Luck to their dodge, not the group’s', () => {
+    expect(dodgeTarget(lucky(9, { dodge: 4 }))).toMatchObject({ result: 13, working: '4 + 9' });
+    expect(dodgeTarget(lucky(1, { dodge: 4 })).result).toBe(5);
+  });
+});
+
+describe('fighting', () => {
+  it('wipes out a horde whose threat the group can beat, clearing the location', () => {
+    // Two fighters with Unarmed 20 each = 40; a few zombies = 50 threat.
+    const setup = alerted('few', { unarmed: 20 });
+    const { locationId } = setup;
+    let { game } = setup;
+    game = {
+      ...game,
+      humans: game.humans.map((h) => ({ ...h, inventory: addItem([], 'crowbar') })),
+    };
+    // Unarmed 20 + Strength 1 = 21 beats Melee Weapons 1 + crowbar 15 = 16, so 42 total:
+    // 8 threat left after one turn...
+    game = resolveTurn(game);
+    expect(visitOf(game, locationId).mission.encounter?.threat).toBe(8);
+    game = resolveTurn(game); // ...and gone the next
+    expect(visitOf(game, locationId).mission.encounter).toBeUndefined();
+    expect(game.locations[0]?.hidden.zombies).toBe('none');
+    expect(canLoot(game, locationId, 0, 'h1', 1)).toBeNull();
+  });
+
+  it('deals what is left as damage split between the group, less Endurance, +1 trauma', () => {
+    // Fight (1 + 1) × 2 = 4 vs threat 150 → 146 left → 73 each, minus Endurance 20 = 53.
+    // Dodge 1 + Luck 1 = 2: only a roll of 1 dodges, and this seed doesn't. Health is 55.
+    const { game } = alerted('many', { unarmed: 1, dodge: 1, endurance: 20 });
+    const after = resolveTurn(game);
+    for (const id of ['h1', 'h2']) {
+      const h = after.humans.find((x) => x.id === id);
+      expect(h?.stats.health).toBe(55 - 53);
+      expect(h?.stats.trauma).toBe(1);
+    }
+    expect(visitOf(after, game.missions[0]?.locationId ?? '').mission.encounter?.threat).toBe(146);
+  });
+
+  it('lets a good dodger avoid the damage some of the time', () => {
+    // Dodge 20: dodges when a d100 rolls 1–19 (19%). Over many runs some hit, some miss.
+    let dodged = 0;
+    for (let i = 0; i < 200; i++) {
+      const { game } = alerted('few', { unarmed: 1, dodge: 20, endurance: 1 }, `DODGE-${i}`);
+      const h1 = resolveTurn(game).humans.find((h) => h.id === 'h1');
+      if (h1?.stats.trauma === 0) dodged++;
+    }
+    expect(dodged).toBeGreaterThan(15);
+    expect(dodged).toBeLessThan(70);
+  });
+
+  it('does not hurt survivors whose Endurance soaks up the whole share', () => {
+    // Few: 50 − (21 + 21) = 8 left → 4 each, minus Endurance 20 → no damage, no trauma.
+    const { game } = alerted('few', { unarmed: 20, endurance: 20, dodge: 1 });
+    const after = resolveTurn(game);
+    for (const id of ['h1', 'h2'])
+      expect(after.humans.find((h) => h.id === id)?.stats.trauma).toBe(0);
+  });
+});
+
+describe('fleeing', () => {
+  it('escapes about as often as the flee chance says, then heads home', () => {
+    // Reflexes 10 + Climb 10 + Swim 10 = 30 → under 30: 29%.
+    let escaped = 0;
+    for (let i = 0; i < 300; i++) {
+      const { game, missionId, locationId } = alerted(
+        'excessive',
+        { reflexes: 10, climb: 10, swim: 10, endurance: 20 },
+        `FLEE-${i}`,
+      );
+      const after = resolveTurn(game, [], { [missionId]: 'flee' });
+      const mission = after.missions.find((m) => m.id === missionId);
+      if (mission && !mission.encounter) {
+        escaped++;
+        expect(mission.leftSiteAtTurn).toBe(game.turnsElapsed + 1);
+        expect(activeVisitAt(after, locationId)).toBeNull(); // on the way home
+      }
+    }
+    expect(escaped / 300).toBeGreaterThan(0.2);
+    expect(escaped / 300).toBeLessThan(0.38);
+  });
+
+  it('fights anyway when the escape fails', () => {
+    // Flee target 3 (only rolls of 1 or 2 escape), so nearly every try fails.
+    let failures = 0;
+    for (let i = 0; i < 20; i++) {
+      const skills = { reflexes: 1, climb: 1, swim: 1, unarmed: 5, endurance: 20 };
+      const { game, missionId, locationId } = alerted('many', skills, `CAUGHT-${i}`);
+      const after = resolveTurn(game, [], { [missionId]: 'flee' });
+      const encounter = activeVisitAt(after, locationId)?.mission.encounter;
+      if (!encounter) continue; // one of the rare escapes
+      failures++;
+      expect(encounter.threat).toBe(150 - 12); // fought with (5 + 1) × 2
+    }
+    expect(failures).toBeGreaterThan(15);
+  });
+});
+
+describe('deaths', () => {
+  it('removes a survivor at 0 health, leaving their items at the location', () => {
+    const { game, locationId } = arrived('none');
+    const hurt: GameState = {
+      ...game,
+      humans: game.humans.map((h) =>
+        h.id === 'h1'
+          ? { ...h, stats: { ...h.stats, health: 0 }, inventory: addItem([], 'pistol') }
+          : h,
+      ),
+    };
+    const after = resolveTurn(hurt);
+    expect(after.humans.some((h) => h.id === 'h1')).toBe(false);
+    expect(countItem(after.locations[0]?.hidden.items ?? [], 'pistol')).toBe(1);
+    expect(after.fallen).toEqual([
+      expect.objectContaining({ cause: 'Died of their wounds', place: after.locations[0]?.name }),
+    ]);
+    expect(visitOf(after, locationId).mission.humanIds).toEqual(['h2']);
+    for (const h of after.humans) expect(h.info.relationships.h1).toBeUndefined();
+  });
+
+  it('kills a survivor whose trauma reaches its maximum, at the base too', () => {
+    const game = newGame('DEATH');
+    const h1 = game.humans[0];
+    if (!h1) throw new Error('no survivor');
+    const broken = { ...h1, stats: { ...h1.stats, trauma: 99 }, inventory: addItem([], 'rope', 2) };
+    const after = resolveTurn({ ...game, humans: [broken, ...game.humans.slice(1)] });
+    expect(after.humans).toHaveLength(game.humans.length - 1);
+    expect(after.fallen[0]).toMatchObject({ cause: 'Overcome by trauma', place: 'Base' });
+    expect(countItem(after.baseInventory, 'rope')).toBe(countItem(game.baseInventory, 'rope') + 2);
+  });
+
+  it('kills at 0 hunger or thirst, or maximum stress', () => {
+    // No food or water at the base, so nobody can save themselves.
+    const fresh = newGame('DEATH');
+    const game = { ...fresh, baseInventory: [] };
+    const [a, b, c] = game.humans;
+    if (!a || !b || !c) throw new Error('need 3 survivors');
+    const after = resolveTurn({
+      ...game,
+      humans: [
+        { ...a, stats: { ...a.stats, hunger: 0 } },
+        { ...b, stats: { ...b.stats, thirst: 0 } },
+        { ...c, stats: { ...c.stats, stress: 99 } },
+        ...game.humans.slice(3),
+      ],
+    });
+    expect(after.fallen.map((f) => f.cause)).toEqual([
+      'Starved',
+      'Died of thirst',
+      'Broke under the stress',
+    ]);
+  });
+
+  it('ends a visit if everyone on it dies', () => {
+    const { game } = arrived('none');
+    const after = resolveTurn({
+      ...game,
+      humans: game.humans.map((h) =>
+        h.id === 'h1' || h.id === 'h2' ? { ...h, stats: { ...h.stats, health: 0 } } : h,
+      ),
+    });
+    expect(after.missions).toEqual([]);
+  });
+});
+
+describe('saves', () => {
+  it('saves and loads an encounter, the log and the fallen', () => {
+    const { game } = alerted('many', { unarmed: 1, dodge: 1, endurance: 1 });
+    const after = resolveTurn(game);
+    expect(deserialize(serialize(after))).toEqual(after);
+  });
+});
+
+describe('progress while on site', () => {
+  it('has no fixed end until the group leaves', () => {
+    const { game } = arrived('none');
+    const m = game.missions[0];
+    if (!m) throw new Error('no mission');
+    expect(missionProgress(m, 1, game.turnsElapsed)).toEqual({
+      phase: 'onSite',
+      turnsLeftInPhase: null,
+      turnsLeft: null,
+    });
+    expect(skillValue(game.humans[0] as Human, 'stealth')).toBe(1);
+  });
+});
