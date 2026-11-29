@@ -12,6 +12,7 @@ import {
 import type { Location } from './locations';
 import { whereabouts } from './missions';
 import type { GameState } from './state';
+import { gameOverBlock } from './gameOver';
 
 /**
  * Moving items out of a survivor's inventory.
@@ -71,6 +72,8 @@ export function canDrop(
   stackIndex: number,
   quantity: number,
 ): string | null {
+  const over = gameOverBlock(state);
+  if (over) return over;
   const destination = itemDestination(state, humanId);
   if (!destination) return canTransfer(state, humanId);
   const stack = state.humans.find((h) => h.id === humanId)?.inventory[stackIndex];
@@ -130,6 +133,8 @@ export function canTakeFromBase(
   humanId: HumanId,
   quantity: number,
 ): string | null {
+  const over = gameOverBlock(state);
+  if (over) return over;
   const stack = state.baseInventory[stackIndex];
   if (!stack) return 'That item is gone.';
   const human = state.humans.find((h) => h.id === humanId);

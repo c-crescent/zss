@@ -6,6 +6,7 @@ import {
   RELATIONSHIP_RULES,
   SKILL_IDS,
 } from '@/content';
+import { newGame } from '../newGame';
 import { createRng } from '../rng';
 import {
   carriedWeight,
@@ -16,7 +17,13 @@ import {
   maxThirst,
   skillValue,
 } from './formulas';
-import { fullName, generateSurvivors, rollAttributes } from './generate';
+import {
+  fullName,
+  generateSurvivors,
+  recruitCandidates,
+  rollAttributes,
+  startingGroup,
+} from './generate';
 import { totalItems } from './inventory';
 import { HumanSchema } from './schema';
 
@@ -58,7 +65,19 @@ describe('generateSurvivors', () => {
       expect(sum(human.attributes)).toBe(
         a.min * ATTRIBUTE_IDS.length + a.startingPoints + HUMAN_RULES.occupationAttributeTotal,
       );
-      expect(sum(human.trainedSkills)).toBe(s.startingPoints);
+      expect(sum(human.trainedSkills)).toBe(s.startingSpread.reduce((x, y) => x + y, 0));
+    }
+  });
+
+  it('gives each amount in the starting spread to a different skill', () => {
+    const spread = [...HUMAN_RULES.skills.startingSpread].sort((x, y) => y - x);
+    for (const seed of ['ABCD-EFGH', 'SPREAD-1', 'SPREAD-2']) {
+      for (const human of recruitCandidates(seed).flat()) {
+        const trained = Object.values(human.trainedSkills)
+          .filter((v) => v > 0)
+          .sort((x, y) => y - x);
+        expect(trained).toEqual(spread);
+      }
     }
   });
 
@@ -250,5 +269,60 @@ describe('HumanSchema', () => {
     expect(HumanSchema.safeParse(h).success).toBe(true);
     const tooStressed = { ...h, stats: { ...h.stats, stress: 99 } };
     expect(HumanSchema.safeParse(tooStressed).success).toBe(false);
+  });
+});
+
+describe('recruitment', () => {
+  const { rounds, choicesPerRound } = HUMAN_RULES.recruitment;
+
+  it('offers 3 rounds of 3 candidates, the same for the same seed', () => {
+    const offered = recruitCandidates('RECRUIT');
+    expect(offered).toHaveLength(rounds);
+    for (const round of offered) expect(round).toHaveLength(choicesPerRound);
+    expect(recruitCandidates('RECRUIT')).toEqual(offered);
+    expect(recruitCandidates('RECRUIT-2')).not.toEqual(offered);
+  });
+
+  it('gives every candidate a different name', () => {
+    for (const seed of SEEDS.slice(0, 50)) {
+      const names = recruitCandidates(seed).flat().map(fullName);
+      expect(new Set(names).size).toBe(names.length);
+    }
+  });
+
+  it('rolls candidates without relationships; they come once the group is chosen', () => {
+    for (const c of recruitCandidates('RECRUIT').flat()) {
+      expect(c.info.relationships).toEqual({});
+    }
+  });
+
+  it('builds the starting group from the picks: ids h1–h3 in pick order, relationships rolled', () => {
+    const offered = recruitCandidates('RECRUIT');
+    const picks = offered.map((round) => round[2]).filter((h) => h !== undefined);
+    const group = startingGroup('RECRUIT', picks);
+    expect(group.map((h) => h.id)).toEqual(['h1', 'h2', 'h3']);
+    expect(group.map(fullName)).toEqual(picks.map(fullName));
+    for (const h of group) {
+      expect(Object.keys(h.info.relationships).sort()).toEqual(
+        group
+          .filter((o) => o.id !== h.id)
+          .map((o) => o.id)
+          .sort(),
+      );
+      for (const points of Object.values(h.info.relationships)) {
+        expect(points).toBeGreaterThanOrEqual(RELATIONSHIP_RULES.starting.min);
+        expect(points).toBeLessThanOrEqual(RELATIONSHIP_RULES.starting.max);
+      }
+    }
+    // The candidates themselves are left untouched.
+    expect(picks[0]?.id).toBe('r1c3');
+  });
+
+  it('starts the same run from the same seed and picks', () => {
+    const picks = recruitCandidates('RECRUIT')
+      .map((round) => round[1])
+      .filter((h) => h !== undefined);
+    expect(newGame('RECRUIT', picks)).toEqual(newGame('RECRUIT', picks));
+    expect(newGame('RECRUIT', picks).humans.map(fullName)).toEqual(picks.map(fullName));
   });
 });

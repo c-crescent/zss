@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ATTRIBUTES, SKILLS, type SkillId } from '@/content';
 import { roomInSkill, skillValue, type Human, type SkillAllocation } from '@/sim';
-import { useGameStore } from '@/store/gameStore';
+import { useGameOver, useGameStore } from '@/store/gameStore';
 import { sortSkills } from '../../sortSkills';
 
 /**
@@ -10,6 +10,7 @@ import { sortSkills } from '../../sortSkills';
  */
 export function SkillAllocator({ human }: { human: Human }) {
   const spendSkills = useGameStore((s) => s.spendSkills);
+  const over = useGameOver();
   const [allocation, setAllocation] = useState<SkillAllocation>({});
   const [error, setError] = useState<string | null>(null);
 
@@ -78,7 +79,7 @@ export function SkillAllocator({ human }: { human: Human }) {
         </button>
         <button
           type="button"
-          disabled={planned === 0}
+          disabled={planned === 0 || over}
           onClick={() => {
             const result = spendSkills(human.id, allocation);
             setError(result);

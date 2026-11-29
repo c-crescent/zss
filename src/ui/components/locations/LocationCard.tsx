@@ -2,10 +2,8 @@ import { useState } from 'react';
 import {
   ITEM_CATEGORIES,
   MISSION_KIND_IDS,
-  NPC_ATTITUDES,
   OCCUPATIONS,
   ZOMBIE_TIERS,
-  type NpcAttitudeId,
   type ZombieTierId,
 } from '@/content';
 import {
@@ -21,6 +19,7 @@ import { duration } from '../../format';
 import { stackKey } from '../../itemLabels';
 import { sortInventory } from '../../sortItems';
 import { ItemRow } from '../items/ItemRow';
+import { NpcAttitudeTag } from '../NpcAttitudeTag';
 import { LocationPanel } from '../visit/LocationPanel';
 import { AssignSlot } from './AssignSlot';
 
@@ -33,13 +32,15 @@ const ZOMBIE_TONE: Record<ZombieTierId, string> = {
   excessive: 'text-danger',
   overwhelming: 'text-danger',
 };
-const ATTITUDE_TONE: Record<NpcAttitudeId, string> = {
-  hostile: 'text-danger',
-  neutral: 'text-muted',
-  friendly: 'text-accent',
-};
 
 // Full class names so Tailwind can find them.
+/** Card border: matches the heading's label, except blue while a group is visiting. */
+const BORDER = {
+  unscouted: 'border-line',
+  scouted: 'border-success',
+  empty: 'border-warn',
+  visiting: 'border-accent',
+} as const;
 const HEADING_TONE = { unscouted: '', scouted: 'text-success', empty: 'text-warn' } as const;
 
 /** A location's public details, its hidden details once scouted, and its mission slots. */
@@ -50,10 +51,11 @@ export function LocationCard({ location }: { location: Location }) {
   const visit = activeVisitAt(game, location.id);
   const status = !location.scouted ? 'unscouted' : items.length === 0 ? 'empty' : 'scouted';
   const [panelOpen, setPanelOpen] = useState(false);
+  const border = missions.some((m) => m.kind === 'visit') ? 'visiting' : status;
 
   return (
     <article
-      className="rounded-lg border border-line bg-panel p-3"
+      className={`rounded-lg border bg-panel p-3 ${BORDER[border]}`}
       aria-label={location.name}
       data-testid={`location-${location.id}`}
     >
@@ -98,7 +100,7 @@ export function LocationCard({ location }: { location: Location }) {
       {/* Hidden details */}
       <dl className="mt-2 space-y-1 text-sm">
         <div className="flex justify-between">
-          <dt className="text-muted">Zombies</dt>
+          <dt className="text-muted">Zombie density</dt>
           <dd className={location.scouted ? ZOMBIE_TONE[zombies] : 'text-faint'}>
             {location.scouted ? ZOMBIE_TIERS[zombies].name : 'Unknown'}
           </dd>
@@ -120,10 +122,7 @@ export function LocationCard({ location }: { location: Location }) {
               <dd className="text-right">
                 {npc ? (
                   <>
-                    {fullName(npc.human)}{' '}
-                    <span className={ATTITUDE_TONE[npc.attitude]}>
-                      ({NPC_ATTITUDES[npc.attitude].name})
-                    </span>
+                    {fullName(npc.human)} <NpcAttitudeTag attitude={npc.attitude} parens />
                     <div className="text-xs text-muted">
                       {npc.human.info.age} · {OCCUPATIONS[npc.human.info.occupation].name}
                     </div>

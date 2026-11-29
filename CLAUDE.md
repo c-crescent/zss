@@ -55,7 +55,9 @@ Read this file before making changes; keep it up to date when conventions change
     stamina, hunger or thirst is still below 20), then `removeDead`.
   - Bars turn yellow at 50% or less and red at 20% or less (`src/ui/barTone.ts`).
   - **Skill value = linked attribute + trained ranks.** `Human.trainedSkills`
-    stores only the ranks (0–20); always read a skill through `skillValue()`,
+    stores only the ranks (0–20). New humans start with 15 trained ranks:
+    each number in `HUMAN_RULES.skills.startingSpread` (4, 4, 3, 2, 1, 1)
+    goes to a different random skill. Always read a skill through `skillValue()`,
     never `trainedSkills` directly, when you need its value.
   - **Occupations** (`src/content/humans/occupations.ts`) change starting
     attributes by a net **+3** (e.g. +2/+1, or four +1s and a −1). A content
@@ -72,6 +74,15 @@ Read this file before making changes; keep it up to date when conventions change
     stacks per use).
     `ItemDef` is a union by category, so TypeScript enforces the extra
     fields; narrow with `itemDef(id).category`.
+  - **Starting a run (recruitment):** `recruitCandidates(seed)` rolls 3
+    rounds of 3 candidates (`HUMAN_RULES.recruitment`; ids `r1c1`…, own
+    streams `survivors/r1c1`…, all different names). The player picks one per
+    round in `RecruitPanel` (store `recruit`, `beginRecruitment`,
+    `recruitSurvivor`; it can't be closed). After the last pick,
+    `newGame(seed, picks)` → `startingGroup()` renames them h1–h3 in pick
+    order and only then rolls their relationships. The New game dialog and a
+    first launch with no save both start this flow; `startNewGame(seed)`
+    skips it (default group: first candidate each round), mainly for tests.
   - **Starting items:** each survivor rolls `HUMAN_RULES.startingItems`,
     but `newGame()` moves them all into the base inventory, so survivors
     start empty-handed and the player hands items out.
@@ -148,9 +159,15 @@ Read this file before making changes; keep it up to date when conventions change
   finish scouting). Scouted locations show "(Scouted)" in `text-success`, or
   "(Empty)" in `text-warn` once they have no items left.
   Item categories are derived from the hidden items.
-- **Layout:** locations are the main area; survivors are a side list of
+- **Layout:** the Base card sits at the top of the main area (permanent,
+  always present), above the weekly locations list, shown active first
+  (a mission is going to, at or coming back from them), then closest, then
+  by name (display order only). Card borders match the label
+  (green scouted, yellow empty), or blue while a group is visiting (`BORDER` in
+  `LocationCard.tsx`); survivors are a side list of
   short rows (name, level, status, health/stamina/hunger/thirst as coloured
-  numbers, and stress (amber) / trauma (red) pips). Clicking a row opens the
+  numbers, and stress (amber) / trauma (red) pips), in Radix tabs: **Alive**
+  (the default) and **Fallen** (the dead, from `GameState.fallen`). Clicking a row opens the
   **survivor panel** (`SurvivorPanel`, a `PopupPanel`) with everything else;
   it is also the level-up panel. The Base card on the board is a short
   summary (stats, who's home, facility slots, what's being built, item count);
@@ -193,10 +210,38 @@ Read this file before making changes; keep it up to date when conventions change
   **Luck:** the group's checks (alert chance, flee target) also add
   the average Luck of everyone there (`groupLuck`); a dodge adds the
   survivor's own Luck. All rolls use the turn stream (`GameState.rng`), so they're repeatable.
+- **Other survivors** (`src/sim/encounters/recruitNpc.ts`; numbers in
+  `NPC_RULES`, `src/content/locations/npcs.ts`): a location's `npc` shows in
+  the location panel during a visit. NPCs are rolled with `generateHuman`,
+  so they carry their own starting items, with food dated from the week the
+  location appears (`turn` argument). A friendly one offers to join
+  (`acceptNpc`, or `declineNpc`); a neutral one can be asked once
+  (`persuadeNpc`: d100 on the turn stream below `persuadeChance()` = the
+  group's best Charm × 3). Hostile ones never join, but can be scared off
+  (`intimidateNpc`: d100 below `intimidateChance()` = best Intimidate × 3).
+  They leave either way; on a failed roll the location's zombie tier goes
+  up one (`nextZombieTier`, capped at the top) and the horde is alerted at
+  the new tier's threat. Turned down or refused
+  sets `Npc.declined` (no more offers). Joining (`canRecruitNpc`: not during
+  an alert, and only with a free base survivor slot) adds them to
+  `GameState.humans` and the visit's `humanIds` (no party-size cap; they
+  travel home with the group), keeping their id (`npc-<location>`) and
+  inventory, and rolls relationships both ways (`relationships/<a>/<b>`
+  streams).
 - **Deaths** (`src/sim/deaths.ts`, turn phase `removeDead`): health, hunger
   or thirst at 0, or stress/trauma at max. Items stay where they died;
   they're recorded in `GameState.fallen`. Notable events go in
   `GameState.log` (`addLog`, last 100), shown in the sidebar and the panel.
+- **Game over** (`src/sim/gameOver.ts`): once nobody is alive
+  (`isGameOver`), every `can…` check returns `GAME_OVER_REASON` first
+  (`gameOverBlock`), so all actions are refused and their buttons disabled
+  with that reason; `cancelConstruction` and the store's `endTurn` do
+  nothing. Buttons that don't ask a `can…` check (End turn, Build…, cancel,
+  builder +/×, Take, Give) use `useGameOver()` from the store; a new action
+  must do the same. `GameOverPanel` pops up (store `gameOverOpen`, reset for
+  each new or loaded run); closing it leaves the board to look around, the
+  header's Game over button reopens it, and Start a new run begins
+  recruitment. Looking (opening panels) stays allowed.
 
 ## Commands
 

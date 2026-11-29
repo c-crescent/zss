@@ -1,17 +1,33 @@
 import * as Tooltip from '@radix-ui/react-tooltip';
 import { useEffect } from 'react';
-import { useGameStore } from '@/store/gameStore';
+import { GAME_OVER_REASON } from '@/sim';
+import { useGameOver, useGameStore } from '@/store/gameStore';
+import { GameOverPanel } from './components/gameover/GameOverPanel';
 import { LocationsPanel } from './components/locations/LocationsPanel';
 import { NewGameDialog } from './components/NewGameDialog';
 import { SeedBadge } from './components/SeedBadge';
 import { RecruitPanel } from './components/recruit/RecruitPanel';
 import { SurvivorPanel } from './components/survivors/SurvivorPanel';
 import { SurvivorRoster } from './components/survivors/SurvivorRoster';
+import { Tip } from './components/Tip';
 import { TimeCounter } from './components/TimeCounter';
 
 export function App() {
   const endTurn = useGameStore((s) => s.endTurn);
   const loadAutosave = useGameStore((s) => s.loadAutosave);
+  const over = useGameOver();
+  const setGameOverOpen = useGameStore((s) => s.setGameOverOpen);
+
+  const endTurnButton = (
+    <button
+      type="button"
+      disabled={over}
+      className="rounded bg-accent px-4 py-2 font-medium text-accent-ink hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+      onClick={endTurn}
+    >
+      End turn
+    </button>
+  );
 
   useEffect(() => {
     void loadAutosave();
@@ -25,13 +41,25 @@ export function App() {
           <div className="flex items-center gap-5">
             <SeedBadge />
             <NewGameDialog />
-            <button
-              type="button"
-              className="rounded bg-accent px-4 py-2 font-medium text-accent-ink hover:opacity-90"
-              onClick={endTurn}
-            >
-              End turn
-            </button>
+            {over && (
+              <button
+                type="button"
+                onClick={() => setGameOverOpen(true)}
+                className="text-sm font-semibold text-danger hover:underline"
+              >
+                Game over
+              </button>
+            )}
+            {over ? (
+              <Tip content={GAME_OVER_REASON}>
+                {/* Wrapper keeps the tooltip working while the button is disabled. */}
+                <span tabIndex={0} className="inline-flex">
+                  {endTurnButton}
+                </span>
+              </Tip>
+            ) : (
+              endTurnButton
+            )}
           </div>
         </header>
         {/* Locations are the main game area; survivors are a list on the side. */}
@@ -42,6 +70,7 @@ export function App() {
           </aside>
         </main>
         <SurvivorPanel />
+        <GameOverPanel />
         <RecruitPanel />
       </div>
     </Tooltip.Provider>

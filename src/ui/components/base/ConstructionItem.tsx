@@ -10,7 +10,7 @@ import {
   fullName,
   type Construction,
 } from '@/sim';
-import { useGameStore } from '@/store/gameStore';
+import { useGameOver, useGameStore } from '@/store/gameStore';
 import { duration } from '../../format';
 import { Tip } from '../Tip';
 
@@ -22,6 +22,7 @@ export function ConstructionItem({ construction }: { construction: Construction 
   const game = useGameStore((s) => s.game);
   const setBuilder = useGameStore((s) => s.setBuilder);
   const cancelBuild = useGameStore((s) => s.cancelBuild);
+  const over = useGameOver();
   const [error, setError] = useState<string | null>(null);
 
   const def = FACILITIES[construction.facility];
@@ -73,7 +74,8 @@ export function ConstructionItem({ construction }: { construction: Construction 
             <button
               type="button"
               aria-label={`Cancel building ${def.name}`}
-              className="ml-auto rounded px-1 text-danger hover:bg-danger/15"
+              disabled={over}
+              className="ml-auto rounded px-1 text-danger hover:bg-danger/15 disabled:cursor-not-allowed disabled:text-faint disabled:hover:bg-transparent"
             >
               ×
             </button>
@@ -117,6 +119,7 @@ export function ConstructionItem({ construction }: { construction: Construction 
             {fullName(builder)}
             <button
               type="button"
+              disabled={over}
               onClick={() => setBuilder(construction.facility, null)}
               aria-label={`Remove ${fullName(builder)} as builder`}
               className="rounded-full px-1 text-muted hover:text-danger"
@@ -130,7 +133,8 @@ export function ConstructionItem({ construction }: { construction: Construction 
               <button
                 type="button"
                 aria-label={`Assign a builder to ${def.name}`}
-                className="flex h-5 w-5 items-center justify-center rounded-full border border-dashed border-accent leading-none text-accent hover:bg-accent/15"
+                disabled={over}
+                className="flex h-5 w-5 items-center justify-center rounded-full border border-dashed border-accent leading-none text-accent hover:bg-accent/15 disabled:cursor-not-allowed disabled:border-line disabled:text-faint disabled:hover:bg-transparent"
               >
                 +
               </button>

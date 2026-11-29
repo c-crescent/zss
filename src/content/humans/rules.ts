@@ -44,8 +44,12 @@ export const HUMAN_RULES = {
      */
     min: 1,
     max: 30,
-    /** Trained ranks scattered at random across skills at the start. */
-    startingPoints: 8,
+    /**
+     * Trained ranks at the start: each number goes to a different random
+     * skill (a 4-3-2-1 spread, repeated to make 15 points). Add, remove or
+     * change numbers freely; each must be within the trained-rank limit.
+     */
+    startingSpread: [4, 4, 3, 2, 1, 1],
   },
 
   // Statistic maximums (health, stamina, hunger, thirst, stress, trauma) are

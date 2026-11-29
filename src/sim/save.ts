@@ -20,7 +20,7 @@ import type { GameState } from './state';
  * After release: also add a migration from the previous version to
  * MIGRATIONS, and a test that loads an old-version save.
  */
-export const SAVE_VERSION = 13; // 13: 20 attribute points, rolled max 8
+export const SAVE_VERSION = 17; // 17: starting skills as a 15-point spread
 
 export const GameStateSchema = z.object({
   seed: z.string().min(1),

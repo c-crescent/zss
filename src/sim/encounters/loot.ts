@@ -6,6 +6,7 @@ import { createRng } from '../rng';
 import type { GameState } from '../state';
 import { alertChance, hordeThreat } from './chances';
 import { activeVisitAt } from './party';
+import { gameOverBlock } from '../gameOver';
 
 /**
  * Looting a location during a visit, and leaving it. Both are instant
@@ -24,6 +25,8 @@ export function canLoot(
   humanId: HumanId,
   quantity: number,
 ): string | null {
+  const over = gameOverBlock(state);
+  if (over) return over;
   const visit = activeVisitAt(state, locationId);
   if (!visit) return 'Nobody is at this location.';
   if (visit.mission.encounter) return 'The horde is alerted: fight it off or flee first.';
@@ -91,6 +94,8 @@ export function lootStack(
 
 /** Why the group can't head home right now, or null if they can. */
 export function canLeave(state: GameState, locationId: string): string | null {
+  const over = gameOverBlock(state);
+  if (over) return over;
   const visit = activeVisitAt(state, locationId);
   if (!visit) return 'Nobody is at this location.';
   if (visit.mission.encounter) return 'The horde won’t let you just walk away: fight or flee.';

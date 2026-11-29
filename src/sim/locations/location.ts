@@ -35,4 +35,9 @@ export interface Location {
 export interface Npc {
   human: Human;
   attitude: NpcAttitudeId;
+  /**
+   * True once an offer to join is over without them joining: the player
+   * turned a friendly one down, or a neutral one refused. Missing until then.
+   */
+  declined?: boolean;
 }

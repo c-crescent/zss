@@ -25,9 +25,16 @@ describe('human content', () => {
   it('can fit the starting skill ranks under the maximum', () => {
     const maxRanks = HUMAN_RULES.skills.max - HUMAN_RULES.attributes.max;
     expect(maxRanks).toBeGreaterThanOrEqual(0);
-    expect(HUMAN_RULES.skills.startingPoints).toBeLessThanOrEqual(
-      maxRanks * Object.keys(SKILLS).length,
-    );
+    const { startingSpread } = HUMAN_RULES.skills;
+    expect(startingSpread.length).toBeLessThanOrEqual(Object.keys(SKILLS).length);
+    for (const amount of startingSpread) {
+      expect(amount).toBeGreaterThan(0);
+      expect(amount).toBeLessThanOrEqual(maxRanks);
+    }
+  });
+
+  it('starts everyone with 15 skill points (a 4-3-2-1 spread, repeated)', () => {
+    expect(HUMAN_RULES.skills.startingSpread.reduce((a, b) => a + b, 0)).toBe(15);
   });
 
   it('never lets an untrained skill fall below the skill minimum', () => {

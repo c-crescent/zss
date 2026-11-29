@@ -8,7 +8,7 @@ import {
   type ActiveVisit,
   type InventoryStack,
 } from '@/sim';
-import { useGameStore } from '@/store/gameStore';
+import { useGameOver, useGameStore } from '@/store/gameStore';
 import { middleAmount } from '../../itemLabels';
 import { AmountPicker } from '../items/AmountPicker';
 import { MoveFooter, MovePopover } from '../items/MovePopover';
@@ -28,6 +28,7 @@ interface LootButtonProps {
 export function LootButton({ visit, stack, stackIndex }: LootButtonProps) {
   const game = useGameStore((s) => s.game);
   const loot = useGameStore((s) => s.loot);
+  const over = useGameOver();
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(() => middleAmount(stack.quantity));
   const [humanId, setHumanId] = useState<string | null>(null);
@@ -75,7 +76,8 @@ export function LootButton({ visit, stack, stackIndex }: LootButtonProps) {
         <button
           type="button"
           aria-label={`Take ${name}`}
-          className="rounded border border-accent px-1.5 text-xs text-accent hover:bg-accent/15"
+          disabled={over}
+          className="rounded border border-accent px-1.5 text-xs text-accent hover:bg-accent/15 disabled:cursor-not-allowed disabled:border-line disabled:text-faint disabled:hover:bg-transparent"
         >
           Take
         </button>

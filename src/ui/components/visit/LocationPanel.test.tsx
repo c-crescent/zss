@@ -1,15 +1,24 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import type { ZombieTierId } from '@/content';
-import { addItem, countItem, newGame, resolveTurn, type GameState, type Location } from '@/sim';
+import type { NpcAttitudeId, ZombieTierId } from '@/content';
+import {
+  addItem,
+  countItem,
+  fullName,
+  newGame,
+  resolveTurn,
+  type GameState,
+  type Location,
+  type Npc,
+} from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { App } from '../../App';
 
 let location: Location;
 
 /** h1 and h2 have just arrived at a location 1 turn away (5 rope, 3 bandages). */
-function arriveAt(zombies: ZombieTierId): GameState {
+function arriveAt(zombies: ZombieTierId, npc: Npc | null = null): GameState {
   const game = newGame('UI-VISIT');
   const first = game.locations[0];
   if (!first) throw new Error('no location');
@@ -20,7 +29,7 @@ function arriveAt(zombies: ZombieTierId): GameState {
       ...first.hidden,
       zombies,
       items: addItem(addItem([], 'rope', 5), 'bandages', 3),
-      npc: null,
+      npc,
     },
   };
   const g = { ...game, locations: [location, ...game.locations.slice(1)] };
@@ -106,5 +115,67 @@ describe('Location panel with an alerted horde', () => {
     // Either they got away or they were caught and fought: either way the log says so.
     expect(state().log.some((e) => /escaped|couldn’t get away/.test(e.message))).toBe(true);
     expect(useGameStore.getState().tactics).toEqual({});
+  });
+
+  describe('another survivor here', () => {
+    /** Arrives where an NPC (one of the run's own candidates, renamed) waits. */
+    const meet = (attitude: NpcAttitudeId) => {
+      const other = newGame('UI-NPC').humans[0];
+      if (!other) throw new Error('no human');
+      const npc: Npc = { human: { ...other, id: 'npc-test' }, attitude };
+      useGameStore.setState({
+        game: arriveAt('none', npc),
+        orders: [],
+        survivorPanel: null,
+        tactics: {},
+      });
+      render(<App />);
+      return { npc, panel: openPanel() };
+    };
+    const npcSection = () => screen.getByRole('region', { name: 'Survivor here' });
+
+    it('a friendly one offers to join, and joins the group when welcomed', () => {
+      const { npc, panel } = meet('friendly');
+      expect(npcSection()).toHaveTextContent(`${npc.human.info.firstName} offers to join`);
+      fireEvent.click(
+        within(panel).getByRole('button', { name: `Welcome ${npc.human.info.firstName}` }),
+      );
+      expect(screen.queryByRole('region', { name: 'Survivor here' })).not.toBeInTheDocument();
+      expect(within(panel).getByRole('region', { name: 'Your group' })).toHaveTextContent(
+        fullName(npc.human),
+      );
+    });
+
+    it('a friendly one can be turned down', () => {
+      const { npc, panel } = meet('friendly');
+      fireEvent.click(within(panel).getByRole('button', { name: 'Turn down' }));
+      expect(npcSection()).toHaveTextContent(`${npc.human.info.firstName} won’t join the group.`);
+    });
+
+    it('a neutral one can be asked once, showing the chance', () => {
+      const { npc, panel } = meet('neutral');
+      const first = npc.human.info.firstName;
+      const ask = within(panel).getByRole('button', {
+        name: new RegExp(`^Ask ${first} to join \\(\\d+%\\)$`),
+      });
+      fireEvent.click(ask);
+      const joined = state().humans.some((h) => h.id === npc.human.id);
+      if (joined) {
+        expect(screen.queryByRole('region', { name: 'Survivor here' })).not.toBeInTheDocument();
+      } else {
+        expect(npcSection()).toHaveTextContent(`${first} won’t join the group.`);
+      }
+    });
+
+    it('a hostile one can be scared off, showing the chance; they leave either way', () => {
+      const { npc, panel } = meet('hostile');
+      const first = npc.human.info.firstName;
+      expect(npcSection()).toHaveTextContent('Hostile');
+      expect(within(panel).queryByRole('button', { name: /Welcome|Ask/ })).not.toBeInTheDocument();
+      fireEvent.click(
+        within(panel).getByRole('button', { name: new RegExp(`^Scare ${first} off \\(\\d+%\\)$`) }),
+      );
+      expect(screen.queryByRole('region', { name: 'Survivor here' })).not.toBeInTheDocument();
+    });
   });
 });

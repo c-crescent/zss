@@ -89,6 +89,7 @@ export {
   type Construction,
 } from './base';
 export { causeOfDeath, type FallenSurvivor } from './deaths';
+export { GAME_OVER_REASON, gameOverBlock, isGameOver } from './gameOver';
 export {
   activeVisitAt,
   activeVisitOf,
@@ -110,6 +111,18 @@ export {
   type LootResult,
   type Tactic,
   type Tactics,
+} from './encounters';
+export {
+  acceptNpc,
+  canRecruitNpc,
+  declineNpc,
+  intimidateChance,
+  intimidateNpc,
+  nextZombieTier,
+  persuadeChance,
+  persuadeNpc,
+  type IntimidateResult,
+  type PersuadeResult,
 } from './encounters';
 export { LOG_LIMIT, type LogEntry } from './log';
 export { activityOf, medicineHealth, type Activity } from './needs';

@@ -14,7 +14,8 @@ import type { Location } from './location';
 const oneOf = <T extends string>(ids: readonly T[]) => z.enum(ids as unknown as [T, ...T[]]);
 
 /** Validates a Location loaded from a save. Must match the Location interface. */
-export const LocationSchema: z.ZodType<Location> = z.object({
+// Cast like MissionSchema: zod types optional fields as `T | undefined`.
+export const LocationSchema = z.object({
   id: z.string(),
   name: z.string(),
   type: oneOf<LocationTypeId>(LOCATION_TYPE_IDS),
@@ -25,7 +26,11 @@ export const LocationSchema: z.ZodType<Location> = z.object({
     zombies: oneOf<ZombieTierId>(ZOMBIE_TIER_IDS),
     items: InventorySchema,
     npc: z
-      .object({ human: HumanSchema, attitude: oneOf<NpcAttitudeId>(NPC_ATTITUDE_IDS) })
+      .object({
+        human: HumanSchema,
+        attitude: oneOf<NpcAttitudeId>(NPC_ATTITUDE_IDS),
+        declined: z.boolean().optional(),
+      })
       .nullable(),
   }),
-});
+}) as z.ZodType<Location>;

@@ -7,6 +7,7 @@ import {
   fullName,
   itemCategories,
   newGame,
+  resolveTurn,
   totalItems,
   type Human,
   type Location,
@@ -123,6 +124,41 @@ describe('Locations', () => {
     expect(status()).toHaveTextContent('At Base');
   });
 
+  /** Location cards in the order shown. */
+  const shownLocations = () => {
+    const byName = new Map(useGameStore.getState().game.locations.map((l) => [l.name, l]));
+    return screen
+      .getAllByRole('article')
+      .map((a) => byName.get(a.getAttribute('aria-label') ?? ''))
+      .filter((l): l is Location => l !== undefined);
+  };
+  const inDistanceOrder = (list: Location[]) =>
+    list.every((b, i) => {
+      const a = list[i - 1];
+      return !a || a.distance < b.distance || (a.distance === b.distance && a.name <= b.name);
+    });
+
+  it('lists locations closest first (ties by name)', () => {
+    render(<App />);
+    const shown = shownLocations();
+    expect(shown).toHaveLength(useGameStore.getState().game.locations.length);
+    expect(inDistanceOrder(shown)).toBe(true);
+  });
+
+  it('lists active locations (missions under way) first', async () => {
+    render(<App />);
+    // Send the scout to the farthest location, so it can only be first by being active.
+    const far = shownLocations().at(-1);
+    if (!far) throw new Error('no locations');
+    location = far;
+    await assignScout();
+    expect(shownLocations()[0]?.id).not.toBe(far.id); // set up, not yet under way
+    endTurn();
+    const shown = shownLocations();
+    expect(shown[0]?.id).toBe(far.id);
+    expect(inDistanceOrder(shown.slice(1))).toBe(true);
+  });
+
   it('shows public details, and hides zombies and items until scouted', () => {
     render(<App />);
     expect(within(card()).getByText('12 hours away')).toBeInTheDocument(); // 2 turns
@@ -130,6 +166,7 @@ describe('Locations', () => {
     for (const c of itemCategories(location)) {
       expect(resources).toHaveTextContent(ITEM_CATEGORIES[c].name);
     }
+    expect(within(card()).getByText('Zombie density')).toBeInTheDocument();
     expect(within(card()).getByText('Unknown')).toBeInTheDocument();
     expect(within(card()).queryByRole('list', { name: 'Items found' })).not.toBeInTheDocument();
   });
@@ -185,6 +222,7 @@ describe('Locations', () => {
     endTurn(); // scouting done, heading home: still hidden until they report back
     expect(status()).toHaveTextContent(`Returning from ${location.name}`);
     expect(status()).toHaveTextContent('Back in 6 hours');
+    expect(within(card()).getByText('Zombie density')).toBeInTheDocument();
     expect(within(card()).getByText('Unknown')).toBeInTheDocument();
     expect(within(card()).queryByRole('list', { name: 'Items found' })).toBeNull();
     expect(within(card()).queryByText('(Scouted)')).toBeNull();
@@ -265,5 +303,47 @@ describe('Base inventory and transfers', () => {
     expect(
       within(survivorPanel()).getByRole('button', { name: `Move ${ITEMS[first.item].name}` }),
     ).toBeDisabled();
+  });
+
+  describe('card borders', () => {
+    const scouted = (items = location.hidden.items): Location => ({
+      ...location,
+      scouted: true,
+      hidden: { ...location.hidden, items },
+    });
+    /** Puts `place` on the board (optionally starting a mission there), then renders. */
+    const show = (place: Location, kind?: 'scout' | 'visit') => {
+      const { game } = useGameStore.getState();
+      const board = {
+        ...game,
+        locations: game.locations.map((l) => (l.id === place.id ? place : l)),
+      };
+      useGameStore.setState({
+        game: kind
+          ? resolveTurn(board, [{ kind, locationId: place.id, humanIds: [human.id] }])
+          : board,
+      });
+      render(<App />);
+    };
+
+    it('is plain until scouted, even while scouting', () => {
+      show(location, 'scout');
+      expect(card()).toHaveClass('border-line');
+    });
+
+    it('is green when scouted, like the label', () => {
+      show(scouted());
+      expect(card()).toHaveClass('border-success');
+    });
+
+    it('is yellow when empty, like the label', () => {
+      show(scouted([]));
+      expect(card()).toHaveClass('border-warn');
+    });
+
+    it('is blue while a group is visiting, whatever the label', () => {
+      show(scouted([]), 'visit');
+      expect(card()).toHaveClass('border-accent');
+    });
   });
 });

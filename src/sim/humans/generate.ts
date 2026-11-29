@@ -77,8 +77,17 @@ export function generateSurvivors(seed: string): Human[] {
   );
 }
 
-/** Rolls one human. Draws from `rng` only, in a fixed order. */
-export function generateHuman(id: HumanId, rng: Rng, takenNames = new Set<string>()): Human {
+/**
+ * Rolls one human. Draws from `rng` only, in a fixed order. `turn` is when
+ * they're found: their starting food spoils counting from then (0 for the
+ * starting group; the week a location appears, for NPCs).
+ */
+export function generateHuman(
+  id: HumanId,
+  rng: Rng,
+  takenNames = new Set<string>(),
+  turn = 0,
+): Human {
   // Personal info
   const gender = rng.pickWeighted(GENDER_IDS, (g) => GENDERS[g].weight);
   let firstName: string;
@@ -97,20 +106,19 @@ export function generateHuman(id: HumanId, rng: Rng, takenNames = new Set<string
   // Attributes: random, then adjusted by occupation.
   const attributes = rollAttributes(rng, OCCUPATIONS[occupation].attributes);
 
-  // Skills: no training to begin with, then a few ranks are scattered. (Skill
-  // values also include the linked attribute; see skillValue() in formulas.ts.)
-  const trainedSkills = scatterPoints(rng, SKILL_IDS, {
-    start: 0,
-    max: MAX_TRAINED_RANKS,
-    points: HUMAN_RULES.skills.startingPoints,
-  });
+  // Skills: no training to begin with, then each number in the starting
+  // spread goes to a different random skill. (Skill values also include the
+  // linked attribute; see skillValue() in formulas.ts.)
+  const trainedSkills = spreadPoints(rng, SKILL_IDS, HUMAN_RULES.skills.startingSpread);
 
   // Inventory: a few random starting items. (Drawn last so that adding or
   // changing items doesn't alter the rest of a seed's survivors.)
   const startingItems = ITEM_IDS.filter((item) => ITEMS[item].startingItem);
   const itemCount = rng.int(HUMAN_RULES.startingItems.min, HUMAN_RULES.startingItems.max);
   let inventory: InventoryStack[] = [];
-  for (let i = 0; i < itemCount; i++) inventory = addItem(inventory, rng.pick(startingItems));
+  for (let i = 0; i < itemCount; i++) {
+    inventory = addItem(inventory, rng.pick(startingItems), 1, turn);
+  }
 
   return {
     id,
@@ -173,6 +181,26 @@ export function rollAttributes(
  * Sets every key to `start`, then hands out `points` one at a time to random
  * keys, never taking a key above `max`. `start` and `max` can vary per key.
  */
+/**
+ * Every key at 0, then each amount in `spread` is given to a different
+ * random key (capped at MAX_TRAINED_RANKS). Draws once per amount, in order.
+ */
+function spreadPoints<K extends string>(
+  rng: Rng,
+  keys: readonly K[],
+  spread: readonly number[],
+): Record<K, number> {
+  const values = Object.fromEntries(keys.map((k) => [k, 0])) as Record<K, number>;
+  const open = [...keys];
+  for (const amount of spread) {
+    if (open.length === 0) break;
+    const index = rng.int(0, open.length - 1);
+    const [key] = open.splice(index, 1);
+    if (key !== undefined) values[key] = Math.min(MAX_TRAINED_RANKS, amount);
+  }
+  return values;
+}
+
 function scatterPoints<K extends string>(
   rng: Rng,
   keys: readonly K[],

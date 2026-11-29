@@ -2,13 +2,18 @@ import { create } from 'zustand';
 import type { FacilityId, MissionKindId } from '@/content';
 import { AUTOSAVE_SLOT, loadGame, saveGame } from '@/persistence/db';
 import {
+  acceptNpc,
   assignBuilder,
+  declineNpc,
+  intimidateNpc,
+  persuadeNpc,
   assignToOrders,
   canSpendSkillPoints,
   canAssignBuilder,
   cancelConstruction,
   canAssign,
   generateSeed,
+  isGameOver,
   normalizeSeed,
   recruitCandidates,
   leaveLocation,
@@ -49,6 +54,10 @@ interface GameStore {
    * `levelUp` marks panels opened because those survivors just levelled up.
    */
   survivorPanel: { queue: HumanId[]; levelUp: boolean } | null;
+  /** The game-over popup: shown once the run is over, until the player closes it. Not saved. */
+  gameOverOpen: boolean;
+  /** Opens or closes the game-over popup (it only shows while the run is over). */
+  setGameOverOpen: (open: boolean) => void;
 
   /** Assigns a survivor to a mission. Returns why it isn't allowed, or null. */
   assign: (humanId: HumanId, locationId: LocationId, kind: MissionKindId) => string | null;
@@ -57,6 +66,12 @@ interface GameStore {
   setTactic: (missionId: string, tactic: Tactic) => void;
   /** Takes items from a location the survivor is visiting. Instant; may alert the horde. */
   loot: (locationId: string, stackIndex: number, humanId: HumanId, quantity: number) => boolean;
+  /** Accepts (true) or turns down (false) a friendly survivor's offer to join. Instant. */
+  answerNpcOffer: (locationId: string, accept: boolean) => void;
+  /** Asks a neutral survivor to join (one try). Returns true if they joined. Instant. */
+  persuadeNpc: (locationId: string) => boolean;
+  /** Scares off a hostile survivor. Returns false if it went wrong (horde alerted). Instant. */
+  intimidateNpc: (locationId: string) => boolean;
   /** Sends a visiting group home. Instant. */
   leave: (locationId: string) => void;
   /** Spends a survivor's skill points. Returns why not, or null. */
@@ -107,6 +122,9 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   orders: [],
   tactics: {},
   survivorPanel: null,
+  gameOverOpen: true,
+
+  setGameOverOpen: (open) => set({ gameOverOpen: open }),
 
   assign: (humanId, locationId, kind) => {
     const { game, orders } = get();
@@ -145,6 +163,26 @@ export const useGameStore = create<GameStore>()((set, get) => ({
           rest.length > 0 && s.survivorPanel ? { ...s.survivorPanel, queue: rest } : null,
       };
     }),
+
+  answerNpcOffer: (locationId, accept) => {
+    const game = (accept ? acceptNpc : declineNpc)(get().game, locationId);
+    set({ game });
+    void saveGame(AUTOSAVE_SLOT, game);
+  },
+
+  persuadeNpc: (locationId) => {
+    const { state, joined } = persuadeNpc(get().game, locationId);
+    set({ game: state });
+    void saveGame(AUTOSAVE_SLOT, state);
+    return joined;
+  },
+
+  intimidateNpc: (locationId) => {
+    const { state, quietly } = intimidateNpc(get().game, locationId);
+    set({ game: state });
+    void saveGame(AUTOSAVE_SLOT, state);
+    return quietly;
+  },
 
   leave: (locationId) => {
     const game = leaveLocation(get().game, locationId);
@@ -189,6 +227,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
 
   endTurn: () => {
     const { game, orders, tactics } = get();
+    if (isGameOver(game)) return; // nothing more can happen once everyone has died
     const next = resolveTurn(game, orders, tactics);
     // Anyone who levelled up this turn gets the level-up panel.
     const levelledUp = next.humans
@@ -205,7 +244,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
 
   startNewGame: (seed) => {
     const game = newGame(seed?.trim() ? seed : randomSeed());
-    set({ game, orders: [], tactics: {}, survivorPanel: null });
+    set({ game, orders: [], tactics: {}, survivorPanel: null, gameOverOpen: true });
     void saveGame(AUTOSAVE_SLOT, game);
   },
 
@@ -227,7 +266,14 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     }
     // Everyone's chosen: start the run.
     const game = newGame(recruit.seed, picked);
-    set({ game, recruit: null, orders: [], tactics: {}, survivorPanel: null });
+    set({
+      game,
+      recruit: null,
+      orders: [],
+      tactics: {},
+      survivorPanel: null,
+      gameOverOpen: true,
+    });
     void saveGame(AUTOSAVE_SLOT, game);
   },
 
@@ -235,10 +281,13 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     // A save that fails validation (e.g. from an older dev build) is ignored.
     const saved = await loadGame(AUTOSAVE_SLOT).catch(() => null);
     if (saved) {
-      set({ game: saved, orders: [], tactics: {}, survivorPanel: null });
+      set({ game: saved, orders: [], tactics: {}, survivorPanel: null, gameOverOpen: true });
     } else if (get().game === placeholderGame && !get().recruit) {
       // First time playing (nothing saved, nothing started): recruit a group.
       get().beginRecruitment();
     }
   },
 }));
+
+/** True once everyone has died: the UI disables every action button. */
+export const useGameOver = () => useGameStore((s) => isGameOver(s.game));

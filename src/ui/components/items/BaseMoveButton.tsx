@@ -1,7 +1,14 @@
 import { useState } from 'react';
 import { itemDef } from '@/content';
-import { canTakeFromBase, fullName, humansAtBase, maxReceivable, type InventoryStack } from '@/sim';
-import { useGameStore } from '@/store/gameStore';
+import {
+  canTakeFromBase,
+  GAME_OVER_REASON,
+  fullName,
+  humansAtBase,
+  maxReceivable,
+  type InventoryStack,
+} from '@/sim';
+import { useGameOver, useGameStore } from '@/store/gameStore';
 import { middleAmount } from '../../itemLabels';
 import { AmountPicker } from './AmountPicker';
 import { MoveFooter, MovePopover } from './MovePopover';
@@ -20,6 +27,7 @@ interface BaseMoveButtonProps {
 export function BaseMoveButton({ stack, stackIndex }: BaseMoveButtonProps) {
   const game = useGameStore((s) => s.game);
   const takeFromBase = useGameStore((s) => s.takeFromBase);
+  const over = useGameOver();
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(() => middleAmount(stack.quantity));
   const [humanId, setHumanId] = useState<string | null>(null);
@@ -50,8 +58,9 @@ export function BaseMoveButton({ stack, stackIndex }: BaseMoveButtonProps) {
         <button
           type="button"
           aria-label={`Give ${name} to a survivor`}
-          title={`Give ${name} to a survivor`}
-          className="rounded p-0.5 text-accent hover:bg-accent/15"
+          title={over ? GAME_OVER_REASON : `Give ${name} to a survivor`}
+          disabled={over}
+          className="rounded p-0.5 text-accent hover:bg-accent/15 disabled:cursor-not-allowed disabled:text-faint disabled:hover:bg-transparent"
         >
           <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden>
             {/* Arrow out of a box: "move". */}

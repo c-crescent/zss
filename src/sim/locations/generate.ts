@@ -80,7 +80,8 @@ export function generateLocation(
   let npc: Npc | null = null;
   if (ZOMBIE_TIERS[zombies].allowsNpc && rng.chance(LOCATION_RULES.npcChance)) {
     npc = {
-      human: generateHuman(`npc-${id}`, rng, new Set(takenNames)),
+      // Their own starting items, with food dated from this week (like the loot).
+      human: generateHuman(`npc-${id}`, rng, new Set(takenNames), weekStartTurn(week)),
       attitude: rng.pickWeighted(NPC_ATTITUDE_IDS, (a) => NPC_ATTITUDES[a].weight),
     };
   }

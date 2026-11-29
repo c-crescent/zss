@@ -21,6 +21,7 @@ import { humansOnMissions } from '../missions';
 import type { GameState } from '../state';
 import { humansAtBase } from '../transfer';
 import type { Construction } from './state';
+import { gameOverBlock, isGameOver } from '../gameOver';
 
 /**
  * Building facilities.
@@ -105,6 +106,8 @@ export function constructionBy(
 
 /** Why a facility can't be built right now, or null if it can. */
 export function canBuild(state: GameState, facility: FacilityId): string | null {
+  const over = gameOverBlock(state);
+  if (over) return over;
   const def = FACILITIES[facility];
   if (state.base.facilities.includes(facility)) return `${def.name} is already built.`;
   if (state.base.construction.some((c) => c.facility === facility)) {
@@ -164,6 +167,8 @@ export function canAssignBuilder(
   facility: FacilityId,
   humanId: HumanId,
 ): string | null {
+  const over = gameOverBlock(state);
+  if (over) return over;
   const c = state.base.construction.find((x) => x.facility === facility);
   if (!c) return `${FACILITIES[facility].name} isn't being built.`;
   const human = state.humans.find((h) => h.id === humanId);
@@ -197,7 +202,7 @@ export function assignBuilder(
 /** Cancels a construction and gives all its materials back to the base inventory. Instant. */
 export function cancelConstruction(state: GameState, facility: FacilityId): GameState {
   const c = state.base.construction.find((x) => x.facility === facility);
-  if (!c) return state;
+  if (!c || isGameOver(state)) return state;
   return produce(state, (draft) => {
     for (const [material, amount] of Object.entries(c.spent) as [ConstructionMaterial, number][]) {
       draft.baseInventory = addItem(draft.baseInventory, material, amount, draft.turnsElapsed);

@@ -8,13 +8,14 @@ import {
   type FacilityId,
 } from '@/content';
 import { canBuild, facilitySlotsUsed, materialsAtBase } from '@/sim';
-import { useGameStore } from '@/store/gameStore';
+import { useGameOver, useGameStore } from '@/store/gameStore';
 import { duration } from '../../format';
 
 /** "Build" button and the list of facilities to choose from. */
 export function BuildDialog() {
   const game = useGameStore((s) => s.game);
   const build = useGameStore((s) => s.build);
+  const over = useGameOver();
   const have = materialsAtBase(game);
   const used = facilitySlotsUsed(game);
 
@@ -23,7 +24,8 @@ export function BuildDialog() {
       <Dialog.Trigger asChild>
         <button
           type="button"
-          className="rounded border border-accent px-2 py-0.5 text-xs text-accent hover:bg-accent/15"
+          disabled={over}
+          className="rounded border border-accent px-2 py-0.5 text-xs text-accent hover:bg-accent/15 disabled:cursor-not-allowed disabled:border-line disabled:text-faint disabled:hover:bg-transparent"
         >
           Build…
         </button>

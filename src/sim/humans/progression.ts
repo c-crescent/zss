@@ -3,6 +3,7 @@ import { HUMAN_RULES, PROGRESSION_RULES, SKILL_IDS, SKILLS, type SkillId } from 
 import type { GameState } from '../state';
 import { experienceToNextLevel, MAX_TRAINED_RANKS, skillValue } from './formulas';
 import type { Human, HumanId } from './human';
+import { gameOverBlock } from '../gameOver';
 
 /**
  * Experience, levels and skill points (numbers in PROGRESSION_RULES).
@@ -46,6 +47,8 @@ export function canSpendSkillPoints(
   humanId: HumanId,
   allocation: SkillAllocation,
 ): string | null {
+  const over = gameOverBlock(state);
+  if (over) return over;
   const human = state.humans.find((h) => h.id === humanId);
   if (!human) return 'Unknown survivor.';
   const entries = Object.entries(allocation) as [SkillId, number][];

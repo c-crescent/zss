@@ -3,6 +3,7 @@ import type { HumanId } from '../humans';
 import type { LocationId } from '../locations';
 import type { GameState } from '../state';
 import type { MissionOrder } from './mission';
+import { gameOverBlock } from '../gameOver';
 
 /**
  * Rules for setting up missions, and pure helpers to edit the list of
@@ -19,10 +20,12 @@ export function humansOnMissions(state: Pick<GameState, 'missions'>): Set<HumanI
  * Returns a reason it can't, or null if it can.
  */
 export function canSendMission(
-  state: Pick<GameState, 'locations' | 'missions'>,
+  state: Pick<GameState, 'humans' | 'locations' | 'missions'>,
   locationId: LocationId,
   kind: MissionKindId,
 ): string | null {
+  const over = gameOverBlock(state);
+  if (over) return over;
   if (!MISSION_KINDS[kind].available) return `${MISSION_KINDS[kind].name} is not available yet.`;
   if (locationId === BASE.id) return 'Survivors are already at the base.';
   const location = state.locations.find((l) => l.id === locationId);
@@ -73,6 +76,8 @@ export function canAssign(
   kind: MissionKindId,
   orders: readonly MissionOrder[] = [],
 ): string | null {
+  const over = gameOverBlock(state);
+  if (over) return over;
   const human = state.humans.find((h) => h.id === humanId);
   if (!human) return 'Unknown survivor.';
   if (humansOnMissions(state).has(humanId)) {

@@ -1,4 +1,4 @@
-import { ITEMS, LOCATION_RULES, LOCATION_TYPES, ZOMBIE_TIERS } from '@/content';
+import { HUMAN_RULES, ITEMS, LOCATION_RULES, LOCATION_TYPES, ZOMBIE_TIERS } from '@/content';
 import { generateLocations, hasSignsOfSurvivors, itemCategories } from './generate';
 import { LocationSchema } from './schema';
 
@@ -71,6 +71,27 @@ describe('generateLocations', () => {
       }
     }
     expect(npcs).toBeGreaterThan(0); // they do actually appear
+  });
+
+  it('gives other survivors their own starting items, fresh for the week they appear', () => {
+    const week = 10; // long after any starting food dated from turn 0 would have spoiled
+    const weekStart = (week - 1) * 7 * 4;
+    const npcs = SEEDS.flatMap((seed) =>
+      generateLocations(seed, week, LOCATION_RULES.count),
+    ).flatMap((l) => (l.hidden.npc ? [l.hidden.npc.human] : []));
+    expect(npcs.length).toBeGreaterThan(0);
+    const { min, max } = HUMAN_RULES.startingItems;
+    for (const npc of npcs) {
+      const count = npc.inventory.reduce((n, s) => n + s.quantity, 0);
+      expect(count).toBeGreaterThanOrEqual(min);
+      expect(count).toBeLessThanOrEqual(max);
+      for (const stack of npc.inventory) {
+        expect(ITEMS[stack.item].startingItem).toBe(true);
+        if (stack.expiresAtTurn !== undefined) {
+          expect(stack.expiresAtTurn).toBeGreaterThan(weekStart);
+        }
+      }
+    }
   });
 
   it('rolls every zombie tier and every NPC attitude across many runs', () => {

@@ -10,6 +10,7 @@ import { PopupPanel } from '../PopupPanel';
 import { Tip } from '../Tip';
 import { EncounterSection } from './EncounterSection';
 import { LootButton } from './LootButton';
+import { NpcSection } from './NpcSection';
 
 interface LocationPanelProps {
   visit: ActiveVisit;
@@ -27,7 +28,8 @@ const TONE = {
 /**
  * The pop-up panel for a location your survivors are visiting: what's
  * there, taking items (and the chance of alerting the horde), the horde if
- * it's alerted, your group's inventories, and recent events here.
+ * it's alerted, any other survivor here (who may join), your group's
+ * inventories, and recent events here.
  */
 export function LocationPanel({ visit, open, onOpenChange }: LocationPanelProps) {
   const game = useGameStore((s) => s.game);
@@ -49,7 +51,8 @@ export function LocationPanel({ visit, open, onOpenChange }: LocationPanelProps)
       subtitle={
         <span className="flex flex-wrap gap-x-4">
           <span>
-            Zombies: <span className="text-ink">{ZOMBIE_TIERS[location.hidden.zombies].name}</span>
+            Zombie density:{' '}
+            <span className="text-ink">{ZOMBIE_TIERS[location.hidden.zombies].name}</span>
           </span>
           <Tip
             content={
@@ -112,6 +115,7 @@ export function LocationPanel({ visit, open, onOpenChange }: LocationPanelProps)
     >
       <div className="space-y-4">
         <EncounterSection visit={visit} />
+        <NpcSection visit={visit} />
 
         <div className="grid gap-4 md:grid-cols-2">
           {/* What's here */}
