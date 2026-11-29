@@ -1,0 +1,200 @@
+import { BASE, CONSTRUCTION_MATERIALS, ITEMS } from '@/content';
+import { startingBaseInventory } from './base';
+import {
+  addItem,
+  addStack,
+  carriedWeight,
+  countItem,
+  encumbranceCapacity,
+  generateSurvivors,
+  InventorySchema,
+  maxReceivable,
+  vehicleCount,
+} from './humans';
+import { newGame } from './newGame';
+import type { GameState } from './state';
+import {
+  canDrop,
+  canTakeFromBase,
+  canTransfer,
+  humansAtBase,
+  itemDestination,
+  takeFromBase,
+  transferStack,
+} from './transfer';
+import { resolveTurn } from './turn';
+
+/** A game where survivor h1 carries 2 bread (found at turn 0) and a crowbar. */
+function setup(): GameState {
+  const game = newGame('TRANSFER');
+  const [first, ...rest] = game.humans;
+  if (!first) throw new Error('no survivor');
+  const inventory = addItem(addItem([], 'bread', 2, 0), 'crowbar');
+  return { ...game, humans: [{ ...first, inventory }, ...rest] };
+}
+
+/** Sends h1 to scout the first location, made 3 turns away (5-turn trip). */
+function sendScout(game: GameState): GameState {
+  const [first, ...rest] = game.locations;
+  if (!first) throw new Error('no location');
+  const far = { ...game, locations: [{ ...first, distance: 3 }, ...rest] };
+  return resolveTurn(far, [{ kind: 'scout', locationId: first.id, humanIds: ['h1'] }]);
+}
+
+describe('base inventory', () => {
+  it('starts every run with random supplies, the same for the same seed', () => {
+    const a = startingBaseInventory('BASE-A');
+    expect(a).toEqual(startingBaseInventory('BASE-A'));
+    expect(a).not.toEqual(startingBaseInventory('BASE-B'));
+    expect(InventorySchema.safeParse(a).success).toBe(true);
+  });
+
+  it('has the configured number of different items, and never vehicles', () => {
+    const { stacks, quantity } = BASE.startingItems;
+    for (let i = 0; i < 100; i++) {
+      // Construction materials are added on top; see the building tests.
+      const inv = startingBaseInventory(`BASE-${i}`).filter(
+        (s) => !(CONSTRUCTION_MATERIALS as readonly string[]).includes(s.item),
+      );
+      // Weapons never stack, so one weapon item can be several entries.
+      const items = [...new Set(inv.map((s) => s.item))];
+      expect(items.length).toBeGreaterThanOrEqual(stacks.min);
+      expect(items.length).toBeLessThanOrEqual(stacks.max);
+      for (const item of items) {
+        expect(ITEMS[item].category).not.toBe('vehicle');
+        expect(countItem(inv, item)).toBeGreaterThanOrEqual(quantity.min);
+        expect(countItem(inv, item)).toBeLessThanOrEqual(quantity.max);
+      }
+    }
+  });
+
+  it('is part of a new game, together with the survivors\u2019 starting items', () => {
+    const game = newGame('BASE-A');
+    const rolled = generateSurvivors('BASE-A').flatMap((h) => h.inventory);
+    const expected = rolled.reduce(addStack, startingBaseInventory('BASE-A'));
+    expect(game.baseInventory).toEqual(expected);
+    expect(rolled.length).toBeGreaterThan(0);
+  });
+
+  it('starts every survivor empty-handed', () => {
+    for (const h of newGame('BASE-A').humans) expect(h.inventory).toEqual([]);
+  });
+});
+
+describe('transferring items', () => {
+  it('moves a whole stack to the base when the survivor is home', () => {
+    const game = setup();
+    const before = countItem(game.baseInventory, 'crowbar');
+    const next = transferStack(game, 'h1', 1, 1); // the crowbar
+    expect(countItem(next.humans[0]?.inventory ?? [], 'crowbar')).toBe(0);
+    expect(countItem(next.baseInventory, 'crowbar')).toBe(before + 1);
+  });
+
+  it('keeps food’s expiry turn when it moves', () => {
+    const next = transferStack(setup(), 'h1', 0, 2); // the bread
+    const bread = next.baseInventory.find((s) => s.item === 'bread');
+    expect(bread).toMatchObject({ quantity: 2, expiresAtTurn: ITEMS.bread.expiresInTurns });
+  });
+
+  it('does not change the state passed in', () => {
+    const game = setup();
+    const snapshot = structuredClone(game);
+    transferStack(game, 'h1', 0, 1);
+    expect(game).toEqual(snapshot);
+  });
+
+  it('is not allowed while travelling', () => {
+    const game = sendScout(setup()); // now travelling there
+    expect(itemDestination(game, 'h1')).toBeNull();
+    expect(canTransfer(game, 'h1')).toMatch(/travelling/);
+    expect(transferStack(game, 'h1', 0, 1)).toBe(game);
+  });
+
+  it('drops items at the location while the survivor is there', () => {
+    let game = sendScout(setup());
+    game = resolveTurn(game); // arrived: scouting (on site)
+    const locationId = game.locations[0]?.id;
+    expect(itemDestination(game, 'h1')).toMatchObject({ type: 'location' });
+
+    const next = transferStack(game, 'h1', 1, 1);
+    const location = next.locations.find((l) => l.id === locationId);
+    expect(countItem(location?.hidden.items ?? [], 'crowbar')).toBeGreaterThanOrEqual(1);
+    expect(countItem(next.humans[0]?.inventory ?? [], 'crowbar')).toBe(0);
+
+    // And on the way back, travelling again: not allowed.
+    expect(canTransfer(resolveTurn(next), 'h1')).toMatch(/travelling/);
+  });
+});
+
+describe('moving part of a stack', () => {
+  it('moves only the chosen amount, leaving the rest', () => {
+    const next = transferStack(setup(), 'h1', 0, 1); // 1 of 2 bread
+    expect(countItem(next.humans[0]?.inventory ?? [], 'bread')).toBe(1);
+    expect(countItem(next.baseInventory, 'bread')).toBeGreaterThanOrEqual(1);
+  });
+
+  it('rejects amounts outside 1 to the stack size', () => {
+    const game = setup();
+    expect(canDrop(game, 'h1', 0, 0)).toMatch(/between 1 and 2/);
+    expect(canDrop(game, 'h1', 0, 3)).toMatch(/between 1 and 2/);
+    expect(transferStack(game, 'h1', 0, 3)).toBe(game);
+  });
+
+  it('refuses rather than losing items when a base stack would go over 99', () => {
+    const game = {
+      ...setup(),
+      baseInventory: [
+        { item: 'bread' as const, quantity: 99, expiresAtTurn: ITEMS.bread.expiresInTurns },
+      ],
+    };
+    expect(canDrop(game, 'h1', 0, 1)).toMatch(/99/); // h1's bread has the same expiry
+  });
+});
+
+describe('taking items from the base', () => {
+  /** A game with a known base: 10 gas cans (5 kg each), 2 cars and 3 bandages. */
+  function baseSetup(): GameState {
+    const game = setup();
+    const baseInventory = addItem(addItem(addItem([], 'gasCan', 10), 'car', 2), 'bandages', 3);
+    return { ...game, baseInventory };
+  }
+  const index = (game: GameState, item: string) =>
+    game.baseInventory.findIndex((s) => s.item === item);
+
+  it('gives the chosen amount to a survivor at the base', () => {
+    const game = baseSetup();
+    const next = takeFromBase(game, index(game, 'bandages'), 'h1', 2);
+    expect(countItem(next.humans[0]?.inventory ?? [], 'bandages')).toBe(2);
+    expect(countItem(next.baseInventory, 'bandages')).toBe(1);
+  });
+
+  it('refuses to over-encumber a survivor', () => {
+    const game = baseSetup();
+    const h1 = game.humans[0];
+    if (!h1) throw new Error('no survivor');
+    const fits = maxReceivable(
+      h1,
+      game.baseInventory[index(game, 'gasCan')] ?? { item: 'gasCan', quantity: 0 },
+    );
+    expect(fits).toBeLessThan(10);
+    expect(canTakeFromBase(game, index(game, 'gasCan'), 'h1', fits + 1)).toMatch(/Too heavy/);
+    expect(canTakeFromBase(game, index(game, 'gasCan'), 'h1', fits)).toBeNull();
+    const heavy = carriedWeight(
+      takeFromBase(game, index(game, 'gasCan'), 'h1', fits).humans[0] ?? h1,
+    );
+    expect(heavy).toBeLessThanOrEqual(encumbranceCapacity(h1));
+  });
+
+  it('refuses a second vehicle', () => {
+    let game = baseSetup();
+    game = takeFromBase(game, index(game, 'car'), 'h1', 1);
+    expect(vehicleCount(game.humans[0]?.inventory ?? [])).toBe(1);
+    expect(canTakeFromBase(game, index(game, 'car'), 'h1', 1)).toMatch(/1 vehicle/);
+  });
+
+  it('only gives items to survivors who are at the base', () => {
+    const game = sendScout(baseSetup());
+    expect(humansAtBase(game).map((h) => h.id)).not.toContain('h1');
+    expect(canTakeFromBase(game, index(game, 'bandages'), 'h1', 1)).toMatch(/isn't at the base/);
+  });
+});

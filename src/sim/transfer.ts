@@ -1,0 +1,154 @@
+import { produce } from 'immer';
+import { BASE, ITEM_RULES } from '@/content';
+import {
+  addStack,
+  canReceive,
+  spaceFor,
+  takeFromStack,
+  type Human,
+  type HumanId,
+  type InventoryStack,
+} from './humans';
+import type { Location } from './locations';
+import { whereabouts } from './missions';
+import type { GameState } from './state';
+
+/**
+ * Moving items out of a survivor's inventory.
+ *
+ * This is an instant action: it takes no time, so it doesn't wait for End
+ * turn. Like everything in the sim it is pure: it returns a new state.
+ */
+
+/** Where a survivor's items would go if put down right now. */
+export type ItemDestination =
+  { type: 'base'; name: string } | { type: 'location'; name: string; location: Location };
+
+/**
+ * The place a survivor is standing in, or null while they're travelling.
+ * (A survivor assigned to a mission this turn hasn't left yet: still at base.)
+ */
+export function itemDestination(
+  state: Pick<GameState, 'missions' | 'locations' | 'turnsElapsed'>,
+  humanId: HumanId,
+): ItemDestination | null {
+  const where = whereabouts(state, [], humanId);
+  if (where.type === 'base') return { type: 'base', name: BASE.name };
+  if (where.type === 'mission' && where.phase === 'onSite') {
+    return { type: 'location', name: where.location.name, location: where.location };
+  }
+  return null;
+}
+
+/** Why a survivor can't put items down right now, or null if they can. */
+export function canTransfer(
+  state: Pick<GameState, 'missions' | 'locations' | 'turnsElapsed'>,
+  humanId: HumanId,
+): string | null {
+  return itemDestination(state, humanId) ? null : "Can't drop items while travelling.";
+}
+
+/** The inventory a destination stores items in. */
+function destinationItems(state: GameState, destination: ItemDestination): InventoryStack[] {
+  if (destination.type === 'base') return state.baseInventory;
+  return state.locations.find((l) => l.id === destination.location.id)?.hidden.items ?? [];
+}
+
+/**
+ * Why a survivor can't put down `quantity` items from their stack at
+ * `stackIndex` where they are, or null if they can.
+ */
+export function canDrop(
+  state: GameState,
+  humanId: HumanId,
+  stackIndex: number,
+  quantity: number,
+): string | null {
+  const destination = itemDestination(state, humanId);
+  if (!destination) return "Can't drop items while travelling.";
+  const stack = state.humans.find((h) => h.id === humanId)?.inventory[stackIndex];
+  if (!stack) return 'That item is gone.';
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > stack.quantity) {
+    return `Choose between 1 and ${stack.quantity}.`;
+  }
+  if (quantity > spaceFor(destinationItems(state, destination), stack)) {
+    return `${destination.name} can't hold more than ${ITEM_RULES.stack.max} in one stack.`;
+  }
+  return null;
+}
+
+/**
+ * Moves `quantity` items from a survivor's stack (by its position in their
+ * inventory) to wherever they are: the base's inventory, or the location's
+ * items. Food keeps its expiry, weapons and vehicles their durability.
+ * Returns the state unchanged if it isn't allowed (see canDrop).
+ */
+export function transferStack(
+  state: GameState,
+  humanId: HumanId,
+  stackIndex: number,
+  quantity: number,
+): GameState {
+  const destination = itemDestination(state, humanId);
+  if (!destination || canDrop(state, humanId, stackIndex, quantity)) return state;
+
+  return produce(state, (draft) => {
+    const human = draft.humans.find((h) => h.id === humanId);
+    if (!human) return;
+    const { taken, rest } = takeFromStack(human.inventory, stackIndex, quantity);
+    if (!taken) return;
+    human.inventory = rest;
+    if (destination.type === 'base') {
+      draft.baseInventory = addStack(draft.baseInventory, taken);
+    } else {
+      const location = draft.locations.find((l) => l.id === destination.location.id);
+      if (location) location.hidden.items = addStack(location.hidden.items, taken);
+    }
+  });
+}
+
+/** Survivors at the base right now (the only ones who can take items from it). */
+export function humansAtBase(state: GameState): Human[] {
+  return state.humans.filter((h) => itemDestination(state, h.id)?.type === 'base');
+}
+
+/**
+ * Why a survivor can't take `quantity` items from the base stack at
+ * `stackIndex`, or null if they can. Checks they're at base, and the carry
+ * rules (one vehicle, carry weight, 99 per stack).
+ */
+export function canTakeFromBase(
+  state: GameState,
+  stackIndex: number,
+  humanId: HumanId,
+  quantity: number,
+): string | null {
+  const stack = state.baseInventory[stackIndex];
+  if (!stack) return 'That item is gone.';
+  const human = state.humans.find((h) => h.id === humanId);
+  if (!human) return 'Unknown survivor.';
+  if (itemDestination(state, humanId)?.type !== 'base') {
+    return `${human.info.firstName} isn't at the base.`;
+  }
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > stack.quantity) {
+    return `Choose between 1 and ${stack.quantity}.`;
+  }
+  return canReceive(human, stack, quantity);
+}
+
+/** Moves `quantity` items from a base stack into a survivor's inventory, if allowed. */
+export function takeFromBase(
+  state: GameState,
+  stackIndex: number,
+  humanId: HumanId,
+  quantity: number,
+): GameState {
+  if (canTakeFromBase(state, stackIndex, humanId, quantity)) return state;
+  return produce(state, (draft) => {
+    const human = draft.humans.find((h) => h.id === humanId);
+    const { taken, rest } = takeFromStack(draft.baseInventory, stackIndex, quantity);
+    if (!human || !taken) return;
+    draft.baseInventory = rest;
+    human.inventory = addStack(human.inventory, taken);
+  });
+}

@@ -1,0 +1,110 @@
+import { useState } from 'react';
+import { itemDef } from '@/content';
+import { canTakeFromBase, fullName, humansAtBase, maxReceivable, type InventoryStack } from '@/sim';
+import { useGameStore } from '@/store/gameStore';
+import { middleAmount } from '../../itemLabels';
+import { AmountPicker } from './AmountPicker';
+import { MoveFooter, MovePopover } from './MovePopover';
+
+interface BaseMoveButtonProps {
+  stack: InventoryStack;
+  /** Position of the stack in the base inventory. */
+  stackIndex: number;
+}
+
+/**
+ * Move icon on a base item: choose which survivor at the base takes it, and
+ * (for a stack of more than one) how many. Survivors who can't take any
+ * (too heavy, already have a vehicle) are shown but can't be picked.
+ */
+export function BaseMoveButton({ stack, stackIndex }: BaseMoveButtonProps) {
+  const game = useGameStore((s) => s.game);
+  const takeFromBase = useGameStore((s) => s.takeFromBase);
+  const [open, setOpen] = useState(false);
+  const [amount, setAmount] = useState(() => middleAmount(stack.quantity));
+  const [humanId, setHumanId] = useState<string | null>(null);
+
+  const name = itemDef(stack.item).name;
+  const candidates = humansAtBase(game);
+  const firstAble = candidates.find((h) => maxReceivable(h, stack) > 0)?.id ?? null;
+  const chosen = humanId ?? firstAble;
+
+  const error = !chosen
+    ? candidates.length === 0
+      ? 'Nobody is at the base.'
+      : 'Nobody here can carry this.'
+    : canTakeFromBase(game, stackIndex, chosen, amount);
+
+  return (
+    <MovePopover
+      open={open}
+      onOpenChange={(next) => {
+        if (next) {
+          setAmount(middleAmount(stack.quantity));
+          setHumanId(null);
+        }
+        setOpen(next);
+      }}
+      title={`Give ${name} to…`}
+      trigger={
+        <button
+          type="button"
+          aria-label={`Give ${name} to a survivor`}
+          title={`Give ${name} to a survivor`}
+          className="rounded p-0.5 text-accent hover:bg-accent/15"
+        >
+          <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden>
+            {/* Arrow out of a box: "move". */}
+            <path
+              d="M9 2h5v5M14 2 7 9M12 10v3a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+      }
+    >
+      <fieldset className="space-y-1">
+        <legend className="sr-only">Survivor</legend>
+        {candidates.length === 0 && <p className="text-xs text-faint">Nobody is at the base.</p>}
+        {candidates.map((h) => {
+          const most = maxReceivable(h, stack);
+          return (
+            <label
+              key={h.id}
+              className={`flex items-center gap-2 rounded px-1.5 py-0.5 ${most === 0 ? 'text-faint' : 'cursor-pointer hover:bg-surface/60'}`}
+            >
+              <input
+                type="radio"
+                name={`give-${stackIndex}`}
+                checked={chosen === h.id}
+                disabled={most === 0}
+                onChange={() => setHumanId(h.id)}
+                className="accent-accent"
+              />
+              <span className="flex-1">{fullName(h)}</span>
+              <span className="text-xs text-muted tabular-nums">
+                {most === 0 ? "can't carry" : stack.quantity > 1 ? `up to ${most}` : ''}
+              </span>
+            </label>
+          );
+        })}
+      </fieldset>
+      {stack.quantity > 1 && (
+        <AmountPicker max={stack.quantity} value={amount} onChange={setAmount} />
+      )}
+      <MoveFooter
+        error={error}
+        label={stack.quantity > 1 ? `Give ${amount}` : 'Give'}
+        onConfirm={() => {
+          if (!chosen) return;
+          takeFromBase(stackIndex, chosen, stack.quantity > 1 ? amount : 1);
+          setOpen(false);
+        }}
+      />
+    </MovePopover>
+  );
+}

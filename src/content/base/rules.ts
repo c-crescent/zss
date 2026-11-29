@@ -1,0 +1,38 @@
+import type { ConstructionMaterial } from './facilities';
+
+/**
+ * BASE RULES
+ *
+ * The numbers that shape the base. (The base's name and its random starting
+ * supplies are in src/content/locations/rules.ts, under BASE.)
+ */
+export const BASE_RULES = {
+  /** How many survivors can live at the base at once, at the start of a run. */
+  startingSurvivorSlots: 10,
+
+  /** Fortification at the start of a run. */
+  startingFortification: 0,
+
+  /** Most facilities the base can have, counting ones being built. */
+  facilitySlots: 10,
+
+  /**
+   * Building: a construction only progresses while exactly one survivor is
+   * assigned to it and is at the base. Every this-many points of the
+   * builder's Engineering skill take 1 turn off the build time (rounded
+   * down), but a build always takes at least `minimumBuildTurns`.
+   */
+  engineeringPerTurnSaved: 5,
+  minimumBuildTurns: 1,
+
+  /**
+   * Construction materials the base starts a run with, on top of its random
+   * supplies: a random amount in each range, inclusive.
+   */
+  startingMaterials: {
+    wood: { min: 12, max: 24 },
+    components: { min: 6, max: 12 },
+    machineParts: { min: 0, max: 6 },
+    electronicParts: { min: 0, max: 6 },
+  } satisfies Record<ConstructionMaterial, { min: number; max: number }>,
+} as const;

@@ -1,0 +1,40 @@
+import { FACILITIES } from '@/content';
+import { constructionBy, constructionTurnsLeft, whereabouts, type HumanId } from '@/sim';
+import { useGameStore } from '@/store/gameStore';
+import { duration } from '../../format';
+import { whereaboutsText } from '../../whereaboutsText';
+
+// Full class names so Tailwind can find them.
+const TONE = {
+  base: 'bg-raised text-muted',
+  assigned: 'bg-warn/15 text-warn',
+  mission: 'bg-accent/15 text-accent',
+  building: 'bg-success/15 text-success',
+} as const;
+
+/** Where a survivor is: at base (maybe building), assigned this turn, or out on a mission. */
+export function SurvivorStatus({ humanId }: { humanId: HumanId }) {
+  const game = useGameStore((s) => s.game);
+  const orders = useGameStore((s) => s.orders);
+  const where = whereabouts(game, orders, humanId);
+  const building = where.type === 'base' ? constructionBy(game, humanId) : undefined;
+
+  let tone: keyof typeof TONE = where.type;
+  let { title, detail } = whereaboutsText(where);
+  if (building) {
+    const left = constructionTurnsLeft(game, building);
+    tone = 'building';
+    title = `Building ${FACILITIES[building.facility].name}`;
+    detail = left === null ? undefined : `${duration(left)} left`;
+  }
+
+  return (
+    <p
+      className={`inline-flex flex-wrap items-baseline gap-x-1.5 rounded px-2 py-0.5 text-xs ${TONE[tone]}`}
+      data-testid="survivor-status"
+    >
+      <span className="font-medium">{title}</span>
+      {detail && <span className="opacity-80">· {detail}</span>}
+    </p>
+  );
+}

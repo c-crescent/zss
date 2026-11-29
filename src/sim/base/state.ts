@@ -1,0 +1,37 @@
+import { BASE_RULES, type ConstructionMaterial, type FacilityId } from '@/content';
+import type { HumanId } from '../humans';
+
+/**
+ * The base's own properties. (Items stored at the base are kept separately,
+ * in GameState.baseInventory.)
+ */
+export interface BaseState {
+  /** How many survivors can live here at once. */
+  survivorSlots: number;
+  /** How well defended the base is. */
+  fortification: number;
+  /** Facilities that are finished, in the order they were completed. */
+  facilities: FacilityId[];
+  /** Facilities being built. */
+  construction: Construction[];
+}
+
+export interface Construction {
+  facility: FacilityId;
+  /** The one survivor building it, or null (no progress until someone is assigned). */
+  builderId: HumanId | null;
+  /** Turns of work done so far. How many are needed depends on the builder; see buildTime(). */
+  workDone: number;
+  /** Materials used to start it: given back to the base if it's cancelled. */
+  spent: Partial<Record<ConstructionMaterial, number>>;
+}
+
+/** The base at the start of a new run. */
+export function newBase(): BaseState {
+  return {
+    survivorSlots: BASE_RULES.startingSurvivorSlots,
+    fortification: BASE_RULES.startingFortification,
+    facilities: [],
+    construction: [],
+  };
+}

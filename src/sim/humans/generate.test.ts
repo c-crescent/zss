@@ -1,0 +1,233 @@
+import {
+  ATTRIBUTE_IDS,
+  HUMAN_RULES,
+  ITEMS,
+  OCCUPATIONS,
+  RELATIONSHIP_RULES,
+  SKILL_IDS,
+} from '@/content';
+import { createRng } from '../rng';
+import {
+  carriedWeight,
+  encumbranceCapacity,
+  maxHealth,
+  maxHunger,
+  maxStamina,
+  maxThirst,
+  skillValue,
+} from './formulas';
+import { fullName, generateSurvivors, rollAttributes } from './generate';
+import { totalItems } from './inventory';
+import { HumanSchema } from './schema';
+
+const SEEDS = Array.from({ length: 200 }, (_, i) => `TEST-${i}`);
+
+describe('generateSurvivors', () => {
+  it('produces the same survivors for the same seed', () => {
+    expect(generateSurvivors('ABCD-EFGH')).toEqual(generateSurvivors('ABCD-EFGH'));
+  });
+
+  it('produces different survivors for different seeds', () => {
+    const names = (seed: string) => generateSurvivors(seed).map(fullName);
+    expect(names('ABCD-EFGH')).not.toEqual(names('ABCD-EFGJ'));
+  });
+
+  it('creates the configured number of survivors with unique ids and names', () => {
+    for (const seed of SEEDS) {
+      const group = generateSurvivors(seed);
+      expect(group).toHaveLength(HUMAN_RULES.startingSurvivors);
+      expect(new Set(group.map((h) => h.id)).size).toBe(group.length);
+      expect(new Set(group.map(fullName)).size).toBe(group.length);
+    }
+  });
+
+  it('keeps every value within the limits in HUMAN_RULES', () => {
+    for (const seed of SEEDS) {
+      for (const human of generateSurvivors(seed)) {
+        // The save schema encodes all the limits, so it doubles as a checker.
+        expect(HumanSchema.safeParse(human).success).toBe(true);
+        expect(human.info.age).toBeLessThanOrEqual(HUMAN_RULES.age.max);
+      }
+    }
+  });
+
+  it('spends exactly the starting points, plus the occupation +3', () => {
+    const { attributes: a, skills: s } = HUMAN_RULES;
+    const sum = (r: Record<string, number>) => Object.values(r).reduce((x, y) => x + y, 0);
+    for (const human of generateSurvivors('ABCD-EFGH')) {
+      expect(sum(human.attributes)).toBe(
+        a.min * ATTRIBUTE_IDS.length + a.startingPoints + HUMAN_RULES.occupationAttributeTotal,
+      );
+      expect(sum(human.trainedSkills)).toBe(s.startingPoints);
+    }
+  });
+
+  it('starts everyone healthy, rested, fed and unstressed at level 1', () => {
+    for (const human of generateSurvivors('ABCD-EFGH')) {
+      expect(human.stats).toMatchObject({
+        health: maxHealth(human),
+        level: 1,
+        experience: 0,
+        stamina: maxStamina(human),
+        hunger: maxHunger(human),
+        thirst: maxThirst(human),
+        stress: 0,
+        trauma: 0,
+      });
+    }
+  });
+
+  it('rolls starting relationships between 0 and 29', () => {
+    const seen = new Set<number>();
+    for (const seed of SEEDS) {
+      for (const human of generateSurvivors(seed)) {
+        for (const points of Object.values(human.info.relationships)) {
+          expect(Number.isInteger(points)).toBe(true);
+          expect(points).toBeGreaterThanOrEqual(RELATIONSHIP_RULES.starting.min);
+          expect(points).toBeLessThanOrEqual(RELATIONSHIP_RULES.starting.max);
+          seen.add(points);
+        }
+      }
+    }
+    // Across many runs, every value in the range should come up.
+    expect(seen.size).toBe(RELATIONSHIP_RULES.starting.max - RELATIONSHIP_RULES.starting.min + 1);
+  });
+
+  it('rolls each direction separately (A → B can differ from B → A)', () => {
+    const differs = SEEDS.some((seed) => {
+      const [a, b] = generateSurvivors(seed);
+      return a && b && a.info.relationships[b.id] !== b.info.relationships[a.id];
+    });
+    expect(differs).toBe(true);
+  });
+
+  it('gives everyone a relationship with every other survivor, but not themselves', () => {
+    const group = generateSurvivors('ABCD-EFGH');
+    for (const human of group) {
+      const others = group.filter((h) => h.id !== human.id).map((h) => h.id);
+      expect(Object.keys(human.info.relationships).sort()).toEqual(others.sort());
+    }
+  });
+});
+
+describe('skillValue', () => {
+  const human = generateSurvivors('ABCD-EFGH')[0];
+
+  it('adds one point per point of the linked attribute', () => {
+    if (!human) throw new Error('no survivor');
+    const trained = { ...human.trainedSkills, unarmed: 2 };
+    const at = (strength: number) =>
+      skillValue(
+        { attributes: { ...human.attributes, strength }, trainedSkills: trained },
+        'unarmed',
+      );
+    expect(at(6)).toBe(8);
+    expect(at(7)).toBe(9);
+  });
+
+  it('stays within 1–20 for every generated survivor', () => {
+    for (const seed of SEEDS) {
+      for (const h of generateSurvivors(seed)) {
+        for (const id of SKILL_IDS) {
+          expect(skillValue(h, id)).toBeGreaterThanOrEqual(HUMAN_RULES.skills.min);
+          expect(skillValue(h, id)).toBeLessThanOrEqual(HUMAN_RULES.skills.max);
+        }
+      }
+    }
+  });
+});
+
+describe('inventory and encumbrance', () => {
+  it('gives each survivor the configured number of starting items', () => {
+    const { min, max } = HUMAN_RULES.startingItems;
+    for (const seed of SEEDS) {
+      for (const h of generateSurvivors(seed)) {
+        expect(totalItems(h.inventory)).toBeGreaterThanOrEqual(min);
+        expect(totalItems(h.inventory)).toBeLessThanOrEqual(max);
+        for (const stack of h.inventory) expect(ITEMS[stack.item].startingItem).toBe(true);
+        // Repeats are merged into one stack, except weapons, which never stack.
+        const stacked = h.inventory.filter((s) => ITEMS[s.item].category !== 'weapon');
+        expect(new Set(stacked.map((s) => s.item)).size).toBe(stacked.length);
+      }
+    }
+  });
+
+  it('adds up item weight × quantity', () => {
+    expect(carriedWeight({ inventory: [] })).toBe(0);
+    expect(
+      carriedWeight({
+        inventory: [
+          { item: 'bandages', quantity: 2 },
+          { item: 'painkillers', quantity: 1 },
+        ],
+      }),
+    ).toBe(0.3);
+    expect(
+      carriedWeight({
+        inventory: [
+          { item: 'crowbar', quantity: 1 },
+          { item: 'waterBottle', quantity: 3 },
+        ],
+      }),
+    ).toBe(5.5);
+  });
+
+  it('bases capacity on Strength', () => {
+    const h = generateSurvivors('ABCD-EFGH')[0];
+    if (!h) throw new Error('no survivor');
+    const stronger = { ...h, attributes: { ...h.attributes, strength: h.attributes.strength + 1 } };
+    expect(encumbranceCapacity(stronger)).toBeGreaterThan(encumbranceCapacity(h));
+  });
+
+  it('starts every survivor within their capacity', () => {
+    for (const seed of SEEDS) {
+      for (const h of generateSurvivors(seed)) {
+        expect(carriedWeight(h)).toBeLessThanOrEqual(encumbranceCapacity(h));
+      }
+    }
+  });
+});
+
+describe('rollAttributes (occupation changes)', () => {
+  const { min, max } = HUMAN_RULES.attributes;
+
+  it.each(Object.entries(OCCUPATIONS))('applies %s within limits, every time', (_, occupation) => {
+    const changes: Partial<Record<string, number>> = occupation.attributes;
+    for (let i = 0; i < 300; i++) {
+      const attrs = rollAttributes(createRng(i), occupation.attributes);
+      for (const a of ATTRIBUTE_IDS) {
+        expect(attrs[a]).toBeGreaterThanOrEqual(min);
+        expect(attrs[a]).toBeLessThanOrEqual(max);
+        // A +n change always leaves the attribute at least min + n.
+        expect(attrs[a]).toBeGreaterThanOrEqual(min + Math.max(0, changes[a] ?? 0));
+      }
+    }
+  });
+
+  it('makes the changed attribute higher on average', () => {
+    const average = (changes: Parameters<typeof rollAttributes>[1]) => {
+      let total = 0;
+      for (let i = 0; i < 1000; i++) total += rollAttributes(createRng(i), changes).intelligence;
+      return total / 1000;
+    };
+    expect(average({ intelligence: 3 })).toBeGreaterThan(average({}) + 2);
+  });
+
+  it('handles a −1 without dropping below the minimum', () => {
+    for (let i = 0; i < 500; i++) {
+      expect(
+        rollAttributes(createRng(i), OCCUPATIONS.soldier.attributes).luck,
+      ).toBeGreaterThanOrEqual(min);
+    }
+  });
+});
+
+describe('HumanSchema', () => {
+  it('rejects a statistic above its formula maximum', () => {
+    const h = generateSurvivors('ABCD-EFGH')[0];
+    if (!h) throw new Error('no survivor');
+    expect(HumanSchema.safeParse(h).success).toBe(true);
+    const tooStressed = { ...h, stats: { ...h.stats, stress: 99 } };
+    expect(HumanSchema.safeParse(tooStressed).success).toBe(false);
+  });
+});

@@ -1,0 +1,63 @@
+import { z } from 'zod';
+import { BaseStateSchema } from './base';
+import { HumanSchema, InventorySchema } from './humans';
+import { LocationSchema } from './locations';
+import { MissionSchema } from './missions';
+import type { GameState } from './state';
+
+/**
+ * Save format. Saves are untrusted input (old versions, hand-edited files,
+ * corrupted storage), so they are always validated before use.
+ *
+ * Bump SAVE_VERSION whenever:
+ *   - GameState changes shape (also update GameStateSchema), or
+ *   - generation changes what a new run starts with (e.g. starting
+ *     relationships became random). Otherwise an old autosave that still
+ *     passes validation keeps loading, and the change seems not to work.
+ *
+ * Before release: just bump it. Saves from older versions have no migration,
+ * so they are rejected and the player gets a fresh run.
+ * After release: also add a migration from the previous version to
+ * MIGRATIONS, and a test that loads an old-version save.
+ */
+export const SAVE_VERSION = 11; // 11: survivors start empty-handed
+
+export const GameStateSchema: z.ZodType<GameState> = z.object({
+  seed: z.string().min(1),
+  rng: z.number().int().nonnegative(),
+  turnsElapsed: z.number().int().nonnegative(),
+  humans: z.array(HumanSchema),
+  base: BaseStateSchema,
+  baseInventory: InventorySchema,
+  locations: z.array(LocationSchema),
+  missions: z.array(MissionSchema),
+});
+
+export interface SaveFile {
+  version: number;
+  state: GameState;
+}
+
+/** MIGRATIONS[n] upgrades raw data from version n to n + 1. */
+const MIGRATIONS: Record<number, (data: unknown) => unknown> = {
+  // 1: (data) => ({ ...(data as object), newField: defaultValue }),
+};
+
+export function serialize(state: GameState): string {
+  const file: SaveFile = { version: SAVE_VERSION, state };
+  return JSON.stringify(file);
+}
+
+export function deserialize(json: string): GameState {
+  const raw = z.object({ version: z.number().int(), state: z.unknown() }).parse(JSON.parse(json));
+  if (raw.version > SAVE_VERSION) {
+    throw new Error(`Save is from a newer version of the game (v${raw.version}).`);
+  }
+  let data = raw.state;
+  for (let v = raw.version; v < SAVE_VERSION; v++) {
+    const migrate = MIGRATIONS[v];
+    if (!migrate) throw new Error(`No migration from save version ${v}.`);
+    data = migrate(data);
+  }
+  return GameStateSchema.parse(data);
+}

@@ -1,0 +1,108 @@
+import { z } from 'zod';
+import {
+  ATTRIBUTE_IDS,
+  GENDER_IDS,
+  HUMAN_RULES,
+  ITEM_IDS,
+  ITEM_RULES,
+  itemDef,
+  OCCUPATION_IDS,
+  RELATIONSHIP_RULES,
+  SKILL_IDS,
+  type GenderId,
+  type ItemId,
+  type OccupationId,
+} from '@/content';
+import { CAPPED_STATS, MAX_TRAINED_RANKS, statMax } from './formulas';
+import type { Human, InventoryStack } from './human';
+import { canMerge, vehicleCount } from './inventory';
+
+/** A record with exactly the given keys, each an integer in [min, max]. */
+const scores = <K extends string>(keys: readonly K[], min: number, max: number) =>
+  z.record(z.enum(keys as unknown as [K, ...K[]]), z.number().int().min(min).max(max));
+
+const atLeast0 = z.number().min(0);
+
+const { attributes, age } = HUMAN_RULES;
+const relationships = RELATIONSHIP_RULES;
+
+/**
+ * A list of item stacks (see inventory.ts for the stacking rules):
+ *   - 1–99 per stack; weapons and vehicles always 1, each in its own stack
+ *   - only food has an expiry turn, and all food has one
+ *   - only weapons and vehicles have durability (0 up to the item's maximum)
+ *   - no two stacks that could have been merged
+ */
+export const InventorySchema = z
+  .array(
+    z.object({
+      item: z.enum(ITEM_IDS as unknown as [ItemId, ...ItemId[]]),
+      quantity: z.number().int().min(ITEM_RULES.stack.min).max(ITEM_RULES.stack.max),
+      expiresAtTurn: z.number().int().optional(),
+      durability: z.number().int().min(0).optional(),
+    }),
+  )
+  .superRefine((stacks, ctx) => {
+    stacks.forEach((s, i) => {
+      const def = itemDef(s.item);
+      const problem = (message: string) => ctx.addIssue({ code: 'custom', path: [i], message });
+      if ((def.category === 'food') !== (s.expiresAtTurn !== undefined)) {
+        problem('Food needs an expiry turn, and only food has one');
+      }
+      const hasDurability = def.category === 'weapon' || def.category === 'vehicle';
+      if (hasDurability !== (s.durability !== undefined)) {
+        problem('Weapons and vehicles need durability, and only they have it');
+      }
+      if (hasDurability && s.durability !== undefined && s.durability > def.durability) {
+        problem(`Durability is above ${def.name}'s maximum of ${def.durability}`);
+      }
+      if (hasDurability && s.quantity !== 1) problem('Weapons and vehicles never stack');
+      stacks.slice(0, i).forEach((earlier) => {
+        if (canMerge(earlier as InventoryStack, s as InventoryStack)) problem('Duplicate stack');
+      });
+    });
+  }) as z.ZodType<InventoryStack[]>;
+
+/** Validates a Human loaded from a save. Must match the Human interface. */
+export const HumanSchema: z.ZodType<Human> = z
+  .object({
+    id: z.string(),
+    info: z.object({
+      firstName: z.string(),
+      lastName: z.string(),
+      age: z.number().int().min(age.min),
+      gender: z.enum(GENDER_IDS as unknown as [GenderId, ...GenderId[]]),
+      occupation: z.enum(OCCUPATION_IDS as unknown as [OccupationId, ...OccupationId[]]),
+      relationships: z.record(z.string(), z.number().min(relationships.min).max(relationships.max)),
+    }),
+    attributes: scores(ATTRIBUTE_IDS, attributes.min, attributes.max),
+    stats: z.object({
+      health: z.number().min(0),
+      level: z.number().int().min(1),
+      experience: z.number().min(0),
+      skillPoints: z.number().int().min(0),
+      stamina: atLeast0,
+      hunger: atLeast0,
+      thirst: atLeast0,
+      stress: atLeast0,
+      trauma: atLeast0,
+    }),
+    trainedSkills: scores(SKILL_IDS, 0, MAX_TRAINED_RANKS),
+    inventory: InventorySchema.refine(
+      (stacks) => vehicleCount(stacks) <= ITEM_RULES.maxVehiclesPerSurvivor,
+      { message: 'A survivor can only have one vehicle' },
+    ),
+  })
+  // Maximums are formulas of the human's own attributes and skills.
+  .superRefine((human, ctx) => {
+    for (const stat of CAPPED_STATS) {
+      const max = statMax(human, stat);
+      if (human.stats[stat] > max) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['stats', stat],
+          message: `${stat} ${human.stats[stat]} is above its maximum of ${max}`,
+        });
+      }
+    }
+  });

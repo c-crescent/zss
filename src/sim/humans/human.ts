@@ -1,0 +1,78 @@
+import type { AttributeId, GenderId, ItemId, OccupationId, SkillId } from '@/content';
+
+/** Stable id of a human within a run, e.g. "h1". Never reused. */
+export type HumanId = string;
+
+/**
+ * A human survivor. The groups below mirror the game design: personal info,
+ * attributes, statistics and skills.
+ *
+ * Limits for every number are in HUMAN_RULES (src/content/humans/rules.ts).
+ * Values derived from others (such as maximum health) are NOT stored here:
+ * they are calculated by functions in formulas.ts.
+ *
+ * When you add or change a field here, also update HumanSchema (schema.ts)
+ * and generateHuman (generate.ts). TypeScript will point out both.
+ */
+export interface Human {
+  id: HumanId;
+
+  info: {
+    firstName: string;
+    lastName: string;
+    age: number;
+    gender: GenderId;
+    /** See src/content/humans/occupations.ts. */
+    occupation: OccupationId;
+    /** How this human feels about each other human, by id. */
+    relationships: Record<HumanId, number>;
+  };
+
+  /** 1–10 each. Already includes the occupation's changes. */
+  attributes: Record<AttributeId, number>;
+
+  stats: {
+    /** Current health. Maximum is maxHealth(human). */
+    health: number;
+    level: number;
+    /** Experience earned towards the next level. */
+    experience: number;
+    /** Points earned by levelling up, not yet spent on skills. */
+    skillPoints: number;
+    stamina: number;
+    /** Max = fed, falling towards 0 = starving. */
+    hunger: number;
+    /** Max = watered, falling towards 0 = dehydrated. */
+    thirst: number;
+    /** 0–10 threat counter. */
+    stress: number;
+    /** 0–10 threat counter. */
+    trauma: number;
+  };
+
+  /**
+   * Ranks trained in each skill (0–10), NOT the skill's value. The value
+   * adds the linked attribute: use skillValue(human, skill) from formulas.ts.
+   */
+  trainedSkills: Record<SkillId, number>;
+
+  /**
+   * Items carried (see src/content/items), in the order they were picked up.
+   * Identical items share a stack (see inventory.ts); vehicles never stack.
+   * At most one vehicle. Total weight counts against encumbrance: see
+   * carriedWeight() and encumbranceCapacity() in formulas.ts. Change it with
+   * the helpers in inventory.ts so stacks stay valid.
+   */
+  inventory: InventoryStack[];
+}
+
+/** Some number of one item. */
+export interface InventoryStack {
+  item: ItemId;
+  /** 1–99 (ITEM_RULES.stack). */
+  quantity: number;
+  /** Food only: the turn (GameState.turnsElapsed) it spoils and is thrown away. */
+  expiresAtTurn?: number;
+  /** Weapons and vehicles only: durability left (the maximum is the item's `durability`). */
+  durability?: number;
+}

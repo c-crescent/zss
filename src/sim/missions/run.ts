@@ -1,0 +1,55 @@
+import { MISSION_KINDS } from '@/content';
+import type { GameState } from '../state';
+import type { MissionOrder } from './mission';
+import { canAssign } from './orders';
+import { missionSchedule, totalTurns } from './schedule';
+
+/**
+ * Turn phases for missions. Both mutate an Immer draft inside resolveTurn().
+ */
+
+/**
+ * Sends this turn's orders out as missions. Invalid assignments are skipped,
+ * and no mission takes more survivors than its kind allows.
+ */
+export function startMissions(draft: GameState, orders: readonly MissionOrder[]): void {
+  const sent = new Set<string>();
+  for (const order of orders) {
+    const max = MISSION_KINDS[order.kind].maxSurvivors ?? Infinity;
+    const humanIds = order.humanIds
+      .filter((id) => !sent.has(id) && canAssign(draft, id, order.locationId, order.kind) === null)
+      .slice(0, max);
+    if (humanIds.length === 0) continue;
+    for (const id of humanIds) sent.add(id);
+    draft.missions.push({
+      id: `m${draft.turnsElapsed}-${order.locationId}-${order.kind}`,
+      kind: order.kind,
+      locationId: order.locationId,
+      humanIds,
+      startedAtTurn: draft.turnsElapsed,
+    });
+  }
+}
+
+/**
+ * Plays out the current turn for every mission, and brings survivors home
+ * when the trip is over. A scouted location's hidden details are only
+ * revealed once the scouts are back at base to report them.
+ */
+export function advanceMissions(draft: GameState): void {
+  for (const mission of [...draft.missions]) {
+    const location = draft.locations.find((l) => l.id === mission.locationId);
+    if (!location) {
+      // Shouldn't happen (locations with missions are kept), but never strand anyone.
+      draft.missions = draft.missions.filter((m) => m.id !== mission.id);
+      continue;
+    }
+    const schedule = missionSchedule(mission.kind, location.distance);
+    const done = draft.turnsElapsed - mission.startedAtTurn + 1; // including this turn
+
+    if (done >= totalTurns(schedule)) {
+      if (mission.kind === 'scout') location.scouted = true;
+      draft.missions = draft.missions.filter((m) => m.id !== mission.id);
+    }
+  }
+}

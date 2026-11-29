@@ -1,0 +1,33 @@
+import type { BaseState } from './base';
+import type { Human, InventoryStack } from './humans';
+import type { Location } from './locations';
+import type { Mission } from './missions';
+
+/**
+ * The complete game state. Rules for anything stored here:
+ *  - Plain data only (no classes, functions, Dates, Maps), so it can be
+ *    saved as JSON and compared in tests.
+ *  - Store facts, not things derived from them (e.g. store turnsElapsed,
+ *    derive day and time slot with getClock(); store missions, derive where
+ *    each survivor is with whereabouts()).
+ *  - If you add or rename a field, update GameStateSchema and bump
+ *    SAVE_VERSION in save.ts.
+ */
+export interface GameState {
+  /** The run's public seed, e.g. "K7M2-QX9D". See seed.ts. */
+  seed: string;
+  /** Current state of the turn-by-turn random stream; see rng.ts. */
+  rng: number;
+  /** Turns played since the game started. 0 = day 1, morning. See time.ts. */
+  turnsElapsed: number;
+  /** The player's survivors, in roster order. Everyone not on a mission is at the base. */
+  humans: Human[];
+  /** The base's properties: survivor slots, fortification, facilities. */
+  base: BaseState;
+  /** Items stored at the base. */
+  baseInventory: InventoryStack[];
+  /** Today's locations (plus any from earlier days that a mission is still visiting). */
+  locations: Location[];
+  /** Missions under way. */
+  missions: Mission[];
+}

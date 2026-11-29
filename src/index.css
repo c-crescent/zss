@@ -1,0 +1,42 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens. The game is dark-mode first: a calm, low-glare palette of
+ * deep navy surfaces with soft blue accents. Change colours here, never in
+ * components; components use the token classes (bg-panel, text-muted, ...).
+ */
+@theme {
+  /* Surfaces, darkest to lightest */
+  --color-surface: #0b1220; /* page background */
+  --color-panel: #111b2b; /* cards, header */
+  --color-raised: #182538; /* hover, inputs, nested panels */
+  --color-line: #24344c; /* borders, dividers */
+  --color-scrim: #05090f; /* modal overlays and shadows (use with opacity, e.g. bg-scrim/70) */
+
+  /* Text */
+  --color-ink: #dbe6f3; /* primary text */
+  --color-muted: #8195ae; /* secondary text */
+  --color-faint: #4b5e7a; /* disabled, inactive */
+
+  /* Accents */
+  --color-accent: #6aa7e0; /* primary actions, highlights */
+  --color-accent-ink: #0b1220; /* text on accent backgrounds */
+  --color-success: #7fc8a0; /* calm green: scouted, done, safe */
+  --color-warn: #e0b46a;
+  --color-danger: #e07a7a;
+
+  /* Time of day */
+  --color-slot-morning: #9cc9ec;
+  --color-slot-afternoon: #6aa7e0;
+  --color-slot-evening: #8190d8;
+  --color-slot-night: #4a5f93;
+}
+
+:root {
+  color-scheme: dark;
+  scrollbar-color: var(--color-line) transparent;
+}
+
+body {
+  @apply bg-surface text-ink antialiased;
+}

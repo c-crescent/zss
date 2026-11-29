@@ -1,0 +1,261 @@
+# CLAUDE.md
+
+Turn-based zombie-apocalypse survivor simulator that runs in the browser.
+The player manages a group of survivors, their needs and resources, and
+defends the base. TypeScript + React + Vite.
+
+Read this file before making changes; keep it up to date when conventions change.
+
+## Game design so far
+
+- **Time:** each turn is one time slot: morning, afternoon, evening, night.
+  Four turns make a day. `GameState.turnsElapsed` is the only stored value;
+  day and slot are derived with `getClock()` (`src/sim/time.ts`).
+  **The UI never shows turns:** durations are shown in hours (1 turn = 6
+  hours, `HOURS_PER_TURN`), as days from 24 hours, via `duration()` in
+  `src/ui/format.ts`. Data and sim code keep counting in turns.
+- **Seeds (roguelike runs):** every new game has a public seed (e.g.
+  `K7M2-QX9D`, or any text the player types), shown in the header. The same
+  seed always gives the same run. See `src/sim/seed.ts`.
+- **Characters:** two kinds, humans and zombies (zombies not built yet).
+  - Humans: data in `src/content/humans/` (attributes, skills, names,
+    genders, occupations, and all limits in `rules.ts`). Model in
+    `src/sim/humans/human.ts`, generation in `generate.ts`, calculated values
+    such as max health in `formulas.ts` (all set by the designer, except
+    `experienceToNextLevel`, which is still a placeholder).
+  - **All statistic maximums are formulas**, each written once in
+    `MAX_FORMULAS` (`src/sim/humans/formulas.ts`) together with its
+    player-facing explanation (`formula`, `working`, `result`). The card's
+    tooltips show these with the survivor's real numbers; a test evaluates
+    each `working` string to make sure it matches `result`. Never hard-code a
+    max; read it with `statMax(human, stat)`.
+  - Health, stamina, hunger and thirst count **down** (max = fine; everyone
+    starts full). Stress and trauma count **up** (0 = fine).
+  - Bars turn yellow at 50% or less and red at 20% or less (`src/ui/barTone.ts`).
+  - **Skill value = linked attribute + trained ranks.** `Human.trainedSkills`
+    stores only the ranks (0–10); always read a skill through `skillValue()`,
+    never `trainedSkills` directly, when you need its value.
+  - **Occupations** (`src/content/humans/occupations.ts`) change starting
+    attributes by a net **+3** (e.g. +2/+1, or four +1s and a −1). A content
+    test enforces the total. `rollAttributes()` leaves room so the result
+    always stays within 1–10.
+  - **Items** (`src/content/items/`): every item is one category: resource,
+    weapon (with a weapon type: melee, ranged or firearm, each linked to a
+    skill), food (`restores` hunger, thirst or both: `{ hunger?, thirst? }`,
+    at least one; spoils after `expiresInTurns`),
+    vehicle (weight 0; a survivor can only have one), or medicine. Every item
+    has a weight (kg) and a trade `value` ($). Weapons and vehicles have a
+    max `durability`, weapons also `damage`; medicine has `heals` (trauma
+    stacks per use).
+    `ItemDef` is a union by category, so TypeScript enforces the extra
+    fields; narrow with `itemDef(id).category`.
+  - **Starting items:** each survivor rolls `HUMAN_RULES.startingItems`,
+    but `newGame()` moves them all into the base inventory, so survivors
+    start empty-handed and the player hands items out.
+  - **Inventory:** `Human.inventory` (and the base's and a location's items)
+    is a list of stacks `{ item, quantity, expiresAtTurn?, durability? }`,
+    quantity 1–99 (`ITEM_RULES`). Only identical items share a stack
+    (`canMerge`): food by expiry turn. **Weapons and vehicles never stack**
+    (`neverStacks`): each is its own stack of 1 with its own durability, and
+    the UI shows current/max durability (and damage, for weapons) in place
+    of a count. Change inventories only
+    through the helpers in `src/sim/humans/inventory.ts` (`addItem`,
+    `addStack`, `takeFromStack`, `removeItem`). `spoilFood`
+    (`src/sim/spoilage.ts`) removes expired food every turn.
+  - **Moving items** (`src/sim/transfer.ts`, instant actions): a survivor puts
+    down any amount of a stack where they are (`transferStack`; the base, or a
+    location while on site; never while travelling), and a survivor at base
+    takes any amount from the base (`takeFromBase`). A move that would break a
+    rule is refused, never partly done: `canReceive()` checks one vehicle,
+    carry weight and the 99 stack cap; `canDrop()` checks the destination's
+    stack cap. The UI asks these for the reason it shows. For stacks of more
+    than one, the UI shows a slider + number box starting in the middle.
+  - **Base inventory:** `GameState.baseInventory`, rolled for a new run by
+    `startingBaseInventory()` (`src/sim/base/supplies.ts`): random supplies
+    (`BASE.startingItems`; no vehicles or materials; each item at most once)
+    plus construction materials (`BASE_RULES.startingMaterials`).
+- **Base** (`GameState.base`, `src/sim/base/`; numbers in
+  `src/content/base/rules.ts`): survivor slots (start 10), fortification
+  (start 0), finished `facilities`, and `construction` in progress. No
+  effects yet for any of these. 12 facilities (`src/content/base/facilities.ts`),
+  each buildable once, into 10 facility slots (in-progress builds count).
+  Building needs the facility's materials (Wood, Components, Machine Parts,
+  Electronic Parts: resource items) at the base, from the base inventory and
+  survivors at the base. `startBuilding()` is instant: it uses the materials
+  (base first, then survivors in roster order) and records them in `spent`.
+  A construction only progresses while exactly **one builder** is assigned
+  (`assignBuilder`, instant) and at the base: `advanceConstruction()` (turn
+  phase) adds 1 to `workDone` per turn and finishes it at `buildTime()` =
+  `buildTurns − ⌊Engineering ÷ 5⌋`, minimum 1 (`BASE_RULES`). A survivor
+  builds one thing at a time and can't be sent on missions while building
+  (`canAssign` refuses). `cancelConstruction()` (instant; the UI asks first)
+  returns everything in `spent` to the base inventory.
+  - **Encumbrance:** capacity = 10 + Strength + 0.2 × Carry (kg); load =
+    `carriedWeight()` (weight × quantity). Both are calculated, never stored.
+    Its bar fills as load rises: yellow at 50% full, red at 80% full.
+  - **Relationships:** 0–100 points, one-way (A → B), each starting at a
+    random 0–29 (own random stream per direction). Tiers
+    (Distant, Acquaintance, Friend, Close Friend, Partners) are in
+    `src/content/humans/relationships.ts`; read one with `relationshipTier()`.
+  - Inventories are **displayed** (not stored) in this order
+    (`src/ui/sortItems.ts`): firearms, ranged, melee (each by damage, highest
+    first), medicine, food (restores both, then hunger only, then thirst only; each
+    by amount restored, highest first), vehicles, resources; ties
+    alphabetical. Sorted rows keep their stored `index`, which item actions
+    must use.
+  - Skills are displayed grouped by attribute order, then value (high to low),
+    then name, filling each column top to bottom (`src/ui/sortSkills.ts`).
+- **Locations:** the base (`BASE` in `src/content/locations/rules.ts`) is
+  permanent; everyone not on a mission is there. There are always
+  `LOCATION_RULES.count` (10) other locations. They last a week (7 days,
+  `getClock().week`); on the first morning of each week the map is rerolled,
+  keeping only locations a mission is still visiting (`refreshLocationsWeekly`
+  in `src/sim/locations/daily.ts`). Each location has public details (name,
+  distance 1–5 turns, item categories) and `hidden` details (zombie tier,
+  items, maybe an NPC, and the "Signs of other survivors" line) that the UI
+  only shows once
+  `scouted`, which happens when the scouts get back to base (not when they
+  finish scouting). Scouted locations show "(Scouted)" in `text-success`.
+  Item categories are derived from the hidden items.
+- **Layout:** locations are the main area; survivors are a side list of
+  condensed rows (name, level, status, and health/stamina/hunger/thirst as
+  coloured numbers) that expand into the full card. There is **no drag and
+  drop**: survivors are assigned by clicking a location's + and picking from
+  a list.
+- **Missions** (`src/sim/missions/`): the player assigns survivors with a
+  location's + during a turn; these are `MissionOrder`s held in the store
+  (not saved) and passed to `resolveTurn(state, orders)`, which starts them.
+  The turn they're sent counts as their first. Missions store only
+  `startedAtTurn`; the phase (outbound, on site, return) comes from
+  `missionProgress()`, and where a survivor is from `whereabouts()`.
+  Durations are formulas in `MISSION_SCHEDULES` (`schedule.ts`): scouting is
+  (distance − 1) + 1 + (distance − 1). Gathering is not available yet.
+  `MISSION_KINDS[kind].maxSurvivors` caps a mission's size (scouting: 1);
+  `canAssign(..., orders)` and `startMissions` both enforce it. The + is
+  removed when a location is scouted or the slot is full, and only disabled
+  when the mission isn't possible right now; the tooltip always explains.
+
+## Commands
+
+> **The developer starts and stops the dev server, not the AI.** Never run
+> `npm run dev`, `vite` or `vite preview`, and never kill a running server.
+> To check the UI, ask whether the dev server is running, or rely on tests.
+
+- `npm run dev`: dev server at http://localhost:5173 (developer only)
+- `npm run check`: typecheck + lint + format check + unit tests. **Run before calling any change done.**
+- `npm test` / `npm run test:watch`: Vitest unit tests
+- `npm run e2e`: Playwright browser tests. They start and stop their own throwaway
+  server on port 5174 and never touch the dev server on 5173, so AI may run them.
+- `npm run format`: apply Prettier
+
+## Architecture: four layers, one direction
+
+```
+src/content/      Static game data (survivor traits, items, zombie types, ...). Plain objects, no logic.
+src/sim/          Game rules. Pure TypeScript. Imports content only.
+src/persistence/  IndexedDB save slots (Dexie). Imports sim.
+src/store/        Zustand store: current GameState + UI-only state. Imports sim, persistence.
+src/ui/           React components. Read from the store, call store actions.
+```
+
+Dependencies point **downward only**: ui → store → persistence/sim → content.
+Never import from a higher layer. Code outside `src/sim` imports from `@/sim`
+(the index), not from individual sim files.
+
+### Rules for `src/sim` (enforced by ESLint)
+
+- **Pure and deterministic.** No `Math.random` (use the `Rng` passed in, see
+  `rng.ts`), no `Date.now`, no `window`/`document`/`fetch`, no React, Zustand or Dexie.
+- **The whole game advances through `resolveTurn(state)`.** It returns a
+  new state and never mutates its input (Immer `produce`).
+- **Instant actions** that take no time (e.g. `transferStack`) are pure sim
+  functions `(state, ...) → newState`, called by the store straight away.
+  Anything that takes time (missions) is an order passed to `resolveTurn`.
+- `GameState` (`state.ts`) is plain JSON-safe data: no classes, Maps, Dates or functions.
+- Each game system (needs, scavenging, defence, ...) is a named phase function
+  called from `runPhases` in `turn.ts`, in a fixed, readable order.
+- Store facts, derive the rest: e.g. store `turnsElapsed`, never a separate day
+  counter that could drift out of sync; store attributes, compute max health.
+
+### Randomness and seeds
+
+- Each random system gets **its own stream**:
+  `createRng(deriveSeed(state.seed, STREAMS.<name>))`. Add a new entry to
+  `STREAMS` in `seed.ts` for each new system; never reuse or rename one.
+  Per-entity sub-streams (`survivors/h1`) keep entities independent.
+- Turn-by-turn randomness uses the `turns` stream, whose position is saved in
+  `GameState.rng`.
+- Never change `deriveSeed()` or reorder the random draws in an existing
+  generator without being asked: either one changes what every shared seed
+  produces. `seed.test.ts` pins known hash values to catch this.
+- The only place a seed is picked at random is `randomSeed()` in the store.
+
+### Game rules never live in the UI or the store
+
+If a component needs a derived value (day and time slot, food per day,
+threat level), add a pure function to `src/sim` (see `getClock`), test it, and
+call it from the component. The store only holds state and calls the sim.
+
+## Common tasks
+
+**Add game content** (an item, survivor trait, zombie type): define it as a
+typed `as const satisfies Record<string, Def>` object in `src/content/`, so ids
+are checked by TypeScript. Add a test that checks the numbers make sense.
+Content files are meant to be hand-edited by the designer: keep a header
+comment explaining the file, and keep them free of logic.
+
+**Add a human attribute or skill:** add an entry to `attributes.ts` or
+`skills.ts`. Generation, the save schema and the survivor card all loop over
+the ids, so nothing else needs changing.
+
+**Add a field to humans:** add it to `Human` (`human.ts`), `HumanSchema`
+(`schema.ts`) and `generateHuman` (`generate.ts`). If the value is random, draw
+it **after** the existing draws in `generateHuman` so existing seeds keep
+their current survivors as far as possible.
+
+**Add a new game system:** put its state in `GameState` (`state.ts`) and
+`GameStateSchema` (`save.ts`), initialise it in `newGame.ts`, write its logic as
+a phase function called from `runPhases` in `turn.ts`, and test it over many
+turns. Export what the UI needs from `src/sim/index.ts`.
+
+**Add player actions (orders):** when the first one is needed, add an `Action`
+union type to `src/sim`, pass `actions` into `resolveTurn`, and keep queued
+orders in the store until the player ends the turn.
+
+**Change the shape of `GameState`, or what a new run starts with:** bump
+`SAVE_VERSION` in `src/sim/save.ts` (and update `GameStateSchema` if the shape
+changed). This matters even when the shape is unchanged: otherwise the
+developer's old autosave keeps loading and a generation change looks broken.
+Before release, older saves are simply rejected and a fresh run starts. Once
+real players exist, also add a migration to `MIGRATIONS` and test loading an
+old save.
+
+## Testing conventions
+
+- Tests sit next to the code: `foo.ts` → `foo.test.ts`.
+- Sim tests run in Node. Test behaviour over many turns too, not just one step
+  (e.g. play 50 turns and check determinism or invariants).
+- UI tests need `// @vitest-environment jsdom` on the first line, plus
+  `import 'fake-indexeddb/auto'` if the code touches saves.
+- Query UI by role and visible text first; use `data-testid` only for values
+  that have no good accessible name.
+- `vitest/globals` is enabled: `describe`/`it`/`expect` need no import.
+
+## Style
+
+- Strict TypeScript, including `noUncheckedIndexedAccess`. Don't silence errors
+  with `any`, `!` or `@ts-ignore`; fix the types.
+- Use `import type` for type-only imports (lint enforces this).
+- **Dark mode only**, with a calm, blueish palette. All colours are tokens in
+  `@theme` in `src/index.css` (`bg-surface`, `bg-panel`, `bg-raised`,
+  `border-line`, `text-ink`, `text-muted`, `text-faint`, `text-accent`,
+  `text-success`, `text-warn`, `text-danger`, `bg-slot-*`, `bg-scrim`). Never use raw colours or Tailwind's
+  stock palette (`blue-500`, `white`) in components; add a token instead. Text on
+  an accent background uses `text-accent-ink`.
+- Tailwind only finds complete class names in the source. Never build them by
+  concatenation (`bg-slot-${slot}`); use a lookup map (see `TimeCounter.tsx`).
+- Build accessible primitives (dialogs, tooltips, menus) on Radix UI.
+- Small components, one per file in `src/ui/components/`. Player-facing names
+  for game ids (e.g. `'night'` → "Night") live in `src/ui/labels.ts`.
+- Comments explain _why_. Every module starts with a short note on what it owns
+  where that isn't obvious.

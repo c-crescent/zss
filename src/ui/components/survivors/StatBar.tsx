@@ -1,0 +1,65 @@
+import type { ReactNode } from 'react';
+import { barTone, type BarTone } from '../../barTone';
+import { StatName, StatTip } from './StatTip';
+
+const FILL: Record<BarTone, string> = {
+  ok: 'bg-accent',
+  warn: 'bg-warn',
+  danger: 'bg-danger',
+};
+
+interface StatBarProps {
+  label: string;
+  value: number;
+  max: number;
+  /**
+   * For bars that fill up as things get worse, such as encumbrance. The
+   * colour then follows the space left: yellow once half full, red at 80%.
+   */
+  fillMeansBad?: boolean;
+  /** Formats the numbers in the label, e.g. formatKg. */
+  format?: (n: number) => string;
+  /** Tooltip shown when hovering the stat, e.g. how the maximum is worked out. */
+  tip?: ReactNode;
+}
+
+/**
+ * A labelled horizontal bar for statistics such as health or hunger. Turns
+ * yellow at 50% or less and red at 20% or less (see barTone.ts).
+ */
+export function StatBar({
+  label,
+  value,
+  max,
+  fillMeansBad = false,
+  format = String,
+  tip,
+}: StatBarProps) {
+  const pct = max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0;
+  const tone = fillMeansBad ? barTone(max - value, max) : barTone(value, max);
+  return (
+    <StatTip label={label} tip={tip}>
+      <div className="flex justify-between text-xs">
+        <StatName label={label} hasTip={tip !== undefined} />
+        <span className="tabular-nums">
+          {format(value)}
+          <span className="text-faint">/{format(max)}</span>
+        </span>
+      </div>
+      <div
+        className="mt-1 h-1.5 rounded-full bg-raised"
+        role="meter"
+        aria-label={label}
+        aria-valuenow={value}
+        aria-valuemin={0}
+        aria-valuemax={max}
+        data-tone={tone}
+      >
+        <div
+          className={`h-full rounded-full transition-colors ${FILL[tone]}`}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+    </StatTip>
+  );
+}

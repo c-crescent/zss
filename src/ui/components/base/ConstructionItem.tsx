@@ -1,0 +1,172 @@
+import * as Dialog from '@radix-ui/react-dialog';
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+import { useState } from 'react';
+import { FACILITIES, ITEMS, type ConstructionMaterial } from '@/content';
+import {
+  buildTime,
+  builderOf,
+  canAssignBuilder,
+  constructionTurnsLeft,
+  fullName,
+  type Construction,
+} from '@/sim';
+import { useGameStore } from '@/store/gameStore';
+import { duration } from '../../format';
+import { Tip } from '../Tip';
+
+/**
+ * One facility being built: its builder (pick one with +; only one at a
+ * time), time left, and a red × to cancel it (with a confirm prompt).
+ */
+export function ConstructionItem({ construction }: { construction: Construction }) {
+  const game = useGameStore((s) => s.game);
+  const setBuilder = useGameStore((s) => s.setBuilder);
+  const cancelBuild = useGameStore((s) => s.cancelBuild);
+  const [error, setError] = useState<string | null>(null);
+
+  const def = FACILITIES[construction.facility];
+  const builder = builderOf(game, construction);
+  const left = constructionTurnsLeft(game, construction);
+  const time = buildTime(construction.facility, builder);
+  const refund = (Object.entries(construction.spent) as [ConstructionMaterial, number][])
+    .map(([m, n]) => `${n} ${ITEMS[m].name}`)
+    .join(', ');
+  const candidates = game.humans.filter(
+    (h) => h.id !== builder?.id && canAssignBuilder(game, construction.facility, h.id) === null,
+  );
+
+  return (
+    <li
+      className="rounded border border-dashed border-accent/60 px-2 py-1 text-xs"
+      data-testid="under-construction"
+      aria-label={`Building ${def.name}`}
+    >
+      <div className="flex items-center gap-2">
+        <span className="font-medium text-accent">{def.name}</span>
+
+        {/* Time left (with the Engineering formula on hover) */}
+        {left === null ? (
+          <span className="text-warn">Paused: needs a builder</span>
+        ) : (
+          <Tip
+            content={
+              <div className="space-y-0.5 tabular-nums">
+                <p className="text-muted">
+                  {duration(time.result)} of work with {builder?.info.firstName}
+                </p>
+                <p className="text-muted">= {time.formula}</p>
+                <p>
+                  = {time.working} turns = {time.result} turns ({duration(time.result)})
+                </p>
+              </div>
+            }
+          >
+            <span tabIndex={0} className="cursor-help text-muted" data-testid="time-left">
+              {duration(left)} left
+            </span>
+          </Tip>
+        )}
+
+        {/* Cancel */}
+        <Dialog.Root>
+          <Dialog.Trigger asChild>
+            <button
+              type="button"
+              aria-label={`Cancel building ${def.name}`}
+              className="ml-auto rounded px-1 text-danger hover:bg-danger/15"
+            >
+              ×
+            </button>
+          </Dialog.Trigger>
+          <Dialog.Portal>
+            <Dialog.Overlay className="fixed inset-0 bg-scrim/70" />
+            <Dialog.Content className="fixed top-1/2 left-1/2 w-96 max-w-[95vw] -translate-1/2 rounded-lg border border-line bg-panel p-5 shadow-xl">
+              <Dialog.Title className="text-lg font-semibold">
+                Cancel building the {def.name}?
+              </Dialog.Title>
+              <Dialog.Description className="mt-2 text-sm text-muted">
+                All its materials ({refund}) go back to the base inventory. Any work done so far is
+                lost.
+              </Dialog.Description>
+              <div className="mt-5 flex justify-end gap-3">
+                <Dialog.Close asChild>
+                  <button type="button" className="px-3 py-1 text-sm text-muted hover:text-ink">
+                    Keep building
+                  </button>
+                </Dialog.Close>
+                <Dialog.Close asChild>
+                  <button
+                    type="button"
+                    onClick={() => cancelBuild(construction.facility)}
+                    className="rounded bg-danger px-3 py-1 text-sm font-medium text-accent-ink hover:opacity-90"
+                  >
+                    Cancel construction
+                  </button>
+                </Dialog.Close>
+              </div>
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
+      </div>
+
+      {/* Builder */}
+      <div className="mt-1 flex items-center gap-1.5">
+        <span className="text-muted">Builder:</span>
+        {builder ? (
+          <span className="flex items-center gap-1 rounded-full bg-accent/20 py-0.5 pr-1 pl-2 text-ink">
+            {fullName(builder)}
+            <button
+              type="button"
+              onClick={() => setBuilder(construction.facility, null)}
+              aria-label={`Remove ${fullName(builder)} as builder`}
+              className="rounded-full px-1 text-muted hover:text-danger"
+            >
+              ×
+            </button>
+          </span>
+        ) : (
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger asChild>
+              <button
+                type="button"
+                aria-label={`Assign a builder to ${def.name}`}
+                className="flex h-5 w-5 items-center justify-center rounded-full border border-dashed border-accent leading-none text-accent hover:bg-accent/15"
+              >
+                +
+              </button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content
+                sideOffset={4}
+                align="start"
+                className="z-50 min-w-52 rounded border border-line bg-raised p-1 text-sm shadow-lg shadow-scrim/40"
+              >
+                {candidates.length === 0 ? (
+                  <div className="px-2 py-1 text-faint">Nobody available</div>
+                ) : (
+                  candidates.map((h) => (
+                    <DropdownMenu.Item
+                      key={h.id}
+                      onSelect={() => setError(setBuilder(construction.facility, h.id))}
+                      className="flex cursor-pointer justify-between gap-3 rounded px-2 py-1 outline-none data-highlighted:bg-accent data-highlighted:text-accent-ink"
+                    >
+                      <span>{fullName(h)}</span>
+                      <span className="opacity-70">
+                        {duration(buildTime(construction.facility, h).result)}
+                      </span>
+                    </DropdownMenu.Item>
+                  ))
+                )}
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
+        )}
+      </div>
+      {error && (
+        <p role="alert" className="mt-1 text-warn">
+          {error}
+        </p>
+      )}
+    </li>
+  );
+}

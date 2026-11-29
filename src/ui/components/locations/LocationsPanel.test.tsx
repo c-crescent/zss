@@ -1,0 +1,229 @@
+// @vitest-environment jsdom
+import 'fake-indexeddb/auto';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { ITEM_CATEGORIES, ITEMS, ZOMBIE_TIERS } from '@/content';
+import {
+  addItem,
+  fullName,
+  itemCategories,
+  newGame,
+  totalItems,
+  type Human,
+  type Location,
+} from '@/sim';
+import { useGameStore } from '@/store/gameStore';
+import { App } from '../../App';
+
+let location: Location;
+let human: Human;
+
+beforeEach(() => {
+  // A known run, with the first location 2 turns away (3-turn scouting trip).
+  const game = newGame('UI-LOCATIONS');
+  const first = game.locations[0];
+  if (!first || !game.humans[0]) throw new Error('bad test game');
+  location = { ...first, distance: 2 };
+  human = game.humans[0];
+  useGameStore.setState({
+    game: { ...game, locations: [location, ...game.locations.slice(1)] },
+    orders: [],
+  });
+});
+
+const card = () => screen.getByRole('article', { name: location.name });
+const survivorCard = () => screen.getByRole('article', { name: fullName(human) });
+const status = () => within(survivorCard()).getByTestId('survivor-status');
+const scoutPlusName = () => `Add survivor to scout ${location.name}`;
+const scoutPlus = () => within(card()).getByRole('button', { name: scoutPlusName() });
+const queryScoutPlus = () => within(card()).queryByRole('button', { name: scoutPlusName() });
+
+/** Clicks the scout + and picks a survivor from the list. */
+async function assignScout(who: Human = human) {
+  fireEvent.keyDown(scoutPlus(), { key: 'Enter' });
+  fireEvent.click(await screen.findByRole('menuitem', { name: fullName(who) }));
+}
+
+const endTurn = () => fireEvent.click(screen.getByRole('button', { name: /end turn/i }));
+
+describe('Locations', () => {
+  it('shows all 10 locations and when they next change', () => {
+    render(<App />);
+    const game = useGameStore.getState().game;
+    for (const l of game.locations) {
+      expect(screen.getByRole('article', { name: l.name })).toBeInTheDocument();
+    }
+    expect(game.locations).toHaveLength(10);
+    expect(screen.getByText(/Locations · Week 1/)).toBeInTheDocument();
+    expect(screen.getByTestId('reroll-countdown')).toHaveTextContent('New locations in 7 days');
+  });
+
+  it('shows time in hours and days, never as a number of turns', async () => {
+    const { container } = render(<App />);
+    await assignScout();
+    endTurn(); // a mission under way, so travel times are on screen too
+    expect(container.textContent).not.toMatch(/\d+ turns?\b/);
+    expect(container.textContent).toMatch(/\d+ (hours?|days?)/);
+  });
+
+  it('hides signs of other survivors until the location is scouted', () => {
+    // Put another survivor at the location.
+    const npc = { human: { ...human, id: 'npc-test' }, attitude: 'friendly' as const };
+    const withNpc = { ...location, hidden: { ...location.hidden, npc } };
+    const setLocation = (l: Location) =>
+      useGameStore.setState((s) => ({
+        game: { ...s.game, locations: [l, ...s.game.locations.slice(1)] },
+      }));
+
+    setLocation(withNpc);
+    const { unmount } = render(<App />);
+    expect(within(card()).queryByText('Signs of other survivors')).toBeNull();
+    unmount();
+
+    setLocation({ ...withNpc, scouted: true });
+    render(<App />);
+    expect(within(card()).getByText('Signs of other survivors')).toBeInTheDocument();
+  });
+
+  it('shows the base with every survivor at home', () => {
+    render(<App />);
+    const base = screen.getByRole('list', { name: 'At base' });
+    expect(base.children).toHaveLength(useGameStore.getState().game.humans.length);
+    expect(status()).toHaveTextContent('At Base');
+  });
+
+  it('shows public details, and hides zombies and items until scouted', () => {
+    render(<App />);
+    expect(within(card()).getByText('12 hours away')).toBeInTheDocument(); // 2 turns
+    const resources = within(card()).getByRole('list', { name: 'Resources' });
+    for (const c of itemCategories(location)) {
+      expect(resources).toHaveTextContent(ITEM_CATEGORIES[c].name);
+    }
+    expect(within(card()).getByText('Unknown')).toBeInTheDocument();
+    expect(within(card()).queryByRole('list', { name: 'Items found' })).not.toBeInTheDocument();
+  });
+
+  it('assigns a survivor by clicking + and picking them from the list', async () => {
+    render(<App />);
+    await assignScout();
+    const assigned = within(card()).getByRole('list', { name: 'Assigned to scout' });
+    expect(assigned).toHaveTextContent(fullName(human));
+    expect(status()).toHaveTextContent(`Scout: ${location.name}`);
+    expect(status()).toHaveTextContent('Leaves at end of turn');
+  });
+
+  it('has no drag and drop', () => {
+    const { container } = render(<App />);
+    expect(container.querySelectorAll('[draggable="true"]')).toHaveLength(0);
+  });
+
+  it('takes only one scout: the + goes away once someone is assigned', async () => {
+    render(<App />);
+    await assignScout();
+    expect(queryScoutPlus()).toBeNull();
+    fireEvent.click(within(card()).getByRole('button', { name: `Remove ${fullName(human)}` }));
+    expect(scoutPlus()).toBeEnabled();
+  });
+
+  it('can remove an assigned survivor before the turn ends', async () => {
+    render(<App />);
+    await assignScout();
+    fireEvent.click(within(card()).getByRole('button', { name: `Remove ${fullName(human)}` }));
+    expect(within(card()).queryByRole('list', { name: 'Assigned to scout' })).toBeNull();
+    expect(status()).toHaveTextContent('At Base');
+  });
+
+  it('does not allow gathering yet', () => {
+    render(<App />);
+    expect(
+      within(card()).getByRole('button', { name: `Add survivor to gather ${location.name}` }),
+    ).toBeDisabled();
+  });
+
+  it('plays out a whole scouting trip and reveals the location', async () => {
+    render(<App />);
+    await assignScout();
+
+    endTurn(); // turn 1 of 3: travelling there
+    expect(status()).toHaveTextContent(`Scouting ${location.name}`);
+    expect(within(card()).getByText(/Scouting: .* back in 12 hours/)).toBeInTheDocument();
+    // Already being scouted: the + is there but disabled.
+    expect(scoutPlus()).toBeDisabled();
+
+    endTurn(); // scouting done, heading home: still hidden until they report back
+    expect(status()).toHaveTextContent(`Returning from ${location.name}`);
+    expect(status()).toHaveTextContent('Back in 6 hours');
+    expect(within(card()).getByText('Unknown')).toBeInTheDocument();
+    expect(within(card()).queryByRole('list', { name: 'Items found' })).toBeNull();
+    expect(within(card()).queryByText('(Scouted)')).toBeNull();
+
+    endTurn(); // home: revealed
+    expect(status()).toHaveTextContent('At Base');
+    const { zombies, items } = location.hidden;
+    expect(within(card()).getByText(ZOMBIE_TIERS[zombies].name)).toBeInTheDocument();
+    const found = within(card()).getByRole('list', { name: 'Items found' });
+    for (const stack of items) expect(found).toHaveTextContent(ITEMS[stack.item].name);
+    // Long item lists scroll instead of stretching the card.
+    expect(found.closest('[data-scroll]')).toHaveClass('overflow-y-auto');
+    // Marked as scouted, in green.
+    const heading = within(card()).getByRole('heading', { level: 3 });
+    expect(heading).toHaveTextContent(`${location.name} (Scouted)`);
+    expect(heading).toHaveClass('text-success');
+    // Scouted: the scout + is removed entirely, but the tooltip label stays.
+    expect(queryScoutPlus()).toBeNull();
+    expect(within(card()).getByTestId('slot-scout')).toHaveTextContent('Scout');
+  });
+});
+
+describe('Base inventory and transfers', () => {
+  // Survivors start empty-handed, so give this one something to move.
+  beforeEach(() => {
+    human = { ...human, inventory: addItem(addItem([], 'rope'), 'bandages', 2) };
+    useGameStore.setState((s) => ({
+      game: { ...s.game, humans: s.game.humans.map((h) => (h.id === human.id ? human : h)) },
+    }));
+  });
+
+  const baseList = () => screen.getByRole('list', { name: 'Base inventory' });
+  const expand = () =>
+    fireEvent.click(
+      within(survivorCard()).getByRole('button', { name: new RegExp(fullName(human)) }),
+    );
+
+  it('shows the base starting supplies in a scrolling list', () => {
+    render(<App />);
+    const { baseInventory } = useGameStore.getState().game;
+    expect(baseInventory.length).toBeGreaterThan(0);
+    for (const s of baseInventory) expect(baseList()).toHaveTextContent(ITEMS[s.item].name);
+    expect(baseList().closest('[data-scroll]')).toHaveClass('overflow-y-auto');
+  });
+
+  it('moves an item from a survivor at base into the base inventory', () => {
+    const first = human.inventory[0];
+    if (!first) throw new Error('survivor has no items');
+    const name = ITEMS[first.item].name;
+    render(<App />);
+    expand();
+    const before = useGameStore.getState().game.baseInventory;
+    fireEvent.click(within(survivorCard()).getByRole('button', { name: `Move ${name} to Base` }));
+
+    const after = useGameStore.getState().game;
+    expect(after.humans[0]?.inventory).toHaveLength(human.inventory.length - 1);
+    expect(totalItems(after.baseInventory)).toBe(totalItems(before) + first.quantity);
+    expect(baseList()).toHaveTextContent(name);
+  });
+
+  it('disables transfers while the survivor is travelling', async () => {
+    useGameStore.setState((s) => ({
+      game: { ...s.game, locations: [{ ...location, distance: 3 }, ...s.game.locations.slice(1)] },
+    }));
+    render(<App />);
+    await assignScout();
+    endTurn(); // now travelling
+    expand();
+    const first = human.inventory[0];
+    if (!first) throw new Error('survivor has no items');
+    expect(
+      within(survivorCard()).getByRole('button', { name: `Move ${ITEMS[first.item].name}` }),
+    ).toBeDisabled();
+  });
+});
