@@ -17,6 +17,13 @@ export interface FallenSurvivor {
   cause: string;
   /** Name of the place they died. */
   place: string;
+  /** How many turns they lasted in the group, from joining to dying (see turnsSurvived). */
+  survivedTurns: number;
+}
+
+/** How many turns a survivor has been with the group at turn `now`. */
+export function turnsSurvived(human: Pick<Human, 'joinedAtTurn'>, now: number): number {
+  return Math.max(0, now - human.joinedAtTurn);
 }
 
 /** Why a survivor is dead, or null if they're alive. */
@@ -53,7 +60,13 @@ export function removeDead(draft: GameState): void {
 
     const name = fullName(human);
     const place = location?.name ?? draft.base.name;
-    draft.fallen.push({ name, turn: draft.turnsElapsed, cause, place });
+    draft.fallen.push({
+      name,
+      turn: draft.turnsElapsed,
+      cause,
+      place,
+      survivedTurns: turnsSurvived(human, draft.turnsElapsed),
+    });
     addLog(draft, {
       turn: draft.turnsElapsed,
       tone: 'danger',

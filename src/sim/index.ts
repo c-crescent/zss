@@ -159,6 +159,8 @@ export {
 } from './base';
 export { causeOfDeath, type FallenSurvivor } from './deaths';
 export { GAME_OVER_REASON, gameOverBlock, isGameOver } from './gameOver';
+export { turnsSurvived } from './deaths';
+export { summarizeRun, type RunSummary } from './summary';
 export {
   activeVisitAt,
   activeVisitOf,

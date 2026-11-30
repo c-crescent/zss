@@ -3,6 +3,7 @@ import { useGameOver, useGameStore } from '@/store/gameStore';
 import { duration } from '../../format';
 import { SLOT_LABEL } from '../../labels';
 import { PopupPanel } from '../PopupPanel';
+import { RunSummary } from './RunSummary';
 import { FallenList } from '../survivors/FallenList';
 
 /**
@@ -44,6 +45,7 @@ export function GameOverPanel() {
         </button>
       }
     >
+      <RunSummary />
       <h3 className="mb-2 text-sm font-semibold tracking-wide text-muted uppercase">The fallen</h3>
       <FallenList />
       <p className="mt-4 text-xs text-faint">

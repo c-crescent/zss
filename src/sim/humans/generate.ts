@@ -140,6 +140,7 @@ export function generateHuman(
     trainedSkills,
     colourTag: null,
     thumbnail: null,
+    joinedAtTurn: 0,
     inventory,
   };
 }

@@ -14,7 +14,9 @@ function renderRoster() {
     game: {
       ...game,
       humans: alive,
-      fallen: [{ name: fullName(dead), turn: 3, cause: 'Starved', place: 'Base' }],
+      fallen: [
+        { name: fullName(dead), turn: 3, cause: 'Starved', place: 'Base', survivedTurns: 3 },
+      ],
     },
     orders: [],
     tactics: {},

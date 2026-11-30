@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { fullName, newGame } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { App } from '../../App';
@@ -18,6 +18,7 @@ function everyoneDead() {
         turn: 9,
         cause: 'Starved',
         place: 'Base',
+        survivedTurns: 9,
       })),
     },
     orders: [],
@@ -37,6 +38,27 @@ describe('game over', () => {
     expect(dialog).toHaveTextContent('Day 3, Afternoon');
     const fallen = within(dialog).getByRole('list', { name: 'Fallen survivors' });
     for (const h of game.humans) expect(fallen).toHaveTextContent(fullName(h));
+  });
+
+  it('summarises the run and can copy it', async () => {
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const game = everyoneDead();
+    render(<App />);
+    const summary = screen.getByRole('region', { name: 'Run summary' });
+    expect(summary).toHaveTextContent('Day 3');
+    expect(summary).toHaveTextContent(`Survivors lost${game.humans.length}`);
+    expect(within(summary).getByRole('list', { name: 'Causes of death' })).toHaveTextContent(
+      `${game.humans.length}× Starved`,
+    );
+    fireEvent.click(within(summary).getByRole('button', { name: 'Copy summary' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    const text = String((writeText.mock.calls as unknown as string[][])[0]?.[0]);
+    expect(text).toContain('Zombie survival run GAME-OVER-UI');
+    expect(text).toContain('Held out until Day 3, Afternoon');
+    expect(text).toContain(`Survivors lost: ${game.humans.length}`);
+    expect(text).toContain('Longest-lived:');
+    expect(summary).toHaveTextContent('Longest-lived:');
   });
 
   it('lets the player look around, with every action disabled', () => {

@@ -5,10 +5,10 @@
 - [ ] Events at locations
 - [ ] Victory state
 - [ ] Factions
-- [ ] Run Summary
 - [ ] What's changed? in Base
 - [ ] Survivor selection priority. Also indicate if a survivor is already preoccuped.
 - [ ] Simulation harness for difficulty.
 - [ ] Difficulties.
 - [ ] Infection risks.
 - [ ] Upgrade Branches.
+- [ ] Random traits for survivors.

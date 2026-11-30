@@ -114,6 +114,7 @@ export const HumanSchema: z.ZodType<Human> = z
     }),
     trainedSkills: scores(SKILL_IDS, 0, MAX_TRAINED_RANKS),
     colourTag: z.enum(COLOUR_TAG_IDS as unknown as [ColourTagId, ...ColourTagId[]]).nullable(),
+    joinedAtTurn: z.number().int().nonnegative(),
     thumbnail: z
       .string()
       .refine((url) => isPngDataUrl(url, THUMBNAIL_RULES.maxLength), 'Not a PNG picture')

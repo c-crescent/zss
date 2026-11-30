@@ -69,6 +69,13 @@ export interface Human {
   thumbnail: string | null;
 
   /**
+   * The turn they joined the group: 0 for the starting group, later for
+   * survivors recruited on the way. A hidden stat: it's never shown on the
+   * survivor, only used for how long they survived (see turnsSurvived()).
+   */
+  joinedAtTurn: number;
+
+  /**
    * Items carried (see src/content/items), in the order they were picked up.
    * Identical items share a stack (see inventory.ts); vehicles never stack.
    * At most one vehicle. Total weight counts against encumbrance: see

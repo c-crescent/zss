@@ -8,7 +8,7 @@ import {
   type InventoryStack,
 } from '../humans';
 import { staticDefenceMax } from '../base';
-import { removeDead } from '../deaths';
+import { removeDead, turnsSurvived } from '../deaths';
 import { fightScore } from '../encounters';
 import { humansAtBase } from '../transfer';
 import { addLog } from '../log';
@@ -231,6 +231,7 @@ function baseFalls(draft: GameState, event: ScheduledEvent, message: string): vo
       turn: draft.turnsElapsed,
       cause: event.kind === 'horde' ? 'Consumed when the base fell' : 'Killed when the base fell',
       place: where.type === 'mission' ? where.location.name : draft.base.name,
+      survivedTurns: turnsSurvived(human, draft.turnsElapsed),
     });
   }
   draft.humans = [];

@@ -100,6 +100,7 @@ export function acceptRadioRecruit(state: GameState): GameState {
     }
 
     recruit.inventory = ensureEquipped(recruit.inventory);
+    recruit.joinedAtTurn = draft.turnsElapsed;
     draft.humans.push(recruit);
     draft.radioRecruit = null;
     addLog(draft, {

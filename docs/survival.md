@@ -66,6 +66,12 @@ changes.
   `GameState.log` (`addLog`, last 100). The header shows the latest one,
   left of End turn (`HistoryLog`); its log icon opens the full history in a
   panel. A location's own events also show in its location panel.
+- **Time survived** (hidden stat): `Human.joinedAtTurn` is 0 for the starting
+  group and the current turn for survivors recruited later (an NPC joining
+  a mission, or a radio recruit); it's never shown on the survivor.
+  `turnsSurvived(human, now)` (`deaths.ts`) is `now − joinedAtTurn`, and the
+  value is stored as `survivedTurns` in the `GameState.fallen` entry when they
+  die (also when the base falls). The run summary shows the longest-lived.
 - **Game over** (`src/sim/gameOver.ts`): once nobody is alive
   (`isGameOver`), every `can…` check returns `GAME_OVER_REASON` first
   (`gameOverBlock`), so all actions are refused and their buttons disabled
@@ -76,3 +82,11 @@ changes.
   each new or loaded run); closing it leaves the board to look around, the
   header's Game over button reopens it, and Start a new run begins
   recruitment. Looking (opening panels) stays allowed.
+  **Run summary:** the panel starts with `RunSummary`, built by the pure
+  `summarizeRun(state)` (`src/sim/summary.ts`) from the finished state, so it
+  stores nothing and also works for older saves: the day and time reached,
+  survivors lost, how they died (causes, most common first), first and last to
+  fall, the deadliest place (ties go to the first place to have a death), and
+  the longest-lived survivor (the hidden **time survived** stat, below), and
+  the finished facilities with their levels. **Copy summary** puts a plain-text
+  version (`summaryText`) on the clipboard, with the seed, for sharing.

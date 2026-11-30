@@ -134,6 +134,7 @@ function join(
 
   // Carrying several weapons? They pick up the first in weapon order.
   recruit.inventory = ensureEquipped(recruit.inventory);
+  recruit.joinedAtTurn = draft.turnsElapsed;
   draft.humans.push(recruit);
   mission.humanIds.push(recruit.id);
   location.hidden.npc = null;

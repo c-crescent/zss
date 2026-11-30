@@ -1,5 +1,5 @@
 import { BASE } from '@/content';
-import { causeOfDeath, removeDead } from './deaths';
+import { causeOfDeath, removeDead, turnsSurvived } from './deaths';
 import { addItem, countItem, maxStress, maxTrauma, type Human } from './humans';
 import type { Mission } from './missions';
 import { newGame } from './newGame';
@@ -103,7 +103,9 @@ describe('removeDead', () => {
 
     expect(byId(next, 'h1')).toBeUndefined();
     expect(next.humans).toHaveLength(g.humans.length - 1);
-    expect(next.fallen).toEqual([{ name, turn: 7, cause: 'Died of thirst', place: BASE.name }]);
+    expect(next.fallen).toEqual([
+      { name, turn: 7, cause: 'Died of thirst', place: BASE.name, survivedTurns: 7 },
+    ]);
     const last = next.log.at(-1);
     expect(last).toMatchObject({ turn: 7, tone: 'danger' });
     expect(last?.message).toBe(`${name} has died at ${BASE.name}. Died of thirst.`);
@@ -208,5 +210,29 @@ describe('removeDead', () => {
     }
     expect(g.humans).toEqual([]);
     expect(new Set(g.fallen.map((f) => f.name)).size).toBe(total);
+  });
+});
+
+describe('time survived', () => {
+  it('counts from joining the group to dying, and starts at 0 for the starting group', () => {
+    const game = newGame('SURVIVED');
+    expect(game.humans.every((h) => h.joinedAtTurn === 0)).toBe(true);
+    expect(turnsSurvived({ joinedAtTurn: 4 }, 10)).toBe(6);
+    expect(turnsSurvived({ joinedAtTurn: 12 }, 10)).toBe(0);
+  });
+
+  it('is recorded when a survivor dies, from the turn they joined', () => {
+    const game = newGame('SURVIVED-DEATH');
+    const [first, ...rest] = game.humans;
+    if (!first) throw new Error('no survivor');
+    const dying: Human = {
+      ...first,
+      joinedAtTurn: 5,
+      stats: { ...first.stats, health: 0 },
+    };
+    const next: GameState = { ...game, turnsElapsed: 14, humans: [dying, ...rest] };
+    removeDead(next);
+    expect(next.fallen).toHaveLength(1);
+    expect(next.fallen[0]?.survivedTurns).toBe(9);
   });
 });
