@@ -85,3 +85,39 @@ describe('using medicine by hand', () => {
     expect(canApplyMedicine({ ...game, humans: [] }, 'h1', 0)).toMatch(/run is over/);
   });
 });
+
+describe('Clinic', () => {
+  const withClinic = (game: GameState, level: number): GameState => ({
+    ...game,
+    base: { ...game.base, facilities: ['clinic'], levels: { clinic: level } },
+  });
+  const noSkill = (game: GameState): GameState => ({
+    ...game,
+    humans: game.humans.map((h) => ({ ...h, trainedSkills: { ...h.trainedSkills, medicine: 0 } })),
+  });
+  const use = (g: GameState) => h1(applyMedicine(g, 'h1', bandages(g)));
+
+  it('heals 25% more health plus the best Medicine skill at the base', () => {
+    const game = noSkill(hurt({ trauma: 3, health: 1 }));
+    const best = 7;
+    const boosted: GameState = {
+      ...withClinic(game, 1),
+      humans: game.humans.map((h) =>
+        h.id === 'h2' ? { ...h, trainedSkills: { ...h.trainedSkills, medicine: best } } : h,
+      ),
+    };
+    const skill = skillValue(boosted.humans.find((h) => h.id === 'h2') as Human, 'medicine');
+    const top = Math.max(...boosted.humans.map((h) => skillValue(h, 'medicine')));
+    expect(top).toBeGreaterThanOrEqual(skill);
+    expect(use(boosted)?.stats.health).toBe(1 + Math.round(15 * 1.25) + top);
+    expect(use(boosted)?.stats.trauma).toBe(2); // level 1: no extra trauma
+    expect(use(game)?.stats.health).toBe(
+      1 + 15 + skillValue(game.humans.find((h) => h.id === 'h1') as Human, 'medicine'),
+    );
+  });
+
+  it('level 2 also heals 1 more trauma', () => {
+    const game = noSkill(hurt({ trauma: 3, health: 1 }));
+    expect(use(withClinic(game, 2))?.stats.trauma).toBe(1);
+  });
+});

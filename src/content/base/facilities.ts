@@ -53,9 +53,11 @@ export const FACILITIES = {
   },
   clinic: {
     name: 'Clinic',
-    description: 'Treat wounds, illness and trauma.',
+    description:
+      'Medicine used at the base heals 25% more health, plus the best Medicine skill among survivors there. Level 2 also heals 1 more trauma.',
     cost: { wood: 8, components: 6, electronicParts: 4 },
     buildTurns: 12,
+    maxLevel: 2,
   },
   sleepingArea: {
     name: 'Sleeping Area',
@@ -136,6 +138,13 @@ export const FACILITY_IDS = Object.keys(FACILITIES) as FacilityId[];
 export const FACILITY_EFFECTS = {
   /** Adds `perTurn` of `item` to base storage every turn once it's built. */
   well: { item: 'waterBottle', perTurn: 1 },
+  /**
+   * Medicine used at the base heals `healthMultiplier` times the health
+   * (rounded), plus the best Medicine skill among survivors at the base
+   * instead of the user's own. From `extraTraumaLevel`, it also heals
+   * `extraTrauma` more trauma.
+   */
+  clinic: { healthMultiplier: 1.25, extraTraumaLevel: 2, extraTrauma: 1 },
   /** Survivors resting at the base gain this many times the usual stamina. */
   sleepingArea: { restStaminaMultiplier: 2 },
   /** Food eaten at the base restores this many times its hunger and thirst (rounded). */
@@ -162,6 +171,7 @@ export const FACILITY_EFFECTS = {
   },
 } as const satisfies {
   well: { item: ItemId; perTurn: number };
+  clinic: { healthMultiplier: number; extraTraumaLevel: number; extraTrauma: number };
   sleepingArea: { restStaminaMultiplier: number };
   diningArea: { foodRestoresMultiplier: number };
   garden: { firstHarvestAfterDays: number; cropsPerTurn: number; crops: readonly ItemId[] };

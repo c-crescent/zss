@@ -1,4 +1,11 @@
-import { ITEM_RULES, itemDef, PROGRESSION_RULES, SURVIVAL_RULES, type ItemId } from '@/content';
+import {
+  FACILITY_EFFECTS,
+  ITEM_RULES,
+  itemDef,
+  PROGRESSION_RULES,
+  SURVIVAL_RULES,
+  type ItemId,
+} from '@/content';
 import {
   gainExperience,
   skillValue,
@@ -9,7 +16,8 @@ import {
   type InventoryStack,
   type Worked,
 } from './humans';
-import { foodRestores, restStamina } from './base/facilityEffects';
+import { facilityLevel } from './base';
+import { foodRestores, hasFacility, restStamina } from './base/facilityEffects';
 import { consumedVerb } from './eat';
 import { addLog } from './log';
 import { missionProgress, whereabouts } from './missions';
@@ -118,6 +126,41 @@ export function medicineHealth(
     formula: `${perTrauma} × trauma healed + Medicine`,
     working: `${perTrauma} × ${traumaHealed} + ${skill}`,
     result: medicineBaseHealth(traumaHealed) + skill,
+  };
+}
+
+/**
+ * What one medicine does when `user` takes it: trauma and health healed.
+ * Away from the base that's `heals` trauma and medicineHealth(). At a base
+ * with a Clinic the health is ×1.25 (rounded) and the best Medicine skill
+ * among the survivors at the base counts instead of the user's own; from
+ * Clinic level 2 it also heals 1 more trauma.
+ */
+export function medicineEffect(
+  state: GameState,
+  user: Human,
+  heals: number,
+): { trauma: number; health: number; formula: string; working: string } {
+  const atBase = whereabouts(state, [], user.id).type === 'base';
+  if (!atBase || !hasFacility(state, 'clinic')) {
+    const w = medicineHealth(heals, user);
+    return { trauma: heals, health: w.result, formula: w.formula, working: w.working };
+  }
+  const rules = FACILITY_EFFECTS.clinic;
+  const skill = Math.max(
+    ...state.humans
+      .filter((h) => whereabouts(state, [], h.id).type === 'base')
+      .map((h) => skillValue(h, 'medicine')),
+    skillValue(user, 'medicine'),
+  );
+  const base = medicineBaseHealth(heals);
+  const boosted = Math.round(base * rules.healthMultiplier);
+  const extra = facilityLevel(state, 'clinic') >= rules.extraTraumaLevel ? rules.extraTrauma : 0;
+  return {
+    trauma: heals + extra,
+    health: boosted + skill,
+    formula: `${rules.healthMultiplier} × 15 × trauma healed + best Medicine at the base (Clinic)`,
+    working: `${rules.healthMultiplier} × ${base} → ${boosted}, + ${skill}`,
   };
 }
 
@@ -237,13 +280,13 @@ export function lookAfterThemselves(draft: GameState): void {
       if (!item) break;
       const def = itemDef(item);
       if (def.category !== 'medicine') break;
-      const health = medicineHealth(def.heals, human).result;
-      s.trauma = Math.max(0, s.trauma - def.heals);
-      s.health = Math.min(statMax(human, 'health'), s.health + health);
+      const effect = medicineEffect(draft, human, def.heals);
+      s.trauma = Math.max(0, s.trauma - effect.trauma);
+      s.health = Math.min(statMax(human, 'health'), s.health + effect.health);
       addLog(draft, {
         turn: draft.turnsElapsed,
         tone: 'warn',
-        message: `${human.info.firstName} used ${def.name} to pull through (−${def.heals} trauma, +${health} health).`,
+        message: `${human.info.firstName} used ${def.name} to pull through (−${effect.trauma} trauma, +${effect.health} health).`,
       });
     }
   }

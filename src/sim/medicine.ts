@@ -3,14 +3,15 @@ import { itemDef } from '@/content';
 import { gameOverBlock } from './gameOver';
 import { statMax, takeFromStack, type HumanId } from './humans';
 import { addLog } from './log';
-import { medicineHealth } from './needs';
+import { medicineEffect } from './needs';
 import type { GameState } from './state';
 
 /**
  * Using medicine by hand (instant): the player picks a medicine in a
  * survivor's own inventory and they use one, healing the same as when they
  * use it on their own (see lookAfterThemselves in needs.ts): −heals trauma,
- * +medicineHealth(heals, them) health (their Medicine skill adds to it).
+ * +medicineHealth(heals, them) health (their Medicine skill adds to it);
+ * a Clinic at the base boosts it (see medicineEffect).
  */
 
 /** Why `humanId` can't use the medicine at `stackIndex` of their inventory, or null. */
@@ -42,14 +43,14 @@ export function applyMedicine(state: GameState, humanId: HumanId, stackIndex: nu
     const def = itemDef(stack.item);
     if (def.category !== 'medicine') return;
     human.inventory = takeFromStack(human.inventory, stackIndex, 1).rest;
-    const health = medicineHealth(def.heals, human).result;
+    const effect = medicineEffect(draft, human, def.heals);
     const s = human.stats;
-    s.trauma = Math.max(0, s.trauma - def.heals);
-    s.health = Math.min(statMax(human, 'health'), s.health + health);
+    s.trauma = Math.max(0, s.trauma - effect.trauma);
+    s.health = Math.min(statMax(human, 'health'), s.health + effect.health);
     addLog(draft, {
       turn: draft.turnsElapsed,
       tone: 'success',
-      message: `${human.info.firstName} used ${def.name} (−${def.heals} trauma, +${health} health).`,
+      message: `${human.info.firstName} used ${def.name} (−${effect.trauma} trauma, +${effect.health} health).`,
     });
   });
 }

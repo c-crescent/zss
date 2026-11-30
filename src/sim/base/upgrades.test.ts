@@ -51,7 +51,8 @@ function withKitchen(): GameState {
 describe('facility levels', () => {
   it('defaults every facility to one level', () => {
     delete kitchenDef.maxLevel;
-    for (const id of Object.keys(FACILITIES) as FacilityId[]) expect(maxLevel(id)).toBe(1);
+    for (const id of Object.keys(FACILITIES) as FacilityId[])
+      expect(maxLevel(id)).toBe(id === 'clinic' ? 2 : 1);
   });
 
   it('is 0 before a facility is built, 1 once built', () => {

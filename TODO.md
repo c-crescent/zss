@@ -2,7 +2,6 @@
 - [ ] Add weighting to item types for location types. Farms should give food more often etc.
 - [ ] Add weighting to location spawn. Prevent too many giant hordes.
 - [ ] Fix item stack spawn at locations. Fewer weapons, more foods etc.
-- [ ] Implement Clinic. Healing at a base with a clinic heals 50% more health. Upgrade to get a chance to heal additional trauma.
 - [ ] Implement Watchtower upgrade to get a warning even futher ahead.
 - [ ] Sleeping Area upgrade to also heals more stress.
 - [ ] Implement Workshop. Workshop allows crating of weapons using materials over time. Requires generator.

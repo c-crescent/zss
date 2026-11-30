@@ -29,8 +29,8 @@ changes.
   builds one thing at a time and can't be sent on missions while building
   (`canAssign` refuses). `cancelConstruction()` (instant; the UI asks first)
   returns everything in `spent` to the base inventory.
-- **Facility levels and upgrades** (scaffolding: every facility has
-  `maxLevel` 1 for now, so nothing can be upgraded yet). `FacilityDef.maxLevel`
+- **Facility levels and upgrades** (only the Clinic has
+  `maxLevel` above 1 so far: 2). `FacilityDef.maxLevel`
   (default 1); `base.levels` holds each finished facility's level (1 when
   built, or from a starting package); `facilityLevel()` is 0 if not built.
   `startUpgrade()` (instant; `canUpgrade` refuses if not built, at max level,
@@ -104,4 +104,9 @@ changes.
   logged. **Well:** the `drawWater` phase (after `growGarden`) adds a Water
   Bottle (40 thirst) to base storage every turn from the turn it's finished
   (not logged). The Garden's tooltip in the base panel shows the time to the
-  first harvest, then "Harvesting".
+  first harvest, then "Harvesting". **Clinic** (max level 2): medicine used
+  at the base (by hand or on their own, `medicineEffect` in `needs.ts`)
+  heals 25% more health (`FACILITY_EFFECTS.clinic`, rounded) and the best
+  Medicine skill among all survivors at the base counts instead of the
+  user's own; at level 2 it also heals 1 more trauma. No effect away from
+  the base.
