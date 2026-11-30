@@ -17,6 +17,10 @@ import {
   cancelCooking,
   canTrade,
   canRepairDefence,
+  canFuelGenerator,
+  fuelGenerator,
+  canSwitchGenerator,
+  setGeneratorOn,
   startDefenceRepair,
   canRest,
   setRestOrder,
@@ -142,6 +146,10 @@ interface GameStore {
   upgrade: (facility: FacilityId) => string | null;
   /** Starts repairing the damaged Static Defence (it then needs a builder). Returns why not, or null. */
   repairDefence: () => string | null;
+  /** Feeds fuel (Gas Cans) into the Generator; it can't be taken back. Returns why not, or null. Instant. */
+  fuelGenerator: (quantity?: number) => string | null;
+  /** Switches the Generator on or off. Returns why not, or null. Instant. */
+  setGeneratorOn: (on: boolean) => string | null;
   /** Sets (or, with null, removes) a construction's one builder. Returns why not, or null. */
   setBuilder: (facility: FacilityId, humanId: HumanId | null) => string | null;
   /** Cancels a construction; its materials go back to the base. */
@@ -400,6 +408,24 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     const error = canRepairDefence(get().game);
     if (error) return error;
     const game = startDefenceRepair(get().game);
+    set({ game });
+    void saveGame(AUTOSAVE_SLOT, game);
+    return null;
+  },
+
+  fuelGenerator: (quantity = 1) => {
+    const error = canFuelGenerator(get().game, quantity);
+    if (error) return error;
+    const game = fuelGenerator(get().game, quantity);
+    set({ game });
+    void saveGame(AUTOSAVE_SLOT, game);
+    return null;
+  },
+
+  setGeneratorOn: (on) => {
+    const error = canSwitchGenerator(get().game);
+    if (error) return error;
+    const game = setGeneratorOn(get().game, on);
     set({ game });
     void saveGame(AUTOSAVE_SLOT, game);
     return null;

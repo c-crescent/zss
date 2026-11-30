@@ -1,5 +1,5 @@
 import { FINDABLE_ITEM_IDS, ITEMS, type ItemId } from '../items';
-import { CONSTRUCTION_MATERIALS, FACILITIES, FACILITY_IDS } from './facilities';
+import { CONSTRUCTION_MATERIALS, FACILITIES, FACILITY_IDS, type FacilityId } from './facilities';
 import { BASE_RULES } from './rules';
 import {
   BASE_STARTING_SUPPLIES,
@@ -19,6 +19,20 @@ describe('base content', () => {
     expect(amounts.length).toBeGreaterThan(0);
     for (const n of amounts) expect(Number.isInteger(n) && n > 0).toBe(true);
     expect(Number.isInteger(buildTurns) && buildTurns > 0).toBe(true);
+  });
+
+  it('makes the Generator well above average to build, with no upgrades', () => {
+    const units = (id: FacilityId) =>
+      Object.values(FACILITIES[id].cost as Record<string, number>).reduce((a, b) => a + b, 0);
+    const others = FACILITY_IDS.filter((id) => id !== 'generator');
+    const average = (f: (id: FacilityId) => number) =>
+      others.reduce((sum, id) => sum + f(id), 0) / others.length;
+    expect(units('generator')).toBeGreaterThan(2 * average(units));
+    expect(units('generator')).toBe(Math.max(...FACILITY_IDS.map(units)));
+    expect(FACILITIES.generator.buildTurns).toBeGreaterThan(
+      average((id) => FACILITIES[id].buildTurns),
+    );
+    expect('maxLevel' in FACILITIES.generator).toBe(false);
   });
 
   it('uses construction materials that are real resource items', () => {

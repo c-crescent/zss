@@ -94,6 +94,28 @@ describe('BaseCard', () => {
     expect(items[1]).toHaveTextContent('Watchtower · paused: needs a builder');
   });
 
+  it('shows whether the base has power: off until a Generator is built', () => {
+    const { game } = setup();
+    const card = show(game);
+    expect(within(card).getByTestId('power')).toHaveTextContent('Off');
+  });
+
+  it('shows power on only while a Generator runs: built, switched on and fuelled', () => {
+    const { game } = setup();
+    const built = { ...game.base, facilities: ['generator' as const] };
+    const card = show({ ...game, base: { ...built, generator: { on: true, fuelTurns: 5 } } });
+    expect(within(card).getByTestId('power')).toHaveTextContent('On');
+    expect(within(card).getByRole('img', { name: 'Lights on' })).toBeInTheDocument();
+  });
+
+  it('shows power off with an empty Generator', () => {
+    const { game } = setup();
+    const built = { ...game.base, facilities: ['generator' as const] };
+    const card = show({ ...game, base: { ...built, generator: { on: true, fuelTurns: 0 } } });
+    expect(within(card).getByTestId('power')).toHaveTextContent('Off');
+    expect(within(card).queryByRole('img', { name: 'Lights on' })).not.toBeInTheDocument();
+  });
+
   it('shows stored weight against storage capacity, vehicles left out', () => {
     const { game } = setup();
     const state = {

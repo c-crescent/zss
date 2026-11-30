@@ -134,3 +134,52 @@ describe('BasePanel: store all materials', () => {
     expect(within(panel()).getByRole('button', { name: 'Store all materials' })).toBeDisabled();
   });
 });
+
+describe('Generator controls', () => {
+  const withGenerator = (): GameState => {
+    const game = newGame('BASE-PANEL');
+    return {
+      ...game,
+      baseInventory: addItem([], 'gasCan', 2),
+      base: {
+        ...game.base,
+        facilities: ['generator'],
+        builtAtTurn: { generator: 0 },
+        levels: { generator: 1 },
+      },
+    };
+  };
+
+  it('feeds a Gas Can in and switches the Generator off and on', () => {
+    show(withGenerator());
+    const facilities = within(panel()).getByRole('region', { name: 'Facilities' });
+    expect(within(facilities).getByTestId('generator-fuel')).toHaveTextContent('No fuel');
+    fireEvent.click(
+      within(facilities).getByRole('button', { name: 'Fuel the Generator with a Gas Can' }),
+    );
+    expect(useGameStore.getState().game.base.generator.fuelTurns).toBe(8);
+    expect(within(facilities).getByTestId('generator-fuel')).toHaveTextContent('2 days of fuel');
+    const toggle = within(facilities).getByRole('button', { name: 'Generator on' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(toggle);
+    expect(useGameStore.getState().game.base.generator.on).toBe(false);
+    expect(within(facilities).getByTestId('generator-fuel')).toHaveTextContent('off');
+  });
+
+  it('shows a lit bulb by Power in the panel only while the Generator runs', () => {
+    show(withGenerator());
+    const power = within(panel()).getByTestId('base-panel-power');
+    expect(power).toHaveTextContent('Off');
+    expect(within(power).queryByRole('img', { name: 'Lights on' })).not.toBeInTheDocument();
+    fireEvent.click(
+      within(panel()).getByRole('button', { name: 'Fuel the Generator with a Gas Can' }),
+    );
+    expect(power).toHaveTextContent('On');
+    expect(within(power).getByRole('img', { name: 'Lights on' })).toBeInTheDocument();
+  });
+
+  it('isn’t shown before the Generator is built', () => {
+    show(newGame('BASE-PANEL'));
+    expect(within(panel()).queryByTestId('generator-fuel')).not.toBeInTheDocument();
+  });
+});

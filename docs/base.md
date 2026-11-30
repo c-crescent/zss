@@ -159,4 +159,20 @@ changes.
   heals 25% more health (`FACILITY_EFFECTS.clinic`, rounded) and the best
   Medicine skill among all survivors at the base counts instead of the
   user's own; at level 2 it also heals 1 more trauma. No effect away from
-  the base.
+  the base. **Generator** (`src/sim/base/generator.ts`; no upgrades): the costliest
+  facility to build (6 Wood, 8 Components, 12 Machine Parts, 10 Electronic
+  Parts, 14 turns: over twice the average materials, nearly twice the
+  average time). It supplies electricity to the whole base while it runs
+  (`hasElectricity`, `generatorStatus`: none / off / empty / running):
+  built, switched on, and fuelled. `base.generator = { on, fuelTurns }`
+  (on, 0 at the start of a run). `fuelGenerator(state, n)` (instant;
+  `canFuelGenerator` needs it built and n Gas Cans at the base, taken from
+  storage first, then survivors at the base) adds 2 days (8 turns,
+  `FACILITY_EFFECTS.generator.daysPerFuel`) per Gas Can; fuel can't be
+  taken back out. `setGeneratorOn` switches it (off keeps its fuel). The
+  `runGenerator` phase (after `drawWater`) uses 1 turn of fuel each turn
+  it runs, and logs running dry. In the base panel, beside the Generator:
+  fuel left ("2 days of fuel", "No fuel", "· off"), **+ Gas Can** and an
+  **On/Off** toggle. "Power On/Off" on the Base card (tooltip: fuel left,
+  or why it's off) and in the base panel's subtitle, with a lit light bulb
+  (`LightBulbIcon`, warn colour) beside "On" while it runs.

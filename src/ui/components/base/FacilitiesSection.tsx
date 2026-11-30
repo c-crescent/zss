@@ -5,6 +5,7 @@ import { duration } from '../../format';
 import { Tip } from '../Tip';
 import { BuildDialog } from './BuildDialog';
 import { ConstructionItem } from './ConstructionItem';
+import { GeneratorControls } from './GeneratorControls';
 import { UpgradeButton } from './UpgradeButton';
 
 /** "First harvest in 2 days", or "Harvesting: a vegetable every turn". */
@@ -64,6 +65,7 @@ export function FacilitiesSection() {
                   </span>
                 </Tip>
                 <UpgradeButton facility={id} />
+                {id === 'generator' && <GeneratorControls />}
               </li>
             );
           })}

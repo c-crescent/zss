@@ -13,6 +13,7 @@ import { TURNS_PER_DAY } from '../time';
  *   - Dining Area: food eaten at the base restores more (see lookAfterThemselves)
  *   - Garden: from a few days after it's finished, a vegetable every turn
  *   - Well: a Water Bottle every turn
+ *   - Generator: electricity for the whole base while it runs (generator.ts)
  */
 
 /** Whether the base has finished building `facility`. */

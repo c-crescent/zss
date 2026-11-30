@@ -4,6 +4,8 @@ import {
   builderOf,
   constructionTurnsLeft,
   facilitySlotsUsed,
+  generatorStatus,
+  hasElectricity,
   humansOnMissions,
   parkingCapacity,
   storageCapacity,
@@ -14,9 +16,11 @@ import {
 } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { duration } from '../../format';
+import { POWER_OFF } from '../../labels';
 import { BasePanel } from '../base/BasePanel';
 import { BaseEvents } from '../base/BaseEvents';
 import { FortificationTip } from '../base/FortificationTip';
+import { LightBulbIcon } from '../base/LightBulbIcon';
 import { MaterialCounts } from '../base/MaterialCounts';
 import { RenameBase } from '../base/RenameBase';
 import { Tip } from '../Tip';
@@ -54,6 +58,24 @@ export function BaseCard() {
               <dt className="text-muted">Survivors</dt>
               <dd className="tabular-nums" data-testid="survivor-slots">
                 {game.humans.length}/{survivorSlots}
+              </dd>
+            </div>
+          </Tip>
+          <Tip
+            content={
+              hasElectricity(game)
+                ? `The Generator supplies electricity to the whole base: ${duration(game.base.generator.fuelTurns)} of fuel left.`
+                : POWER_OFF[generatorStatus(game)]
+            }
+          >
+            <div tabIndex={0} className="flex cursor-help gap-1">
+              <dt className="text-muted">Power</dt>
+              <dd
+                className={`flex items-center gap-0.5 ${hasElectricity(game) ? 'text-success' : 'text-faint'}`}
+                data-testid="power"
+              >
+                {hasElectricity(game) && <LightBulbIcon />}
+                {hasElectricity(game) ? 'On' : 'Off'}
               </dd>
             </div>
           </Tip>

@@ -1,5 +1,5 @@
 import type { ConstructionMaterial } from '@/content';
-import type { TimeSlot } from '@/sim';
+import type { GeneratorStatus, TimeSlot } from '@/sim';
 
 /**
  * Player-facing wording for game ids that don't carry their own name in
@@ -40,4 +40,12 @@ export const MATERIAL_ICON: Record<ConstructionMaterial, string> = {
   components: '🔩',
   machineParts: '⚙️',
   electronicParts: '🔌',
+};
+
+/** Why the base has no electricity, by Generator status (the Power tooltip). */
+export const POWER_OFF: Record<GeneratorStatus, string> = {
+  none: 'No electricity: build a Generator to power the base.',
+  off: 'No electricity: the Generator is switched off.',
+  empty: 'No electricity: the Generator is out of fuel. Feed it Gas Cans in the base panel.',
+  running: 'The Generator is running.',
 };

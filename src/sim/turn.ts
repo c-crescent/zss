@@ -6,6 +6,7 @@ import {
   growGarden,
   parkReturningVehicles,
   repairStaticDefence,
+  runGenerator,
 } from './base';
 import { bondTogether } from './bonds';
 import { removeDead } from './deaths';
@@ -53,6 +54,7 @@ export function resolveTurn(
     cookMeals(draft, rng); // the cook turns ingredients into meals
     growGarden(draft, rng); // a ready garden gives a vegetable
     drawWater(draft); // a well gives a water bottle
+    runGenerator(draft); // a running generator burns a turn of fuel
     applyNeeds(draft, activities);
     lookAfterThemselves(draft); // eat, drink, use medicine before it's too late
     stressFromLowNeeds(draft);

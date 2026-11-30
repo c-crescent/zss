@@ -41,6 +41,7 @@ export const BaseStateSchema: z.ZodType<BaseState> = z
           .max(COOKING_RULES.maxIngredients),
       })
       .nullable(),
+    generator: z.object({ on: z.boolean(), fuelTurns: z.number().int().nonnegative() }),
   })
   .refine(
     (b) =>

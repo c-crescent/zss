@@ -33,6 +33,15 @@ export interface BaseState {
   construction: Construction[];
   /** The meal being cooked this turn, or null (see cooking.ts). */
   cooking: CookingJob | null;
+  /** The Generator's switch and fuel (see generator.ts); kept even before it's built. */
+  generator: GeneratorState;
+}
+
+/** The Generator: switched on or off by the player, and turns of fuel left in it. */
+export interface GeneratorState {
+  on: boolean;
+  /** Turns it can still run: each fuel item fed in adds its worth; each turn running uses 1. */
+  fuelTurns: number;
 }
 
 /** One survivor cooking a meal this turn, from these ingredients in base storage. */
@@ -71,5 +80,6 @@ export function newBase(): BaseState {
     levels: {},
     construction: [],
     cooking: null,
+    generator: { on: true, fuelTurns: 0 },
   };
 }

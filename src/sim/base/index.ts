@@ -52,9 +52,27 @@ export {
   restStamina,
 } from './facilityEffects';
 export { parkingCapacity, parkReturningVehicles, vehicleCount, vehiclesAtBase } from './parking';
+export {
+  canFuelGenerator,
+  canSwitchGenerator,
+  fuelAtBase,
+  fuelGenerator,
+  generatorStatus,
+  type GeneratorStatus,
+  hasElectricity,
+  runGenerator,
+  setGeneratorOn,
+  TURNS_PER_FUEL,
+} from './generator';
 export { canRenameBase, renameBase } from './rename';
 export { BaseStateSchema } from './schema';
-export { newBase, type BaseState, type Construction, type CookingJob } from './state';
+export {
+  newBase,
+  type BaseState,
+  type Construction,
+  type CookingJob,
+  type GeneratorState,
+} from './state';
 export {
   rollStartingPackage,
   startingBaseInventory,

@@ -119,9 +119,11 @@ export const FACILITIES = {
   },
   generator: {
     name: 'Generator',
-    description: 'Power for lights, radios and machines.',
-    cost: { components: 6, machineParts: 8, electronicParts: 6 },
-    buildTurns: 12,
+    description:
+      'Electricity for the whole base while it runs: each Gas Can fed in keeps it going 2 days. Costly to build, no upgrades.',
+    // Deliberately the most expensive facility: well above the average cost and build time.
+    cost: { wood: 6, components: 8, machineParts: 12, electronicParts: 10 },
+    buildTurns: 14,
   },
   latrine: {
     name: 'Latrine',
@@ -164,6 +166,11 @@ export const FACILITY_EFFECTS = {
    * every `repairPointsPerMaterial` points (rounded up).
    */
   staticDefence: { pointsPerLevel: 100, repairPerTurn: 100, repairPointsPerMaterial: 10 },
+  /**
+   * Generator: runs on `fuelItem` fed in at the base; each one keeps it
+   * running `daysPerFuel` days. Fuel fed in can't be taken back out.
+   */
+  generator: { fuelItem: 'gasCan', daysPerFuel: 2 },
   /** Storage Area (id `logistics`): each level adds this many kg to BASE_RULES.storageCapacityKg. */
   logistics: { storageKgPerLevel: 200 },
   /** Each level adds this many parking spaces to BASE_RULES.startingParkingSpaces. */
@@ -196,6 +203,7 @@ export const FACILITY_EFFECTS = {
   well: { item: ItemId; perTurn: number };
   clinic: { healthMultiplier: number; extraTraumaLevel: number; extraTrauma: number };
   staticDefence: { pointsPerLevel: number; repairPerTurn: number; repairPointsPerMaterial: number };
+  generator: { fuelItem: ItemId; daysPerFuel: number };
   logistics: { storageKgPerLevel: number };
   parkingArea: { spacesPerLevel: number };
   sleepingArea: { restStaminaMultiplier: number };

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  hasElectricity,
   humansOnMissions,
   parkingCapacity,
   storageCapacity,
@@ -17,6 +18,7 @@ import { PopupPanel } from '../PopupPanel';
 import { BaseEvents } from './BaseEvents';
 import { FacilitiesSection } from './FacilitiesSection';
 import { FortificationTip } from './FortificationTip';
+import { LightBulbIcon } from './LightBulbIcon';
 import { CookingSection } from './CookingSection';
 import { Tip } from '../Tip';
 import { MaterialCounts } from './MaterialCounts';
@@ -56,6 +58,16 @@ export function BasePanel({ open, onOpenChange }: BasePanelProps) {
             Survivors{' '}
             <span className="text-ink tabular-nums">
               {game.humans.length}/{game.base.survivorSlots}
+            </span>
+          </span>
+          <span>
+            Power{' '}
+            <span
+              className={`inline-flex items-center gap-0.5 ${hasElectricity(game) ? 'text-success' : 'text-faint'}`}
+              data-testid="base-panel-power"
+            >
+              {hasElectricity(game) && <LightBulbIcon />}
+              {hasElectricity(game) ? 'On' : 'Off'}
             </span>
           </span>
           <span>
