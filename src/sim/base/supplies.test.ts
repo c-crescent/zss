@@ -2,6 +2,7 @@ import {
   BASE_STARTING_SUPPLIES,
   CONSTRUCTION_MATERIALS,
   COOKING_RULES,
+  FACILITY_EFFECTS,
   ITEMS,
   STARTING_PACKAGE_IDS,
   itemDef,
@@ -192,6 +193,46 @@ describe('starting packages', () => {
       (s) => ITEMS[s.item].category === 'food' && !MEALS.includes(s.item),
     );
     expect(new Set(ingredients.map((s) => s.item)).size).toBe(5);
+  });
+
+  it('fortress: Static Defence level 2 at full strength, 5 weapons, 2 each of Ammo, Projectiles and Whetstone', () => {
+    const game = play('FORT', 'fortress');
+    expect(game.base.facilities).toEqual(['staticDefence']);
+    expect(game.base.levels.staticDefence).toBe(2);
+    expect(game.base.staticDefence).toBe(200);
+    const { items } = rollStartingPackage('FORT', 'fortress');
+    expect(items.filter((s) => ITEMS[s.item].category === 'weapon')).toHaveLength(5);
+    for (const item of ['ammo', 'projectiles', 'whetstone'] as const) {
+      expect(countItem(items, item)).toBe(2);
+    }
+  });
+
+  it('green thumb: a Garden and 3 different vegetables', () => {
+    const { items, facilities } = rollStartingPackage('GREEN', 'greenThumb');
+    expect(facilities).toEqual(['garden']);
+    expect(items).toHaveLength(3);
+    expect(new Set(items.map((s) => s.item)).size).toBe(3);
+    for (const s of items) expect(FACILITY_EFFECTS.garden.crops).toContain(s.item);
+  });
+
+  it('salt of the earth: a Well and 5 Water Bottles', () => {
+    const game = play('SALT', 'saltOfTheEarth');
+    expect(game.base.facilities).toEqual(['well']);
+    expect(game.base.levels.well).toBe(1);
+    expect(countItem(rollStartingPackage('SALT', 'saltOfTheEarth').items, 'waterBottle')).toBe(5);
+  });
+
+  it('lab site: a Generator and 5 Gas Cans', () => {
+    const { items, facilities } = rollStartingPackage('LAB', 'labSite');
+    expect(facilities).toEqual(['generator']);
+    expect(countItem(items, 'gasCan')).toBe(5);
+  });
+
+  it('warehouse: Storage Area, Parking Area and 30 extra materials', () => {
+    const { items, facilities } = rollStartingPackage('WARE', 'warehouse');
+    expect(facilities).toEqual(['logistics', 'parkingArea']);
+    const total = CONSTRUCTION_MATERIALS.reduce((n, m) => n + countItem(items, m), 0);
+    expect(total).toBe(30);
   });
 
   it('is the same for the same seed, saves, and plays on', () => {

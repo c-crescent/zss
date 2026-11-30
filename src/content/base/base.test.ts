@@ -60,9 +60,14 @@ describe('base content', () => {
     expect(affordable.length).toBeGreaterThan(0);
   });
 
-  it('offers 3 of the 5 starting packages', () => {
-    expect(STARTING_PACKAGE_IDS).toHaveLength(5);
+  it('offers 3 of the 10 starting packages', () => {
+    expect(STARTING_PACKAGE_IDS).toHaveLength(10);
     expect(STARTING_PACKAGE_RULES.offered).toBe(3);
+  });
+
+  it.each(STARTING_PACKAGE_IDS)('the %s package has a title case name', (id) => {
+    const words = STARTING_PACKAGES[id].name.split(' ').filter((w) => w !== 'of' && w !== 'the');
+    for (const w of words) expect(w[0]).toBe(w[0]?.toUpperCase());
   });
 
   it.each(STARTING_PACKAGE_IDS)('the %s package gives something real', (id) => {

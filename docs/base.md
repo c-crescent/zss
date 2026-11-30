@@ -153,17 +153,25 @@ changes.
   the rest spread one unit at a time at random (`base/materials` stream).
 - **Starting packages** (`STARTING_PACKAGES`, same file): after recruiting
   the group the player picks one package (see [humans.md](humans.md)).
-  `startingPackageOffer(seed)` picks 3 of the 5 for each seed (`packages`
+  `startingPackageOffer(seed)` picks 3 of the 10 for each seed (`packages`
   stream); `rollStartingPackage(seed, id, baseItems, takenNames)` rolls its
   contents from `packages/<id>`, picking random items the base doesn't
   already have where it can, so the recruit screen shows exactly what each
   one holds. Scout: a random car, a Gas Can, 4 different foods, 1 weapon.
-  Builder: 30 more materials spread at random, Watchtower already built.
+  Visionary (key `builder`): 30 more materials spread at random, Watchtower
+  already built.
   Wilderness: 3 different weapons, 3 medicines, 3 foods. Helping hand: one
   more random survivor (stream `survivors/extra1`; joins as h4, with
   relationships). Chef: Kitchen already built, 3 Simple, 2 Fine and 1
-  Excellent Meal, 5 different foods. `newGame(seed, picks, package)` applies
-  it; without a package the base has only its own supplies.
+  Excellent Meal, 5 different foods. Fortress: Static Defence level 2 built
+  and at full strength (200), 5 weapons, 2 each of Ammo,
+  Projectiles and Whetstones. Green Thumb: Garden built,
+  3 different vegetables. Salt of the Earth: Well built, 5 Water Bottles.
+  Lab Site: Generator built, 5 Gas Cans. Warehouse: Storage Area and Parking
+  Area level 1, 30 more materials. A package's `facilityLevels` sets a level
+  above 1 (`StartingPackage.levels`). All package names are Title Case.
+  `newGame(seed, picks, package)` applies it; without a package the base has
+  only its own supplies.
 - **Cooking** (`src/sim/base/cooking.ts`; rules in `src/content/cooking.ts`):
   needs the Kitchen. One survivor at the base at a time can cook
   (`startCooking`, instant; `base.cooking = { cookId, ingredients }`; the base
@@ -202,9 +210,10 @@ changes.
   `lookAfterThemselves`). **Garden:** from 5 days after it's finished
   (`gardenFirstHarvestTurn`), the `growGarden` phase (after `cookMeals`)
   adds a random vegetable (one of 10, `FACILITY_EFFECTS.garden.crops`;
-  turn stream) to base storage every turn; only the first harvest is
+  turn stream) to base storage every turn, one more per level (max level 3,
+  linear); only the first harvest is
   logged. **Well:** the `drawWater` phase (after `growGarden`) adds a Water
-  Bottle (40 thirst) to base storage every turn from the turn it's finished
+  Bottle (40 thirst; max level 2, one more per level) to base storage every turn from the turn it's finished
   (not logged). The Garden's tooltip in the base panel shows the time to the
   first harvest, then "Harvesting". **Clinic** (max level 2): medicine used
   at the base (by hand or on their own, `medicineEffect` in `needs.ts`)

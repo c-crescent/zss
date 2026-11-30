@@ -64,6 +64,8 @@ describe('facility levels', () => {
             watchtower: 2,
             sleepingArea: 2,
             trainingArea: 2,
+            garden: 3,
+            well: 2,
           } as Partial<Record<FacilityId, number>>
         )[id] ?? 1,
       );
@@ -139,12 +141,16 @@ describe('upgrading', () => {
   });
 
   it('refuses facilities that aren’t built, only have one level, or lack materials', () => {
-    expect(canUpgrade(withKitchen(), 'garden')).toMatch(/isn't built/);
-    const withGarden = {
+    expect(canUpgrade(withKitchen(), 'diningArea')).toMatch(/isn't built/);
+    const withDining = {
       ...withKitchen(),
-      base: { ...withKitchen().base, facilities: ['garden' as const], levels: { garden: 1 } },
+      base: {
+        ...withKitchen().base,
+        facilities: ['diningArea' as const],
+        levels: { diningArea: 1 },
+      },
     };
-    expect(canUpgrade(withGarden, 'garden')).toMatch(/highest level/);
+    expect(canUpgrade(withDining, 'diningArea')).toMatch(/highest level/);
     const poor = { ...withKitchen(), baseInventory: [] };
     expect(canUpgrade(poor, 'kitchen')).toMatch(
       /^Needs 3 Wood, 3 Components, 1 Machine Parts more/,

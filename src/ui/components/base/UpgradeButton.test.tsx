@@ -6,10 +6,14 @@ import { addItem, newGame, type GameState } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { UpgradeButton } from './UpgradeButton';
 
-/** A Kitchen at `level` (max 2), plus a Garden (one level), and the Generator the Kitchen's upgrade needs unless `power` is false. */
+/** A Kitchen at `level` (max 2), plus a Dining Area (one level), and the Generator the Kitchen's upgrade needs unless `power` is false. */
 const withKitchen = (level: number, materials = true, power = true): GameState => {
   const game = newGame('UPGRADE-UI');
-  const facilities: FacilityId[] = ['kitchen', 'garden', ...(power ? ['generator' as const] : [])];
+  const facilities: FacilityId[] = [
+    'kitchen',
+    'diningArea',
+    ...(power ? ['generator' as const] : []),
+  ];
   return {
     ...game,
     base: {
@@ -30,8 +34,8 @@ const show = (game: GameState, facility: FacilityId = 'kitchen') => {
 
 describe('UpgradeButton', () => {
   it('shows nothing for a facility with only one level', () => {
-    show(withKitchen(1), 'garden');
-    expect(screen.queryByTestId('level-garden')).toBeNull();
+    show(withKitchen(1), 'diningArea');
+    expect(screen.queryByTestId('level-diningArea')).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
   });
 

@@ -110,15 +110,19 @@ export const FACILITIES = {
   },
   garden: {
     name: 'Garden',
-    description: 'Grow your own food: from 5 days after it’s built, a vegetable every turn.',
+    description:
+      'Grow your own food: from 5 days after it’s built, a vegetable every turn. Each level adds one more vegetable a turn.',
     cost: { wood: 6, components: 2 },
     buildTurns: 6,
+    maxLevel: 3,
   },
   well: {
     name: 'Well',
-    description: 'Clean water on tap: a Water Bottle every turn.',
+    description:
+      'Clean water on tap: a Water Bottle every turn. Level 2 gives one more Water Bottle each turn.',
     cost: { wood: 8, components: 4, machineParts: 2 },
     buildTurns: 6,
+    maxLevel: 2,
   },
   trainingArea: {
     name: 'Training Area',
@@ -167,7 +171,7 @@ export const FACILITY_UPGRADE_NEEDS: Partial<Record<FacilityId, FacilityId>> = {
  * src/sim/base/facilityEffects.ts).
  */
 export const FACILITY_EFFECTS = {
-  /** Adds `perTurn` of `item` to base storage every turn once it's built. */
+  /** Adds `perTurn` × its level of `item` to base storage every turn once it's built. */
   well: { item: 'waterBottle', perTurn: 1 },
   /**
    * Medicine used at the base heals `healthMultiplier` times the health
@@ -236,7 +240,7 @@ export const FACILITY_EFFECTS = {
   diningArea: { foodRestoresMultiplier: 1.2 },
   /**
    * From `firstHarvestAfterDays` after it's finished, the garden adds
-   * `cropsPerTurn` random vegetables from `crops` to base storage every turn.
+   * `cropsPerTurn` × its level random vegetables from `crops` to base storage every turn.
    */
   garden: {
     firstHarvestAfterDays: 5,

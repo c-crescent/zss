@@ -1,4 +1,4 @@
-import type { StartingPackageId } from '@/content';
+import { FACILITY_EFFECTS, type StartingPackageId } from '@/content';
 import { newBase, rollStartingPackage, startingBaseInventory } from './base';
 import { addStack, fullName, recruitCandidates, startingGroup, type Human } from './humans';
 import { startingLocations } from './locations';
@@ -40,7 +40,10 @@ export function newGame(
   const base = newBase();
   base.facilities = [...(pkg?.facilities ?? [])];
   base.builtAtTurn = Object.fromEntries(base.facilities.map((f) => [f, 0]));
-  base.levels = Object.fromEntries(base.facilities.map((f) => [f, 1]));
+  base.levels = { ...(pkg?.levels ?? {}) };
+  // A Static Defence from a package stands at full strength for its level.
+  base.staticDefence =
+    (base.levels.staticDefence ?? 0) * FACILITY_EFFECTS.staticDefence.pointsPerLevel;
 
   return {
     seed,

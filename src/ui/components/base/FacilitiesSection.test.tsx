@@ -37,13 +37,13 @@ describe('FacilitiesSection', () => {
   });
 
   it('lists the built facilities, with what each does on hover', async () => {
-    const section = show(withBase({ facilities: ['garden', 'watchtower'] }));
+    const section = show(withBase({ facilities: ['diningArea', 'watchtower'] }));
     const built = within(section).getByRole('list', { name: 'Built facilities' });
     expect(
       within(built)
         .getAllByRole('listitem')
         .map((li) => li.textContent),
-    ).toEqual(['Garden', 'WatchtowerLv 1/2↑']); // the Watchtower can go up to a radio tower
+    ).toEqual(['Dining Area', 'WatchtowerLv 1/2↑']); // the Watchtower can go up to a radio tower
     expect(within(section).queryByRole('list', { name: 'Under construction' })).toBeNull();
     fireEvent.focus(within(built).getByText('Watchtower'));
     expect((await screen.findAllByText(FACILITIES.watchtower.description)).length).toBeGreaterThan(

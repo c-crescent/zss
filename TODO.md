@@ -1,6 +1,4 @@
-- [ ] Add more pre-built facilities as base packages for game creation.
 - [ ] Implement Workshop. Workshop allows crating of weapons using materials over time. Requires generator.
 - [ ] Implement Latrine. Implement sickness that raises gradually for each survivor and will decrease health and causes stress after a certain treshold. Requires resting a turn at base to clean up. Level 2 is showers which reduce more sickness.
 - [ ] Allows custom survivor picture upload for users.
-- [ ] Increase location and name variety.
 - [ ] Implement more specific consumables (reduce trauma etc.)

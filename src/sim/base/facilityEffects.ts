@@ -13,8 +13,8 @@ import { TURNS_PER_DAY } from '../time';
  *   - Sleeping Area: resting at the base restores more stamina, and at
  *     level 2 eases more stress too (see applyNeeds)
  *   - Dining Area: food eaten at the base restores more (see lookAfterThemselves)
- *   - Garden: from a few days after it's finished, a vegetable every turn
- *   - Well: a Water Bottle every turn
+ *   - Garden: from a few days after it's finished, a vegetable every turn (× level)
+ *   - Well: a Water Bottle every turn (× level)
  *   - Generator: electricity for the whole base while it runs (generator.ts)
  */
 
@@ -64,7 +64,8 @@ export function foodRestores(
  */
 export function drawWater(draft: GameState): void {
   if (!hasFacility(draft, 'well')) return;
-  const { item, perTurn } = FACILITY_EFFECTS.well;
+  const { item } = FACILITY_EFFECTS.well;
+  const perTurn = FACILITY_EFFECTS.well.perTurn * facilityLevel(draft, 'well');
   if (!fitsInStorage(draft, item, perTurn)) return;
   draft.baseInventory = addItem(draft.baseInventory, item, perTurn, draft.turnsElapsed);
 }
@@ -85,7 +86,8 @@ export function gardenFirstHarvestTurn(state: Pick<GameState, 'base'>): number |
 export function growGarden(draft: GameState, rng: Rng): void {
   const first = gardenFirstHarvestTurn(draft);
   if (first === null || draft.turnsElapsed < first) return;
-  const { crops, cropsPerTurn } = FACILITY_EFFECTS.garden;
+  const { crops } = FACILITY_EFFECTS.garden;
+  const cropsPerTurn = FACILITY_EFFECTS.garden.cropsPerTurn * facilityLevel(draft, 'garden');
   const picked = Array.from({ length: cropsPerTurn }, () => rng.pick(crops));
   for (const item of picked) {
     // Rolled either way (so a full store doesn't shift later rolls), kept only if it fits.
@@ -97,7 +99,7 @@ export function growGarden(draft: GameState, rng: Rng): void {
     addLog(draft, {
       turn: draft.turnsElapsed,
       tone: 'success',
-      message: `The garden’s first harvest: ${picked.map((i) => ITEMS[i].name).join(', ')}. It will give a vegetable every turn from now on.`,
+      message: `The garden’s first harvest: ${picked.map((i) => ITEMS[i].name).join(', ')}. It will give a vegetable every turn from now on (one more for each level).`,
     });
   }
 }

@@ -78,7 +78,10 @@ function PackageCard({
       <ul className="mt-2 space-y-1 text-sm" aria-label={`${def.name} contents`}>
         {contents.facilities.map((f) => (
           <li key={f}>
-            <span className="text-success">{FACILITIES[f].name}</span>{' '}
+            <span className="text-success">{FACILITIES[f].name}</span>
+            {(contents.levels[f] ?? 1) > 1 && (
+              <span className="text-muted"> Lv {contents.levels[f]}</span>
+            )}{' '}
             <span className="text-muted">(already built)</span>
           </li>
         ))}

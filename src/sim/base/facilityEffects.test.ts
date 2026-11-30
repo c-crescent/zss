@@ -139,6 +139,14 @@ describe('Garden', () => {
     expect(g.log.filter((l) => /garden/.test(l.message))).toHaveLength(1);
   });
 
+  it('gives one more vegetable a turn for each level', () => {
+    const g0 = gardenGame();
+    let g: GameState = { ...g0, base: { ...g0.base, levels: { garden: 3 } } };
+    const before = vegetables(g);
+    for (let t = 0; t <= 5 * TURNS_PER_DAY + 2; t++) g = resolveTurn(g);
+    expect(vegetables(g)).toBe(before + 3 * 3); // the first harvest turn and two more
+  });
+
   it('picks different vegetables over time', () => {
     let g = gardenGame();
     for (let t = 0; t < 5 * TURNS_PER_DAY + 40; t++) g = resolveTurn(g);
@@ -189,6 +197,11 @@ describe('Well', () => {
       g.baseInventory.every((s) => (s.expiresAtTurn ?? 0) >= ITEMS.waterBottle.expiresInTurns),
     ).toBe(true);
 
+    let two = start(['well']);
+    two = { ...two, base: { ...two.base, levels: { well: 2 } } };
+    for (let t = 0; t < 6; t++) two = resolveTurn(two);
+    expect(countItem(two.baseInventory, 'waterBottle')).toBe(12);
+
     let none = start([]);
     for (let t = 0; t < 6; t++) none = resolveTurn(none);
     expect(countItem(none.baseInventory, 'waterBottle')).toBe(0);
@@ -199,5 +212,12 @@ describe('starting packages', () => {
   it('record their facilities as built at turn 0', () => {
     const g = newGame('PKG-BUILT', undefined, 'chef');
     expect(g.base.builtAtTurn).toEqual({ kitchen: 0 });
+  });
+
+  it('start a facility at level 1, or the level the package gives', () => {
+    expect(newGame('PKG-LV', undefined, 'chef').base.levels).toEqual({ kitchen: 1 });
+    const fort = newGame('PKG-LV', undefined, 'fortress');
+    expect(fort.base.levels).toEqual({ staticDefence: 2 });
+    expect(fort.base.staticDefence).toBe(200);
   });
 });

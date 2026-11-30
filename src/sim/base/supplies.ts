@@ -3,6 +3,7 @@ import {
   CONSTRUCTION_MATERIALS,
   FINDABLE_ITEM_IDS,
   ITEMS,
+  FACILITY_EFFECTS,
   STARTING_PACKAGE_IDS,
   STARTING_PACKAGE_RULES,
   STARTING_PACKAGES,
@@ -136,6 +137,8 @@ export interface StartingPackage {
   items: InventoryStack[];
   /** Built from the start. */
   facilities: FacilityId[];
+  /** Level of each of those facilities (1 unless the package says more). */
+  levels: Partial<Record<FacilityId, number>>;
   /** Join the group (they get their h-ids, after the recruits, in startingGroup). */
   survivors: Human[];
 }
@@ -166,6 +169,7 @@ export function rollStartingPackage(
       ...pickDifferent(rng, ofCategory('weapon'), def.weapons ?? 0, avoid),
       ...pickDifferent(rng, ofCategory('medicine'), def.medicines ?? 0, avoid),
       ...pickDifferent(rng, ofCategory('food'), def.foods ?? 0, avoid),
+      ...pickDifferent(rng, FACILITY_EFFECTS.garden.crops, def.vegetables ?? 0, avoid),
     ],
   );
   if (def.materials) items = addMaterials(items, spreadMaterials(rng, def.materials, 0));
@@ -182,5 +186,8 @@ export function rollStartingPackage(
     return human;
   });
 
-  return { items, facilities: [...(def.facilities ?? [])], survivors };
+  const facilities = [...(def.facilities ?? [])];
+  const wanted: Partial<Record<FacilityId, number>> = def.facilityLevels ?? {};
+  const levels = Object.fromEntries(facilities.map((f) => [f, wanted[f] ?? 1]));
+  return { items, facilities, levels, survivors };
 }
