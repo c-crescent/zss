@@ -64,6 +64,26 @@ export const LOCATION_TYPES = {
     name: 'Campsite',
     categories: { food: 6, consumable: 3, material: 3, weapon: 1 },
   },
+  warehouse: {
+    name: 'Warehouse',
+    categories: { material: 8, consumable: 4, food: 3, vehicle: 2 },
+  },
+  garage: {
+    name: 'Garage',
+    categories: { vehicle: 4, material: 6, consumable: 5 },
+  },
+  restaurant: {
+    name: 'Restaurant',
+    categories: { food: 9, consumable: 2, medicine: 1 },
+  },
+  militaryOutpost: {
+    name: 'Military Outpost',
+    categories: { weapon: 8, medicine: 4, consumable: 3, vehicle: 3, food: 2 },
+  },
+  sportingGoodsStore: {
+    name: 'Sporting Goods Store',
+    categories: { weapon: 5, consumable: 4, material: 2, medicine: 2 },
+  },
 } as const satisfies Record<string, LocationTypeDef>;
 
 export type LocationTypeId = keyof typeof LOCATION_TYPES;

@@ -30,7 +30,7 @@ changes.
   that much rarer (in proportion in between); earlier weeks the reverse. The
   guarantee needs at least 6 new locations in a map; kept locations don't
   count towards it.
-  **Item weighting:** each location type in `src/content/locations/locationTypes.ts`
+  **Item weighting:** each of the 15 location types in `src/content/locations/locationTypes.ts`
   has a `categories` table of weights (item category → number; only the
   ratios within a type matter; leave a category out for never). A location
   picks `LOCATION_RULES.categories` of them without replacement, weighted,
