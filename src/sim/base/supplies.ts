@@ -1,4 +1,11 @@
-import { BASE, BASE_RULES, CONSTRUCTION_MATERIALS, ITEM_IDS, ITEMS, type ItemId } from '@/content';
+import {
+  BASE,
+  BASE_RULES,
+  CONSTRUCTION_MATERIALS,
+  FINDABLE_ITEM_IDS,
+  ITEMS,
+  type ItemId,
+} from '@/content';
 import { addItem, type InventoryStack } from '../humans';
 import { createRng } from '../rng';
 import { deriveSeed, STREAMS } from '../seed';
@@ -15,7 +22,9 @@ const isMaterial = (id: ItemId) => (CONSTRUCTION_MATERIALS as readonly ItemId[])
 export function startingBaseInventory(seed: string): InventoryStack[] {
   const rng = createRng(deriveSeed(seed, STREAMS.base));
   const { stacks, quantity } = BASE.startingItems;
-  const pool = ITEM_IDS.filter((id) => ITEMS[id].category !== 'vehicle' && !isMaterial(id));
+  const pool = FINDABLE_ITEM_IDS.filter(
+    (id) => ITEMS[id].category !== 'vehicle' && !isMaterial(id),
+  );
 
   let inventory: InventoryStack[] = [];
   const count = Math.min(pool.length, rng.int(stacks.min, stacks.max));

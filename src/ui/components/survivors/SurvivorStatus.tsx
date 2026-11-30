@@ -36,6 +36,10 @@ export function SurvivorStatus({ humanId }: { humanId: HumanId }) {
     tone = 'building';
     title = 'Fortifying the base';
     detail = undefined;
+  } else if (where.type === 'base' && game.base.cooking?.cookId === humanId) {
+    tone = 'building';
+    title = 'Cooking';
+    detail = 'Meal ready at end of turn';
   } else if (where.type !== 'assigned' && activityOf(game, humanId) === 'resting') {
     // Resting (sleeping) restores stamina and eases stress.
     detail = detail ? `${detail} · resting` : 'Resting';

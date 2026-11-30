@@ -1,0 +1,88 @@
+// @vitest-environment jsdom
+import 'fake-indexeddb/auto';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { addItem, countItem, fullName, newGame, resolveTurn, type GameState } from '@/sim';
+import { useGameStore } from '@/store/gameStore';
+import { CookingSection } from './CookingSection';
+
+const base = newGame('COOKING-UI');
+const [h1, h2] = base.humans;
+if (!h1 || !h2) throw new Error('no survivors');
+
+const show = (game: GameState) => {
+  useGameStore.setState({ game, orders: [], tactics: {}, survivorPanel: null });
+  render(<CookingSection />);
+  return screen.getByRole('region', { name: 'Cooking' });
+};
+
+const withKitchen = (): GameState => ({
+  ...base,
+  base: { ...base.base, facilities: ['kitchen'] },
+  baseInventory: addItem(addItem([], 'cannedBeans', 2), 'waterBottle', 1),
+});
+
+describe('CookingSection', () => {
+  it('asks for a Kitchen first', () => {
+    const section = show({ ...base, base: { ...base.base, facilities: [] } });
+    expect(section).toHaveTextContent('Build a Kitchen to cook meals.');
+    expect(within(section).queryByRole('button', { name: 'Cook' })).not.toBeInTheDocument();
+  });
+
+  it('picks a cook and up to two ingredients, then shows the meal in progress', () => {
+    const section = show(withKitchen());
+    const cookButton = within(section).getByRole('button', { name: 'Cook' });
+    expect(cookButton).toBeDisabled();
+    expect(within(section).getByTestId('cooking-hint')).toHaveTextContent('Pick a cook.');
+
+    fireEvent.change(within(section).getByLabelText('Cook'), { target: { value: h1.id } });
+    expect(within(section).getByTestId('cooking-hint')).toHaveTextContent(
+      'Pick at least one ingredient.',
+    );
+    fireEvent.change(within(section).getByLabelText('Ingredient 1'), {
+      target: { value: 'cannedBeans' },
+    });
+    fireEvent.change(within(section).getByLabelText('Ingredient 2'), {
+      target: { value: 'waterBottle' },
+    });
+    expect(within(section).getByTestId('cooking-hint')).toHaveTextContent(
+      /A Simple Meal, plus a Fine Meal \(\d+%\) or an Excellent Meal \(\d+%\)\. \+10 Cooking/,
+    );
+    fireEvent.click(cookButton);
+
+    expect(useGameStore.getState().game.base.cooking).toEqual({
+      cookId: h1.id,
+      ingredients: ['cannedBeans', 'waterBottle'],
+    });
+    expect(section).toHaveTextContent(`${fullName(h1)}is cooking Canned Beans + Water Bottle`);
+    expect(within(section).getByTestId('meal-chances')).toBeInTheDocument();
+  });
+
+  it('refuses ingredients the base doesn’t have enough of', () => {
+    const section = show({ ...withKitchen(), baseInventory: addItem([], 'waterBottle', 1) });
+    fireEvent.change(within(section).getByLabelText('Cook'), { target: { value: h1.id } });
+    fireEvent.change(within(section).getByLabelText('Ingredient 1'), {
+      target: { value: 'waterBottle' },
+    });
+    fireEvent.change(within(section).getByLabelText('Ingredient 2'), {
+      target: { value: 'waterBottle' },
+    });
+    expect(within(section).getByRole('button', { name: 'Cook' })).toBeDisabled();
+    expect(within(section).getByTestId('cooking-hint')).toHaveTextContent(
+      'Not enough Water Bottle in base storage.',
+    );
+  });
+
+  it('cancels, and the meal appears in base storage when the turn ends', () => {
+    const cooking: GameState = {
+      ...withKitchen(),
+      base: { ...withKitchen().base, cooking: { cookId: h2.id, ingredients: ['cannedBeans'] } },
+    };
+    const section = show(cooking);
+    fireEvent.click(within(section).getByRole('button', { name: 'Cancel' }));
+    expect(useGameStore.getState().game.base.cooking).toBeNull();
+
+    const after = resolveTurn(cooking);
+    expect(countItem(after.baseInventory, 'simpleMeal')).toBe(1);
+    expect(countItem(after.baseInventory, 'cannedBeans')).toBe(1);
+  });
+});

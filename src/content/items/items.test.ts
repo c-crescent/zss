@@ -1,7 +1,8 @@
 import { CONSTRUCTION_MATERIALS } from '../base';
 import { SKILLS } from '../humans';
 import { ITEM_CATEGORY_IDS } from './categories';
-import { ITEM_IDS, ITEMS, itemDef } from './items';
+import { COOKING_RULES } from '../cooking';
+import { FINDABLE_ITEM_IDS, ITEM_IDS, ITEMS, itemDef } from './items';
 import { WEAPON_TYPE_IDS, WEAPON_TYPES } from './weaponTypes';
 
 // TypeScript already checks each item has the fields its category needs
@@ -95,16 +96,36 @@ describe('items', () => {
     expect(ITEM_IDS.filter((id) => ITEMS[id].category === 'medicine')).toHaveLength(10);
   });
 
-  it('has 30 foods, with plenty for hunger, for thirst and for both', () => {
+  it('has 30 foods to find, with plenty for hunger, for thirst and for both', () => {
     const foods = ITEM_IDS.flatMap((id) => {
       const d = itemDef(id);
-      return d.category === 'food' ? [d.restores] : [];
+      return d.category === 'food' && !d.cookedOnly ? [d.restores] : [];
     });
     expect(foods).toHaveLength(30);
     const count = (kind: (r: (typeof foods)[number]) => boolean) => foods.filter(kind).length;
     expect(count((r) => !!r.hunger && !r.thirst)).toBeGreaterThanOrEqual(5);
     expect(count((r) => !r.hunger && !!r.thirst)).toBeGreaterThanOrEqual(5);
     expect(count((r) => !!r.hunger && !!r.thirst)).toBeGreaterThanOrEqual(5);
+  });
+
+  it('has three cooked-only meals, each better than the last, none of them findable', () => {
+    const meals = Object.values(COOKING_RULES.meals).map((id) => itemDef(id));
+    for (const m of meals) {
+      expect(m.category === 'food' && m.cookedOnly).toBe(true);
+      expect(m.startingItem).toBe(false);
+    }
+    expect(ITEM_IDS.filter((id) => 'cookedOnly' in ITEMS[id]).sort()).toEqual(
+      Object.values(COOKING_RULES.meals).sort(),
+    );
+    const restores = meals.map((m) => (m.category === 'food' ? m.restores : {}));
+    expect(restores).toEqual([
+      { hunger: 30, thirst: 40 },
+      { hunger: 60, thirst: 80 },
+      { hunger: 100, thirst: 100 },
+    ]);
+    for (const id of Object.values(COOKING_RULES.meals)) {
+      expect(FINDABLE_ITEM_IDS).not.toContain(id);
+    }
   });
 
   it('gives every item a different name', () => {

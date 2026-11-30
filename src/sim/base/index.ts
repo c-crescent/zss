@@ -21,7 +21,18 @@ export {
   setFortifying,
   totalFortification,
 } from './fortify';
+export {
+  cancelCooking,
+  canStartCooking,
+  cookingScore,
+  cookMeals,
+  hasKitchen,
+  isCooking,
+  isIngredient,
+  mealChances,
+  startCooking,
+} from './cooking';
 export { canRenameBase, renameBase } from './rename';
 export { BaseStateSchema } from './schema';
-export { newBase, type BaseState, type Construction } from './state';
+export { newBase, type BaseState, type Construction, type CookingJob } from './state';
 export { startingBaseInventory } from './supplies';

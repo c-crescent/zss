@@ -42,6 +42,7 @@ export function canFortify(state: GameState, humanId: HumanId): string | null {
   if (humansOnMissions(state).has(humanId)) return `${human.info.firstName} is away on a mission.`;
   const building = constructionBy(state, humanId);
   if (building) return `${human.info.firstName} is building.`;
+  if (state.base.cooking?.cookId === humanId) return `${human.info.firstName} is cooking.`;
   return null;
 }
 

@@ -90,6 +90,7 @@ export function canAssign(
   if (state.base.fortifierIds.includes(humanId)) {
     return `${human.info.firstName} is fortifying the base.`;
   }
+  if (state.base.cooking?.cookId === humanId) return `${human.info.firstName} is cooking.`;
   const heavy = tooHeavyToTravel(human);
   if (heavy) return heavy;
   const blocked = canSendMission(state, locationId, kind);

@@ -1,4 +1,4 @@
-import { EVENT_KINDS, EVENT_RULES, ITEM_IDS, ITEMS, type FacilityId } from '@/content';
+import { EVENT_KINDS, EVENT_RULES, FINDABLE_ITEM_IDS, ITEMS, type FacilityId } from '@/content';
 import { addItem, ensureEquipped, equippedWeapon, type InventoryStack } from '../humans';
 import { fightScore } from '../encounters';
 import { humansAtBase } from '../transfer';
@@ -49,7 +49,7 @@ export function upcomingEvents(
 export function caravanStock(seed: string, arrivedAtTurn: number): InventoryStack[] {
   const rng = createRng(deriveSeed(seed, `${STREAMS.events}/caravan/${arrivedAtTurn}`));
   const { stock, quantity } = EVENT_RULES.caravan;
-  const pool = [...ITEM_IDS];
+  const pool = [...FINDABLE_ITEM_IDS];
   let goods: InventoryStack[] = [];
   const count = rng.int(stock.min, stock.max);
   for (let i = 0; i < count && pool.length > 0; i++) {

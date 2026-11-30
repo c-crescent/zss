@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { ColourTagId, FacilityId, MissionKindId } from '@/content';
+import type { ColourTagId, FacilityId, ItemId, MissionKindId } from '@/content';
 import { AUTOSAVE_SLOT, loadGame, saveGame } from '@/persistence/db';
 import {
   acceptNpc,
@@ -12,6 +12,9 @@ import {
   renameBase,
   canSetColourTag,
   setColourTag,
+  canStartCooking,
+  startCooking,
+  cancelCooking,
   canTrade,
   canFortify,
   trade,
@@ -87,6 +90,10 @@ interface GameStore {
   intimidateNpc: (locationId: string) => boolean;
   /** Assigns (true) or takes off (false) a survivor fortifying the base. Returns why not, or null. */
   setFortifying: (humanId: HumanId, on: boolean) => string | null;
+  /** Sets a survivor to cook a meal from 1–2 base-stored ingredients this turn. Returns why not, or null. */
+  startCooking: (humanId: HumanId, ingredients: ItemId[]) => string | null;
+  /** Takes the cook off cooking (nothing is used). Instant. */
+  cancelCooking: () => void;
   /** Tags a survivor with a colour, or clears it (null). Instant, cosmetic. */
   setColourTag: (humanId: HumanId, tag: ColourTagId | null) => void;
   /** Gives the base a new name. Returns why not, or null. Instant. */
@@ -221,6 +228,22 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     set({ game, orders: on ? unassignFromOrders(get().orders, humanId) : get().orders });
     void saveGame(AUTOSAVE_SLOT, game);
     return null;
+  },
+
+  startCooking: (humanId, ingredients) => {
+    const error = canStartCooking(get().game, humanId, ingredients);
+    if (error) return error;
+    const game = startCooking(get().game, humanId, ingredients);
+    // The cook stays at the base, so drop any mission they were set up for.
+    set({ game, orders: unassignFromOrders(get().orders, humanId) });
+    void saveGame(AUTOSAVE_SLOT, game);
+    return null;
+  },
+
+  cancelCooking: () => {
+    const game = cancelCooking(get().game);
+    set({ game });
+    void saveGame(AUTOSAVE_SLOT, game);
   },
 
   setColourTag: (humanId, tag) => {

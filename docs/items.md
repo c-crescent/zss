@@ -18,6 +18,10 @@ changes.
   stacks per use).
   `ItemDef` is a union by category, so TypeScript enforces the extra
   fields; narrow with `itemDef(id).category`.
+- **Cooked-only meals:** Simple, Fine and Excellent Meal (food with
+  `cookedOnly: true`) only come from cooking ([base.md](base.md)). Every
+  random pool (location loot, caravan stock, base supplies, starting kits)
+  draws from `FINDABLE_ITEM_IDS`, which leaves them out.
 - **Catalogue size:** 15 weapons of each type (melee, ranged, firearm),
   10 vehicles, 10 medicines and 30 foods (15 for hunger, 7 for thirst, 8
   for both) (a content test checks the counts, and that

@@ -25,6 +25,8 @@ import type { WeaponTypeId } from './weaponTypes';
  *   - medicine: heals (trauma stacks healed per use; it also heals
  *               ITEM_RULES.medicineHealthPerTrauma health per stack)
  * Optional:
+ *   - food:     cookedOnly: true for meals that can only be cooked (never
+ *               found in locations, caravans, base supplies or kits)
  *   - consumable: repairs { target, amount }: one item restores `amount`
  *               durability to a weapon of that type, or to the survivor's
  *               vehicle with target 'vehicle' (see src/sim/repair.ts)
@@ -76,6 +78,11 @@ export interface FoodItemDef extends BaseItemDef {
   restores: FoodRestores;
   /** Turns until it spoils, counted from when it's found or a run starts. */
   expiresInTurns: number;
+  /**
+   * Meals only: made by cooking at the base (see src/content/cooking.ts),
+   * never found, traded or carried from the start of a run.
+   */
+  cookedOnly?: true;
 }
 export interface VehicleItemDef extends BaseItemDef {
   category: 'vehicle';
@@ -1047,6 +1054,41 @@ export const ITEMS = {
     startingItem: false,
   },
 
+  // Meals: only ever made by cooking in the Kitchen (src/content/cooking.ts).
+  simpleMeal: {
+    name: 'Simple Meal',
+    category: 'food',
+    restores: { hunger: 30, thirst: 40 },
+    expiresInTurns: 12,
+    description: 'A hot stew from whatever was to hand. Eat it within 3 days.',
+    weight: 0.6,
+    value: 10,
+    startingItem: false,
+    cookedOnly: true,
+  },
+  fineMeal: {
+    name: 'Fine Meal',
+    category: 'food',
+    restores: { hunger: 60, thirst: 80 },
+    expiresInTurns: 12,
+    description: 'Properly seasoned and served with a drink. Eat it within 3 days.',
+    weight: 0.6,
+    value: 25,
+    startingItem: false,
+    cookedOnly: true,
+  },
+  excellentMeal: {
+    name: 'Excellent Meal',
+    category: 'food',
+    restores: { hunger: 100, thirst: 100 },
+    expiresInTurns: 12,
+    description: 'A feast that makes you forget the world ended. Eat it within 3 days.',
+    weight: 0.6,
+    value: 50,
+    startingItem: false,
+    cookedOnly: true,
+  },
+
   // ── Vehicles ─────────────────────────────────────────────
   // All vehicles are cars; they differ in body type (durability and value).
   hatchback: {
@@ -1236,6 +1278,12 @@ export const ITEMS = {
 export type ItemId = keyof typeof ITEMS;
 
 export const ITEM_IDS = Object.keys(ITEMS) as ItemId[];
+
+/**
+ * Items that can turn up by chance (locations, caravans, base supplies,
+ * starting kits): everything except cooked-only meals.
+ */
+export const FINDABLE_ITEM_IDS = ITEM_IDS.filter((id) => !('cookedOnly' in ITEMS[id]));
 
 /** An item's definition, typed as the general ItemDef (handy for narrowing by category). */
 export function itemDef(id: ItemId): ItemDef {

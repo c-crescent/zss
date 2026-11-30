@@ -1,5 +1,5 @@
 import { produce } from 'immer';
-import { advanceConstruction, fortifyBase } from './base';
+import { advanceConstruction, cookMeals, fortifyBase } from './base';
 import { bondTogether } from './bonds';
 import { removeDead } from './deaths';
 import { resolveEncounters, type Tactics } from './encounters';
@@ -39,6 +39,7 @@ export function resolveTurn(
     advanceMissions(draft);
     advanceConstruction(draft);
     fortifyBase(draft); // fortifiers at home strengthen the walls
+    cookMeals(draft, rng); // the cook turns ingredients into meals
     applyNeeds(draft, activities);
     lookAfterThemselves(draft); // eat, drink, use medicine before it's too late
     stressFromLowNeeds(draft);

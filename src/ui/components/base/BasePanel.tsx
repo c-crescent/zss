@@ -9,6 +9,7 @@ import { PopupPanel } from '../PopupPanel';
 import { BaseEvents } from './BaseEvents';
 import { FacilitiesSection } from './FacilitiesSection';
 import { FortificationTip } from './FortificationTip';
+import { CookingSection } from './CookingSection';
 import { FortifySection } from './FortifySection';
 import { Tip } from '../Tip';
 import { MaterialCounts } from './MaterialCounts';
@@ -69,6 +70,7 @@ export function BasePanel({ open, onOpenChange }: BasePanelProps) {
         <div className="space-y-4">
           <FacilitiesSection />
           <FortifySection />
+          <CookingSection />
         </div>
 
         <section aria-label="Base inventory section">

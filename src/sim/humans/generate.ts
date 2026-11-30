@@ -9,7 +9,7 @@ import {
   OCCUPATIONS,
   RELATIONSHIP_RULES,
   type AttributeId,
-  ITEM_IDS,
+  FINDABLE_ITEM_IDS,
   ITEMS,
   SKILL_IDS,
   WEAPON_TYPES,
@@ -192,7 +192,7 @@ function startingKit(
       skillValue(skilled, WEAPON_TYPES[b].skill) - skillValue(skilled, WEAPON_TYPES[a].skill),
   )[0] as WeaponTypeId;
   const pool = (category: ItemCategoryId, fits: (id: ItemId) => boolean = () => true) => {
-    const all = ITEM_IDS.filter((id) => ITEMS[id].category === category && fits(id));
+    const all = FINDABLE_ITEM_IDS.filter((id) => ITEMS[id].category === category && fits(id));
     const starting = all.filter((id) => ITEMS[id].startingItem);
     return starting.length > 0 ? starting : all;
   };

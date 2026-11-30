@@ -1,6 +1,6 @@
 import {
   ITEM_CATEGORY_IDS,
-  ITEM_IDS,
+  FINDABLE_ITEM_IDS,
   ITEMS,
   LOCATION_RULES,
   LOCATION_TYPE_IDS,
@@ -98,7 +98,8 @@ function rollItems(
   categories: readonly ItemCategoryId[],
   turn: number,
 ): InventoryStack[] {
-  const inCategory = (c: ItemCategoryId) => ITEM_IDS.filter((i) => ITEMS[i].category === c);
+  const inCategory = (c: ItemCategoryId) =>
+    FINDABLE_ITEM_IDS.filter((i) => ITEMS[i].category === c);
   const { itemStacks, itemQuantity } = LOCATION_RULES;
   const stackCount = Math.max(categories.length, rng.int(itemStacks.min, itemStacks.max));
 

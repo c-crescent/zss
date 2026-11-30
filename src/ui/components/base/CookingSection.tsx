@@ -1,0 +1,182 @@
+import { useState } from 'react';
+import { COOKING_RULES, FACILITIES, ITEMS, type ItemId } from '@/content';
+import {
+  canStartCooking,
+  countItem,
+  fullName,
+  GAME_OVER_REASON,
+  hasKitchen,
+  humansAtBase,
+  isIngredient,
+  mealChances,
+} from '@/sim';
+import { useGameOver, useGameStore } from '@/store/gameStore';
+import { SurvivorName } from '../survivors/SurvivorName';
+
+const SELECT =
+  'rounded border border-line bg-raised px-1.5 py-0.5 text-xs text-ink disabled:cursor-not-allowed disabled:text-faint';
+
+/**
+ * In the base panel: cooking, once the Kitchen is built. Pick a cook (one
+ * at a time) and 1–2 food ingredients from base storage; at the end of the
+ * turn they become a Simple Meal, maybe with a Fine or Excellent one too.
+ */
+export function CookingSection() {
+  const game = useGameStore((s) => s.game);
+  const start = useGameStore((s) => s.startCooking);
+  const cancel = useGameStore((s) => s.cancelCooking);
+  const over = useGameOver();
+  const [cookId, setCookId] = useState('');
+  const [first, setFirst] = useState<ItemId | ''>('');
+  const [second, setSecond] = useState<ItemId | ''>('');
+  const [error, setError] = useState<string | null>(null);
+
+  const kitchen = hasKitchen(game);
+  const job = game.base.cooking;
+  const heading = (
+    <h4 className="mb-1 flex justify-between text-xs tracking-wide text-muted uppercase">
+      Cooking
+      <span className="normal-case">1–{COOKING_RULES.maxIngredients} ingredients a meal</span>
+    </h4>
+  );
+
+  if (!kitchen) {
+    return (
+      <section aria-label="Cooking">
+        {heading}
+        <p className="text-xs text-faint">
+          Build a {FACILITIES[COOKING_RULES.facility].name} to cook meals.
+        </p>
+      </section>
+    );
+  }
+
+  if (job) {
+    const cook = game.humans.find((h) => h.id === job.cookId);
+    const chances = cook ? mealChances(cook, job.ingredients.length) : null;
+    return (
+      <section aria-label="Cooking">
+        {heading}
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          {cook && <SurvivorName human={cook} />}
+          <span className="text-muted">
+            is cooking {job.ingredients.map((i) => ITEMS[i].name).join(' + ')}
+          </span>
+          <button
+            type="button"
+            disabled={over}
+            onClick={cancel}
+            className="rounded px-1.5 text-muted hover:text-danger disabled:cursor-not-allowed"
+          >
+            Cancel
+          </button>
+        </div>
+        {chances && (
+          <p className="mt-1 text-xs text-muted" data-testid="meal-chances">
+            Ready at the end of the turn: a Simple Meal, plus a Fine Meal ({chances.fine}%) or an
+            Excellent Meal ({chances.excellent}%).
+          </p>
+        )}
+      </section>
+    );
+  }
+
+  const cooks = humansAtBase(game);
+  const options = [
+    ...new Set(game.baseInventory.map((s) => s.item).filter((i) => isIngredient(i))),
+  ];
+  const ingredients = [first, second].filter((i): i is ItemId => i !== '');
+  const cook = cooks.find((h) => h.id === cookId);
+  const reason = over
+    ? GAME_OVER_REASON
+    : cook
+      ? canStartCooking(game, cook.id, ingredients)
+      : 'Pick a cook.';
+  const chances = cook && ingredients.length > 0 ? mealChances(cook, ingredients.length) : null;
+
+  const ingredientSelect = (
+    label: string,
+    value: ItemId | '',
+    onChange: (v: ItemId | '') => void,
+    none: string,
+  ) => (
+    <label className="flex items-center gap-1 text-xs text-muted">
+      {label}
+      <select
+        aria-label={label}
+        value={value}
+        disabled={over}
+        onChange={(e) => onChange(e.target.value as ItemId | '')}
+        className={SELECT}
+      >
+        <option value="">{none}</option>
+        {options.map((item) => (
+          <option key={item} value={item}>
+            {ITEMS[item].name} ({countItem(game.baseInventory, item)})
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+
+  return (
+    <section aria-label="Cooking">
+      {heading}
+      {options.length === 0 ? (
+        <p className="text-xs text-faint">No food in base storage to cook with.</p>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-1 text-xs text-muted">
+            Cook
+            <select
+              aria-label="Cook"
+              value={cookId}
+              disabled={over}
+              onChange={(e) => setCookId(e.target.value)}
+              className={SELECT}
+            >
+              <option value="">Pick a cook…</option>
+              {cooks.map((h) => (
+                <option key={h.id} value={h.id}>
+                  {fullName(h)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {ingredientSelect('Ingredient 1', first, setFirst, 'Pick…')}
+          {ingredientSelect('Ingredient 2', second, setSecond, 'None')}
+          <button
+            type="button"
+            disabled={reason !== null}
+            title={reason ?? undefined}
+            onClick={() => {
+              if (!cook) return;
+              const refused = start(cook.id, ingredients);
+              setError(refused);
+              if (!refused) {
+                setCookId('');
+                setFirst('');
+                setSecond('');
+              }
+            }}
+            className="rounded bg-accent px-2 py-0.5 text-xs font-medium text-accent-ink hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Cook
+          </button>
+        </div>
+      )}
+      {options.length > 0 && (reason || chances) && (
+        <p className="mt-1 text-xs text-muted" data-testid="cooking-hint">
+          {reason ??
+            (chances &&
+              `A Simple Meal, plus a Fine Meal (${chances.fine}%) or an Excellent Meal (${chances.excellent}%).${ingredients.length > 1 ? ` +${COOKING_RULES.extraIngredientBonus} Cooking for the second ingredient.` : ''}`)}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="mt-1 text-xs text-warn">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}

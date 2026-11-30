@@ -31,7 +31,9 @@ yet). This file covers humans.
   points are kept and can be spent whenever the survivor's panel is opened.
 - **Attributes** (1–20): Strength, Speed, Intelligence, Perception,
   Mental, each with exactly 3 skills (a content test checks), and Luck,
-  with none. 15 skills in all (`src/content/humans/skills.ts`).
+  with none. 15 skills in all (`src/content/humans/skills.ts`). Intelligence's
+  are Cooking (used in the Kitchen: see [base.md](base.md)), Engineering and
+  Medicine. (Cooking replaced Electronics, which did nothing.)
 - **Skill value = linked attribute + trained points**, capped at 80.
   `Human.trainedSkills` stores only the points (0–60; every skill starts
   at 0). New humans get boosts: each number in

@@ -1,4 +1,10 @@
-import { BASE, BASE_RULES, type ConstructionMaterial, type FacilityId } from '@/content';
+import {
+  BASE,
+  BASE_RULES,
+  type ConstructionMaterial,
+  type FacilityId,
+  type ItemId,
+} from '@/content';
 import type { HumanId } from '../humans';
 
 /**
@@ -22,6 +28,15 @@ export interface BaseState {
   facilities: FacilityId[];
   /** Facilities being built. */
   construction: Construction[];
+  /** The meal being cooked this turn, or null (see cooking.ts). */
+  cooking: CookingJob | null;
+}
+
+/** One survivor cooking a meal this turn, from these ingredients in base storage. */
+export interface CookingJob {
+  cookId: HumanId;
+  /** 1 to COOKING_RULES.maxIngredients food items (the same one twice uses 2). */
+  ingredients: ItemId[];
 }
 
 export interface Construction {
@@ -43,5 +58,6 @@ export function newBase(): BaseState {
     fortifierIds: [],
     facilities: [],
     construction: [],
+    cooking: null,
   };
 }

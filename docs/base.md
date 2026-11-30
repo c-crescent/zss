@@ -1,6 +1,6 @@
 # Base
 
-The base's storage, fortification, facilities and construction.
+The base's storage, fortification, facilities, construction and cooking.
 
 Part of the game design notes indexed in [CLAUDE.md](../CLAUDE.md), which holds
 the architecture and coding rules. Keep this file up to date when the system
@@ -40,3 +40,18 @@ changes.
   `startingBaseInventory()` (`src/sim/base/supplies.ts`): random supplies
   (`BASE.startingItems`; no vehicles or materials; each item at most once)
   plus construction materials (`BASE_RULES.startingMaterials`).
+- **Cooking** (`src/sim/base/cooking.ts`; rules in `src/content/cooking.ts`):
+  needs the Kitchen. One survivor at the base at a time can cook
+  (`startCooking`, instant; `base.cooking = { cookId, ingredients }`; the base
+  panel's Cooking section), with 1–2 food items from base storage (the same
+  item twice uses 2; cooked meals can't be ingredients). The cook is busy
+  (activity `cooking`) and can't be sent out, build or fortify;
+  `cancelCooking` frees them and uses nothing. At the end of the turn
+  (`cookMeals` phase, after `fortifyBase`) the ingredients are used up, a
+  **Simple Meal** (hunger 30, thirst 40) goes into base storage, and the cook
+  rolls a d100 (turns stream) against their cooking score = Cooking skill,
+  +10 with 2 ingredients (`cookingScore`): under half of it adds an
+  **Excellent Meal** (100/100), otherwise under it a **Fine Meal** (60/80).
+  It's logged and the cook is unassigned. If the cook or an ingredient is
+  gone by then, nothing is cooked or used. Meals spoil after 12 turns (3
+  days) and are `cookedOnly`: never found (see [items.md](items.md)).

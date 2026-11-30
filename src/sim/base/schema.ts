@@ -1,5 +1,13 @@
 import { z } from 'zod';
-import { BASE_RULES, CONSTRUCTION_MATERIALS, FACILITY_IDS, type FacilityId } from '@/content';
+import {
+  BASE_RULES,
+  CONSTRUCTION_MATERIALS,
+  COOKING_RULES,
+  FACILITY_IDS,
+  ITEM_IDS,
+  type FacilityId,
+  type ItemId,
+} from '@/content';
 import type { BaseState } from './state';
 
 const facilityId = z.enum(FACILITY_IDS as unknown as [FacilityId, ...FacilityId[]]);
@@ -20,6 +28,15 @@ export const BaseStateSchema: z.ZodType<BaseState> = z
         spent: z.partialRecord(z.enum(CONSTRUCTION_MATERIALS), z.number().int().positive()),
       }),
     ),
+    cooking: z
+      .object({
+        cookId: z.string(),
+        ingredients: z
+          .array(z.enum(ITEM_IDS as unknown as [ItemId, ...ItemId[]]))
+          .min(1)
+          .max(COOKING_RULES.maxIngredients),
+      })
+      .nullable(),
   })
   .refine((b) => b.facilities.length + b.construction.length <= BASE_RULES.facilitySlots, {
     message: 'More facilities than slots',

@@ -60,10 +60,10 @@ export const SKILLS = {
   },
 
   // ── Intelligence ─────────────────────────────────────────
-  electronics: {
-    name: 'Electronics',
+  cooking: {
+    name: 'Cooking',
     attribute: 'intelligence',
-    description: 'Wiring, radios, generators and alarms.',
+    description: 'Turning scavenged ingredients into proper meals in the base kitchen.',
   },
   engineering: {
     name: 'Engineering',

@@ -192,6 +192,7 @@ export function canAssignBuilder(
   if (state.base.fortifierIds.includes(humanId)) {
     return `${human.info.firstName} is fortifying the base.`;
   }
+  if (state.base.cooking?.cookId === humanId) return `${human.info.firstName} is cooking.`;
   const other = constructionBy(state, humanId);
   if (other && other.facility !== facility) {
     return `${human.info.firstName} is already building the ${FACILITIES[other.facility].name}.`;

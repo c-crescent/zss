@@ -1,0 +1,191 @@
+import { COOKING_RULES, FINDABLE_ITEM_IDS, ITEMS, SKILL_IDS, type ItemId } from '@/content';
+import { GAME_OVER_REASON } from '../gameOver';
+import { addItem, countItem, skillValue, type Human } from '../humans';
+import { canAssign } from '../missions';
+import { activityOf } from '../needs';
+import { newGame } from '../newGame';
+import type { Rng } from '../rng';
+import { deserialize, serialize } from '../save';
+import type { GameState } from '../state';
+import { resolveTurn } from '../turn';
+import { canFortify } from './fortify';
+import {
+  cancelCooking,
+  canStartCooking,
+  cookingScore,
+  cookMeals,
+  mealChances,
+  startCooking,
+} from './cooking';
+
+/** h1 with a Cooking skill of exactly `value` (Intelligence + trained points). */
+const withCooking = (h: Human, value: number): Human => {
+  const trained = Object.fromEntries(SKILL_IDS.map((s) => [s, 0])) as Human['trainedSkills'];
+  return {
+    ...h,
+    trainedSkills: { ...trained, cooking: value - h.attributes.intelligence },
+  };
+};
+
+/** A game with a Kitchen, h1's Cooking at 50, and some food in base storage. */
+function kitchenGame(opts: { kitchen?: boolean; cooking?: number } = {}): GameState {
+  const game = newGame('COOKING');
+  return {
+    ...game,
+    humans: game.humans.map((h) => (h.id === 'h1' ? withCooking(h, opts.cooking ?? 50) : h)),
+    base: { ...game.base, facilities: opts.kitchen === false ? [] : ['kitchen'] },
+    baseInventory: addItem(addItem([], 'cannedBeans', 3), 'riceBag', 1),
+  };
+}
+
+/** An Rng whose d100 always rolls `roll`. */
+const fixedRoll = (roll: number): Rng => ({
+  next: () => 0,
+  int: () => roll,
+  chance: () => false,
+  pick: (items) => items[0] as never,
+  pickWeighted: (items) => items[0] as never,
+  state: () => 0,
+});
+
+/** Runs the cooking phase on a copy, like resolveTurn's draft. */
+function cook(g: GameState, roll: number): GameState {
+  const draft = structuredClone(g);
+  cookMeals(draft, fixedRoll(roll));
+  return draft;
+}
+
+const meals = (g: GameState) => ({
+  simple: countItem(g.baseInventory, 'simpleMeal'),
+  fine: countItem(g.baseInventory, 'fineMeal'),
+  excellent: countItem(g.baseInventory, 'excellentMeal'),
+});
+
+describe('starting to cook', () => {
+  it('needs a Kitchen', () => {
+    const g = kitchenGame({ kitchen: false });
+    expect(canStartCooking(g, 'h1', ['cannedBeans'])).toBe('Build a Kitchen to cook.');
+    expect(canStartCooking(kitchenGame(), 'h1', ['cannedBeans'])).toBeNull();
+  });
+
+  it('takes 1 or 2 food ingredients that are in base storage', () => {
+    const g = kitchenGame();
+    expect(canStartCooking(g, 'h1', [])).toBe('Pick at least one ingredient.');
+    expect(canStartCooking(g, 'h1', ['cannedBeans', 'riceBag'])).toBeNull();
+    expect(canStartCooking(g, 'h1', ['cannedBeans', 'cannedBeans'])).toBeNull();
+    expect(canStartCooking(g, 'h1', ['cannedBeans', 'riceBag', 'cannedBeans'])).toMatch(
+      /at most 2/,
+    );
+    expect(canStartCooking(g, 'h1', ['riceBag', 'riceBag'])).toMatch(/Not enough Bag of Rice/);
+    expect(canStartCooking(g, 'h1', ['cannedTuna'])).toMatch(/Not enough Canned Tuna/);
+    expect(canStartCooking(g, 'h1', ['rope'])).toBe('Rope can’t be cooked.');
+    const withMeal = { ...g, baseInventory: addItem(g.baseInventory, 'simpleMeal') };
+    expect(canStartCooking(withMeal, 'h1', ['simpleMeal'])).toBe('Simple Meal can’t be cooked.');
+  });
+
+  it('allows only one cook, who is busy and can’t be sent out, build or fortify', () => {
+    const g = startCooking(kitchenGame(), 'h1', ['cannedBeans']);
+    expect(g.base.cooking).toEqual({ cookId: 'h1', ingredients: ['cannedBeans'] });
+    expect(canStartCooking(g, 'h2', ['riceBag'])).toBe('Someone is already cooking.');
+    expect(activityOf(g, 'h1')).toBe('cooking');
+    const location = g.locations[0];
+    if (!location) throw new Error('no locations');
+    expect(canAssign(g, 'h1', location.id, 'scout')).toMatch(/is cooking/);
+    expect(canFortify(g, 'h1')).toMatch(/is cooking/);
+  });
+
+  it('can be cancelled without using anything', () => {
+    const g = cancelCooking(startCooking(kitchenGame(), 'h1', ['cannedBeans']));
+    expect(g.base.cooking).toBeNull();
+    expect(countItem(g.baseInventory, 'cannedBeans')).toBe(3);
+  });
+
+  it('is refused once the game is over', () => {
+    const over = { ...kitchenGame(), humans: [] };
+    expect(canStartCooking(over, 'h1', ['cannedBeans'])).toBe(GAME_OVER_REASON);
+  });
+});
+
+describe('cooking a meal (end of turn)', () => {
+  const started = (ingredients: ItemId[], cooking = 50) =>
+    startCooking(kitchenGame({ cooking }), 'h1', ingredients);
+
+  it('uses the ingredients, always makes a Simple Meal, logs it and frees the cook', () => {
+    const g = cook(started(['cannedBeans', 'riceBag']), 100); // a failed roll
+    expect(countItem(g.baseInventory, 'cannedBeans')).toBe(2);
+    expect(countItem(g.baseInventory, 'riceBag')).toBe(0);
+    expect(meals(g)).toEqual({ simple: 1, fine: 0, excellent: 0 });
+    expect(g.base.cooking).toBeNull();
+    expect(g.log.at(-1)?.message).toMatch(
+      /cooked Canned Beans and Bag of Rice into a Simple Meal \(rolled 100 against 60\)/,
+    );
+  });
+
+  it('adds a Fine Meal on a success and an Excellent Meal on a critical success', () => {
+    // One ingredient: score 50. Critical below 25, success below 50.
+    expect(meals(cook(started(['cannedBeans']), 24))).toEqual({ simple: 1, fine: 0, excellent: 1 });
+    expect(meals(cook(started(['cannedBeans']), 25))).toEqual({ simple: 1, fine: 1, excellent: 0 });
+    expect(meals(cook(started(['cannedBeans']), 49))).toEqual({ simple: 1, fine: 1, excellent: 0 });
+    expect(meals(cook(started(['cannedBeans']), 50))).toEqual({ simple: 1, fine: 0, excellent: 0 });
+  });
+
+  it('adds 10 to the cooking score for a second ingredient', () => {
+    const h1 = kitchenGame().humans.find((h) => h.id === 'h1') as Human;
+    expect(skillValue(h1, 'cooking')).toBe(50);
+    expect(cookingScore(h1, 1).result).toBe(50);
+    expect(cookingScore(h1, 2).result).toBe(50 + COOKING_RULES.extraIngredientBonus);
+    // 55 fails with one ingredient but succeeds with two (score 60); 29 is critical with two.
+    expect(meals(cook(started(['cannedBeans']), 55)).fine).toBe(0);
+    expect(meals(cook(started(['cannedBeans', 'cannedBeans']), 55)).fine).toBe(1);
+    expect(meals(cook(started(['cannedBeans', 'cannedBeans']), 29)).excellent).toBe(1);
+    expect(mealChances(h1, 1)).toEqual({ excellent: 24, fine: 25 });
+    expect(mealChances(h1, 2)).toEqual({ excellent: 29, fine: 30 });
+  });
+
+  it('cooks nothing, and uses nothing, if an ingredient has gone', () => {
+    const g = started(['riceBag']);
+    const g2 = cook({ ...g, baseInventory: addItem([], 'cannedBeans', 3) }, 1);
+    expect(meals(g2)).toEqual({ simple: 0, fine: 0, excellent: 0 });
+    expect(countItem(g2.baseInventory, 'cannedBeans')).toBe(3);
+    expect(g2.base.cooking).toBeNull();
+    expect(g2.log.at(-1)?.message).toMatch(/couldn’t cook: the Bag of Rice was gone/);
+  });
+
+  it('happens when the turn ends, and the meals keep for 3 days', () => {
+    const g = resolveTurn(started(['cannedBeans']));
+    expect(g.base.cooking).toBeNull();
+    expect(meals(g).simple).toBe(1);
+    const meal = g.baseInventory.find((s) => s.item === 'simpleMeal');
+    expect(meal?.expiresAtTurn).toBe(ITEMS.simpleMeal.expiresInTurns);
+  });
+
+  it('saves a meal in progress', () => {
+    const g = started(['cannedBeans', 'riceBag']);
+    expect(deserialize(serialize(g))).toEqual(g);
+  });
+});
+
+describe('meals can only be cooked', () => {
+  const MEALS: ItemId[] = ['simpleMeal', 'fineMeal', 'excellentMeal'];
+
+  it('leaves meals out of every random item pool', () => {
+    for (const m of MEALS) expect(FINDABLE_ITEM_IDS).not.toContain(m);
+  });
+
+  it('never gives a meal to a new run, its locations or its caravans', () => {
+    for (let i = 0; i < 30; i++) {
+      let g = newGame(`NO-MEALS-${i}`);
+      for (let t = 0; t < 30; t++) g = resolveTurn(g);
+      const stacks = [
+        ...g.baseInventory,
+        ...g.humans.flatMap((h) => h.inventory),
+        ...g.locations.flatMap((l) => [
+          ...l.hidden.items,
+          ...(l.hidden.npc?.human.inventory ?? []),
+        ]),
+        ...(g.caravan?.stock ?? []),
+      ];
+      for (const s of stacks) expect(MEALS).not.toContain(s.item);
+    }
+  });
+});

@@ -31,6 +31,13 @@ changes.
   Rule of thumb: long lists go in a panel, not on the main board. There is
   **no drag and drop**: survivors are assigned by clicking a location's + and
   picking from a list.
+- **Base panel sections:** Facilities, Fortifying and Cooking (left),
+  Inventory (right). Cooking (`CookingSection`) asks for a Kitchen until
+  one is built; then a Cook select (survivors at the base), Ingredient 1
+  and Ingredient 2 (optional) selects of base-stored food with counts, a
+  Cook button, and a hint line with the refusal reason or the Fine and
+  Excellent meal chances. While someone cooks it shows who, what, the
+  chances and Cancel. Survivor status reads "Cooking".
 - **Colour tags:** each survivor row and the survivor panel's title have a
   chevron button by the name (`ColourTagPicker`): an empty outline until the
   player picks one of 20 colours from its popover grid (or **No tag** to
