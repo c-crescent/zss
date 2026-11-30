@@ -1,7 +1,7 @@
 import { EVENT_RULES, type EventKindId } from '@/content';
 import { createRng } from '../rng';
 import { deriveSeed, STREAMS } from '../seed';
-import { TURNS_PER_DAY } from '../time';
+import { DAYS_PER_WEEK, TURNS_PER_DAY } from '../time';
 
 /**
  * When base events happen. Nothing is stored: the schedule is rolled from
@@ -13,7 +13,15 @@ import { TURNS_PER_DAY } from '../time';
  *     `spacingDays` clear of any caravan's stay.
  *   - Raids: from `raid.startDay`, each day has `raid.dailyChance` of one,
  *     at a random time of day, unless it's within `spacingDays` of a
- *     caravan's stay or a horde attack.
+ *     caravan's stay or a horde attack, or within `raid.minGapDays` of an
+ *     earlier raid (the earlier one stays; a raid that was itself dropped
+ *     doesn't count).
+ *
+ * Attacks escalate: a horde's strength range grows by
+ * `horde.growthPerWeek` for every full week since the run began, a raid's by
+ * `raid.growthPerWeek` for every full week since raids started
+ * (`attackStrengthRange`). Growth only moves the range, not the random draw,
+ * so it never changes when anything happens.
  *
  * Each period and each raid day has its own random stream, so the events of
  * one never shift another's.
@@ -31,7 +39,19 @@ export interface ScheduledEvent {
 
 const PERIOD = EVENT_RULES.periodDays * TURNS_PER_DAY;
 const SPACING = EVENT_RULES.spacingDays * TURNS_PER_DAY;
+const WEEK = DAYS_PER_WEEK * TURNS_PER_DAY;
 const STAY = EVENT_RULES.caravan.stayDays * TURNS_PER_DAY;
+
+/** The strength range of a horde attack or raid arriving at `turn`, after weekly growth. */
+export function attackStrengthRange(
+  kind: 'horde' | 'raid',
+  turn: number,
+): { min: number; max: number } {
+  const rules = EVENT_RULES[kind];
+  const since = kind === 'raid' ? (EVENT_RULES.raid.startDay - 1) * TURNS_PER_DAY : 0;
+  const bonus = Math.max(0, Math.floor((turn - since) / WEEK)) * rules.growthPerWeek;
+  return { min: rules.strength.min + bonus, max: rules.strength.max + bonus };
+}
 
 const periodRng = (seed: string, period: number) =>
   createRng(deriveSeed(seed, `${STREAMS.events}/block${period}`));
@@ -75,7 +95,7 @@ function hordeOf(seed: string, period: number): ScheduledEvent | null {
   );
   if (options.length === 0) return null;
   const turn = rng.pick(options);
-  const { min, max } = EVENT_RULES.horde.strength;
+  const { min, max } = attackStrengthRange('horde', turn);
   return { kind: 'horde', turn, strength: rng.int(min, max) };
 }
 
@@ -90,16 +110,36 @@ function nearHorde(seed: string, turn: number): boolean {
   return false;
 }
 
-/** The raid on a day (1-based), if there is one. */
-function raidOn(seed: string, day: number): ScheduledEvent | null {
+/** A day's raid as rolled and cleared of caravans and hordes, before the gap between raids is applied. */
+function candidateRaidOn(seed: string, day: number): ScheduledEvent | null {
   if (day < EVENT_RULES.raid.startDay) return null;
   const rng = createRng(deriveSeed(seed, `${STREAMS.events}/raid/day${day}`));
   if (!rng.chance(EVENT_RULES.raid.dailyChance)) return null;
   const turn = (day - 1) * TURNS_PER_DAY + rng.int(0, TURNS_PER_DAY - 1);
-  const { min, max } = EVENT_RULES.raid.strength;
+  const { min, max } = attackStrengthRange('raid', turn);
   const strength = rng.int(min, max);
   if (nearCaravan(seed, turn) || nearHorde(seed, turn)) return null;
   return { kind: 'raid', turn, strength };
+}
+
+/**
+ * The raid on a day (1-based), if there is one: the candidate, unless a raid
+ * on one of the days before it is less than `raid.minGapDays` earlier.
+ * (Only days with a candidate look back, so the recursion stays short.)
+ */
+function raidOn(seed: string, day: number): ScheduledEvent | null {
+  const raid = candidateRaidOn(seed, day);
+  if (!raid) return null;
+  const gap = EVENT_RULES.raid.minGapDays * TURNS_PER_DAY;
+  for (
+    let d = Math.max(EVENT_RULES.raid.startDay, day - EVENT_RULES.raid.minGapDays);
+    d < day;
+    d++
+  ) {
+    const earlier = raidOn(seed, d);
+    if (earlier && raid.turn - earlier.turn < gap) return null;
+  }
+  return raid;
 }
 
 /** Every event arriving from turn `from` to turn `to` (inclusive), in order. */

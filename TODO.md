@@ -10,7 +10,6 @@
 - [ ] Implement logistics / storage area. Limit base storage, this increases it. Level 2 allows refridgeration and food no longer spoils at base (requires generator)
 - [ ] Implement Latrine. Implement sickness that raises gradually for each survivor and will decrease health and causes stress after a certain treshold. Requires resting a turn at base to clean up. Level 2 is showers which reduce more sickness.
 - [ ] Implement radio tower. Requires generator. Can now attract friendly survivors to the base.
-- [ ] Add escalating difficulty. The horde grows larger each passing week.
 - [ ] Add new random events (weather etc.)
 - [ ] Allows custom survivor picture upload for users.
 - [ ] When recruiting neutral survivors at location, the person whose Charm score is used get a bonus relationship score with them both ways.

@@ -1,6 +1,6 @@
 import { EVENT_RULES } from '@/content';
 import { TURNS_PER_DAY } from '../time';
-import { eventsBetween, type ScheduledEvent } from './schedule';
+import { attackStrengthRange, eventsBetween, type ScheduledEvent } from './schedule';
 
 const PERIOD = EVENT_RULES.periodDays * TURNS_PER_DAY;
 const STAY = EVENT_RULES.caravan.stayDays * TURNS_PER_DAY;
@@ -128,5 +128,78 @@ describe('eventsBetween', () => {
       }
     }
     expect(overlaps).toBe(0);
+  });
+});
+
+describe('escalating attacks', () => {
+  const week = 7 * TURNS_PER_DAY;
+  it('grows a horde’s min and max by 75 every week from the start', () => {
+    const { min, max } = EVENT_RULES.horde.strength;
+    expect(attackStrengthRange('horde', 1)).toEqual({ min, max });
+    expect(attackStrengthRange('horde', week - 1)).toEqual({ min, max });
+    expect(attackStrengthRange('horde', week)).toEqual({ min: min + 75, max: max + 75 });
+    expect(attackStrengthRange('horde', 3 * week + 5)).toEqual({ min: min + 225, max: max + 225 });
+  });
+
+  it('grows raids by 25 a week counted from when raids start', () => {
+    const { min, max } = EVENT_RULES.raid.strength;
+    const start = (EVENT_RULES.raid.startDay - 1) * TURNS_PER_DAY;
+    expect(attackStrengthRange('raid', start)).toEqual({ min, max });
+    expect(attackStrengthRange('raid', start + week)).toEqual({ min: min + 25, max: max + 25 });
+    expect(attackStrengthRange('raid', start + 4 * week)).toEqual({
+      min: min + 100,
+      max: max + 100,
+    });
+  });
+
+  it('is applied to scheduled attacks without moving them', () => {
+    for (const seed of SEEDS) {
+      for (const e of eventsBetween(seed, 0, YEAR)) {
+        if (e.kind === 'caravan') continue;
+        const { min, max } = attackStrengthRange(e.kind, e.turn);
+        expect(e.strength).toBeGreaterThanOrEqual(min);
+        expect(e.strength).toBeLessThanOrEqual(max);
+      }
+    }
+  });
+});
+
+describe('raid spacing', () => {
+  const raids = (seed: string) => eventsBetween(seed, 0, YEAR).filter((e) => e.kind === 'raid');
+
+  it('keeps raids at least 3 days apart', () => {
+    const gap = EVENT_RULES.raid.minGapDays * TURNS_PER_DAY;
+    let count = 0;
+    for (const seed of SEEDS) {
+      const r = raids(seed);
+      count += r.length;
+      for (let i = 1; i < r.length; i++) {
+        expect(
+          (r[i] as ScheduledEvent).turn - (r[i - 1] as ScheduledEvent).turn,
+        ).toBeGreaterThanOrEqual(gap);
+      }
+    }
+    expect(count).toBeGreaterThan(0);
+  });
+
+  it('still keeps clear of caravans and hordes', () => {
+    const spacing = EVENT_RULES.spacingDays * TURNS_PER_DAY;
+    for (const seed of SEEDS) {
+      const all = eventsBetween(seed, 0, YEAR);
+      for (const raid of all.filter((e) => e.kind === 'raid')) {
+        for (const e of all.filter((x) => x.kind !== 'raid')) {
+          const end = e.leavesAtTurn ?? e.turn;
+          expect(raid.turn < e.turn - spacing || raid.turn > end + spacing).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('gives the same raids however the range is sliced', () => {
+    const from = YEAR / 2;
+    for (const seed of SEEDS.slice(0, 5)) {
+      const whole = eventsBetween(seed, 0, YEAR).filter((e) => e.turn >= from);
+      expect(eventsBetween(seed, from, YEAR).map(key)).toEqual(whole.map(key));
+    }
   });
 });

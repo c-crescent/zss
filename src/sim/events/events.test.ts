@@ -7,7 +7,7 @@ import type { GameState } from '../state';
 import { TURNS_PER_DAY } from '../time';
 import { resolveTurn } from '../turn';
 import { caravanStock, upcomingEvents } from './run';
-import { eventsBetween, type ScheduledEvent } from './schedule';
+import { attackStrengthRange, eventsBetween, type ScheduledEvent } from './schedule';
 import { canTrade, trade } from './trade';
 
 const PERIOD = EVENT_RULES.periodDays * TURNS_PER_DAY;
@@ -78,7 +78,7 @@ describe('event schedule', () => {
       for (const e of year(seed)) {
         expect(e.turn).toBeGreaterThan(0);
         if (e.kind === 'caravan') continue;
-        const { min, max } = EVENT_RULES[e.kind].strength;
+        const { min, max } = attackStrengthRange(e.kind, e.turn);
         expect(e.strength).toBeGreaterThanOrEqual(min);
         expect(e.strength).toBeLessThanOrEqual(max);
       }

@@ -30,17 +30,23 @@ export const EVENT_RULES = {
   },
 
   horde: {
-    /** Taken off the base's fortification when it arrives. */
+    /** Taken off the base's fortification when it arrives (in the first week). */
     strength: { min: 50, max: 150 },
+    /** Both ends of the strength grow by this much for every full week since the run began. */
+    growthPerWeek: 75,
   },
 
   raid: {
     /** Raids only happen from this day on. */
     startDay: 15,
+    /** Raids are at least this many days apart (an earlier raid wins over a later one too close). */
+    minGapDays: 3,
     /** Chance of a raid on any given day (unless it's too close to another event). */
     dailyChance: 0.1,
-    /** Taken off the base's fortification when it arrives. */
+    /** Taken off the base's fortification when it arrives (in the first week of raids). */
     strength: { min: 10, max: 50 },
+    /** Both ends of the strength grow by this much for every full week since raids started (`startDay`). */
+    growthPerWeek: 25,
   },
 
   /** With this facility built, the base sees events coming this many turns ahead. */
