@@ -1,10 +1,12 @@
 import { produce } from 'immer';
-import { ITEMS } from '@/content';
+import { EVENT_RULES, ITEMS } from '@/content';
 import { gameOverBlock } from '../gameOver';
 import {
   addStack,
   ensureEquipped,
+  skillValue,
   takeFromStack,
+  type Human,
   type HumanId,
   type InventoryStack,
 } from '../humans';
@@ -16,8 +18,11 @@ import { humansAtBase } from '../transfer';
  * Trading with a caravan at the base (instant). The player picks goods to
  * buy and items to pay with, from the base's storage or from survivors at
  * the base. A trade goes through when what's paid is worth at least what's
- * bought (by the items' trade `value`). Bought goods go into the base's
- * storage; payment goes into the caravan's stock.
+ * bought (by the items' trade `value`), after the barter discount: the best
+ * Barter skill of anyone at the base (even if they're building or cooking)
+ * takes EVENT_RULES.caravan.barterDiscountPerPoint off the asking price per
+ * point. Bought goods go into the base's storage; payment goes into the
+ * caravan's stock.
  */
 
 /** Some of one stack: by its index in the caravan's stock, the base, or a survivor's inventory. */
@@ -42,11 +47,45 @@ function paySource(state: GameState, from: PayLine['from']): InventoryStack[] | 
   return humansAtBase(state).find((h) => h.id === from)?.inventory ?? null;
 }
 
+/** Who haggles with the caravan, and what it takes off the asking price. */
+export interface BarterDiscount {
+  barterer: Human;
+  skill: number;
+  /** Percent off the caravan's asking price, e.g. 17.5. */
+  percent: number;
+}
+
+/**
+ * The barter discount from the survivor at the base with the best Barter
+ * skill (busy or not; the first in the roster on a tie), or null if nobody
+ * is at the base.
+ */
+export function barterDiscount(state: GameState): BarterDiscount | null {
+  let best: Human | null = null;
+  for (const h of humansAtBase(state)) {
+    if (!best || skillValue(h, 'barter') > skillValue(best, 'barter')) best = h;
+  }
+  if (!best) return null;
+  const skill = skillValue(best, 'barter');
+  const percent = Math.min(100, skill * EVENT_RULES.caravan.barterDiscountPerPoint * 100);
+  return { barterer: best, skill, percent };
+}
+
+/** What an offer is worth, in dollars. */
+export interface TradeTotals {
+  /** The caravan's goods at their list value. */
+  listed: number;
+  /** What the caravan asks: `listed` less the barter discount, rounded to the dollar. */
+  buy: number;
+  /** What's offered in payment. */
+  pay: number;
+}
+
 /** What the offer is worth each way ($), counting only lines that make sense. */
-export function tradeTotals(state: GameState, offer: TradeOffer): { buy: number; pay: number } {
+export function tradeTotals(state: GameState, offer: TradeOffer): TradeTotals {
   // Only positive lines count, matching canTrade and trade, which skip the
   // rest: a negative line must never lower the price.
-  const buy = offer.buy.reduce((sum, l) => {
+  const listed = offer.buy.reduce((sum, l) => {
     if (l.quantity <= 0) return sum;
     const stack = state.caravan?.stock[l.index];
     return sum + (stack ? valueOf(stack, l.quantity) : 0);
@@ -56,7 +95,9 @@ export function tradeTotals(state: GameState, offer: TradeOffer): { buy: number;
     const stack = paySource(state, l.from)?.[l.index];
     return sum + (stack ? valueOf(stack, l.quantity) : 0);
   }, 0);
-  return { buy, pay };
+  const percent = barterDiscount(state)?.percent ?? 0;
+  const buy = Math.round((listed * (100 - percent)) / 100);
+  return { listed, buy, pay };
 }
 
 /** Why the trade can't go through, or null if it can. */
@@ -130,10 +171,15 @@ export function trade(state: GameState, offer: TradeOffer): GameState {
 
     for (const s of bought) draft.baseInventory = addStack(draft.baseInventory, s);
     for (const s of paid) caravan.stock = addStack(caravan.stock, s);
+    const discount = barterDiscount(state);
+    const haggled =
+      discount && totals.buy < totals.listed
+        ? ` (${discount.barterer.info.firstName} haggled it down from $${totals.listed})`
+        : '';
     addLog(draft, {
       turn: draft.turnsElapsed,
       tone: 'success',
-      message: `Traded with the caravan: $${totals.pay} of goods for $${totals.buy}.`,
+      message: `Traded with the caravan: $${totals.pay} of goods for $${totals.buy}${haggled}.`,
     });
   });
 }

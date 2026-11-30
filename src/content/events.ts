@@ -22,6 +22,11 @@ export const EVENT_RULES = {
     stock: { min: 5, max: 10 },
     /** How many of each (weapons and vehicles: always 1). */
     quantity: { min: 1, max: 5 },
+    /**
+     * Each point of Barter (the best of everyone at the base) takes this much
+     * off the caravan's asking price: 0.005 = 0.5% a point (Barter 40 → 20% off; the most, 100 → 50%).
+     */
+    barterDiscountPerPoint: 0.005,
   },
 
   horde: {

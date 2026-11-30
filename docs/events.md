@@ -31,5 +31,12 @@ changes.
   **Trading** (`trade.ts`, instant; `TradePanel`, opened from the Base card
   or panel while a caravan is here): pick goods to buy and items to pay
   with (base storage and survivors at the base); `canTrade` needs what's
-  paid (by item `value`) ≥ what's bought. Goods go to base storage, payment
-  to the caravan.
+  paid (by item `value`) ≥ what the caravan asks. Goods go to base storage,
+  payment to the caravan. **Bartering** (`barterDiscount`): the survivor at
+  the base with the best Barter skill (busy building, cooking or fortifying
+  or not; first in the roster on a tie; nobody if everyone is away) takes
+  `EVENT_RULES.caravan.barterDiscountPerPoint` (0.5%) per point off the
+  asking price (up to 50% at Barter 100, which takes Mental 20 and all 80
+  trained points): `tradeTotals` gives `listed`, `buy` (the asking price after
+  the discount, rounded to the dollar) and `pay`. The panel shows who
+  haggles and the percentage, and the log says when it saved anything.

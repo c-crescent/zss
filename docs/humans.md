@@ -25,7 +25,7 @@ yet). This file covers humans.
   experience (`gainExperience`, in `applyNeeds`). Every 100 XP is a level
   (extra carries over) worth 15 skill points (`skillPointsPerLevel`). `spendSkillPoints()` (instant)
   adds 1 trained point per skill point, up to `roomInSkill()` (max trained
-  points = skill max 80 − attribute max 20 = 60). After any turn where someone levelled up, the
+  points = skill max 100 − attribute max 20 = 80). After any turn where someone levelled up, the
   store queues them in `survivorPanel` (`levelUp: true`) and the survivor
   panel opens for each in turn, with skill points at the top. Unspent
   points are kept and can be spent whenever the survivor's panel is opened.
@@ -35,8 +35,9 @@ yet). This file covers humans.
   are Cooking (used in the Kitchen: see [base.md](base.md)), Engineering and
   Medicine (each point heals 1 more health whenever the survivor uses
   medicine: see [survival.md](survival.md)). (Cooking replaced Electronics, which did nothing.)
-- **Skill value = linked attribute + trained points**, capped at 80.
-  `Human.trainedSkills` stores only the points (0–60; every skill starts
+- **Skill value = linked attribute + trained points**, capped at 100 (so only
+  an attribute of 20 with all 80 trained points reaches 100).
+  `Human.trainedSkills` stores only the points (0–80; every skill starts
   at 0). New humans get boosts: each number in
   `HUMAN_RULES.skills.startingSpread` (15, 15, 10, 10, 5, 5) goes to a
   different random skill. Always read a skill through `skillValue()`,

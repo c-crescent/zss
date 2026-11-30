@@ -9,7 +9,7 @@ import type { Human } from './human';
  * same few lines, so they can never disagree.
  *
  * "Strength" and "Mental" below are attributes (1–20). "Endurance" is a
- * skill value (1–80: attribute + trained points; see skillValue()).
+ * skill value (1–100: attribute + up to 80 trained points; see skillValue()).
  */
 
 type Skilled = Pick<Human, 'attributes' | 'trainedSkills'>;
@@ -158,7 +158,7 @@ export function experienceToNextLevel(_level: number): number {
 
 /**
  * A skill's value: its linked attribute plus the ranks trained in it,
- * kept within HUMAN_RULES.skills min–max (1–80).
+ * kept within HUMAN_RULES.skills min–max (1–100).
  */
 export function skillValue(human: Skilled, skill: SkillId): number {
   const { min, max } = HUMAN_RULES.skills;
@@ -166,7 +166,7 @@ export function skillValue(human: Skilled, skill: SkillId): number {
   return Math.min(max, Math.max(min, value));
 }
 
-/** Most points a skill can have trained: skill max − attribute max (80 − 20 = 60). */
+/** Most points a skill can have trained: skill max − attribute max (100 − 20 = 80). */
 export const MAX_TRAINED_RANKS = HUMAN_RULES.skills.max - HUMAN_RULES.attributes.max;
 
 /** Total weight (kg) of everything in a survivor's inventory. */

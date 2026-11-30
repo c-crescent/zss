@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ITEMS } from '@/content';
 import {
+  barterDiscount,
   canTrade,
   fullName,
   humansAtBase,
@@ -41,6 +42,7 @@ export function TradePanel({ open, onOpenChange }: TradePanelProps) {
     }),
   };
   const totals = tradeTotals(game, offer);
+  const discount = barterDiscount(game);
   const blocked = canTrade(game, offer);
   const sources: { id: string; name: string; items: InventoryStack[] }[] = [
     { id: 'base', name: 'Base storage', items: game.baseInventory },
@@ -52,11 +54,31 @@ export function TradePanel({ open, onOpenChange }: TradePanelProps) {
       open={open}
       onOpenChange={onOpenChange}
       title="Trade with the caravan"
-      subtitle={`They take goods worth at least as much as they give. Leaving in ${duration(caravan.leavesAtTurn - game.turnsElapsed)}.`}
+      subtitle={
+        <span className="flex flex-wrap gap-x-4">
+          <span>
+            They take goods worth at least what they ask. Leaving in{' '}
+            {duration(caravan.leavesAtTurn - game.turnsElapsed)}.
+          </span>
+          {discount && (
+            <span data-testid="barter">
+              {fullName(discount.barterer)} haggles (Barter {discount.skill}):{' '}
+              <span className="text-success">{discount.percent}% off</span> their asking price.
+            </span>
+          )}
+        </span>
+      }
       footer={
         <>
           <span className="mr-auto text-sm tabular-nums" data-testid="trade-totals">
-            You get <span className="text-ink">{formatDollars(totals.buy)}</span> · you give{' '}
+            You get <span className="text-ink">{formatDollars(totals.listed)}</span>
+            {totals.buy < totals.listed && (
+              <>
+                {' '}
+                for <span className="text-ink">{formatDollars(totals.buy)}</span>
+              </>
+            )}{' '}
+            · you give{' '}
             <span className={totals.pay >= totals.buy ? 'text-success' : 'text-warn'}>
               {formatDollars(totals.pay)}
             </span>

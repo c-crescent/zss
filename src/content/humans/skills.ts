@@ -4,7 +4,7 @@ import type { AttributeId } from './attributes';
  * HUMAN SKILLS
  *
  * Learned abilities. A skill's value is its linked attribute plus the
- * points trained in it, up to 80 (limits in HUMAN_RULES, rules.ts). Points
+ * points trained in it (up to 80), at most 100 (limits in HUMAN_RULES, rules.ts). Points
  * start at 0 (plus a few starting boosts); survivors gain more by levelling
  * up.
  *
@@ -103,7 +103,8 @@ export const SKILLS = {
   barter: {
     name: 'Barter',
     attribute: 'mental',
-    description: 'Getting a good deal when trading with other survivors.',
+    description:
+      'Getting a good deal when trading. The best barterer at the base takes 0.5% a point off a caravan’s asking price.',
   },
   intimidate: {
     name: 'Intimidate',

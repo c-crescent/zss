@@ -1,19 +1,19 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { newGame, skillValue, type GameState, type Human } from '@/sim';
+import { MAX_TRAINED_RANKS, newGame, skillValue, type GameState, type Human } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { SkillAllocator } from './SkillAllocator';
 
 const fresh = newGame('UI-ALLOCATE');
 
-/** h1 with `points` skill points and 58 trained points in Stealth (2 from the cap of 60). */
+/** h1 with `points` skill points and Stealth 2 trained points from the cap (MAX_TRAINED_RANKS). */
 function setup(points = 5): Human {
   const first = fresh.humans[0] as Human;
   const h: Human = {
     ...first,
     stats: { ...first.stats, skillPoints: points },
-    trainedSkills: { ...first.trainedSkills, stealth: 58 },
+    trainedSkills: { ...first.trainedSkills, stealth: MAX_TRAINED_RANKS - 2 },
   };
   useGameStore.setState({
     game: { ...fresh, humans: [h, ...fresh.humans.slice(1)] },

@@ -38,10 +38,11 @@ export const HUMAN_RULES = {
      * Every attribute point therefore adds one point to each linked skill.
      *
      * The final value always stays within min–max. Because attributes go up
-     * to 20 and skills up to 80, a skill can have at most 60 trained points.
+     * to 20 and skills up to 100, a skill can have at most 80 trained points
+     * (so only an attribute of 20 reaches 100).
      */
     min: 1,
-    max: 80,
+    max: 100,
     /**
      * Trained points at the start (every skill begins at 0): each number
      * goes to a different random skill, so two skills get +15, two others

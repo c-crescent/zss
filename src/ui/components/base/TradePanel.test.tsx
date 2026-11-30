@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { addItem, countItem, newGame } from '@/sim';
+import { addItem, barterDiscount, countItem, fullName, newGame, tradeTotals } from '@/sim';
 import { AUTOSAVE_SLOT, deleteSave } from '@/persistence/db';
 import { useGameStore } from '@/store/gameStore';
 import { App } from '../../App';
@@ -41,8 +41,17 @@ describe('Trade screen', () => {
     expect(tradeButton).toBeDisabled();
     const crowbars = within(panel).getAllByLabelText('Pay with Crowbar from Base storage');
     for (const box of crowbars) fireEvent.change(box, { target: { value: '1' } });
+    // The best barterer at the base haggles the $240 asking price down.
+    const game0 = useGameStore.getState().game;
+    const discount = barterDiscount(game0);
+    if (!discount) throw new Error('nobody at the base');
+    const asking = tradeTotals(game0, { buy: [{ index: 0, quantity: 1 }], pay: [] }).buy;
+    expect(asking).toBe(Math.round(240 * (1 - discount.percent / 100)));
+    expect(within(panel).getByTestId('barter')).toHaveTextContent(
+      `${fullName(discount.barterer)} haggles (Barter ${discount.skill}): ${discount.percent}% off`,
+    );
     expect(within(panel).getByTestId('trade-totals')).toHaveTextContent(
-      'You get $240 · you give $266',
+      `You get $240 for $${asking} · you give $266`,
     );
     expect(tradeButton).toBeEnabled();
     fireEvent.click(tradeButton);

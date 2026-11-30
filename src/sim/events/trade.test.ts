@@ -6,18 +6,30 @@ import type { GameState } from '../state';
 import { TURNS_PER_DAY } from '../time';
 import { resolveTurn } from '../turn';
 import { eventsBetween } from './schedule';
-import { canTrade, trade, tradeTotals, type TradeOffer } from './trade';
+import { barterDiscount, canTrade, trade, tradeTotals, type TradeOffer } from './trade';
 
 /**
- * Prices used below: pistol $250, crowbar $18, flashlight $15, rope $10,
+ * Prices used below: pistol $240, crowbar $38, flashlight $15, rope $10,
  * first aid kit $40, canned beans $3.
  */
 
-/** A caravan selling `stock`, a base holding `base`, and survivors carrying only their weapon. */
+/** `h` with a Barter skill of exactly `value` (Mental + trained points). */
+const withBarter = (h: Human, value: number): Human => ({
+  ...h,
+  attributes: { ...h.attributes, mental: Math.min(value, 1) },
+  trainedSkills: { ...h.trainedSkills, barter: value - Math.min(value, 1) },
+});
+
+/**
+ * A caravan selling `stock`, a base holding `base`, and survivors carrying
+ * their kit. Everyone's Barter is 1 (0.5% off), which rounds away on the
+ * small sums below, so these tests see list prices.
+ */
 function market(stock: InventoryStack[], base: InventoryStack[] = []): GameState {
   const game = newGame('TRADE-UNIT');
   return {
     ...game,
+    humans: game.humans.map((h) => withBarter(h, 1)),
     baseInventory: base,
     caravan: { arrivedAtTurn: 0, leavesAtTurn: 12, stock },
   };
@@ -46,7 +58,66 @@ describe('tradeTotals', () => {
         { from: 'nobody', index: 0, quantity: 1 }, // not a survivor
       ],
     };
-    expect(tradeTotals(g, offer)).toEqual({ buy: 35, pay: 76 });
+    expect(tradeTotals(g, offer)).toEqual({ listed: 35, buy: 35, pay: 76 });
+  });
+});
+
+describe('bartering', () => {
+  const offer: TradeOffer = { buy: [{ index: 0, quantity: 1 }], pay: [] };
+  /** A $250 caravan sale (a pistol), with h2's Barter set to `skill`. */
+  const haggling = (skill: number, away: string[] = []): GameState => {
+    const g = market(addItem([], 'pistol'));
+    return {
+      ...g,
+      humans: g.humans.map((h) => (h.id === 'h2' ? withBarter(h, skill) : h)),
+      missions: away.length
+        ? [
+            {
+              id: 'm1',
+              kind: 'scout',
+              locationId: g.locations[0]?.id ?? '',
+              humanIds: away,
+              startedAtTurn: 0,
+            },
+          ]
+        : [],
+    };
+  };
+
+  it('takes 0.5% off the asking price per point of the best Barter at the base', () => {
+    const g = haggling(40);
+    const discount = barterDiscount(g);
+    expect(discount?.barterer.id).toBe('h2');
+    expect(discount?.skill).toBe(40);
+    expect(discount?.percent).toBe(20);
+    expect(EVENT_RULES.caravan.barterDiscountPerPoint).toBe(0.005);
+    expect(tradeTotals(g, offer)).toEqual({ listed: 240, buy: 192, pay: 0 });
+    expect(tradeTotals(haggling(25), offer).buy).toBe(210); // 240 × 0.875
+    expect(tradeTotals(haggling(33), offer).buy).toBe(200); // 240 × 0.835 = 200.4
+  });
+
+  it('counts survivors at the base even when busy, but not those away', () => {
+    const building = haggling(40);
+    const busy = {
+      ...building,
+      base: { ...building.base, cooking: { cookId: 'h2', ingredients: ['cannedBeans' as const] } },
+    };
+    expect(barterDiscount(busy)?.barterer.id).toBe('h2');
+    const away = haggling(40, ['h2']);
+    expect(barterDiscount(away)?.skill).toBe(1);
+    expect(barterDiscount(haggling(40, ['h1', 'h2', 'h3']))).toBeNull();
+  });
+
+  it('lets a cheaper payment through, and logs the haggling', () => {
+    const g = withInventory(haggling(40), 'h1', addItem([], 'firstAidKit', 5)); // $200
+    const pay = { ...offer, pay: [{ from: 'h1', index: 0, quantity: 5 }] };
+    expect(tradeTotals(haggling(1), pay).buy).toBe(239);
+    expect(canTrade(g, pay)).toBeNull();
+    const next = trade(g, pay);
+    expect(countItem(next.baseInventory, 'pistol')).toBe(1);
+    expect(next.log.at(-1)?.message).toMatch(
+      /\$200 of goods for \$192 \(.+ haggled it down from \$240\)/,
+    );
   });
 });
 
@@ -164,7 +235,7 @@ describe('trade', () => {
         { from: 'base', index: 1, quantity: 2 }, // first aid kits $80
       ],
     };
-    expect(tradeTotals(g, offer)).toEqual({ buy: 95, pay: 98 });
+    expect(tradeTotals(g, offer)).toEqual({ listed: 95, buy: 95, pay: 98 });
     const next = trade(g, offer);
     expect(next).not.toBe(g);
     expect(countItem(next.baseInventory, 'rope')).toBe(5);

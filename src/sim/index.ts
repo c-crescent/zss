@@ -165,6 +165,7 @@ export { canApplyMedicine, applyMedicine } from './medicine';
 export { canSetColourTag, setColourTag } from './colourTag';
 export { canEquipWeapon, equipWeapon } from './equip';
 export {
+  barterDiscount,
   canSeeEventsComing,
   canTrade,
   eventsBetween,
