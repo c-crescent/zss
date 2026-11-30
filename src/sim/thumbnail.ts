@@ -3,6 +3,7 @@ import { THUMBNAIL_RULES } from '@/content';
 import { gameOverBlock } from './gameOver';
 import type { HumanId } from './humans';
 import type { GameState } from './state';
+import { isPngDataUrl } from './text';
 
 /**
  * Survivor thumbnails (instant, cosmetic): a survivor can show a small
@@ -13,11 +14,8 @@ import type { GameState } from './state';
  * from every survivor showing it.
  */
 
-const DATA_URL = /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/;
-
-/** Whether `url` is a PNG data URL small enough to keep. */
-export const isThumbnail = (url: string) =>
-  url.length <= THUMBNAIL_RULES.maxLength && DATA_URL.test(url);
+/** Whether `url` is a PNG data URL small enough to keep (see isPngDataUrl). */
+export const isThumbnail = (url: string) => isPngDataUrl(url, THUMBNAIL_RULES.maxLength);
 
 /** Why `humanId` can't be given the picture `url` (or have it cleared, with null), or null if they can. */
 export function canSetThumbnail(

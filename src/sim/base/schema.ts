@@ -9,6 +9,7 @@ import {
   type ItemId,
 } from '@/content';
 import { maxLevel } from './building';
+import { cleanText } from '../text';
 import type { BaseState } from './state';
 
 const facilityId = z.enum(FACILITY_IDS as unknown as [FacilityId, ...FacilityId[]]);
@@ -16,7 +17,11 @@ const facilityId = z.enum(FACILITY_IDS as unknown as [FacilityId, ...FacilityId[
 /** Validates the base's properties loaded from a save. */
 export const BaseStateSchema: z.ZodType<BaseState> = z
   .object({
-    name: z.string().trim().min(1).max(BASE_RULES.maxNameLength),
+    name: z
+      .string()
+      .min(1)
+      .max(BASE_RULES.maxNameLength)
+      .refine((s) => cleanText(s) === s, 'Unsafe characters in name'),
     survivorSlots: z.number().int().min(0),
     staticDefence: z.number().min(0),
     facilities: z.array(facilityId),

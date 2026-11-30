@@ -16,6 +16,7 @@ import {
   type ItemId,
   type OccupationId,
 } from '@/content';
+import { cleanText, isPngDataUrl } from '../text';
 import { CAPPED_STATS, MAX_TRAINED_RANKS, statMax } from './formulas';
 import type { Human, InventoryStack } from './human';
 import { canMerge, vehicleCount } from './inventory';
@@ -79,13 +80,21 @@ export const InventorySchema = z
     }
   }) as z.ZodType<InventoryStack[]>;
 
+/** A name that is already clean (see cleanText), at most HUMAN_RULES.maxNameLength long. */
+const nameText = (min: number) =>
+  z
+    .string()
+    .min(min)
+    .max(HUMAN_RULES.maxNameLength)
+    .refine((s) => cleanText(s) === s, 'Unsafe characters in name');
+
 /** Validates a Human loaded from a save. Must match the Human interface. */
 export const HumanSchema: z.ZodType<Human> = z
   .object({
     id: z.string(),
     info: z.object({
-      firstName: z.string(),
-      lastName: z.string(),
+      firstName: nameText(1),
+      lastName: nameText(0),
       age: z.number().int().min(age.min),
       gender: z.enum(GENDER_IDS as unknown as [GenderId, ...GenderId[]]),
       occupation: z.enum(OCCUPATION_IDS as unknown as [OccupationId, ...OccupationId[]]),
@@ -105,7 +114,10 @@ export const HumanSchema: z.ZodType<Human> = z
     }),
     trainedSkills: scores(SKILL_IDS, 0, MAX_TRAINED_RANKS),
     colourTag: z.enum(COLOUR_TAG_IDS as unknown as [ColourTagId, ...ColourTagId[]]).nullable(),
-    thumbnail: z.string().max(THUMBNAIL_RULES.maxLength).nullable(),
+    thumbnail: z
+      .string()
+      .refine((url) => isPngDataUrl(url, THUMBNAIL_RULES.maxLength), 'Not a PNG picture')
+      .nullable(),
     inventory: InventorySchema.refine(
       (stacks) => vehicleCount(stacks) <= ITEM_RULES.maxVehiclesPerSurvivor,
       { message: 'A survivor can only have one vehicle' },

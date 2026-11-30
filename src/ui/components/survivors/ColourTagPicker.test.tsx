@@ -11,7 +11,7 @@ import { ColourTagPicker } from './ColourTagPicker';
 import { SurvivorRoster } from './SurvivorRoster';
 
 vi.mock('../../thumbnail', () => ({
-  pictureToThumbnail: vi.fn(async () => 'data:image/png;base64,QUJD'),
+  pictureToThumbnail: vi.fn(async () => 'data:image/png;base64,iVBORw0KGgoQUJD'),
 }));
 
 const show = (game: GameState) => {
@@ -79,7 +79,9 @@ describe('colour tags', () => {
     });
     await waitFor(() => expect(useGameStore.getState().game.thumbnails).toHaveLength(1));
     expect(pictureToThumbnail).toHaveBeenCalledWith(file);
-    expect(useGameStore.getState().game.humans[0]?.thumbnail).toBe('data:image/png;base64,QUJD');
+    expect(useGameStore.getState().game.humans[0]?.thumbnail).toBe(
+      'data:image/png;base64,iVBORw0KGgoQUJD',
+    );
     // The picture replaces the chevron: an image in the button, no chevron.
     expect(chevron().querySelector('img')).not.toBeNull();
     expect(chevron().querySelector('svg')).toBeNull();
@@ -93,12 +95,14 @@ describe('colour tags', () => {
       within(secondCard).getByRole('button', { name: `Colour tag for ${secondName}` }),
     );
     fireEvent.click(screen.getByRole('button', { name: 'Use saved picture 1' }));
-    expect(useGameStore.getState().game.humans[1]?.thumbnail).toBe('data:image/png;base64,QUJD');
+    expect(useGameStore.getState().game.humans[1]?.thumbnail).toBe(
+      'data:image/png;base64,iVBORw0KGgoQUJD',
+    );
     expect(useGameStore.getState().game.thumbnails).toHaveLength(1);
   });
 
   it('clears a picture with No picture, keeping it in the library', () => {
-    const url = 'data:image/png;base64,QUJD';
+    const url = 'data:image/png;base64,iVBORw0KGgoQUJD';
     show({
       ...game,
       thumbnails: [url],
@@ -111,7 +115,7 @@ describe('colour tags', () => {
   });
 
   it('shows the picture instead of the colour tag in lists, never both', () => {
-    const url = 'data:image/png;base64,QUJD';
+    const url = 'data:image/png;base64,iVBORw0KGgoQUJD';
     show({
       ...game,
       thumbnails: [url],
@@ -124,7 +128,7 @@ describe('colour tags', () => {
   });
 
   it('deletes a picture from the library, clearing it from survivors using it', () => {
-    const url = 'data:image/png;base64,QUJD';
+    const url = 'data:image/png;base64,iVBORw0KGgoQUJD';
     show({
       ...game,
       thumbnails: [url],
@@ -137,7 +141,7 @@ describe('colour tags', () => {
   });
 
   it('shows a picture at 16px in lists and 32px in the survivor panel, menu before the name', () => {
-    const url = 'data:image/png;base64,QUJD';
+    const url = 'data:image/png;base64,iVBORw0KGgoQUJD';
     useGameStore.setState({
       game: {
         ...game,

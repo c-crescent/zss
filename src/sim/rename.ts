@@ -3,10 +3,12 @@ import { HUMAN_RULES } from '@/content';
 import { gameOverBlock } from './gameOver';
 import { fullName, type HumanId } from './humans';
 import type { GameState } from './state';
+import { cleanText } from './text';
 
 /**
  * Renaming a survivor: an instant, cosmetic action. The name is free text
- * (it doesn't have to be "first last"): it is trimmed, must be non-empty, at
+ * (it doesn't have to be "first last"): it is cleaned (cleanText: no control or
+ * invisible characters, spaces collapsed), must be non-empty, at
  * most HUMAN_RULES.maxNameLength characters, and not taken by another
  * survivor (ignoring capitals). It's stored as the whole `firstName`, with an
  * empty `lastName`, so fullName() shows exactly what the player typed.
@@ -22,7 +24,7 @@ export function canRenameHuman(
   if (over) return over;
   const human = state.humans.find((h) => h.id === humanId);
   if (!human) return 'Unknown survivor.';
-  const trimmed = name.trim();
+  const trimmed = cleanText(name);
   if (trimmed.length === 0) return 'A survivor needs a name.';
   if (trimmed.length > HUMAN_RULES.maxNameLength) {
     return `The name can be at most ${HUMAN_RULES.maxNameLength} characters.`;
@@ -35,7 +37,7 @@ export function canRenameHuman(
 /** Gives a survivor a new name (trimmed). Instant; unchanged if refused. */
 export function renameHuman(state: GameState, humanId: HumanId, name: string): GameState {
   if (canRenameHuman(state, humanId, name)) return state;
-  const trimmed = name.trim();
+  const trimmed = cleanText(name);
   const human = state.humans.find((h) => h.id === humanId);
   if (!human || fullName(human) === trimmed) return state;
   return produce(state, (draft) => {

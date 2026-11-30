@@ -71,3 +71,20 @@ changes.
   must use.
 - Skills are displayed grouped by attribute order, then value (high to low),
   then name, filling each column top to bottom (`src/ui/sortSkills.ts`).
+
+## Free-form text and escaping
+
+React escapes every string it draws, and nothing in the game writes
+HTML (`dangerouslySetInnerHTML`, `innerHTML`, `href` from user text are not
+used: keep it that way). The real risk is text that _looks_ different from what
+it is, so all player text goes through `cleanText()` (`src/sim/text.ts`):
+control, zero-width and right-to-left-override characters are removed,
+spaces collapsed, text normalised (NFC). It is applied to survivor names, the
+base name and seeds (seeds also capped at `MAX_SEED_LENGTH`), so a hidden
+character can't make a duplicate or spoofed name. Saves are untrusted too:
+`HumanSchema`, `BaseStateSchema` and the save schema refuse names that
+aren't already clean or too long, and pictures that aren't an inline PNG data
+URL (`isPngDataUrl`, so no links to other sites or script URLs as `<img>`
+sources). Picture files must be PNG, JPEG, GIF, WebP, AVIF or BMP (not SVG)
+under 20 MB, and are redrawn onto a canvas, so nothing from the file survives
+but pixels. Numeric inputs are clamped on every change.

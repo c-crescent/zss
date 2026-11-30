@@ -10,7 +10,7 @@ import {
   setThumbnail,
 } from './thumbnail';
 
-const pic = (n: number) => `data:image/png;base64,AAAA${n}`;
+const pic = (n: number) => `data:image/png;base64,iVBORw0KGgo${n}`;
 
 describe('thumbnails', () => {
   const game = newGame('THUMBS');
@@ -24,6 +24,10 @@ describe('thumbnails', () => {
     expect(isThumbnail(pic(1))).toBe(true);
     expect(isThumbnail('https://example.com/a.png')).toBe(false);
     expect(isThumbnail('data:image/svg+xml;base64,AAAA')).toBe(false);
+    expect(isThumbnail('data:image/png;base64,AAAA')).toBe(false); // no PNG signature
+    expect(isThumbnail('data:image/png;base64,iVBORw0KGgo" onerror="x')).toBe(false);
+    expect(isThumbnail('javascript:alert(1)')).toBe(false);
+    expect(isThumbnail('https://example.com/a.png')).toBe(false);
     expect(isThumbnail(`${pic(1)}${'A'.repeat(THUMBNAIL_RULES.maxLength)}`)).toBe(false);
     expect(canSetThumbnail(game, 'h1', 'nope')).toBe('Not a valid thumbnail.');
   });

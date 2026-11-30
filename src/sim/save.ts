@@ -5,6 +5,7 @@ import { HumanSchema, InventorySchema } from './humans';
 import { LocationSchema } from './locations';
 import { MissionSchema } from './missions';
 import type { GameState } from './state';
+import { isPngDataUrl } from './text';
 
 /**
  * Save format. Saves are untrusted input (old versions, hand-edited files,
@@ -56,7 +57,11 @@ export const GameStateSchema = z.object({
     })
     .nullable(),
   radioRecruit: HumanSchema.nullable(),
-  thumbnails: z.array(z.string().max(THUMBNAIL_RULES.maxLength)).max(THUMBNAIL_RULES.libraryMax),
+  thumbnails: z
+    .array(
+      z.string().refine((url) => isPngDataUrl(url, THUMBNAIL_RULES.maxLength), 'Not a PNG picture'),
+    )
+    .max(THUMBNAIL_RULES.libraryMax),
   weather: z.object({
     current: z
       .object({

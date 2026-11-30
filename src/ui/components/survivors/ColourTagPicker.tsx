@@ -33,7 +33,7 @@ export function ColourTagPicker({ human, large = false }: { human: Human; large?
       const refused = setThumbnail(human.id, await pictureToThumbnail(file));
       setProblem(refused);
     } catch {
-      setProblem('That file couldn’t be read as a picture.');
+      setProblem('That file couldn’t be read as a supported picture (PNG, JPEG, GIF, WebP).');
     }
   };
 
@@ -43,7 +43,7 @@ export function ColourTagPicker({ human, large = false }: { human: Human; large?
       <input
         ref={fileInput}
         type="file"
-        accept="image/*"
+        accept="image/png,image/jpeg,image/gif,image/webp,image/avif,image/bmp"
         hidden
         aria-label={`Picture file for ${fullName(human)}`}
         onChange={(e) => {

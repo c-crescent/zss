@@ -1,7 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useState } from 'react';
 import { HUMAN_RULES } from '@/content';
-import { getClock } from '@/sim';
+import { getClock, MAX_SEED_LENGTH } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
 
 interface NewGameDialogProps {
@@ -81,6 +81,7 @@ export function NewGameDialog({ open, onOpenChange }: NewGameDialogProps) {
                     value={seed}
                     onChange={(e) => setSeed(e.target.value)}
                     placeholder="Random"
+                    maxLength={MAX_SEED_LENGTH}
                     spellCheck={false}
                     autoComplete="off"
                     className="mt-1 block w-full rounded border border-line bg-raised px-3 py-2 font-mono text-ink uppercase placeholder:text-faint placeholder:normal-case focus:border-accent focus:outline-none"

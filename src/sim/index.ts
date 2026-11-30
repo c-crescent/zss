@@ -216,6 +216,7 @@ export { storageCapacity, storageRoom, storageWeight, storedWeight } from './sto
 export { canEatFood, consumedVerb, eatFood, foodGain, isDrink } from './eat';
 export { canSetColourTag, setColourTag } from './colourTag';
 export { canRenameHuman, renameHuman } from './rename';
+export { cleanText, MAX_SEED_LENGTH } from './text';
 export {
   canRemoveThumbnail,
   canSetThumbnail,

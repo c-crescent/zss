@@ -22,6 +22,7 @@
  * streams, a change to one system leaves the others' outcomes untouched.
  * Pick a new, unique stream name for each new system.
  */
+import { cleanText, MAX_SEED_LENGTH } from './text';
 
 /** Characters used in generated seeds: no 0/O, 1/I/L or U, so seeds are easy to read aloud. */
 export const SEED_ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
@@ -41,7 +42,7 @@ export function generateSeed(random: () => number): string {
 
 /** Canonical form of a seed typed by a player. */
 export function normalizeSeed(input: string): string {
-  return input.trim().toUpperCase();
+  return cleanText(input).slice(0, MAX_SEED_LENGTH).trim().toUpperCase();
 }
 
 /**
