@@ -10,6 +10,8 @@ import {
   PLACE_NAMES,
   ZOMBIE_TIER_IDS,
   ZOMBIE_TIERS,
+  categoryWeight,
+  typeCategories,
   type ItemCategoryId,
 } from '@/content';
 import { addItem, generateHuman, type InventoryStack } from '../humans';
@@ -68,12 +70,14 @@ export function generateLocation(
   const distance = rng.int(LOCATION_RULES.distance.min, LOCATION_RULES.distance.max);
 
   // Hidden: items, from a few of the categories this type can hold.
-  const categories = pickSome(
+  const weight = (c: ItemCategoryId) => categoryWeight(type, c);
+  const categories = pickSomeWeighted(
     rng,
-    LOCATION_TYPES[type].categories,
+    typeCategories(type),
     rng.int(LOCATION_RULES.categories.min, LOCATION_RULES.categories.max),
+    weight,
   );
-  const items = rollItems(rng, categories, weekStartTurn(week));
+  const items = rollItems(rng, categories, weight, weekStartTurn(week));
 
   // Hidden: zombies, then maybe another survivor.
   const zombies = rng.pickWeighted(ZOMBIE_TIER_IDS, (z) => ZOMBIE_TIERS[z].weight);
@@ -91,11 +95,13 @@ export function generateLocation(
 
 /**
  * Rolls item stacks so that every chosen category is represented at least
- * once, then fills the remaining stacks from any of the chosen categories.
+ * once, then fills the remaining stacks from the chosen categories, the
+ * more likely ones (by the location type's weights) more often.
  */
 function rollItems(
   rng: Rng,
   categories: readonly ItemCategoryId[],
+  weight: (category: ItemCategoryId) => number,
   turn: number,
 ): InventoryStack[] {
   const inCategory = (c: ItemCategoryId) =>
@@ -105,7 +111,7 @@ function rollItems(
 
   let items: InventoryStack[] = [];
   for (let i = 0; i < stackCount; i++) {
-    const category = i < categories.length ? categories[i] : rng.pick(categories);
+    const category = i < categories.length ? categories[i] : rng.pickWeighted(categories, weight);
     if (!category) continue;
     const item = rng.pick(inCategory(category));
     const quantity = rng.int(itemQuantity.min, itemQuantity.max);
@@ -120,13 +126,19 @@ function weekStartTurn(week: number): number {
   return (week - 1) * DAYS_PER_WEEK * TURNS_PER_DAY;
 }
 
-/** `count` different entries from `items`, in random order. */
-function pickSome<T>(rng: Rng, items: readonly T[], count: number): T[] {
+/** `count` different entries from `items`, each pick weighted, in the order picked. */
+function pickSomeWeighted<T>(
+  rng: Rng,
+  items: readonly T[],
+  count: number,
+  weight: (item: T) => number,
+): T[] {
   const pool = [...items];
   const picked: T[] = [];
   while (picked.length < count && pool.length > 0) {
-    const index = rng.int(0, pool.length - 1);
-    picked.push(pool.splice(index, 1)[0] as T);
+    const item = rng.pickWeighted(pool, weight);
+    pool.splice(pool.indexOf(item), 1);
+    picked.push(item);
   }
   return picked;
 }

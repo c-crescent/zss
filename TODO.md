@@ -1,5 +1,4 @@
 - [ ] Add more pre-built facilities as base packages for game creation.
-- [ ] Add weighting to item types for location types. Farms should give food more often etc.
 - [ ] Add weighting to location spawn. Prevent too many giant hordes.
 - [ ] Fix item stack spawn at locations. Fewer weapons, more foods etc.
 - [ ] Implement Watchtower upgrade to get a warning even futher ahead.
@@ -8,7 +7,6 @@
 - [ ] Implement parking area. Limit the amount of vehicles by parking spaces at a base, and parking area increases this amount.
 - [ ] Implement training area. Assign survivors here to significantly increase xp gain. Upgrade to get a chance to increase attribute.
 - [ ] Implement generator. Requires gas cans to fuel. Powers certain facilities or their upgrades.
-- [ ] Implement facilities levels.
 - [ ] Implement Barbed Wire. Permanently increases your base fortification.
 - [ ] Differentiate raids and hordes. Raids causes a game over if no one is at base, hordes don't.
 - [ ] Implement logistics / storage area. Limit base storage, this increases it. Level 2 allows refridgeration and food no longer spoils at base (requires generator)

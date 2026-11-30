@@ -19,6 +19,14 @@ changes.
   finish scouting). Scouted locations show "(Scouted)" in `text-success`, or
   "(Empty)" in `text-warn` once they have no items left.
   Item categories are derived from the hidden items.
+  **Item weighting:** each location type in `src/content/locations/locationTypes.ts`
+  has a `categories` table of weights (item category → number; only the
+  ratios within a type matter; leave a category out for never). A location
+  picks `LOCATION_RULES.categories` of them without replacement, weighted,
+  gets one stack of each, and fills the other stacks by the same weights
+  (`generateLocation` / `rollItems`, `src/sim/locations/generate.ts`).
+  Edit the numbers by hand to rebalance; changing them changes what every
+  existing seed generates.
 - **Missions** (`src/sim/missions/`): the player assigns survivors with a
   location's + during a turn; these are `MissionOrder`s held in the store
   (not saved) and passed to `resolveTurn(state, orders)`, which starts them.

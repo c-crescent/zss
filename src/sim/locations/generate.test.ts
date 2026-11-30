@@ -1,4 +1,4 @@
-import { ITEMS, LOCATION_RULES, LOCATION_TYPES, ZOMBIE_TIERS } from '@/content';
+import { ITEMS, LOCATION_RULES, typeCategories, ZOMBIE_TIERS } from '@/content';
 import { generateLocations, hasSignsOfSurvivors, itemCategories } from './generate';
 import { LocationSchema } from './schema';
 
@@ -46,7 +46,7 @@ describe('generateLocations', () => {
 
   it('only has items from categories its type can hold', () => {
     for (const location of allLocations()) {
-      const allowed: readonly string[] = LOCATION_TYPES[location.type].categories;
+      const allowed: readonly string[] = typeCategories(location.type);
       for (const stack of location.hidden.items) {
         expect(allowed).toContain(ITEMS[stack.item].category);
       }
@@ -100,5 +100,25 @@ describe('generateLocations', () => {
     expect(tiers.size).toBe(Object.keys(ZOMBIE_TIERS).length);
     const attitudes = new Set(allLocations().flatMap((l) => l.hidden.npc?.attitude ?? []));
     expect(attitudes.size).toBe(3);
+  });
+});
+
+describe('item weighting by location type', () => {
+  it('gives farms mostly food and pharmacies mostly medicine', () => {
+    const share = (type: 'farm' | 'pharmacy', category: string) => {
+      const stacks = allLocations()
+        .filter((l) => l.type === type)
+        .flatMap((l) => l.hidden.items);
+      return stacks.filter((s) => ITEMS[s.item].category === category).length / stacks.length;
+    };
+    expect(share('farm', 'food')).toBeGreaterThan(0.4);
+    expect(share('pharmacy', 'medicine')).toBeGreaterThan(0.6);
+  });
+
+  it('follows the weights: a heavier category is found more often', () => {
+    const farm = allLocations().filter((l) => l.type === 'farm');
+    const count = (c: string) =>
+      farm.filter((l) => l.hidden.items.some((s) => ITEMS[s.item].category === c)).length;
+    expect(count('food')).toBeGreaterThan(count('vehicle'));
   });
 });

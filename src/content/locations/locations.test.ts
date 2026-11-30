@@ -23,8 +23,10 @@ describe('location content', () => {
   });
 
   it.each(Object.entries(LOCATION_TYPES))('%s only lists categories that have items', (_, t) => {
-    expect(t.categories.length).toBeGreaterThan(0);
-    for (const c of t.categories) {
+    const weights = Object.entries(t.categories);
+    expect(weights.length).toBeGreaterThan(0);
+    for (const [c, w] of weights) {
+      expect(w).toBeGreaterThan(0);
       expect(Object.values(ITEMS).some((i) => i.category === c)).toBe(true);
     }
   });
