@@ -26,7 +26,7 @@ describe('FacilitiesSection', () => {
   it('counts facilities under construction towards the slots used', () => {
     const section = show(
       withBase({
-        facilities: ['latrine', 'watchtower'],
+        facilities: ['garden', 'watchtower'],
         construction: [
           { facility: 'kitchen', toLevel: 1, builderId: null, workDone: 0, spent: {} },
         ],
@@ -37,13 +37,13 @@ describe('FacilitiesSection', () => {
   });
 
   it('lists the built facilities, with what each does on hover', async () => {
-    const section = show(withBase({ facilities: ['latrine', 'watchtower'] }));
+    const section = show(withBase({ facilities: ['garden', 'watchtower'] }));
     const built = within(section).getByRole('list', { name: 'Built facilities' });
     expect(
       within(built)
         .getAllByRole('listitem')
         .map((li) => li.textContent),
-    ).toEqual(['Latrine', 'WatchtowerLv 1/2↑']); // the Watchtower can go up to a radio tower
+    ).toEqual(['Garden', 'WatchtowerLv 1/2↑']); // the Watchtower can go up to a radio tower
     expect(within(section).queryByRole('list', { name: 'Under construction' })).toBeNull();
     fireEvent.focus(within(built).getByText('Watchtower'));
     expect((await screen.findAllByText(FACILITIES.watchtower.description)).length).toBeGreaterThan(
@@ -56,13 +56,13 @@ describe('FacilitiesSection', () => {
       withBase({
         construction: [
           { facility: 'kitchen', toLevel: 1, builderId: null, workDone: 0, spent: {} },
-          { facility: 'latrine', toLevel: 1, builderId: null, workDone: 1, spent: {} },
+          { facility: 'garden', toLevel: 1, builderId: null, workDone: 1, spent: {} },
         ],
       }),
     );
     const building = within(section).getByRole('list', { name: 'Under construction' });
     expect(within(building).getByRole('listitem', { name: 'Building Kitchen' })).toBeVisible();
-    expect(within(building).getByRole('listitem', { name: 'Building Latrine' })).toBeVisible();
+    expect(within(building).getByRole('listitem', { name: 'Building Garden' })).toBeVisible();
     expect(within(section).queryByRole('list', { name: 'Built facilities' })).toBeNull();
     expect(section).not.toHaveTextContent('Nothing built yet.');
   });

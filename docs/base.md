@@ -14,7 +14,9 @@ changes.
   `totalFortification()` = its Static Defence (`base.staticDefence`) + the
   fight score of everyone at the base; nothing else adds to it (there is no
   Fortify job any more). 14 facilities (`src/content/base/facilities.ts`),
-  each buildable once, into 10 facility slots (in-progress builds count).
+  each buildable once (except the Workshop and Latrine: `disabled: true` in
+  `FacilityDef`, listed but `canBuild` refuses them until they're implemented),
+  into 10 facility slots (in-progress builds count).
   Building needs the facility's materials (Wood, Components, Machine Parts,
   Electronic Parts: resource items) at the base, from the base inventory and
   survivors at the base. `startBuilding()` is instant: it uses the materials

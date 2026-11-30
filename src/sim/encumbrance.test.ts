@@ -72,8 +72,8 @@ describe('over-encumbrance', () => {
         20,
       ),
     };
-    g = startBuilding(g, 'latrine');
-    expect(canAssignBuilder(g, 'latrine', 'h1')).toBeNull();
+    g = startBuilding(g, 'garden');
+    expect(canAssignBuilder(g, 'garden', 'h1')).toBeNull();
     const resting = overloaded();
     const tired = {
       ...resting,
@@ -82,7 +82,7 @@ describe('over-encumbrance', () => {
       ),
     };
     expect(h1(resolveTurn(tired, [], {}, ['h1'])).stats.stamina).toBe(25); // resting: +15
-    g = assignBuilder(g, 'latrine', 'h1');
+    g = assignBuilder(g, 'garden', 'h1');
     expect(resolveTurn(g).base.construction[0]?.workDone).toBe(1);
   });
 });

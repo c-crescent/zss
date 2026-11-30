@@ -104,8 +104,8 @@ describe('rest orders', () => {
 
   it('takes a survivor off resting when they start a job at the base', () => {
     useGameStore.getState().setResting('h1', true);
-    useGameStore.getState().build('latrine');
-    expect(useGameStore.getState().setBuilder('latrine', 'h1')).toBeNull();
+    useGameStore.getState().build('garden');
+    expect(useGameStore.getState().setBuilder('garden', 'h1')).toBeNull();
     expect(useGameStore.getState().rests).toEqual([]);
     expect(useGameStore.getState().setResting('h1', true)).toMatch(/building/);
   });

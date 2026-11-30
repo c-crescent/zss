@@ -80,9 +80,9 @@ describe('facility levels', () => {
       ...withKitchen(),
       base: { ...withKitchen().base, facilities: [], levels: {} },
     };
-    g = assignBuilder(startBuilding(g, 'latrine'), 'latrine', 'h1');
-    while (!g.base.facilities.includes('latrine')) g = resolveTurn(g);
-    expect(g.base.levels.latrine).toBe(1);
+    g = assignBuilder(startBuilding(g, 'garden'), 'garden', 'h1');
+    while (!g.base.facilities.includes('garden')) g = resolveTurn(g);
+    expect(g.base.levels.garden).toBe(1);
     expect(newGame('PKG', undefined, 'chef').base.levels).toEqual({ kitchen: 1 });
   });
 });
@@ -139,12 +139,12 @@ describe('upgrading', () => {
   });
 
   it('refuses facilities that aren’t built, only have one level, or lack materials', () => {
-    expect(canUpgrade(withKitchen(), 'latrine')).toMatch(/isn't built/);
-    const withLatrine = {
+    expect(canUpgrade(withKitchen(), 'garden')).toMatch(/isn't built/);
+    const withGarden = {
       ...withKitchen(),
-      base: { ...withKitchen().base, facilities: ['latrine' as const], levels: { latrine: 1 } },
+      base: { ...withKitchen().base, facilities: ['garden' as const], levels: { garden: 1 } },
     };
-    expect(canUpgrade(withLatrine, 'latrine')).toMatch(/highest level/);
+    expect(canUpgrade(withGarden, 'garden')).toMatch(/highest level/);
     const poor = { ...withKitchen(), baseInventory: [] };
     expect(canUpgrade(poor, 'kitchen')).toMatch(
       /^Needs 3 Wood, 3 Components, 1 Machine Parts more/,
@@ -169,7 +169,7 @@ describe('upgrading', () => {
       base: {
         ...g.base,
         construction: [
-          { facility: 'latrine' as const, toLevel: 2, builderId: null, workDone: 0, spent: {} },
+          { facility: 'garden' as const, toLevel: 2, builderId: null, workDone: 0, spent: {} },
         ],
       },
     };

@@ -87,9 +87,9 @@ describe('assigning a trainee', () => {
           { item: 'components', quantity: 10 },
         ],
       },
-      'latrine',
+      'garden',
     );
-    expect(canAssignBuilder(withBuild, 'latrine', 'h1')).toMatch(/is training/);
+    expect(canAssignBuilder(withBuild, 'garden', 'h1')).toMatch(/is training/);
   });
 
   it('refuses survivors busy elsewhere', () => {
@@ -103,9 +103,9 @@ describe('assigning a trainee', () => {
             { item: 'components', quantity: 10 },
           ],
         },
-        'latrine',
+        'garden',
       ),
-      'latrine',
+      'garden',
       'h1',
     );
     expect(canTrain(building, 'h1')).toMatch(/is building/);

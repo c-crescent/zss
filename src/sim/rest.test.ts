@@ -28,7 +28,7 @@ describe('canRest', () => {
   it('refuses survivors busy at the base', () => {
     let g = newGame('REST');
     g = { ...g, baseInventory: addItem(addItem(g.baseInventory, 'wood', 20), 'components', 10) };
-    expect(canRest(assignBuilder(startBuilding(g, 'latrine'), 'latrine', 'h1'), 'h1')).toMatch(
+    expect(canRest(assignBuilder(startBuilding(g, 'garden'), 'garden', 'h1'), 'h1')).toMatch(
       /building/,
     );
     const cooking: GameState = {

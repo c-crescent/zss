@@ -166,7 +166,7 @@ describe('being busy costs 5 stamina', () => {
   it('while building', () => {
     let game = bare();
     game = { ...game, baseInventory: addItem(addItem([], 'wood', 20), 'components', 10) };
-    game = assignBuilder(startBuilding(game, 'latrine'), 'latrine', 'h1');
+    game = assignBuilder(startBuilding(game, 'garden'), 'garden', 'h1');
     expect(activityOf(game, 'h1')).toBe('building');
     const before = h1(game).stats.stamina;
     expect(h1(resolveTurn(game)).stats.stamina).toBe(before - R.busyStaminaCost);

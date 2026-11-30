@@ -200,7 +200,8 @@ export function constructionBy(
 export function canBuild(state: GameState, facility: FacilityId): string | null {
   const over = gameOverBlock(state);
   if (over) return over;
-  const def = FACILITIES[facility];
+  const def: FacilityDef = FACILITIES[facility];
+  if (def.disabled) return `${def.name} isn't available yet.`;
   if (state.base.facilities.includes(facility)) return `${def.name} is already built.`;
   if (state.base.construction.some((c) => c.facility === facility)) {
     return `${def.name} is already being built.`;

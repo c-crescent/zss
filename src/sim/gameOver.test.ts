@@ -18,7 +18,7 @@ describe('game over', () => {
   const game = newGame('GAME-OVER');
   const dead = { ...game, humans: [] };
   const location = game.locations[0]?.id ?? '';
-  const facility: FacilityId = 'workshop';
+  const facility: FacilityId = 'diningArea';
 
   it('is over only once nobody is left alive', () => {
     expect(isGameOver(game)).toBe(false);

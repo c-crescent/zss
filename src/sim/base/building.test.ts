@@ -1,4 +1,11 @@
-import { BASE_STARTING_SUPPLIES, FACILITIES, FACILITY_IDS, SKILL_IDS } from '@/content';
+import {
+  BASE_STARTING_SUPPLIES,
+  FACILITIES,
+  FACILITY_IDS,
+  SKILL_IDS,
+  type FacilityDef,
+  type FacilityId,
+} from '@/content';
 import { addItem, countItem, statMax, type Human } from '../humans';
 import { canAssign } from '../missions';
 import { newGame } from '../newGame';
@@ -45,7 +52,8 @@ function withEngineering(h: Human, value: number): Human {
   return { ...changed, stats: { ...changed.stats, stamina } };
 }
 
-const latrine = (game: GameState) => game.base.construction.find((c) => c.facility === 'latrine');
+const defs: Record<FacilityId, FacilityDef> = FACILITIES;
+const garden = (game: GameState) => game.base.construction.find((c) => c.facility === 'garden');
 
 describe('a new base', () => {
   it('starts named Base, with 10 survivor slots, no Static Defence and no facilities', () => {
@@ -73,17 +81,17 @@ describe('a new base', () => {
 
 describe('starting a build', () => {
   it('needs the materials at the base, and says what is missing', () => {
-    const game = withMaterials({ wood: 5 }); // latrine needs 6 wood, 2 components
-    expect(canBuild(game, 'latrine')).toBe('Needs 1 Wood, 2 Components more at the base.');
-    expect(canBuild(withMaterials({ wood: 6, components: 2 }), 'latrine')).toBeNull();
+    const game = withMaterials({ wood: 5 }); // garden needs 6 wood, 2 components
+    expect(canBuild(game, 'garden')).toBe('Needs 1 Wood, 2 Components more at the base.');
+    expect(canBuild(withMaterials({ wood: 6, components: 2 }), 'garden')).toBeNull();
   });
 
   it('uses up the materials, and starts with no builder', () => {
-    const game = startBuilding(withMaterials({ wood: 10, components: 3 }), 'latrine');
+    const game = startBuilding(withMaterials({ wood: 10, components: 3 }), 'garden');
     expect(countItem(game.baseInventory, 'wood')).toBe(4);
     expect(countItem(game.baseInventory, 'components')).toBe(1);
-    expect(latrine(game)).toEqual({
-      facility: 'latrine',
+    expect(garden(game)).toEqual({
+      facility: 'garden',
       toLevel: 1,
       builderId: null,
       workDone: 0,
@@ -116,21 +124,28 @@ describe('starting a build', () => {
     expect(materialsAtBase(carrying).wood).toBe(9);
     expect(materialBreakdown(carrying).wood).toEqual({ stored: 4, carried: 5, total: 9 });
 
-    const next = startBuilding(carrying, 'latrine'); // 6 wood: 4 from base, 2 from survivor
+    const next = startBuilding(carrying, 'garden'); // 6 wood: 4 from base, 2 from survivor
     expect(countItem(next.baseInventory, 'wood')).toBe(0);
     expect(countItem(next.humans[0]?.inventory ?? [], 'wood')).toBe(3);
   });
 
-  it('builds each facility only once, into 10 slots for 12 facilities', () => {
+  it('refuses facilities that are not implemented yet', () => {
+    const game = withMaterials({ wood: 999, components: 999, machineParts: 99 });
+    expect(canBuild(game, 'workshop')).toBe("Workshop isn't available yet.");
+    expect(canBuild(game, 'latrine')).toBe("Latrine isn't available yet.");
+    expect(startBuilding(game, 'workshop')).toBe(game);
+  });
+
+  it('builds each facility only once, into 10 slots for the facilities that can be built', () => {
     let game = withMaterials({ wood: 999, components: 999, machineParts: 99, electronicParts: 99 });
-    game = startBuilding(game, 'latrine');
-    expect(canBuild(game, 'latrine')).toMatch(/already being built/);
-    for (const id of FACILITY_IDS.filter((f) => f !== 'latrine').slice(0, 9)) {
+    game = startBuilding(game, 'garden');
+    expect(canBuild(game, 'garden')).toMatch(/already being built/);
+    for (const id of FACILITY_IDS.filter((f) => f !== 'garden' && !defs[f].disabled).slice(0, 9)) {
       game = startBuilding(game, id);
     }
     expect(facilitySlotsUsed(game)).toBe(10);
     const eleventh = FACILITY_IDS.find(
-      (id) => !game.base.construction.some((c) => c.facility === id),
+      (id) => !defs[id].disabled && !game.base.construction.some((c) => c.facility === id),
     );
     if (!eleventh) throw new Error('need 12 facilities');
     expect(canBuild(game, eleventh)).toMatch(/All 10 facility slots/);
@@ -139,29 +154,29 @@ describe('starting a build', () => {
 
 describe('builders', () => {
   it('makes no progress without a builder', () => {
-    let game = startBuilding(withMaterials({ wood: 6, components: 2 }), 'latrine');
+    let game = startBuilding(withMaterials({ wood: 6, components: 2 }), 'garden');
     for (let i = 0; i < 10; i++) game = resolveTurn(game);
-    expect(latrine(game)?.workDone).toBe(0);
-    const c = latrine(game);
+    expect(garden(game)?.workDone).toBe(0);
+    const c = garden(game);
     if (!c) throw new Error('construction missing');
     expect(constructionTurnsLeft(game, c)).toBeNull();
     expect(game.base.facilities).toEqual([]);
   });
 
   it('progresses one turn of work per turn with a builder, then finishes', () => {
-    let game = startBuilding(withMaterials({ wood: 6, components: 2 }), 'latrine');
-    game = assignBuilder(game, 'latrine', 'h1');
-    const needed = FACILITIES.latrine.buildTurns; // Engineering 1: no reduction
+    let game = startBuilding(withMaterials({ wood: 6, components: 2 }), 'garden');
+    game = assignBuilder(game, 'garden', 'h1');
+    const needed = FACILITIES.garden.buildTurns; // Engineering 1: no reduction
     for (let i = 1; i < needed; i++) {
       game = resolveTurn(game);
-      const c = latrine(game);
+      const c = garden(game);
       if (!c) throw new Error('finished too early');
       expect(constructionTurnsLeft(game, c)).toBe(needed - i);
     }
     game = resolveTurn(game);
     expect(game.base.construction).toEqual([]);
-    expect(game.base.facilities).toEqual(['latrine']);
-    expect(canBuild(game, 'latrine')).toMatch(/already built/);
+    expect(game.base.facilities).toEqual(['garden']);
+    expect(canBuild(game, 'garden')).toMatch(/already built/);
   });
 
   it('takes 1 turn off for every 5 Engineering, rounded down, to a minimum of 1', () => {
@@ -173,64 +188,64 @@ describe('builders', () => {
     expect(turnsFor(5)).toBe(base - 1);
     expect(turnsFor(12)).toBe(base - 2); // ⌊12 ÷ 5⌋ = 2
     expect(turnsFor(20)).toBe(base - 4);
-    expect(buildTime('latrine', withEngineering(h, 20)).result).toBe(1); // 4 − 4 = 0 → 1
+    expect(buildTime('diningArea', withEngineering(h, 20)).result).toBe(1); // 4 − 4 = 0 → 1
     expect(buildTime('clinic', withEngineering(h, 12)).working).toBe('12 − ⌊12 ÷ 5⌋');
   });
 
   it('finishes sooner with a skilled builder', () => {
-    let game = startBuilding(withMaterials({ wood: 6, components: 2 }), 'latrine');
+    let game = startBuilding(withMaterials({ wood: 10, components: 2 }), 'diningArea');
     const [first, ...rest] = game.humans;
     if (!first) throw new Error('no survivor');
     game = { ...game, humans: [withEngineering(first, 10), ...rest] };
-    game = assignBuilder(game, 'latrine', 'h1'); // 4 − 2 = 2 turns
+    game = assignBuilder(game, 'diningArea', 'h1'); // 4 − 2 = 2 turns
     game = resolveTurn(resolveTurn(game));
-    expect(game.base.facilities).toEqual(['latrine']);
+    expect(game.base.facilities).toEqual(['diningArea']);
   });
 
   it('allows only one builder per construction, and one construction per builder', () => {
     let game = withMaterials({ wood: 20, components: 10 });
-    game = startBuilding(startBuilding(game, 'latrine'), 'garden');
-    game = assignBuilder(game, 'latrine', 'h1');
-    game = assignBuilder(game, 'latrine', 'h2'); // replaces h1
-    expect(latrine(game)?.builderId).toBe('h2');
-    expect(canAssignBuilder(game, 'garden', 'h2')).toMatch(/already building the Latrine/);
-    expect(canAssignBuilder(game, 'garden', 'h1')).toBeNull();
+    game = startBuilding(startBuilding(game, 'garden'), 'diningArea');
+    game = assignBuilder(game, 'garden', 'h1');
+    game = assignBuilder(game, 'garden', 'h2'); // replaces h1
+    expect(garden(game)?.builderId).toBe('h2');
+    expect(canAssignBuilder(game, 'diningArea', 'h2')).toMatch(/already building the Garden/);
+    expect(canAssignBuilder(game, 'diningArea', 'h1')).toBeNull();
   });
 
   it('keeps builders at the base: no missions while building', () => {
-    let game = startBuilding(withMaterials({ wood: 6, components: 2 }), 'latrine');
-    game = assignBuilder(game, 'latrine', 'h1');
+    let game = startBuilding(withMaterials({ wood: 6, components: 2 }), 'garden');
+    game = assignBuilder(game, 'garden', 'h1');
     const locationId = game.locations[0]?.id ?? '';
-    expect(canAssign(game, 'h1', locationId, 'scout')).toMatch(/building the Latrine/);
+    expect(canAssign(game, 'h1', locationId, 'scout')).toMatch(/building the Garden/);
     expect(resolveTurn(game, [{ kind: 'scout', locationId, humanIds: ['h1'] }]).missions).toEqual(
       [],
     );
   });
 
   it('will not take a survivor who is away as builder', () => {
-    let game = startBuilding(withMaterials({ wood: 6, components: 2 }), 'latrine');
+    let game = startBuilding(withMaterials({ wood: 6, components: 2 }), 'garden');
     const locationId = game.locations[0]?.id ?? '';
     game = {
       ...game,
       locations: game.locations.map((l, i) => (i === 0 ? { ...l, distance: 3 } : l)),
     };
     game = resolveTurn(game, [{ kind: 'scout', locationId, humanIds: ['h1'] }]);
-    expect(canAssignBuilder(game, 'latrine', 'h1')).toMatch(/away/);
+    expect(canAssignBuilder(game, 'garden', 'h1')).toMatch(/away/);
   });
 });
 
 describe('cancelling', () => {
   it('gives every material back to the base and frees the slot', () => {
     const start = withMaterials({ wood: 10, components: 3 });
-    let game = startBuilding(start, 'latrine');
-    game = assignBuilder(game, 'latrine', 'h1');
+    let game = startBuilding(start, 'garden');
+    game = assignBuilder(game, 'garden', 'h1');
     game = resolveTurn(game); // some work done
-    game = cancelConstruction(game, 'latrine');
+    game = cancelConstruction(game, 'garden');
     expect(game.base.construction).toEqual([]);
     expect(countItem(game.baseInventory, 'wood')).toBe(10);
     expect(countItem(game.baseInventory, 'components')).toBe(3);
     expect(facilitySlotsUsed(game)).toBe(0);
-    expect(canBuild(game, 'latrine')).toBeNull();
+    expect(canBuild(game, 'garden')).toBeNull();
   });
 
   it('returns materials taken from survivors to the base', () => {
@@ -241,7 +256,7 @@ describe('cancelling', () => {
       ...game,
       humans: [{ ...first, inventory: addItem([], 'wood', 6) }, ...rest],
     };
-    g = cancelConstruction(startBuilding(g, 'latrine'), 'latrine');
+    g = cancelConstruction(startBuilding(g, 'garden'), 'garden');
     expect(countItem(g.baseInventory, 'wood')).toBe(6);
     expect(countItem(g.humans[0]?.inventory ?? [], 'wood')).toBe(0);
   });
@@ -249,8 +264,8 @@ describe('cancelling', () => {
 
 describe('saves', () => {
   it('saves and loads construction with its builder', () => {
-    let game = startBuilding(withMaterials({ wood: 6, components: 2 }), 'latrine');
-    game = resolveTurn(assignBuilder(game, 'latrine', 'h1'));
+    let game = startBuilding(withMaterials({ wood: 6, components: 2 }), 'garden');
+    game = resolveTurn(assignBuilder(game, 'garden', 'h1'));
     expect(deserialize(serialize(game))).toEqual(game);
   });
 });

@@ -43,6 +43,8 @@ export interface FacilityDef {
    * `buildTurns` ÷ BASE_RULES.upgradeDivisor, both rounded up.
    */
   maxLevel?: number;
+  /** True while the facility isn't implemented yet: it's listed but can't be built. */
+  disabled?: boolean;
 }
 
 export const FACILITIES = {
@@ -82,6 +84,7 @@ export const FACILITIES = {
     description: 'Repair weapons and vehicles, and craft equipment.',
     cost: { wood: 8, components: 8, machineParts: 4 },
     buildTurns: 10,
+    disabled: true,
   },
   watchtower: {
     name: 'Watchtower',
@@ -138,6 +141,7 @@ export const FACILITIES = {
     description: 'Keeps the base clean and disease at bay.',
     cost: { wood: 6, components: 2 },
     buildTurns: 4,
+    disabled: true,
   },
   logistics: {
     name: 'Storage Area',
