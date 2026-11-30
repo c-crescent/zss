@@ -94,6 +94,21 @@ describe('BaseCard', () => {
     expect(items[1]).toHaveTextContent('Watchtower · paused: needs a builder');
   });
 
+  it('shows stored weight against storage capacity, vehicles left out', () => {
+    const { game } = setup();
+    const state = {
+      ...game,
+      baseInventory: addItem(addItem([], 'wood', 10), 'familySedan', 1),
+      base: {
+        ...game.base,
+        facilities: [...game.base.facilities, 'logistics' as const],
+        levels: { ...game.base.levels, logistics: 1 },
+      },
+    };
+    const card = show(state);
+    expect(within(card).getByTestId('storage')).toHaveTextContent('20/1200 kg');
+  });
+
   it('shows parked vehicles against parking spaces, more with a Parking Area', () => {
     const { game } = setup();
     const state = {

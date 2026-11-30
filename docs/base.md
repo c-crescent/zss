@@ -27,7 +27,7 @@ changes.
   (`canAssign` refuses). `cancelConstruction()` (instant; the UI asks first)
   returns everything in `spent` to the base inventory.
 - **Facility levels and upgrades** (the Clinic has `maxLevel` 2, the
-  Parking Area 3, the Static Defence 10; the rest 1). `FacilityDef.maxLevel`
+  Parking Area 3, the Storage Area 5, the Static Defence 10; the rest 1). `FacilityDef.maxLevel`
   (default 1); `base.levels` holds each finished facility's level (1 when
   built, or from a starting package); `facilityLevel()` is 0 if not built.
   `startUpgrade()` (instant; `canUpgrade` refuses if not built, at max level,
@@ -86,6 +86,21 @@ changes.
   rename once the game is over. The name is used wherever the base is named:
   the Base card and panel titles, "At …" whereabouts, the place in death
   records and log lines, and item destinations.
+- **Storage** (`src/sim/storage.ts`): base storage holds
+  `storageCapacity()` = `BASE_RULES.storageCapacityKg` (1000 kg) + 200 kg
+  (`FACILITY_EFFECTS.logistics.storageKgPerLevel`) per **Storage Area**
+  level (facility id `logistics`, max level 5: up to 2000 kg). Stored =
+  `storedWeight()`: weight × quantity of everything in `baseInventory`
+  except vehicles (they need parking instead). Shown as "Storage n/max kg"
+  on the Base card and in the base panel's subtitle. Refused with "Base
+  storage is full: room for N kg more (of M kg)." when it won't fit:
+  dropping items at the base (`canDrop`), storing materials
+  (`canStoreMaterials`, `canStoreAllMaterials`: all or nothing), and caravan
+  purchases (`canTrade`: bought weight minus what's paid from storage). The
+  Well and Garden produce nothing while there's no room (the Garden still
+  rolls its crop, so later rolls don't shift). What can't be refused still
+  goes in, even over the limit: a dead survivor's belongings, materials
+  refunded by a cancelled build, a cooked meal.
 - **Base inventory:** `GameState.baseInventory`, rolled for a new run by
   `startingBaseInventory()` (`src/sim/base/supplies.ts`; numbers in
   `BASE_STARTING_SUPPLIES`, `src/content/base/starting.ts`): 3 different

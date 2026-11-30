@@ -14,6 +14,7 @@ import type { Location } from './locations';
 import { whereabouts } from './missions';
 import type { GameState } from './state';
 import { gameOverBlock } from './gameOver';
+import { storageFullReason, storageRoom, storageWeight } from './storage';
 
 /**
  * Moving items out of a survivor's inventory.
@@ -82,7 +83,11 @@ export function canDrop(
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > stack.quantity) {
     return `Choose between 1 and ${stack.quantity}.`;
   }
-  // The base overflows into new stacks; a location keeps one stack per item.
+  // The base overflows into new stacks, up to its storage weight; a location
+  // keeps one stack per item.
+  if (destination.type === 'base' && storageWeight([{ ...stack, quantity }]) > storageRoom(state)) {
+    return storageFullReason(state);
+  }
   if (
     destination.type === 'location' &&
     quantity > spaceFor(destinationItems(state, destination), stack)
@@ -183,7 +188,10 @@ export function canStoreMaterials(state: GameState, humanId: HumanId): string | 
   if (!human) return 'Unknown survivor.';
   if (itemDestination(state, humanId)?.type !== 'base') return 'Only at the base.';
   if (!human.inventory.some(isMaterial)) return `${human.info.firstName} has no materials.`;
-  return null; // the base never runs out of room: full stacks overflow into new ones
+  if (storageWeight(human.inventory.filter(isMaterial)) > storageRoom(state)) {
+    return storageFullReason(state);
+  }
+  return null;
 }
 
 /** Moves every construction material a survivor carries into the base's storage (instant). */
@@ -207,7 +215,9 @@ export function canStoreAllMaterials(state: GameState): string | null {
   const over = gameOverBlock(state);
   if (over) return over;
   const carriers = humansAtBase(state).filter((h) => h.inventory.some(isMaterial));
-  return carriers.length === 0 ? 'Nobody at the base is carrying materials.' : null;
+  if (carriers.length === 0) return 'Nobody at the base is carrying materials.';
+  const weight = storageWeight(carriers.flatMap((h) => h.inventory.filter(isMaterial)));
+  return weight > storageRoom(state) ? storageFullReason(state) : null;
 }
 
 /** Every survivor at the base puts all the materials they carry into storage (instant). */

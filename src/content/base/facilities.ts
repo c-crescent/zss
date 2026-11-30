@@ -130,10 +130,11 @@ export const FACILITIES = {
     buildTurns: 4,
   },
   logistics: {
-    name: 'Logistics',
-    description: 'Organised storage and supply planning.',
+    name: 'Storage Area',
+    description: 'Shelving and organised storage: base storage holds 200 kg more per level.',
     cost: { wood: 8, components: 6, electronicParts: 4 },
     buildTurns: 10,
+    maxLevel: 5,
   },
 } as const satisfies Record<string, FacilityDef>;
 
@@ -163,6 +164,8 @@ export const FACILITY_EFFECTS = {
    * every `repairPointsPerMaterial` points (rounded up).
    */
   staticDefence: { pointsPerLevel: 100, repairPerTurn: 100, repairPointsPerMaterial: 10 },
+  /** Storage Area (id `logistics`): each level adds this many kg to BASE_RULES.storageCapacityKg. */
+  logistics: { storageKgPerLevel: 200 },
   /** Each level adds this many parking spaces to BASE_RULES.startingParkingSpaces. */
   parkingArea: { spacesPerLevel: 3 },
   /** Survivors resting at the base gain this many times the usual stamina. */
@@ -193,6 +196,7 @@ export const FACILITY_EFFECTS = {
   well: { item: ItemId; perTurn: number };
   clinic: { healthMultiplier: number; extraTraumaLevel: number; extraTrauma: number };
   staticDefence: { pointsPerLevel: number; repairPerTurn: number; repairPointsPerMaterial: number };
+  logistics: { storageKgPerLevel: number };
   parkingArea: { spacesPerLevel: number };
   sleepingArea: { restStaminaMultiplier: number };
   diningArea: { foodRestoresMultiplier: number };

@@ -53,9 +53,11 @@ describe('facility levels', () => {
     delete kitchenDef.maxLevel;
     for (const id of Object.keys(FACILITIES) as FacilityId[])
       expect(maxLevel(id)).toBe(
-        ({ clinic: 2, parkingArea: 3, staticDefence: 10 } as Partial<Record<FacilityId, number>>)[
-          id
-        ] ?? 1,
+        (
+          { clinic: 2, parkingArea: 3, staticDefence: 10, logistics: 5 } as Partial<
+            Record<FacilityId, number>
+          >
+        )[id] ?? 1,
       );
   });
 

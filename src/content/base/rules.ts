@@ -21,6 +21,15 @@ export const BASE_RULES = {
    */
   startingParkingSpaces: 3,
 
+  /**
+   * Weight (kg) base storage holds without a Storage Area (each of its levels
+   * adds FACILITY_EFFECTS.logistics.storageKgPerLevel). Vehicles don't count.
+   * Moving items in, storing materials and caravan purchases are refused
+   * past it; the Well and Garden produce nothing while it's full (see
+   * src/sim/storage.ts).
+   */
+  storageCapacityKg: 1000,
+
   /** Most facilities the base can have, counting ones being built. */
   facilitySlots: 10,
 

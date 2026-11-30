@@ -2,6 +2,8 @@ import { useState } from 'react';
 import {
   humansOnMissions,
   parkingCapacity,
+  storageCapacity,
+  storedWeight,
   totalFortification,
   totalItems,
   vehiclesAtBase,
@@ -54,6 +56,12 @@ export function BasePanel({ open, onOpenChange }: BasePanelProps) {
             Survivors{' '}
             <span className="text-ink tabular-nums">
               {game.humans.length}/{game.base.survivorSlots}
+            </span>
+          </span>
+          <span>
+            Storage{' '}
+            <span className="text-ink tabular-nums" data-testid="base-panel-storage">
+              {storedWeight(game)}/{storageCapacity(game)} kg
             </span>
           </span>
           <span>

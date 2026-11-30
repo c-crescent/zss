@@ -3,6 +3,7 @@ import { addItem } from '../humans';
 import { addLog } from '../log';
 import type { Rng } from '../rng';
 import type { GameState } from '../state';
+import { fitsInStorage } from '../storage';
 import { TURNS_PER_DAY } from '../time';
 
 /**
@@ -43,11 +44,13 @@ export function foodRestores(
 
 /**
  * Turn phase: a finished Well adds FACILITY_EFFECTS.well.perTurn Water
- * Bottles to base storage every turn (not logged: it would flood the log).
+ * Bottles to base storage every turn (not logged: it would flood the log),
+ * unless storage has no room for them.
  */
 export function drawWater(draft: GameState): void {
   if (!hasFacility(draft, 'well')) return;
   const { item, perTurn } = FACILITY_EFFECTS.well;
+  if (!fitsInStorage(draft, item, perTurn)) return;
   draft.baseInventory = addItem(draft.baseInventory, item, perTurn, draft.turnsElapsed);
 }
 
@@ -61,7 +64,8 @@ export function gardenFirstHarvestTurn(state: Pick<GameState, 'base'>): number |
 /**
  * Turn phase: a garden that's been growing long enough adds
  * FACILITY_EFFECTS.garden.cropsPerTurn random vegetables to base storage
- * (rolled from the turn stream, so only once a garden is ready).
+ * (rolled from the turn stream, so only once a garden is ready), as long as
+ * storage has room for them.
  */
 export function growGarden(draft: GameState, rng: Rng): void {
   const first = gardenFirstHarvestTurn(draft);
@@ -69,6 +73,8 @@ export function growGarden(draft: GameState, rng: Rng): void {
   const { crops, cropsPerTurn } = FACILITY_EFFECTS.garden;
   const picked = Array.from({ length: cropsPerTurn }, () => rng.pick(crops));
   for (const item of picked) {
+    // Rolled either way (so a full store doesn't shift later rolls), kept only if it fits.
+    if (!fitsInStorage(draft, item, 1)) continue;
     draft.baseInventory = addItem(draft.baseInventory, item, 1, draft.turnsElapsed);
   }
   // Logged once, at the first harvest: every turn after would flood the log.

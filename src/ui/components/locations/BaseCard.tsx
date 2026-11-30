@@ -6,6 +6,8 @@ import {
   facilitySlotsUsed,
   humansOnMissions,
   parkingCapacity,
+  storageCapacity,
+  storedWeight,
   vehiclesAtBase,
   totalItems,
   totalFortification,
@@ -52,6 +54,14 @@ export function BaseCard() {
               <dt className="text-muted">Survivors</dt>
               <dd className="tabular-nums" data-testid="survivor-slots">
                 {game.humans.length}/{survivorSlots}
+              </dd>
+            </div>
+          </Tip>
+          <Tip content="Weight in base storage / what it holds (vehicles don't count). A Storage Area adds more.">
+            <div tabIndex={0} className="flex cursor-help gap-1">
+              <dt className="text-muted">Storage</dt>
+              <dd className="tabular-nums" data-testid="storage">
+                {storedWeight(game)}/{storageCapacity(game)} kg
               </dd>
             </div>
           </Tip>

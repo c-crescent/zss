@@ -2,6 +2,7 @@ import { produce } from 'immer';
 import { EVENT_RULES, ITEMS } from '@/content';
 import { parkingCapacity, vehicleCount, vehiclesAtBase } from '../base';
 import { gameOverBlock } from '../gameOver';
+import { storageFullReason, storageRoom, storageWeight } from '../storage';
 import {
   addStack,
   ensureEquipped,
@@ -25,7 +26,8 @@ import { humansAtBase } from '../transfer';
  * point. Bought goods go into the base's storage; payment goes into the
  * caravan's stock.
  * Vehicles bought need parking space at the base (see base/parking.ts),
- * counting any paid with as freed up.
+ * and other goods room in base storage (see storage.ts), counting anything
+ * paid with as freed up.
  */
 
 /** Some of one stack: by its index in the caravan's stock, the base, or a survivor's inventory. */
@@ -144,6 +146,16 @@ export function canTrade(state: GameState, offer: TradeOffer): string | null {
     if (vehiclesAtBase(state) - paidVehicles + boughtVehicles > capacity) {
       return `No parking space: the base has room for ${capacity} vehicle${capacity === 1 ? '' : 's'}, and they’re taken.`;
     }
+  }
+  // Bought goods go into base storage (vehicles aside); paying from storage frees room.
+  const line = (stack: InventoryStack | undefined, quantity: number) =>
+    stack ? storageWeight([{ ...stack, quantity }]) : 0;
+  const incoming = buy.reduce((n, l) => n + line(caravan.stock[l.index], l.quantity), 0);
+  const freed = offer.pay
+    .filter((l) => l.from === 'base' && l.quantity > 0)
+    .reduce((n, l) => n + line(state.baseInventory[l.index], l.quantity), 0);
+  if (incoming > 0 && incoming - freed > storageRoom(state) + 1e-9) {
+    return storageFullReason(state);
   }
   const totals = tradeTotals(state, offer);
   if (totals.pay < totals.buy) {

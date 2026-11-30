@@ -90,7 +90,8 @@ changes.
   takes any amount from the base (`takeFromBase`). A move that would break a
   rule is refused, never partly done: `canReceive()` checks one vehicle,
   carry weight and the 99 stack cap; `canDrop()` checks a location's
-  stack cap (the base never refuses: it overflows into a new stack). The UI asks these for the reason it shows. For stacks of more
+  stack cap (the base overflows into a new stack, but refuses what won't fit
+  its storage weight; see Storage in [base.md](base.md)). The UI asks these for the reason it shows. For stacks of more
   than one, the UI shows a slider + number box starting in the middle.
   `storeMaterials()` moves every material one survivor carries into the
   base's storage; `storeAllMaterials()` does it for every survivor at the
