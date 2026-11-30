@@ -1,7 +1,12 @@
 import { addItem, countItem, type Human, type InventoryStack } from './humans';
 import { newGame } from './newGame';
 import type { GameState } from './state';
-import { canStoreMaterials, storeMaterials } from './transfer';
+import {
+  canStoreAllMaterials,
+  canStoreMaterials,
+  storeAllMaterials,
+  storeMaterials,
+} from './transfer';
 import { resolveTurn } from './turn';
 
 const h1 = (g: GameState) => g.humans.find((h) => h.id === 'h1') as Human;
@@ -47,5 +52,41 @@ describe('storing all materials at base', () => {
     expect(next.baseInventory.filter((s) => s.item === 'wood').map((s) => s.quantity)).toEqual([
       99, 6,
     ]);
+  });
+});
+
+describe('storing everyone’s materials at base', () => {
+  const two = (): GameState => {
+    const g = setup(addItem(addItem([], 'wood', 3), 'rope'));
+    return {
+      ...g,
+      humans: g.humans.map((h) =>
+        h.id === 'h2' ? { ...h, inventory: addItem([], 'components', 2) } : h,
+      ),
+    };
+  };
+
+  it('collects from every survivor at the base', () => {
+    const next = storeAllMaterials(two());
+    expect(countItem(next.baseInventory, 'wood')).toBe(3);
+    expect(countItem(next.baseInventory, 'components')).toBe(2);
+    expect(next.humans.every((h) => !h.inventory.some((s) => s.item === 'wood'))).toBe(true);
+    expect(h1(next).inventory.map((s) => s.item)).toEqual(['rope']);
+  });
+
+  it('leaves survivors who are away alone', () => {
+    const g = two();
+    const away = resolveTurn(g, [
+      { kind: 'visit', locationId: g.locations[0]?.id ?? '', humanIds: ['h2'] },
+    ]);
+    const next = storeAllMaterials(away);
+    expect(countItem(next.baseInventory, 'wood')).toBe(3);
+    expect(countItem(next.baseInventory, 'components')).toBe(0);
+  });
+
+  it('is refused when nobody at the base carries materials', () => {
+    const g = setup(addItem([], 'rope'));
+    expect(canStoreAllMaterials(g)).toMatch(/Nobody at the base/);
+    expect(storeAllMaterials(g)).toBe(g);
   });
 });

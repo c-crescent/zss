@@ -7,7 +7,7 @@ import {
   eatFood,
   equipWeapon,
   repairWeapon,
-  storeMaterials,
+  storeAllMaterials,
   setFortifying,
   canRenameBase,
   renameBase,
@@ -104,8 +104,8 @@ interface GameStore {
   renameBase: (name: string) => string | null;
   /** Trades with the caravan at the base. Returns why not, or null. Instant. */
   tradeWithCaravan: (offer: TradeOffer) => string | null;
-  /** A survivor at base puts every material they carry into storage. Instant. */
-  storeMaterials: (humanId: HumanId) => void;
+  /** Every survivor at the base puts all the materials they carry into storage. Instant. */
+  storeAllMaterials: () => void;
   /** A survivor uses one repair item (Whetstone, Ammo…) on a weapon of theirs. Instant. */
   repairWith: (humanId: HumanId, stackIndex: number) => void;
   /** A survivor equips the weapon at `stackIndex` of their inventory. Instant. */
@@ -288,8 +288,8 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     return null;
   },
 
-  storeMaterials: (humanId) => {
-    const game = storeMaterials(get().game, humanId);
+  storeAllMaterials: () => {
+    const game = storeAllMaterials(get().game);
     set({ game });
     void saveGame(AUTOSAVE_SLOT, game);
   },

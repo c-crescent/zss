@@ -218,7 +218,9 @@ export {
   itemDestination,
   takeFromBase,
   transferStack,
+  canStoreAllMaterials,
   canStoreMaterials,
+  storeAllMaterials,
   storeMaterials,
   type ItemDestination,
 } from './transfer';

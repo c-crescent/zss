@@ -198,3 +198,22 @@ export function storeMaterials(state: GameState, humanId: HumanId): GameState {
     human.inventory = human.inventory.filter((s) => !isMaterial(s));
   });
 }
+
+/**
+ * Why the base can't collect everyone's construction materials, or null if
+ * it can: nobody at the base carries any.
+ */
+export function canStoreAllMaterials(state: GameState): string | null {
+  const over = gameOverBlock(state);
+  if (over) return over;
+  const carriers = humansAtBase(state).filter((h) => h.inventory.some(isMaterial));
+  return carriers.length === 0 ? 'Nobody at the base is carrying materials.' : null;
+}
+
+/** Every survivor at the base puts all the materials they carry into storage (instant). */
+export function storeAllMaterials(state: GameState): GameState {
+  if (canStoreAllMaterials(state)) return state;
+  return humansAtBase(state)
+    .map((h) => h.id)
+    .reduce((game, id) => storeMaterials(game, id), state);
+}

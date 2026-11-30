@@ -103,3 +103,34 @@ describe('BasePanel', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });
+
+describe('BasePanel: store all materials', () => {
+  it('moves materials from everyone at the base into storage', () => {
+    const base = newGame('BASE-PANEL-MATERIALS');
+    const game: GameState = {
+      ...base,
+      baseInventory: [],
+      humans: base.humans.map((h, i) => ({
+        ...h,
+        inventory: i < 2 ? addItem([], 'wood', 2) : h.inventory.filter((s) => s.item !== 'wood'),
+      })),
+    };
+    show(game);
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Store all materials' }));
+    const next = useGameStore.getState().game;
+    expect(next.baseInventory.find((s) => s.item === 'wood')?.quantity).toBe(4);
+    expect(next.humans.slice(0, 2).every((h) => h.inventory.length === 0)).toBe(true);
+  });
+
+  it('is disabled when nobody at the base carries materials', () => {
+    const game = newGame('BASE-PANEL-MATERIALS');
+    show({
+      ...game,
+      humans: game.humans.map((h) => ({
+        ...h,
+        inventory: h.inventory.filter((s) => s.item !== 'wood'),
+      })),
+    });
+    expect(within(panel()).getByRole('button', { name: 'Store all materials' })).toBeDisabled();
+  });
+});

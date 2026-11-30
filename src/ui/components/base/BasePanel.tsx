@@ -14,6 +14,7 @@ import { FortifySection } from './FortifySection';
 import { Tip } from '../Tip';
 import { MaterialCounts } from './MaterialCounts';
 import { RenameBase } from './RenameBase';
+import { StoreMaterialsButton } from './StoreMaterialsButton';
 
 interface BasePanelProps {
   open: boolean;
@@ -74,9 +75,12 @@ export function BasePanel({ open, onOpenChange }: BasePanelProps) {
         </div>
 
         <section aria-label="Base inventory section">
-          <h4 className="mb-1 flex justify-between text-xs tracking-wide text-muted uppercase">
+          <h4 className="mb-1 flex items-center justify-between gap-2 text-xs tracking-wide text-muted uppercase">
             Inventory
-            <span className="normal-case">{totalItems(items)} items</span>
+            <span className="flex items-center gap-2">
+              <StoreMaterialsButton />
+              <span className="normal-case">{totalItems(items)} items</span>
+            </span>
           </h4>
           {items.length === 0 ? (
             <p className="text-xs text-faint">Nothing stored.</p>

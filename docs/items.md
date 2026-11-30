@@ -92,9 +92,10 @@ changes.
   carry weight and the 99 stack cap; `canDrop()` checks a location's
   stack cap (the base never refuses: it overflows into a new stack). The UI asks these for the reason it shows. For stacks of more
   than one, the UI shows a slider + number box starting in the middle.
-  `storeMaterials()` moves every material a survivor carries into the
-  base's storage at once (button under their inventory; only at the
-  base).
+  `storeMaterials()` moves every material one survivor carries into the
+  base's storage; `storeAllMaterials()` does it for every survivor at the
+  base at once (the "Store all materials" button in the base panel's
+  Inventory header; refused when nobody at the base carries any).
 - **Encumbrance:** capacity = 5 + Strength (kg; only Strength counts); load =
   `carriedWeight()` (weight × quantity). Both are calculated, never stored.
   Its bar fills as load rises: yellow from 80% full, red only once over

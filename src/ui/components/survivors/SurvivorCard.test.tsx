@@ -309,21 +309,6 @@ describe('SurvivorCard repairing', () => {
   });
 });
 
-describe('SurvivorCard storing materials', () => {
-  it('stores every material at the base from under the inventory', () => {
-    renderCard({ ...human, inventory: addItem(addItem([], 'wood', 3), 'rope') });
-    fireEvent.click(screen.getByRole('button', { name: 'Store all materials at base' }));
-    const list = screen.getByRole('list', { name: 'Inventory' });
-    expect(within(list).queryByText('Wood')).toBeNull();
-    expect(within(list).getByText('Rope')).toBeInTheDocument();
-  });
-
-  it('is disabled with no materials to store', () => {
-    renderCard({ ...human, inventory: addItem([], 'rope') });
-    expect(screen.getByRole('button', { name: 'Store all materials at base' })).toBeDisabled();
-  });
-});
-
 describe('SurvivorCard food that restores both', () => {
   it('shows both amounts in the tooltip', async () => {
     renderCard({ ...human, inventory: addItem([], 'cannedSoup', 1, 0) });
