@@ -4,8 +4,11 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [react(), tailwindcss()],
+  // GitHub Pages serves a project site under /<repo>/, so production asset
+  // paths must be prefixed. The dev server stays at the root.
+  base: command === 'build' ? '/zss/' : '/',
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
@@ -19,4 +22,4 @@ export default defineConfig({
     environment: 'node',
     setupFiles: ['./src/test-setup.ts'],
   },
-});
+}));
