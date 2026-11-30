@@ -44,4 +44,21 @@ describe('Game menu', () => {
     openMenu();
     expect(screen.queryByRole('button', { name: /copy/i })).not.toBeInTheDocument();
   });
+
+  it('turns Auto-Rest on and off, and remembers it', () => {
+    useGameStore.getState().setAutoRest(false);
+    render(<GameMenu />);
+    openMenu();
+    const box = screen.getByRole('menuitemcheckbox', { name: /auto-rest/i });
+    expect(box).toHaveAttribute('aria-checked', 'false');
+    fireEvent.click(box);
+    expect(useGameStore.getState().autoRest).toBe(true);
+    expect(localStorage.getItem('zss.autoRest')).toBe('true');
+    expect(screen.getByRole('menuitemcheckbox', { name: /auto-rest/i })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: /auto-rest/i }));
+    expect(useGameStore.getState().autoRest).toBe(false);
+  });
 });

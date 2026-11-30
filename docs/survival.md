@@ -13,8 +13,9 @@ changes.
   busy survivors per `activityOf` — travelling, scouting, fighting,
   building — lose 5 stamina (double when fighting, only 1 when travelling by
   vehicle: `drivingStaminaCost`, activity `driving`, and the experience earned
-  from it shrinks to match); resting ones, at base or visiting with no
-  horde, gain 15 stamina (30 at a base with a **Sleeping Area**) and lose 1
+  from it shrinks to match); **idle** ones (nothing to do: at the base with
+  no job, or on a visit with no horde alerted) recover nothing; **resting**
+  ones gain 15 stamina (30 at a base with a **Sleeping Area**) and lose 1
   stress; any stamina gain that would go
   over the cap eases 1 more stress, via `gainStamina`), then `lookAfterThemselves`
   (hunger or thirst at or below 20: eat/drink one item at a time until
@@ -35,6 +36,27 @@ changes.
   (water, juice, milk…) and "ate" for everything else, meals included,
   whatever need it was eaten for (`consumedVerb`). Then `stressFromLowNeeds` (+1 stress if any of health,
   stamina, hunger or thirst is still below 20), then `removeDead`.
+- **Resting** (`src/sim/rest.ts`): an order, like a mission order, that the
+  player gives an idle survivor for one turn with the **Rest** button on their
+  card (`RestButton`; press again to cancel). The store keeps the ids in
+  `rests` (not saved, cleared at End turn) and passes them to
+  `resolveTurn(state, orders, tactics, rests)`; `withRest` turns each one's
+  `idle` activity into `resting` if `canRest` still allows it, and drops the
+  rest. `canRest`: idle (not building, fortifying, cooking, travelling,
+  scouting or fighting), and, on a visit, the location has no zombies left
+  (`zombies: 'none'`) and no hostile survivor. Ordering a rest takes them off
+  any mission order; assigning a mission or a base job takes them off resting.
+  Their status reads "Idle" or "Resting".
+  **End turn** (`EndTurnButton`) is green once nobody would be idle
+  (`idleThisTurn(state, orders, rests)`: idle, with no mission order and no
+  rest order that still holds) and yellow otherwise; a yellow one asks
+  "Let survivors idle?", naming them, before ending the turn (Go back /
+  Let them idle). Survivors idle at an unsafe location (who can't rest)
+  count too. **Auto-Rest** (a checkbox in the cog menu; store `autoRest`,
+  kept in localStorage as `zss.autoRest`, not in the save): End turn adds
+  every idle survivor who can rest to the rest orders (`withAutoRest`) and
+  never asks; the button still shows yellow until everyone has an order, and
+  anyone idle somewhere unsafe just idles.
 - **Deaths** (`src/sim/deaths.ts`, turn phase `removeDead`): health, hunger
   or thirst at 0, or stress/trauma at max. Items stay where they died;
   they're recorded in `GameState.fallen`. Notable events go in

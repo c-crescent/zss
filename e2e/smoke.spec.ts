@@ -30,7 +30,11 @@ test('a full day passes in four turns', async ({ page }) => {
   await recruitFirstEachRound(page);
   await expect(page.getByTestId('time-slot')).toHaveText('Morning');
   const endTurn = page.getByRole('button', { name: /end turn/i });
-  for (let i = 0; i < 4; i++) await endTurn.click();
+  for (let i = 0; i < 4; i++) {
+    await endTurn.click();
+    // Nobody has been given anything to do: confirm letting them idle.
+    await page.getByRole('button', { name: 'Let them idle' }).click();
+  }
   await expect(page.getByTestId('day')).toHaveText('2');
   await expect(page.getByTestId('time-slot')).toHaveText('Morning');
 });

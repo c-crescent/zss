@@ -25,7 +25,12 @@ function aboutToLevel(ids: string[]): void {
 
 const survivor = (id: string) =>
   useGameStore.getState().game.humans.find((h) => h.id === id) as Human;
-const endTurn = () => fireEvent.click(screen.getByRole('button', { name: /end turn/i }));
+/** Clicks End turn, letting anyone idle if it asks. */
+const endTurn = () => {
+  fireEvent.click(screen.getByRole('button', { name: /end turn/i }));
+  const idle = screen.queryByRole('button', { name: 'Let them idle' });
+  if (idle) fireEvent.click(idle);
+};
 
 describe('Survivor panel as the level-up panel', () => {
   it('opens when a survivor levels up, with their 15 points to spend', () => {

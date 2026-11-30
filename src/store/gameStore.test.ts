@@ -74,3 +74,60 @@ describe('game over', () => {
     expect(useGameStore.getState().gameOverOpen).toBe(true);
   });
 });
+
+describe('rest orders', () => {
+  beforeEach(() => useGameStore.getState().startNewGame('RESTS'));
+
+  it('queues an idle survivor to rest, and clears it when the turn ends', () => {
+    expect(useGameStore.getState().setResting('h1', true)).toBeNull();
+    expect(useGameStore.getState().rests).toEqual(['h1']);
+    const before = useGameStore.getState().game.humans.find((h) => h.id === 'h1');
+    useGameStore.getState().endTurn();
+    expect(useGameStore.getState().rests).toEqual([]);
+    const after = useGameStore.getState().game.humans.find((h) => h.id === 'h1');
+    expect(after?.stats.stress).toBeLessThanOrEqual(before?.stats.stress ?? 0);
+  });
+
+  it('cancels, and swaps with a mission order either way', () => {
+    const { game } = useGameStore.getState();
+    const locationId = game.locations[0]?.id ?? '';
+    useGameStore.getState().setResting('h1', true);
+    useGameStore.getState().setResting('h1', false);
+    expect(useGameStore.getState().rests).toEqual([]);
+
+    useGameStore.getState().assign('h1', locationId, 'visit');
+    useGameStore.getState().setResting('h1', true);
+    expect(useGameStore.getState().orders).toEqual([]);
+    useGameStore.getState().assign('h1', locationId, 'visit');
+    expect(useGameStore.getState().rests).toEqual([]);
+  });
+
+  it('takes a survivor off resting when they start a job at the base', () => {
+    useGameStore.getState().setResting('h1', true);
+    useGameStore.getState().setFortifying('h1', true);
+    expect(useGameStore.getState().rests).toEqual([]);
+    expect(useGameStore.getState().setResting('h1', true)).toMatch(/fortifying/);
+  });
+});
+
+describe('auto-rest', () => {
+  beforeEach(() => useGameStore.getState().startNewGame('AUTO'));
+  afterEach(() => useGameStore.getState().setAutoRest(false));
+
+  it('rests every idle survivor at End turn only when on', () => {
+    const tire = () => {
+      const g = useGameStore.getState().game;
+      useGameStore.setState({
+        game: { ...g, humans: g.humans.map((h) => ({ ...h, stats: { ...h.stats, stamina: 30 } })) },
+      });
+    };
+    tire();
+    useGameStore.getState().endTurn();
+    expect(useGameStore.getState().game.humans.every((h) => h.stats.stamina === 30)).toBe(true);
+    useGameStore.getState().setAutoRest(true);
+    tire();
+    useGameStore.getState().endTurn();
+    expect(useGameStore.getState().game.humans.every((h) => h.stats.stamina > 30)).toBe(true);
+    expect(useGameStore.getState().rests).toEqual([]);
+  });
+});

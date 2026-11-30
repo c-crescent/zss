@@ -9,7 +9,9 @@
  *
  * A survivor is **busy** on a turn if they're travelling (to or from a
  * location), scouting, fighting a horde, or building. Otherwise they're
- * **resting** (sleeping): at the base, or on a visit with no horde alerted.
+ * **idle** (at the base, or on a visit with no horde alerted), which
+ * recovers nothing, unless the player orders them to **rest** (somewhere
+ * safe; see src/sim/rest.ts).
  */
 export const SURVIVAL_RULES = {
   /** Hunger and thirst lost every turn, by everyone. */
@@ -23,7 +25,7 @@ export const SURVIVAL_RULES = {
   /** Fighting drains this many times the busy cost (and so earns that much more experience). */
   fightingStaminaMultiplier: 2,
 
-  /** While resting: stamina gained and stress relieved per turn. */
+  /** While resting (an order; idle survivors get nothing): stamina gained and stress relieved per turn. */
   restStaminaGain: 15,
   restStressRelief: 1,
 

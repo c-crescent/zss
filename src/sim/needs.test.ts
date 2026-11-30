@@ -55,41 +55,69 @@ describe('every turn', () => {
   });
 });
 
-describe('resting', () => {
-  it('restores 15 stamina (up to max) and eases 1 stress at the base', () => {
+/** Resolves a turn with h1 ordered to rest. */
+const rest = (game: GameState) => resolveTurn(game, [], {}, ['h1']);
+
+describe('idle', () => {
+  it('restores nothing: no stamina, no stress eased', () => {
     const game = withStats({ stamina: 10, stress: 2 });
-    expect(activityOf(game, 'h1')).toBe('resting');
+    expect(activityOf(game, 'h1')).toBe('idle');
     const next = resolveTurn(game);
-    expect(h1(next).stats.stamina).toBe(25);
+    expect(h1(next).stats.stamina).toBe(10);
+    expect(h1(next).stats.stress).toBe(2 + R.stressWhenLow); // stamina 10 is low
+    expect(h1(next).stats.experience).toBe(h1(game).stats.experience);
+  });
+});
+
+describe('resting (ordered)', () => {
+  it('restores 15 stamina (up to max) and eases 1 stress at the base', () => {
+    const game = withStats({ stamina: 30, stress: 2 });
+    const next = rest(game);
+    expect(h1(next).stats.stamina).toBe(45);
     expect(h1(next).stats.stress).toBe(1);
   });
 
   it('eases 1 more stress when resting would take stamina over its cap', () => {
-    // Stamina 10 below max: 15 fits, no overflow → only the rest relief.
+    // 15 below max: 15 fits, no overflow → only the rest relief.
     const fits = withStats({ stress: 3 });
     const max = statMax(h1(fits), 'stamina');
-    const under = resolveTurn(withStats({ stamina: max - 15, stress: 3 }));
+    const under = rest(withStats({ stamina: max - 15, stress: 3 }));
     expect(h1(under).stats.stress).toBe(2);
     // Already near full: the extra spills over → 1 more stress eased.
-    const over = resolveTurn(withStats({ stamina: max - 5, stress: 3 }));
+    const over = rest(withStats({ stamina: max - 5, stress: 3 }));
     expect(h1(over).stats.stamina).toBe(max);
     expect(h1(over).stats.stress).toBe(1);
   });
 
   it('does not go over max stamina or under 0 stress', () => {
-    const game = bare();
-    const next = resolveTurn(game);
+    const next = rest(bare());
     expect(h1(next).stats.stamina).toBe(statMax(h1(next), 'stamina'));
     expect(h1(next).stats.stress).toBe(0);
   });
 
-  it('counts as resting on a visit when no horde is alerted', () => {
-    let game = nearby(withStats({ stamina: 10 }), 1);
+  it('works on a visit to a location with no zombies or hostile survivor left', () => {
+    let game = nearby(withStats({ stamina: 30 }), 1);
+    game = {
+      ...game,
+      locations: game.locations.map((l, i) =>
+        i === 0 ? { ...l, hidden: { ...l.hidden, zombies: 'none', npc: null } } : l,
+      ),
+    };
     const locationId = game.locations[0]?.id ?? '';
     game = resolveTurn(game, [{ kind: 'visit', locationId, humanIds: ['h1'] }]); // travelled: −5
-    expect(h1(game).stats.stamina).toBe(5);
-    expect(activityOf(game, 'h1')).toBe('resting'); // arrived
-    expect(h1(resolveTurn(game)).stats.stamina).toBe(20);
+    expect(h1(game).stats.stamina).toBe(25);
+    expect(activityOf(game, 'h1')).toBe('idle'); // arrived
+    expect(h1(resolveTurn(game)).stats.stamina).toBe(25); // idle: nothing
+    expect(h1(rest(game)).stats.stamina).toBe(40);
+  });
+
+  it('is ignored for anyone who can’t rest (busy, or somewhere unsafe)', () => {
+    const game = nearby(withStats({ stamina: 30 }), 3);
+    const order = [
+      { kind: 'visit' as const, locationId: game.locations[0]?.id ?? '', humanIds: ['h1'] },
+    ];
+    const next = resolveTurn(game, order, {}, ['h1']); // travelling, not resting
+    expect(h1(next).stats.stamina).toBe(30 - R.busyStaminaCost);
   });
 });
 
@@ -163,14 +191,14 @@ describe('being busy costs 5 stamina', () => {
 
 describe('stress from low needs', () => {
   it('adds 1 stress at the end of a turn with any need below 20', () => {
-    // Hunger 15 and stamina 10 both low: still only +1. (Resting first eases 1.)
-    const next = resolveTurn(withStats({ hunger: 15, thirst: 90, stamina: 1, stress: 2 }));
+    // Hunger 15 and stamina 1 both low: still only +1. (Resting first eases 1.)
+    const next = rest(withStats({ hunger: 15, thirst: 90, stamina: 1, stress: 2 }));
     expect(h1(next).stats.stress).toBe(2 - 1 + 1);
   });
 
   it('keeps adding stress every turn a need stays low', () => {
     let game = withStats({ health: 10, stress: 0 });
-    for (let i = 0; i < 3; i++) game = resolveTurn(game);
+    for (let i = 0; i < 3; i++) game = rest(game);
     // Each turn: rest −1 (not below 0), then +1 for low health.
     expect(h1(game).stats.stress).toBe(1);
     game = withStats({ health: 10, stress: 0 }, bare());

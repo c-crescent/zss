@@ -52,7 +52,12 @@ async function assignScout(who: Human = human) {
   fireEvent.click(await screen.findByRole('menuitem', { name: fullName(who) }));
 }
 
-const endTurn = () => fireEvent.click(screen.getByRole('button', { name: /end turn/i }));
+/** Clicks End turn, letting anyone idle if it asks. */
+const endTurn = () => {
+  fireEvent.click(screen.getByRole('button', { name: /end turn/i }));
+  const idle = screen.queryByRole('button', { name: 'Let them idle' });
+  if (idle) fireEvent.click(idle);
+};
 
 describe('Locations', () => {
   it('shows all 10 locations and when they next change', () => {

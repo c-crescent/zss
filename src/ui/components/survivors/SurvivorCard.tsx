@@ -3,6 +3,7 @@ import { useGameStore } from '@/store/gameStore';
 import { STAT_LABEL } from '../../labels';
 import { ColourTagPicker } from './ColourTagPicker';
 import { QuickStats } from './QuickStats';
+import { RestButton } from './RestButton';
 import { SurvivorStatus } from './SurvivorStatus';
 
 interface SurvivorCardProps {
@@ -42,7 +43,8 @@ function Pips({ stat, value, max }: { stat: 'stress' | 'trauma'; value: number; 
 /**
  * A survivor in the side list: name, level, status, the four vital stats
  * as numbers, and stress (amber) and trauma (red) as pips. Click it to open
- * the survivor panel with everything else.
+ * the survivor panel with everything else. An idle survivor somewhere safe
+ * also gets a Rest button (bottom right, outside the card's button).
  */
 export function SurvivorCard({ human }: SurvivorCardProps) {
   const heavy = tooHeavyToTravel(human); // over-encumbered: can't travel
@@ -89,12 +91,16 @@ export function SurvivorCard({ human }: SurvivorCardProps) {
           <div className="mt-1.5">
             <QuickStats human={human} />
           </div>
-          <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1" data-testid="threat-pips">
+          <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 pr-16" data-testid="threat-pips">
             <Pips stat="stress" value={stats.stress} max={statMax(human, 'stress')} />
             <Pips stat="trauma" value={stats.trauma} max={statMax(human, 'trauma')} />
           </div>
         </div>
       </button>
+      {/* Beside the pips, but outside the card's button (buttons can't nest). */}
+      <div className="absolute right-2 bottom-2">
+        <RestButton humanId={human.id} />
+      </div>
     </article>
   );
 }

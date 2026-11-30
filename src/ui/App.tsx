@@ -10,24 +10,15 @@ import { RecruitPanel } from './components/recruit/RecruitPanel';
 import { SurvivorPanel } from './components/survivors/SurvivorPanel';
 import { SurvivorRoster } from './components/survivors/SurvivorRoster';
 import { Tip } from './components/Tip';
+import { EndTurnButton } from './components/EndTurnButton';
 import { TimeCounter } from './components/TimeCounter';
 
 export function App() {
-  const endTurn = useGameStore((s) => s.endTurn);
   const loadAutosave = useGameStore((s) => s.loadAutosave);
   const over = useGameOver();
   const setGameOverOpen = useGameStore((s) => s.setGameOverOpen);
 
-  const endTurnButton = (
-    <button
-      type="button"
-      disabled={over}
-      className="rounded bg-accent px-4 py-2 font-medium text-accent-ink hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
-      onClick={endTurn}
-    >
-      End turn
-    </button>
-  );
+  const endTurnButton = <EndTurnButton />;
 
   useEffect(() => {
     void loadAutosave();

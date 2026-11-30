@@ -25,14 +25,20 @@ import type { GameState } from './state';
 
 /**
  * The survival system: every turn costs hunger and thirst; being busy costs
- * stamina; resting restores stamina and eases stress. Survivors eat, drink
+ * stamina; resting (an order the player gives an idle survivor, see rest.ts)
+ * restores stamina and eases stress; idling does neither. Survivors eat, drink
  * and use medicine on their own when they need to, and any need still low
  * at the end of the turn adds stress. Numbers are in SURVIVAL_RULES
  * (src/content/survival.ts).
  */
 
-/** What a survivor is doing this turn. Everything except `resting` is busy. */
+/**
+ * What a survivor is doing this turn. `idle` means nothing at all (no
+ * order); `resting` is an idle survivor ordered to rest (see rest.ts).
+ * Everything else is busy.
+ */
 export type Activity =
+  | 'idle'
   | 'resting'
   | 'building'
   | 'fortifying'
@@ -42,7 +48,10 @@ export type Activity =
   | 'scouting'
   | 'fighting';
 
-/** What a survivor is doing at the start of turn `state.turnsElapsed`. */
+/**
+ * What a survivor is doing at the start of turn `state.turnsElapsed`, before
+ * any order to rest (that's applied by `withRest`, rest.ts): never `resting`.
+ */
 export function activityOf(
   state: Pick<GameState, 'missions' | 'locations' | 'turnsElapsed' | 'base'>,
   humanId: HumanId,
@@ -56,12 +65,12 @@ export function activityOf(
     if (phase === 'outbound') return mission.outboundByVehicle ? 'driving' : 'travelling';
     if (phase === 'return') return mission.returnByVehicle ? 'driving' : 'travelling';
     if (mission.kind === 'scout') return 'scouting';
-    return mission.encounter ? 'fighting' : 'resting';
+    return mission.encounter ? 'fighting' : 'idle';
   }
   if (state.base.construction.some((c) => c.builderId === humanId)) return 'building';
   if (state.base.fortifierIds.includes(humanId)) return 'fortifying';
   if (state.base.cooking?.cookId === humanId) return 'cooking';
-  return 'resting';
+  return 'idle';
 }
 
 /** Everyone's activity this turn, by id. Taken before the turn's events change it. */
@@ -80,8 +89,10 @@ const WATCHED = ['health', 'stamina', 'hunger', 'thirst'] as const;
  *   - busy (travelling, scouting, fighting, building): −stamina (double when
  *     fighting; only SURVIVAL_RULES.drivingStaminaCost when travelling by vehicle); every point spent is gained as experience, which can level
  *     them up
- *   - resting: +stamina (up to max; going over eases 1 more stress), −stress;
- *     twice the stamina at a base with a Sleeping Area (restStamina)
+ *   - resting (ordered, see rest.ts): +stamina (up to max; going over eases
+ *     1 more stress), −stress; twice the stamina at a base with a Sleeping
+ *     Area (restStamina)
+ *   - idle: nothing beyond hunger and thirst
  */
 export function applyNeeds(
   draft: GameState,
@@ -93,13 +104,14 @@ export function applyNeeds(
     s.hunger = Math.max(0, s.hunger - r.hungerPerTurn);
     s.thirst = Math.max(0, s.thirst - r.thirstPerTurn);
 
-    if ((activities[human.id] ?? 'resting') === 'resting') {
+    const activity = activities[human.id] ?? 'idle';
+    if (activity === 'idle') continue;
+    if (activity === 'resting') {
       const atBase = whereabouts(draft, [], human.id).type === 'base';
       gainStamina(human, restStamina(draft, atBase, r.restStaminaGain));
       s.stress = Math.max(0, s.stress - r.restStressRelief);
     } else {
       // Effort: stamina spent becomes experience. Fighting costs (and earns) double.
-      const activity = activities[human.id];
       const cost =
         activity === 'driving'
           ? r.drivingStaminaCost

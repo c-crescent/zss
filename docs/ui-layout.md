@@ -13,7 +13,9 @@ changes.
   (green scouted, yellow empty), or blue while a group is visiting (`BORDER` in
   `LocationCard.tsx`); survivors are a side list of
   short rows (name, level, status, health/stamina/hunger/thirst as coloured
-  numbers, and stress (amber) / trauma (red) pips), in Radix tabs: **Alive**
+  numbers, and stress (amber) / trauma (red) pips, plus a **Rest** toggle
+  bottom right for an idle survivor somewhere safe: `RestButton`, outside the
+  row's button), in Radix tabs: **Alive**
   (the default) and **Fallen** (the dead, from `GameState.fallen`). Clicking a row opens the
   **survivor panel** (`SurvivorPanel`, a `PopupPanel`) with everything else;
   it is also the level-up panel. The Base card on the board is a short

@@ -81,7 +81,7 @@ describe('over-encumbrance', () => {
         h.id === 'h1' ? { ...h, stats: { ...h.stats, stamina: 10 } } : h,
       ),
     };
-    expect(h1(resolveTurn(tired)).stats.stamina).toBe(25); // resting: +15
+    expect(h1(resolveTurn(tired, [], {}, ['h1'])).stats.stamina).toBe(25); // resting: +15
     g = assignBuilder(g, 'latrine', 'h1');
     expect(resolveTurn(g).base.construction[0]?.workDone).toBe(1);
   });

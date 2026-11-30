@@ -40,6 +40,8 @@ const option = (dialog: HTMLElement, name: string) =>
 const endTurn = () => {
   if (screen.queryByRole('dialog', { name: 'Base' })) closeBase();
   fireEvent.click(screen.getByRole('button', { name: /end turn/i }));
+  const idle = screen.queryByRole('button', { name: 'Let them idle' });
+  if (idle) fireEvent.click(idle);
 };
 
 describe('Base', () => {

@@ -179,6 +179,7 @@ export {
   type Activity,
 } from './needs';
 export { canApplyMedicine, applyMedicine } from './medicine';
+export { canRest, idleThisTurn, setRestOrder, withAutoRest } from './rest';
 export { canEatFood, consumedVerb, eatFood, foodGain, isDrink } from './eat';
 export { canSetColourTag, setColourTag } from './colourTag';
 export { canEquipWeapon, equipWeapon } from './equip';

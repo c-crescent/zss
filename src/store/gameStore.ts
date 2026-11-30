@@ -18,6 +18,9 @@ import {
   cancelCooking,
   canTrade,
   canFortify,
+  canRest,
+  setRestOrder,
+  withAutoRest,
   trade,
   assignBuilder,
   declineNpc,
@@ -57,8 +60,8 @@ import {
 /**
  * The bridge between the simulation and the UI.
  *
- * Holds the current GameState plus UI-only state: the mission orders the
- * player is setting up this turn. Game rules do NOT live here: the store
+ * Holds the current GameState plus UI-only state: the mission and rest
+ * orders the player is setting up this turn. Game rules do NOT live here: the store
  * asks src/sim whether something is allowed, and the game only changes
  * through resolveTurn().
  */
@@ -66,6 +69,15 @@ interface GameStore {
   game: GameState;
   /** Missions set up this turn; they leave when the turn ends. Not saved. */
   orders: MissionOrder[];
+  /**
+   * Auto-Rest (cog menu): when on, End turn orders every idle survivor who
+   * can rest to rest, without asking. A player preference, kept in
+   * localStorage, not in the save.
+   */
+  autoRest: boolean;
+  setAutoRest: (on: boolean) => void;
+  /** Survivors ordered to rest this turn (see sim/rest.ts); cleared when the turn ends. Not saved. */
+  rests: HumanId[];
   /** What each group facing a horde will do when the turn ends (default: fight). Not saved. */
   tactics: Record<string, Tactic>;
   /**
@@ -82,6 +94,8 @@ interface GameStore {
   /** Assigns a survivor to a mission. Returns why it isn't allowed, or null. */
   assign: (humanId: HumanId, locationId: LocationId, kind: MissionKindId) => string | null;
   unassign: (humanId: HumanId) => void;
+  /** Orders (true) or cancels (false) an idle survivor's rest this turn. Returns why not, or null. */
+  setResting: (humanId: HumanId, on: boolean) => string | null;
   /** Chooses fight or flee for a group facing a horde, for this turn. */
   setTactic: (missionId: string, tactic: Tactic) => void;
   /** Takes items from a location the survivor is visiting. Instant; may alert the horde. */
@@ -169,24 +183,67 @@ const randomSeed = () => generateSeed(Math.random);
 // autosave, loadAutosave() replaces it by starting the recruit flow.
 const placeholderGame = newGame(randomSeed());
 
+const AUTO_REST_KEY = 'zss.autoRest';
+
+/** The saved Auto-Rest setting (off if storage is unavailable). */
+function readAutoRest(): boolean {
+  try {
+    return globalThis.localStorage?.getItem(AUTO_REST_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function writeAutoRest(on: boolean): void {
+  try {
+    globalThis.localStorage?.setItem(AUTO_REST_KEY, String(on));
+  } catch {
+    // Storage blocked (private mode etc.): the setting lasts this session only.
+  }
+}
+
 export const useGameStore = create<GameStore>()((set, get) => ({
   game: placeholderGame,
   recruit: null,
   orders: [],
+  rests: [],
   tactics: {},
   survivorPanel: null,
   gameOverOpen: true,
+  autoRest: readAutoRest(),
+
+  setAutoRest: (on) => {
+    set({ autoRest: on });
+    writeAutoRest(on);
+  },
 
   setGameOverOpen: (open) => set({ gameOverOpen: open }),
 
   assign: (humanId, locationId, kind) => {
     const { game, orders } = get();
     const error = canAssign(game, humanId, locationId, kind, orders);
-    if (!error) set((s) => ({ orders: assignToOrders(s.orders, humanId, locationId, kind) }));
+    // Going on a mission replaces any order to rest.
+    if (!error) {
+      set((s) => ({
+        orders: assignToOrders(s.orders, humanId, locationId, kind),
+        rests: setRestOrder(s.rests, humanId, false),
+      }));
+    }
     return error;
   },
 
   unassign: (humanId) => set((s) => ({ orders: unassignFromOrders(s.orders, humanId) })),
+
+  setResting: (humanId, on) => {
+    const error = on ? canRest(get().game, humanId) : null;
+    if (error) return error;
+    // Resting replaces any mission they were set up for.
+    set((s) => ({
+      rests: setRestOrder(s.rests, humanId, on),
+      orders: on ? unassignFromOrders(s.orders, humanId) : s.orders,
+    }));
+    return null;
+  },
 
   setTactic: (missionId, tactic) =>
     set((s) => ({ tactics: { ...s.tactics, [missionId]: tactic } })),
@@ -242,7 +299,11 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     if (error) return error;
     const game = setFortifying(get().game, humanId, on);
     // A fortifier stays at the base, so drop any mission they were set up for.
-    set({ game, orders: on ? unassignFromOrders(get().orders, humanId) : get().orders });
+    set({
+      game,
+      orders: on ? unassignFromOrders(get().orders, humanId) : get().orders,
+      rests: on ? setRestOrder(get().rests, humanId, false) : get().rests,
+    });
     void saveGame(AUTOSAVE_SLOT, game);
     return null;
   },
@@ -252,7 +313,11 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     if (error) return error;
     const game = startCooking(get().game, humanId, ingredients);
     // The cook stays at the base, so drop any mission they were set up for.
-    set({ game, orders: unassignFromOrders(get().orders, humanId) });
+    set({
+      game,
+      orders: unassignFromOrders(get().orders, humanId),
+      rests: setRestOrder(get().rests, humanId, false),
+    });
     void saveGame(AUTOSAVE_SLOT, game);
     return null;
   },
@@ -346,12 +411,16 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   },
 
   setBuilder: (facility, humanId) => {
-    const { game, orders } = get();
+    const { game, orders, rests } = get();
     const error = humanId === null ? null : canAssignBuilder(game, facility, humanId);
     if (error) return error;
     const next = assignBuilder(game, facility, humanId);
     // A builder stays at the base, so drop any mission they were set up for.
-    set({ game: next, orders: humanId ? unassignFromOrders(orders, humanId) : orders });
+    set({
+      game: next,
+      orders: humanId ? unassignFromOrders(orders, humanId) : orders,
+      rests: humanId ? setRestOrder(rests, humanId, false) : rests,
+    });
     void saveGame(AUTOSAVE_SLOT, next);
     return null;
   },
@@ -369,9 +438,10 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   },
 
   endTurn: () => {
-    const { game, orders, tactics } = get();
+    const { game, orders, tactics, autoRest } = get();
+    const rests = autoRest ? withAutoRest(game, orders, get().rests) : get().rests;
     if (isGameOver(game)) return; // nothing more can happen once everyone has died
-    const next = resolveTurn(game, orders, tactics);
+    const next = resolveTurn(game, orders, tactics, rests);
     // Anyone who levelled up this turn gets the level-up panel.
     const levelledUp = next.humans
       .filter((h) => h.stats.level > (game.humans.find((x) => x.id === h.id)?.stats.level ?? 0))
@@ -379,6 +449,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     set({
       game: next,
       orders: [],
+      rests: [],
       tactics: {},
       ...(levelledUp.length > 0 ? { survivorPanel: { queue: levelledUp, levelUp: true } } : {}),
     });
@@ -388,7 +459,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   startNewGame: (seed) => {
     const chosen = normalizeSeed(seed?.trim() ? seed : randomSeed());
     const game = newGame(chosen, undefined, startingPackageOffer(chosen)[0]);
-    set({ game, orders: [], tactics: {}, survivorPanel: null, gameOverOpen: true });
+    set({ game, orders: [], rests: [], tactics: {}, survivorPanel: null, gameOverOpen: true });
     void saveGame(AUTOSAVE_SLOT, game);
   },
 
@@ -424,6 +495,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       game,
       recruit: null,
       orders: [],
+      rests: [],
       tactics: {},
       survivorPanel: null,
       gameOverOpen: true,
@@ -435,7 +507,14 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     // A save that fails validation (e.g. from an older dev build) is ignored.
     const saved = await loadGame(AUTOSAVE_SLOT).catch(() => null);
     if (saved) {
-      set({ game: saved, orders: [], tactics: {}, survivorPanel: null, gameOverOpen: true });
+      set({
+        game: saved,
+        orders: [],
+        rests: [],
+        tactics: {},
+        survivorPanel: null,
+        gameOverOpen: true,
+      });
     } else if (get().game === placeholderGame && !get().recruit) {
       // First time playing (nothing saved, nothing started): recruit a group.
       get().beginRecruitment();

@@ -15,7 +15,8 @@ changes.
 - **Seeds (roguelike runs):** every new game has a public seed (e.g.
   `K7M2-QX9D`, or any text the player types). The same seed always gives
   the same run. See `src/sim/seed.ts`. It's shown in the header's cog menu
-  (`GameMenu`, right of the clock), below New game; clicking it copies it.
+  (`GameMenu`, right of the clock), below New game and the Auto-Rest
+  checkbox (see survival.md); clicking it copies it.
   New game (`NewGameDialog`, controlled by the menu) asks for a seed, then
   asks to confirm abandoning the current run (skipped once the run is over).
   The clock shows an emoji beside each time slot (`SLOT_EMOJI` in

@@ -43,7 +43,7 @@ describe('fortification', () => {
   it('is busy work: it costs stamina like building', () => {
     const g = setFortifying(setup(), 'h1', true);
     expect(activityOf(g, 'h1')).toBe('fortifying');
-    expect(activityOf(g, 'h2')).toBe('resting');
+    expect(activityOf(g, 'h2')).toBe('idle');
   });
 
   it('keeps fortifiers at the base: no missions, no building, no doubling up', () => {

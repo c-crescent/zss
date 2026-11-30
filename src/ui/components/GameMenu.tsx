@@ -7,11 +7,13 @@ const ITEM =
   'cursor-pointer rounded px-2 py-1.5 outline-none data-highlighted:bg-accent data-highlighted:text-accent-ink';
 
 /**
- * The cog menu next to the clock: New game, and below it the run's seed
- * (click to copy it for sharing).
+ * The cog menu next to the clock: New game, the Auto-Rest setting, and
+ * below it the run's seed (click to copy it for sharing).
  */
 export function GameMenu() {
   const seed = useGameStore((s) => s.game.seed);
+  const autoRest = useGameStore((s) => s.autoRest);
+  const setAutoRest = useGameStore((s) => s.setAutoRest);
   const [copied, setCopied] = useState(false);
   const [newGameOpen, setNewGameOpen] = useState(false);
   // Bumped each time New game opens, so the dialog starts fresh.
@@ -64,6 +66,23 @@ export function GameMenu() {
             >
               New game…
             </DropdownMenu.Item>
+            <DropdownMenu.CheckboxItem
+              className={`${ITEM} flex items-center gap-2`}
+              checked={autoRest}
+              onCheckedChange={setAutoRest}
+              // Stay open, so the player sees the box tick.
+              onSelect={(e) => e.preventDefault()}
+              title="End turn sets every idle survivor who can rest to rest, without asking."
+            >
+              <span
+                aria-hidden
+                // Its own colour: the highlighted row turns its text dark, which vanished on the dark box.
+                className="flex h-4 w-4 items-center justify-center rounded border border-line bg-panel text-accent"
+              >
+                <DropdownMenu.ItemIndicator>✓</DropdownMenu.ItemIndicator>
+              </span>
+              Auto-Rest
+            </DropdownMenu.CheckboxItem>
             <DropdownMenu.Separator className="my-1 h-px bg-line" />
             <DropdownMenu.Item
               className={ITEM}

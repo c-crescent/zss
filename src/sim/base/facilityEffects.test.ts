@@ -30,7 +30,7 @@ describe('Sleeping Area', () => {
   it('doubles the stamina survivors regain resting at the base', () => {
     const gain = (facilities: FacilityId[]) => {
       const g = withFacilities(facilities, { stamina: 0 });
-      return h1(resolveTurn(g)).stats.stamina;
+      return h1(resolveTurn(g, [], {}, ['h1'])).stats.stamina;
     };
     expect(gain([])).toBe(15);
     expect(gain(['sleepingArea'])).toBe(30);

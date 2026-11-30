@@ -21,21 +21,69 @@ describe('App', () => {
 
   it('advances through the day and into the next one', () => {
     render(<App />);
-    const endTurn = screen.getByRole('button', { name: /end turn/i });
+    const button = screen.getByRole('button', { name: /end turn/i });
+    const endTurn = () => {
+      fireEvent.click(button);
+      fireEvent.click(screen.getByRole('button', { name: 'Let them idle' }));
+    };
 
-    fireEvent.click(endTurn);
+    endTurn();
     expect(screen.getByTestId('time-slot')).toHaveTextContent('Afternoon');
     expect(screen.getByTestId('time-slot-emoji')).toHaveTextContent('⛅');
 
-    fireEvent.click(endTurn);
-    fireEvent.click(endTurn);
+    endTurn();
+    endTurn();
     expect(screen.getByTestId('time-slot')).toHaveTextContent('Night');
     expect(screen.getByTestId('time-slot-emoji')).toHaveTextContent('🌙');
     expect(screen.getByTestId('day')).toHaveTextContent('1');
 
-    fireEvent.click(endTurn);
+    endTurn();
     expect(screen.getByTestId('time-slot')).toHaveTextContent('Morning');
     expect(screen.getByTestId('day')).toHaveTextContent('2');
+  });
+
+  it('shows End turn yellow and asks first while anyone would idle', () => {
+    render(<App />);
+    const button = screen.getByRole('button', { name: /end turn/i });
+    expect(button).toHaveClass('bg-warn');
+    fireEvent.click(button);
+    const dialog = screen.getByRole('dialog', { name: 'Let survivors idle?' });
+    const names = useGameStore.getState().game.humans.map((h) => h.info.firstName);
+    for (const name of names) expect(dialog).toHaveTextContent(name);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Go back' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByTestId('time-slot')).toHaveTextContent('Morning'); // not ended
+  });
+
+  it('with Auto-Rest on, stays yellow but ends without asking, resting the idle', () => {
+    useGameStore.getState().setAutoRest(true);
+    const tired = useGameStore.getState().game;
+    useGameStore.setState({
+      game: {
+        ...tired,
+        humans: tired.humans.map((h) => ({ ...h, stats: { ...h.stats, stamina: 30 } })),
+      },
+    });
+    render(<App />);
+    const button = screen.getByRole('button', { name: /end turn/i });
+    expect(button).toHaveClass('bg-warn');
+    fireEvent.click(button);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByTestId('time-slot')).toHaveTextContent('Afternoon');
+    for (const h of useGameStore.getState().game.humans)
+      expect(h.stats.stamina).toBeGreaterThan(30);
+    useGameStore.getState().setAutoRest(false);
+  });
+
+  it('turns End turn green and ends straight away once everyone has something to do', () => {
+    const { game } = useGameStore.getState();
+    for (const h of game.humans) useGameStore.getState().setResting(h.id, true);
+    render(<App />);
+    const button = screen.getByRole('button', { name: /end turn/i });
+    expect(button).toHaveClass('bg-success');
+    fireEvent.click(button);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByTestId('time-slot')).toHaveTextContent('Afternoon');
   });
 
   it('shows the run seed in the game menu', () => {

@@ -1,5 +1,5 @@
 import { BASE_STARTING_SUPPLIES, FACILITIES, FACILITY_IDS, SKILL_IDS } from '@/content';
-import { addItem, countItem, type Human } from '../humans';
+import { addItem, countItem, statMax, type Human } from '../humans';
 import { canAssign } from '../missions';
 import { newGame } from '../newGame';
 import { deserialize, serialize } from '../save';
@@ -35,11 +35,14 @@ function withMaterials(materials: Record<string, number>): GameState {
 function withEngineering(h: Human, value: number): Human {
   const intelligence = Math.min(10, value);
   const trained = Object.fromEntries(SKILL_IDS.map((s) => [s, 0])) as Human['trainedSkills'];
-  return {
+  const changed: Human = {
     ...h,
     attributes: { ...h.attributes, intelligence },
     trainedSkills: { ...trained, engineering: value - intelligence },
   };
+  // Fewer skills can lower max stamina: keep their stamina within it.
+  const stamina = Math.min(h.stats.stamina, statMax(changed, 'stamina'));
+  return { ...changed, stats: { ...changed.stats, stamina } };
 }
 
 const latrine = (game: GameState) => game.base.construction.find((c) => c.facility === 'latrine');

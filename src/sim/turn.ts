@@ -7,8 +7,10 @@ import { runEvents } from './events';
 import { refreshLocationsWeekly } from './locations';
 import { activitiesNow, applyNeeds, lookAfterThemselves, stressFromLowNeeds } from './needs';
 import { advanceMissions, driveVehicles, startMissions, type MissionOrder } from './missions';
+import { withRest } from './rest';
 import { createRng } from './rng';
 import { spoilFood } from './spoilage';
+import type { HumanId } from './humans';
 import type { GameState } from './state';
 
 /**
@@ -19,7 +21,8 @@ import type { GameState } from './state';
  * is never modified (Immer gives us a draft to mutate and returns a copy).
  *
  * `orders` are the missions the player set up during this turn, and
- * `tactics` what each group facing a horde does (fight, the default, or flee).
+ * `tactics` what each group facing a horde does (fight, the default, or flee),
+ * and `rests` the survivors ordered to rest this turn (see rest.ts).
  *
  * Each game system runs as a small named phase, in the fixed order below.
  */
@@ -27,6 +30,7 @@ export function resolveTurn(
   state: GameState,
   orders: readonly MissionOrder[] = [],
   tactics: Tactics = {},
+  rests: readonly HumanId[] = [],
 ): GameState {
   return produce(state, (draft) => {
     const rng = createRng(draft.rng);
@@ -34,7 +38,7 @@ export function resolveTurn(
     // 1. This turn
     startMissions(draft, orders);
     driveVehicles(draft); // decide trips home starting now; driving wears vehicles
-    const activities = activitiesNow(draft); // what everyone does this turn
+    const activities = withRest(draft, activitiesNow(draft), rests); // what everyone does this turn
     resolveEncounters(draft, rng, tactics);
     advanceMissions(draft);
     advanceConstruction(draft);

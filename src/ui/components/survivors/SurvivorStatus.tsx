@@ -22,6 +22,7 @@ const TONE = {
 export function SurvivorStatus({ humanId }: { humanId: HumanId }) {
   const game = useGameStore((s) => s.game);
   const orders = useGameStore((s) => s.orders);
+  const resting = useGameStore((s) => s.rests.includes(humanId));
   const where = whereabouts(game, orders, humanId);
   const building = where.type === 'base' ? constructionBy(game, humanId) : undefined;
 
@@ -40,9 +41,10 @@ export function SurvivorStatus({ humanId }: { humanId: HumanId }) {
     tone = 'building';
     title = 'Cooking';
     detail = 'Meal ready at end of turn';
-  } else if (where.type !== 'assigned' && activityOf(game, humanId) === 'resting') {
-    // Resting (sleeping) restores stamina and eases stress.
-    detail = detail ? `${detail} · resting` : 'Resting';
+  } else if (where.type !== 'assigned' && activityOf(game, humanId) === 'idle') {
+    // Only an order to rest restores stamina and eases stress; idle does nothing.
+    const doing = resting ? 'resting' : 'idle';
+    detail = detail ? `${detail} · ${doing}` : resting ? 'Resting' : 'Idle';
   }
 
   return (

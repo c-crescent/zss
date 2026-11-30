@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
 import * as Tooltip from '@radix-ui/react-tooltip';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { ITEMS, OCCUPATIONS } from '@/content';
 import {
   addItem,
@@ -29,6 +29,7 @@ const renderRow = (h: Human = human) => {
   useGameStore.setState({
     game: { ...game, humans: [h, ...game.humans.slice(1)] },
     orders: [],
+    rests: [],
     tactics: {},
     survivorPanel: null,
   });
@@ -345,5 +346,31 @@ describe('SurvivorCard food that restores both', () => {
     const inventory = screen.getByRole('list', { name: 'Inventory' });
     expect(within(inventory).getByRole('button', { name: 'Use Bandages' })).toBeDisabled();
     expect(within(inventory).queryByRole('button', { name: /^Use Bread/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('SurvivorCard rest button', () => {
+  it('orders an idle survivor to rest this turn, and cancels it', () => {
+    renderRow();
+    const card = screen.getByRole('article', { name: fullName(human) });
+    expect(within(card).getByTestId('survivor-status')).toHaveTextContent(/Idle/);
+    fireEvent.click(within(card).getByRole('button', { name: 'Rest' }));
+    expect(useGameStore.getState().rests).toEqual([human.id]);
+    const pressed = within(card).getByRole('button', { name: 'Resting' });
+    expect(pressed).toHaveAttribute('aria-pressed', 'true');
+    expect(within(card).getByTestId('survivor-status')).toHaveTextContent(/Resting/);
+    // Resting doesn't open the survivor panel.
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(pressed);
+    expect(useGameStore.getState().rests).toEqual([]);
+  });
+
+  it('is hidden while the survivor is busy', () => {
+    renderRow();
+    act(() => {
+      useGameStore.getState().setFortifying(human.id, true);
+    });
+    const card = screen.getByRole('article', { name: fullName(human) });
+    expect(within(card).queryByRole('button', { name: /^Rest/ })).toBeNull();
   });
 });
