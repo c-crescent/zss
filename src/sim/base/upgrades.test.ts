@@ -20,19 +20,20 @@ import {
 } from './building';
 
 /**
- * No facility has more than one level yet, so these tests give the Kitchen
- * (wood 6, components 6, machine parts 2; 8 turns) a max level of 3 for the
- * duration of each test.
+ * These tests give the Kitchen (wood 6, components 6, machine parts 2; 8
+ * turns; really max level 2) a max level of 3 for the duration of each test,
+ * to try more than one upgrade.
  */
 const kitchenDef = FACILITIES.kitchen as { maxLevel?: number };
+const realKitchenMax = FACILITIES.kitchen.maxLevel;
 beforeEach(() => {
   kitchenDef.maxLevel = 3;
 });
 afterEach(() => {
-  delete kitchenDef.maxLevel;
+  kitchenDef.maxLevel = realKitchenMax;
 });
 
-/** A game with a built Kitchen (level 1), plenty of materials, and nothing under way. */
+/** A game with a built Kitchen (level 1) and the Generator its upgrades need, plenty of materials, and nothing under way. */
 function withKitchen(): GameState {
   const game = newGame('UPGRADES');
   return {
@@ -40,9 +41,9 @@ function withKitchen(): GameState {
     base: {
       ...game.base,
       staticDefence: 100000,
-      facilities: ['kitchen'],
-      builtAtTurn: { kitchen: 0 },
-      levels: { kitchen: 1 },
+      facilities: ['kitchen', 'generator'],
+      builtAtTurn: { kitchen: 0, generator: 0 },
+      levels: { kitchen: 1, generator: 1 },
     },
     baseInventory: addItem(addItem(addItem([], 'wood', 40), 'components', 40), 'machineParts', 20),
   };
@@ -50,11 +51,11 @@ function withKitchen(): GameState {
 
 describe('facility levels', () => {
   it('defaults every facility to one level', () => {
-    delete kitchenDef.maxLevel;
+    kitchenDef.maxLevel = realKitchenMax;
     for (const id of Object.keys(FACILITIES) as FacilityId[])
       expect(maxLevel(id)).toBe(
         (
-          { clinic: 2, parkingArea: 3, staticDefence: 10, logistics: 5 } as Partial<
+          { clinic: 2, parkingArea: 3, staticDefence: 10, logistics: 5, kitchen: 2 } as Partial<
             Record<FacilityId, number>
           >
         )[id] ?? 1,
@@ -119,7 +120,7 @@ describe('upgrading', () => {
     }
     expect(turns).toBeLessThanOrEqual(4);
     expect(facilityLevel(g, 'kitchen')).toBe(2);
-    expect(g.base.facilities).toEqual(['kitchen']); // not added twice
+    expect(g.base.facilities).toEqual(['kitchen', 'generator']); // not added twice
     expect(g.base.builtAtTurn.kitchen).toBe(0); // still when it was first built
     expect(deserialize(serialize(g))).toEqual(g);
   });
@@ -145,7 +146,7 @@ describe('upgrading', () => {
 
   it('doesn’t take a facility slot, and gives the materials back if cancelled', () => {
     const g = startUpgrade(withKitchen(), 'kitchen');
-    expect(facilitySlotsUsed(g)).toBe(1);
+    expect(facilitySlotsUsed(g)).toBe(2); // the Kitchen and the Generator
     expect(canBuild(g, 'kitchen')).toMatch(/already built/);
     const cancelled = cancelConstruction(g, 'kitchen');
     expect(cancelled.base.construction).toEqual([]);
@@ -168,5 +169,20 @@ describe('upgrading', () => {
     expect(() => deserialize(serialize(notBuilt))).toThrow();
     const tooHigh = { ...g, base: { ...g.base, levels: { kitchen: 4 } } };
     expect(() => deserialize(serialize(tooHigh))).toThrow();
+  });
+});
+
+describe('upgrade requirements', () => {
+  it('lets the Kitchen go up to level 2 only once a Generator is built', () => {
+    kitchenDef.maxLevel = realKitchenMax;
+    expect(maxLevel('kitchen')).toBe(2);
+    const g = withKitchen();
+    expect(canUpgrade(g, 'kitchen')).toBeNull();
+    const noPower = {
+      ...g,
+      base: { ...g.base, facilities: ['kitchen' as const], levels: { kitchen: 1 } },
+    };
+    expect(canUpgrade(noPower, 'kitchen')).toBe('Upgrading the Kitchen needs a Generator first.');
+    expect(startUpgrade(noPower, 'kitchen')).toBe(noPower);
   });
 });

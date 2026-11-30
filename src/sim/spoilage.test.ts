@@ -1,7 +1,7 @@
 import { ITEMS } from '@/content';
 import { addItem, countItem, type InventoryStack } from './humans';
 import { newGame } from './newGame';
-import { spoilFood } from './spoilage';
+import { isRefrigerated, spoilFood } from './spoilage';
 import type { GameState } from './state';
 import { resolveTurn } from './turn';
 
@@ -96,5 +96,67 @@ describe('spoilFood', () => {
     expect(g.baseInventory.some((s) => s.item === 'waterBottle' && s.expiresAtTurn === 20)).toBe(
       false,
     );
+  });
+});
+
+describe('refrigeration (Kitchen level 2 with the power on)', () => {
+  /** A safe run with base-stored food spoiling at `expires`, a Kitchen at `kitchen` and a Generator with `fuel` turns. */
+  function fridge(kitchen: number, fuel: number, on = true): GameState {
+    const g = newGame('FRIDGE');
+    return {
+      ...g,
+      baseInventory: [{ item: 'carrots', quantity: 3, expiresAtTurn: 2 }],
+      humans: g.humans.map((h) => ({ ...h, inventory: [] })),
+      base: {
+        ...g.base,
+        staticDefence: 100_000,
+        facilities: ['kitchen', 'generator'],
+        builtAtTurn: { kitchen: 0, generator: 0 },
+        levels: { kitchen, generator: 1 },
+        generator: { on, fuelTurns: fuel },
+      },
+    };
+  }
+  const carrots = (g: GameState) => countItem(g.baseInventory, 'carrots');
+
+  it('says when base storage is refrigerated', () => {
+    expect(isRefrigerated(fridge(2, 10))).toBe(true);
+    expect(isRefrigerated(fridge(1, 10))).toBe(false); // level 1 has no fridge
+    expect(isRefrigerated(fridge(2, 0))).toBe(false); // out of fuel
+    expect(isRefrigerated(fridge(2, 10, false))).toBe(false); // switched off
+  });
+
+  it('keeps base food from spoiling while the power is on, over many turns', () => {
+    // (8 turns: few enough that nobody gets thirsty and eats the carrots.)
+    let g = fridge(2, 100);
+    for (let i = 0; i < 8; i++) g = resolveTurn(g);
+    expect(carrots(g)).toBe(3);
+    expect(g.baseInventory[0]?.expiresAtTurn).toBe(g.turnsElapsed + 2); // time left unchanged
+  });
+
+  it('lets the clock run on once the power goes, and food spoils as usual without it', () => {
+    let g = fridge(2, 4); // power for 4 turns
+    for (let i = 0; i < 4; i++) g = resolveTurn(g);
+    expect(carrots(g)).toBe(3);
+    g = resolveTurn(resolveTurn(g));
+    expect(carrots(g)).toBe(0);
+    let unpowered = fridge(1, 100);
+    for (let i = 0; i < 2; i++) unpowered = resolveTurn(unpowered);
+    expect(carrots(unpowered)).toBe(0);
+  });
+
+  it('only protects base storage, not what survivors carry', () => {
+    const base = fridge(2, 100);
+    const g = {
+      ...base,
+      humans: base.humans.map((h) =>
+        h.id === 'h1'
+          ? { ...h, inventory: [{ item: 'carrots' as const, quantity: 1, expiresAtTurn: 2 }] }
+          : h,
+      ),
+    };
+    const next = resolveTurn(resolveTurn(g));
+    expect(countItem(next.humans.find((h) => h.id === 'h1')?.inventory ?? [], 'carrots')).toBe(0);
+    expect(carrots(next)).toBe(3);
   });
 });

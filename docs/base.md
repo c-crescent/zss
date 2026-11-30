@@ -26,8 +26,11 @@ changes.
   builds one thing at a time and can't be sent on missions while building
   (`canAssign` refuses). `cancelConstruction()` (instant; the UI asks first)
   returns everything in `spent` to the base inventory.
-- **Facility levels and upgrades** (the Clinic has `maxLevel` 2, the
-  Parking Area 3, the Storage Area 5, the Static Defence 10; the rest 1). `FacilityDef.maxLevel`
+- **Facility levels and upgrades** (the Clinic and the
+  Kitchen have `maxLevel` 2, the Parking Area 3, the Storage Area 5, the Static Defence 10;
+  the rest 1). Some upgrades need another facility built first
+  (`FACILITY_UPGRADE_NEEDS`: the Kitchen needs a Generator; `canUpgrade`
+  refuses "Upgrading the Kitchen needs a Generator first."). `FacilityDef.maxLevel`
   (default 1); `base.levels` holds each finished facility's level (1 when
   built, or from a starting package); `facilityLevel()` is 0 if not built.
   `startUpgrade()` (instant; `canUpgrade` refuses if not built, at max level,
@@ -141,6 +144,12 @@ changes.
   It's logged and the cook is unassigned. If the cook or an ingredient is
   gone by then, nothing is cooked or used. Meals spoil after 12 turns (3
   days) and are `cookedOnly`: never found (see [items.md](items.md)).
+  **Kitchen level 2** (needs a Generator to upgrade) adds refrigeration:
+  while the base has electricity (`isRefrigerated`, `src/sim/spoilage.ts`),
+  food in base storage doesn't spoil. Each turn `spoilFood` pushes every
+  base stack's spoil-by turn back by one, so the time it has left holds
+  still and runs on once the power goes. Food survivors carry isn't
+  protected.
 - **Facility effects** (`src/sim/base/facilityEffects.ts`; numbers in
   `FACILITY_EFFECTS`, `src/content/base/facilities.ts`). `base.builtAtTurn`
   records when each facility was finished (turn 0 for a starting package's).

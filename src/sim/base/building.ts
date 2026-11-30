@@ -4,6 +4,7 @@ import {
   CONSTRUCTION_MATERIALS,
   FACILITIES,
   FACILITY_EFFECTS,
+  FACILITY_UPGRADE_NEEDS,
   ITEMS,
   SKILLS,
   type ConstructionMaterial,
@@ -230,6 +231,10 @@ export function canUpgrade(state: GameState, facility: FacilityId): string | nul
   const level = facilityLevel(state, facility);
   if (level === 0) return `${def.name} isn't built.`;
   if (level >= maxLevel(facility)) return `${def.name} is at its highest level.`;
+  const needs = FACILITY_UPGRADE_NEEDS[facility];
+  if (needs && !state.base.facilities.includes(needs)) {
+    return `Upgrading the ${def.name} needs a ${FACILITIES[needs].name} first.`;
+  }
   const busy = state.base.construction.find((c) => c.facility === facility);
   if (busy) return `${def.name} is already being ${busy.repair ? 'repaired' : 'upgraded'}.`;
   // A damaged Static Defence is repaired instead (see staticDefence.ts).

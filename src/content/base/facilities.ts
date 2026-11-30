@@ -89,9 +89,11 @@ export const FACILITIES = {
   },
   kitchen: {
     name: 'Kitchen',
-    description: 'Cook raw food into proper meals.',
+    description:
+      'Cook raw food into proper meals. Level 2 (needs a Generator) adds refrigeration: no food spoils in base storage while the power is on.',
     cost: { wood: 6, components: 6, machineParts: 2 },
     buildTurns: 8,
+    maxLevel: 2,
   },
   diningArea: {
     name: 'Dining Area',
@@ -144,6 +146,11 @@ export type FacilityId = keyof typeof FACILITIES;
 
 export const FACILITY_IDS = Object.keys(FACILITIES) as FacilityId[];
 
+/** Facilities that can only be upgraded once another facility is built. */
+export const FACILITY_UPGRADE_NEEDS: Partial<Record<FacilityId, FacilityId>> = {
+  kitchen: 'generator',
+};
+
 /**
  * What some finished facilities do (the numbers; the rules are in
  * src/sim/base/facilityEffects.ts).
@@ -171,6 +178,12 @@ export const FACILITY_EFFECTS = {
    * running `daysPerFuel` days. Fuel fed in can't be taken back out.
    */
   generator: { fuelItem: 'gasCan', daysPerFuel: 2 },
+  /**
+   * Kitchen: from `refrigerationLevel`, while the base has electricity, food
+   * in base storage doesn't spoil (its spoil-by turn is pushed back a turn
+   * each turn).
+   */
+  kitchen: { refrigerationLevel: 2 },
   /** Storage Area (id `logistics`): each level adds this many kg to BASE_RULES.storageCapacityKg. */
   logistics: { storageKgPerLevel: 200 },
   /** Each level adds this many parking spaces to BASE_RULES.startingParkingSpaces. */
@@ -204,6 +217,7 @@ export const FACILITY_EFFECTS = {
   clinic: { healthMultiplier: number; extraTraumaLevel: number; extraTrauma: number };
   staticDefence: { pointsPerLevel: number; repairPerTurn: number; repairPointsPerMaterial: number };
   generator: { fuelItem: ItemId; daysPerFuel: number };
+  kitchen: { refrigerationLevel: number };
   logistics: { storageKgPerLevel: number };
   parkingArea: { spacesPerLevel: number };
   sleepingArea: { restStaminaMultiplier: number };
