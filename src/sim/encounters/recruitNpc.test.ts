@@ -1,4 +1,12 @@
-import { SKILL_IDS, SKILLS, type NpcAttitudeId, type SkillId, type ZombieTierId } from '@/content';
+import {
+  NPC_RULES,
+  RELATIONSHIP_RULES,
+  SKILL_IDS,
+  SKILLS,
+  type NpcAttitudeId,
+  type SkillId,
+  type ZombieTierId,
+} from '@/content';
 import { generateHuman, type Human } from '../humans';
 import type { Location, Npc } from '../locations';
 import { newGame } from '../newGame';
@@ -242,3 +250,66 @@ describe('recruiting other survivors', () => {
 
 // Every skill exists, so withCharm's attribute lookup is sound.
 it('charm is a skill', () => expect(SKILL_IDS).toContain('charm'));
+
+describe('joining builds bonds', () => {
+  const { persuadeRelationshipBonus: best, partyRelationshipBonus: party } = NPC_RULES;
+  const max = RELATIONSHIP_RULES.starting.max;
+  const rel = (g: GameState, from: string, to: string) =>
+    g.humans.find((h) => h.id === from)?.info.relationships[to] ?? -1;
+
+  const persuaded = (charms: [number, number]) => {
+    const base = arrived('neutral', 'BOND', 80);
+    const game: GameState = {
+      ...base.game,
+      humans: base.game.humans.map((h) =>
+        h.id === 'h1' ? withCharm(h, charms[0]) : h.id === 'h2' ? withCharm(h, charms[1]) : h,
+      ),
+    };
+    for (let i = 1; i <= 200; i++) {
+      const result = persuadeNpc({ ...game, rng: i }, base.locationId);
+      if (result.joined) return { after: result.state, npcId: base.npcId };
+    }
+    throw new Error('never persuaded');
+  };
+
+  it('persuading: +20 both ways with the best talker, +5 both ways with the rest of the group', () => {
+    const { after, npcId } = persuaded([30, 80]); // h2 is the best talker
+    const { min } = RELATIONSHIP_RULES.starting;
+    for (const [a, b] of [
+      ['h2', npcId],
+      [npcId, 'h2'],
+    ] as const) {
+      expect(rel(after, a, b)).toBeGreaterThanOrEqual(min + best);
+      expect(rel(after, a, b)).toBeLessThanOrEqual(max + best);
+    }
+    for (const [a, b] of [
+      ['h1', npcId],
+      [npcId, 'h1'],
+    ] as const) {
+      expect(rel(after, a, b)).toBeGreaterThanOrEqual(min + party);
+      expect(rel(after, a, b)).toBeLessThanOrEqual(max + party);
+    }
+  });
+
+  it('the best talker is the first on a tie', () => {
+    const { after, npcId } = persuaded([60, 60]);
+    expect(rel(after, 'h1', npcId)).toBeGreaterThanOrEqual(best);
+    expect(rel(after, 'h2', npcId)).toBeLessThanOrEqual(max + party);
+  });
+
+  it('a friendly survivor accepting: +5 both ways with everyone in the group', () => {
+    const { game, locationId, npcId } = arrived('friendly');
+    const next = acceptNpc(game, locationId);
+    for (const id of ['h1', 'h2']) {
+      for (const [a, b] of [
+        [id, npcId],
+        [npcId, id],
+      ] as const) {
+        expect(rel(next, a, b)).toBeGreaterThanOrEqual(party);
+        expect(rel(next, a, b)).toBeLessThanOrEqual(max + party);
+      }
+    }
+    // Survivors who stayed home aren't in the group: only their starting values.
+    expect(rel(next, 'h3', npcId)).toBeLessThanOrEqual(max);
+  });
+});

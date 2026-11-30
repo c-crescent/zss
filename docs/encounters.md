@@ -47,4 +47,8 @@ changes.
   `GameState.humans` and the visit's `humanIds` (no party-size cap; they
   travel home with the group), keeping their id (`npc-<location>`) and
   inventory, and rolls relationships both ways (`relationships/<a>/<b>`
-  streams).
+  streams). Joining also builds bonds, both ways, up to 100 and on top of the
+  starting ones: +5 (`NPC_RULES.partyRelationshipBonus`) with everyone in the
+  visiting group (not survivors who stayed home), and +20
+  (`persuadeRelationshipBonus`) instead with whoever's Charm won a neutral
+  survivor over (the group's best; the first on a tie).

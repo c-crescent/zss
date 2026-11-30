@@ -28,7 +28,10 @@ import { activeVisitAt } from './party';
  * off (`intimidateNpc`): they leave either way, but a failed roll raises
  * the zombie tier by one and alerts the horde. Hostile ones never join.
  * A new member joins the visiting group, travels home with it, and keeps
- * their own id and inventory. Rolls use the turn stream (GameState.rng).
+ * their own id and inventory. Joining raises relationships both ways between
+ * the recruit and everyone in the visiting group (NPC_RULES.partyRelationshipBonus),
+ * more with the group member whose Charm won a neutral one over
+ * (persuadeRelationshipBonus). Rolls use the turn stream (GameState.rng).
  */
 
 type Talker = Pick<Human, 'attributes' | 'trainedSkills'>;
@@ -47,6 +50,17 @@ function bestSkillChance(party: readonly Talker[], skill: SkillId): Worked {
     result: Math.min(100, best + luck),
     unit: '%',
   };
+}
+
+/** Whose `skill` counts for the group: the best one's owner (the first of them on a tie). */
+function bestTalker<T extends Talker & { id: string }>(
+  party: readonly T[],
+  skill: SkillId,
+): T | undefined {
+  return party.reduce<T | undefined>(
+    (best, h) => (!best || skillValue(h, skill) > skillValue(best, skill) ? h : best),
+    undefined,
+  );
 }
 
 /** Chance (%) that a neutral survivor agrees to join: the group's best Charm + luck. */
@@ -80,7 +94,13 @@ export function canRecruitNpc(
 }
 
 /** Moves the location's survivor into the visiting group (call only when allowed). */
-function join(draft: GameState, locationId: string, missionId: string): void {
+function join(
+  draft: GameState,
+  locationId: string,
+  missionId: string,
+  /** The group member who won them over (neutral recruits): they bond both ways. */
+  persuaderId?: string,
+): void {
   const location = draft.locations.find((l) => l.id === locationId);
   const npc = location?.hidden.npc;
   const mission = draft.missions.find((m) => m.id === missionId);
@@ -95,6 +115,21 @@ function join(draft: GameState, locationId: string, missionId: string): void {
   for (const other of draft.humans) {
     recruit.info.relationships[other.id] = roll(recruit.id, other.id);
     other.info.relationships[recruit.id] = roll(other.id, recruit.id);
+  }
+
+  // Joining builds bonds both ways: a little with everyone in the visiting
+  // group, more with whoever's Charm won them over.
+  const raise = (from: Human, to: Human, bonus: number) => {
+    const points = from.info.relationships[to.id] ?? 0;
+    from.info.relationships[to.id] = Math.min(RELATIONSHIP_RULES.max, points + bonus);
+  };
+  for (const member of draft.humans.filter((h) => mission.humanIds.includes(h.id))) {
+    const bonus =
+      member.id === persuaderId
+        ? NPC_RULES.persuadeRelationshipBonus
+        : NPC_RULES.partyRelationshipBonus;
+    raise(recruit, member, bonus);
+    raise(member, recruit, bonus);
   }
 
   // Carrying several weapons? They pick up the first in weapon order.
@@ -145,7 +180,12 @@ export function persuadeNpc(state: GameState, locationId: string): PersuadeResul
   const next = produce(state, (draft) => {
     draft.rng = rng.state();
     if (joined) {
-      join(draft, locationId, visit.mission.id);
+      join(
+        draft,
+        locationId,
+        visit.mission.id,
+        bestTalker(visit.party, NPC_RULES.persuadeSkill)?.id,
+      );
       return;
     }
     const location = draft.locations.find((l) => l.id === locationId);

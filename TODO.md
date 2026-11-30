@@ -12,6 +12,5 @@
 - [ ] Implement radio tower. Requires generator. Can now attract friendly survivors to the base.
 - [ ] Add new random events (weather etc.)
 - [ ] Allows custom survivor picture upload for users.
-- [ ] When recruiting neutral survivors at location, the person whose Charm score is used get a bonus relationship score with them both ways.
 - [ ] Increase location and name variety.
 - [ ] Implement more specific consumables (reduce trauma etc.)

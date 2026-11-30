@@ -45,5 +45,18 @@ export const NPC_ATTITUDE_IDS = Object.keys(NPC_ATTITUDES) as NpcAttitudeId[];
  */
 export const NPC_RULES = {
   persuadeSkill: 'charm',
+  /**
+   * When persuading a neutral survivor works, the group member whose Charm
+   * was used (the best in the group; the first of them on a tie) and the new
+   * member each gain this many relationship points towards the other, on top
+   * of their starting ones (up to the relationship maximum).
+   */
+  persuadeRelationshipBonus: 20,
+  /**
+   * Everyone else in the visiting group, and the new member, gain this many
+   * towards each other when anyone joins (a neutral survivor persuaded, or a
+   * friendly one accepting: then it goes to everyone in the group).
+   */
+  partyRelationshipBonus: 5,
   intimidateSkill: 'intimidate',
 } as const;
