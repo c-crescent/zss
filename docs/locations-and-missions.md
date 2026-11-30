@@ -19,6 +19,17 @@ changes.
   finish scouting). Scouted locations show "(Scouted)" in `text-success`, or
   "(Empty)" in `text-warn` once they have no items left.
   Item categories are derived from the hidden items.
+  **Distance and horde size:** the first locations of each map are
+  guaranteed: one of every distance (1–5) and one of every horde size, the two
+  independent of each other and shuffled by seed and week (`generateLocations`).
+  The rest roll by weight: horde sizes by `ZOMBIE_TIERS[…].weight`, distances
+  by `LOCATION_RULES.distanceWeights`. The weights drift with the week
+  (`src/sim/locations/difficulty.ts`, `LOCATION_RULES.difficulty`): exactly as
+  written at the tipping week (6); each week later overwhelming hordes and
+  far locations are `growthPerWeek` (1.2) times likelier and none/near ones
+  that much rarer (in proportion in between); earlier weeks the reverse. The
+  guarantee needs at least 6 new locations in a map; kept locations don't
+  count towards it.
   **Item weighting:** each location type in `src/content/locations/locationTypes.ts`
   has a `categories` table of weights (item category → number; only the
   ratios within a type matter; leave a category out for never). A location

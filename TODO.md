@@ -1,5 +1,4 @@
 - [ ] Add more pre-built facilities as base packages for game creation.
-- [ ] Add weighting to location spawn. Prevent too many giant hordes.
 - [ ] Fix item stack spawn at locations. Fewer weapons, more foods etc.
 - [ ] Implement Watchtower upgrade to get a warning even futher ahead.
 - [ ] Sleeping Area upgrade to also heals more stress.

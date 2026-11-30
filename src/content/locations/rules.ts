@@ -14,6 +14,25 @@ export const LOCATION_RULES = {
   /** Turns to travel one way between the base and a location, inclusive. */
   distance: { min: 1, max: 5 },
 
+  /**
+   * How common each distance is among the locations that aren't one of the
+   * guaranteed ones (each week's first locations always include one of every
+   * distance and one of every horde size, see generateLocations), at the
+   * tipping week below. Relative numbers; index 0 = distance `distance.min`.
+   */
+  distanceWeights: [25, 25, 20, 15, 15],
+
+  /**
+   * How the weights drift as the game goes on. The weights of the horde
+   * sizes (ZOMBIE_TIERS[...].weight) and of the distances above are exactly
+   * as written in `tippingWeek`. Each week after it, the overwhelming
+   * hordes and furthest locations get `growthPerWeek` times more likely and
+   * the none/closest ones that much less likely, in between in proportion
+   * (and the reverse for each week before it). So early weeks have easier
+   * hordes and closer locations, later ones harder and further.
+   */
+  difficulty: { tippingWeek: 6, growthPerWeek: 1.2 },
+
   /** How many of the location type's item categories a location has, inclusive. */
   categories: { min: 1, max: 3 },
 

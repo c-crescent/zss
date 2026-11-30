@@ -20,7 +20,7 @@ import type { GameState } from './state';
  * After release: also add a migration from the previous version to
  * MIGRATIONS, and a test that loads an old-version save.
  */
-export const SAVE_VERSION = 35; // 35: weighted item categories per location type
+export const SAVE_VERSION = 36; // 36: weighted item categories per location type, weighted/guaranteed distances and hordes
 
 export const GameStateSchema = z.object({
   seed: z.string().min(1),

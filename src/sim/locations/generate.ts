@@ -13,8 +13,10 @@ import {
   categoryWeight,
   typeCategories,
   type ItemCategoryId,
+  type ZombieTierId,
 } from '@/content';
 import { addItem, generateHuman, type InventoryStack } from '../humans';
+import { distanceWeight, zombieWeight } from './difficulty';
 import { createRng, type Rng } from '../rng';
 import { deriveSeed, STREAMS } from '../seed';
 import { DAYS_PER_WEEK, TURNS_PER_DAY } from '../time';
@@ -25,6 +27,11 @@ import type { Location, LocationId, Npc } from './location';
  *
  * Each location has its own random stream (`locations/week2/3`), so changing
  * how one is rolled, or how many are needed, doesn't reshuffle the others.
+ *
+ * The first locations are guaranteed: one of every distance and one of every
+ * horde size (the two independent of each other, in a shuffled order that
+ * depends only on the seed and week). Every other location rolls its distance
+ * and horde size by weight, which drifts with the week (see difficulty.ts).
  *
  * `takenNames` are names already in use (survivors, NPCs, locations kept
  * from earlier weeks) so names stay unique.
@@ -38,10 +45,21 @@ export function generateLocations(
   const names = new Set(takenNames);
   const locations: Location[] = [];
 
+  const { min, max } = LOCATION_RULES.distance;
+  const guarantee = createRng(deriveSeed(seed, `${STREAMS.locations}/week${week}/guaranteed`));
+  const distances = shuffle(
+    guarantee,
+    Array.from({ length: max - min + 1 }, (_, d) => min + d),
+  );
+  const hordes = shuffle(guarantee, [...ZOMBIE_TIER_IDS]);
+
   for (let i = 1; i <= count; i++) {
     const id: LocationId = `w${week}-${i}`;
     const rng = createRng(deriveSeed(seed, `${STREAMS.locations}/week${week}/${i}`));
-    const location = generateLocation(id, week, rng, names);
+    const location = generateLocation(id, week, rng, names, {
+      distance: distances[i - 1],
+      zombies: hordes[i - 1],
+    });
     names.add(location.name);
     if (location.hidden.npc) {
       const { firstName, lastName } = location.hidden.npc.human.info;
@@ -58,6 +76,8 @@ export function generateLocation(
   week: number,
   rng: Rng,
   takenNames: ReadonlySet<string> = new Set(),
+  /** Fixed values for this location (the guaranteed ones); the rolls are still drawn, so the other draws don't move. */
+  forced: { distance?: number | undefined; zombies?: ZombieTierId | undefined } = {},
 ): Location {
   // Public details
   const type = rng.pick(LOCATION_TYPE_IDS);
@@ -67,7 +87,12 @@ export function generateLocation(
     name = `${rng.pick(PLACE_NAMES)} ${LOCATION_TYPES[type].name}`;
     attempts++;
   } while (takenNames.has(name) && attempts < 50);
-  const distance = rng.int(LOCATION_RULES.distance.min, LOCATION_RULES.distance.max);
+  const { min, max } = LOCATION_RULES.distance;
+  const rolledDistance = rng.pickWeighted(
+    Array.from({ length: max - min + 1 }, (_, d) => min + d),
+    (d) => distanceWeight(d, week),
+  );
+  const distance = forced.distance ?? rolledDistance;
 
   // Hidden: items, from a few of the categories this type can hold.
   const weight = (c: ItemCategoryId) => categoryWeight(type, c);
@@ -80,7 +105,8 @@ export function generateLocation(
   const items = rollItems(rng, categories, weight, weekStartTurn(week));
 
   // Hidden: zombies, then maybe another survivor.
-  const zombies = rng.pickWeighted(ZOMBIE_TIER_IDS, (z) => ZOMBIE_TIERS[z].weight);
+  const rolledZombies = rng.pickWeighted(ZOMBIE_TIER_IDS, (z) => zombieWeight(z, week));
+  const zombies = forced.zombies ?? rolledZombies;
   let npc: Npc | null = null;
   if (ZOMBIE_TIERS[zombies].allowsNpc && rng.chance(LOCATION_RULES.npcChance)) {
     npc = {
@@ -124,6 +150,16 @@ function rollItems(
 /** GameState.turnsElapsed on the first morning of `week`. */
 function weekStartTurn(week: number): number {
   return (week - 1) * DAYS_PER_WEEK * TURNS_PER_DAY;
+}
+
+/** `items` in random order. */
+function shuffle<T>(rng: Rng, items: readonly T[]): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = rng.int(0, i);
+    [out[i], out[j]] = [out[j] as T, out[i] as T];
+  }
+  return out;
 }
 
 /** `count` different entries from `items`, each pick weighted, in the order picked. */

@@ -1,4 +1,5 @@
-import { ITEMS, LOCATION_RULES, typeCategories, ZOMBIE_TIERS } from '@/content';
+import { ITEMS, LOCATION_RULES, typeCategories, ZOMBIE_TIER_IDS, ZOMBIE_TIERS } from '@/content';
+import { distanceWeight, zombieWeight } from './difficulty';
 import { generateLocations, hasSignsOfSurvivors, itemCategories } from './generate';
 import { LocationSchema } from './schema';
 
@@ -120,5 +121,55 @@ describe('item weighting by location type', () => {
     const count = (c: string) =>
       farm.filter((l) => l.hidden.items.some((s) => ITEMS[s.item].category === c)).length;
     expect(count('food')).toBeGreaterThan(count('vehicle'));
+  });
+});
+
+describe('distance and horde guarantees and weights', () => {
+  it('always has one of every distance and one of every horde size', () => {
+    const { min, max } = LOCATION_RULES.distance;
+    for (const seed of SEEDS) {
+      for (const week of [1, 6, 12]) {
+        const locs = generateLocations(seed, week, LOCATION_RULES.count);
+        const distances = new Set(locs.map((l) => l.distance));
+        const hordes = new Set(locs.map((l) => l.hidden.zombies));
+        for (let d = min; d <= max; d++) expect(distances.has(d)).toBe(true);
+        for (const z of ZOMBIE_TIER_IDS) expect(hordes.has(z)).toBe(true);
+      }
+    }
+  });
+
+  it('uses the written weights exactly at the tipping week', () => {
+    const w = LOCATION_RULES.difficulty.tippingWeek;
+    for (const z of ZOMBIE_TIER_IDS) expect(zombieWeight(z, w)).toBeCloseTo(ZOMBIE_TIERS[z].weight);
+    expect(distanceWeight(1, w)).toBeCloseTo(LOCATION_RULES.distanceWeights[0] as number);
+  });
+
+  it('makes overwhelming hordes and far locations likelier later, and the easy ones rarer', () => {
+    for (const [early, late] of [
+      [1, 6],
+      [6, 12],
+    ] as const) {
+      expect(zombieWeight('overwhelming', late)).toBeGreaterThan(
+        zombieWeight('overwhelming', early),
+      );
+      expect(zombieWeight('none', late)).toBeLessThan(zombieWeight('none', early));
+      expect(distanceWeight(5, late)).toBeGreaterThan(distanceWeight(5, early));
+      expect(distanceWeight(1, late)).toBeLessThan(distanceWeight(1, early));
+    }
+  });
+
+  it('spawns more overwhelming hordes and far locations in later weeks (over many seeds)', () => {
+    const rest = (week: number) =>
+      SEEDS.flatMap((seed) => generateLocations(seed, week, 40).slice(10));
+    const share = (locs: ReturnType<typeof rest>, f: (l: (typeof locs)[number]) => boolean) =>
+      locs.filter(f).length / locs.length;
+    const early = rest(1);
+    const late = rest(12);
+    expect(share(late, (l) => l.hidden.zombies === 'overwhelming')).toBeGreaterThan(
+      share(early, (l) => l.hidden.zombies === 'overwhelming'),
+    );
+    expect(share(late, (l) => l.distance === 5)).toBeGreaterThan(
+      share(early, (l) => l.distance === 5),
+    );
   });
 });
