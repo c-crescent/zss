@@ -27,7 +27,9 @@ describe('FacilitiesSection', () => {
     const section = show(
       withBase({
         facilities: ['latrine', 'watchtower'],
-        construction: [{ facility: 'kitchen', builderId: null, workDone: 0, spent: {} }],
+        construction: [
+          { facility: 'kitchen', toLevel: 1, builderId: null, workDone: 0, spent: {} },
+        ],
       }),
     );
     expect(section).toHaveTextContent('Facilities 3/10');
@@ -53,8 +55,8 @@ describe('FacilitiesSection', () => {
     const section = show(
       withBase({
         construction: [
-          { facility: 'kitchen', builderId: null, workDone: 0, spent: {} },
-          { facility: 'latrine', builderId: null, workDone: 1, spent: {} },
+          { facility: 'kitchen', toLevel: 1, builderId: null, workDone: 0, spent: {} },
+          { facility: 'latrine', toLevel: 1, builderId: null, workDone: 1, spent: {} },
         ],
       }),
     );

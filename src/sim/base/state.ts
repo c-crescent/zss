@@ -28,6 +28,8 @@ export interface BaseState {
   facilities: FacilityId[];
   /** When each finished facility was completed (GameState.turnsElapsed; 0 for ones a run starts with). */
   builtAtTurn: Partial<Record<FacilityId, number>>;
+  /** Each finished facility's level: 1 when built, more once upgraded (see FacilityDef.maxLevel). */
+  levels: Partial<Record<FacilityId, number>>;
   /** Facilities being built. */
   construction: Construction[];
   /** The meal being cooked this turn, or null (see cooking.ts). */
@@ -43,6 +45,8 @@ export interface CookingJob {
 
 export interface Construction {
   facility: FacilityId;
+  /** The level it reaches when finished: 1 for a new facility, higher for an upgrade. */
+  toLevel: number;
   /** The one survivor building it, or null (no progress until someone is assigned). */
   builderId: HumanId | null;
   /** Turns of work done so far. How many are needed depends on the builder; see buildTime(). */
@@ -60,6 +64,7 @@ export function newBase(): BaseState {
     fortifierIds: [],
     facilities: [],
     builtAtTurn: {},
+    levels: {},
     construction: [],
     cooking: null,
   };

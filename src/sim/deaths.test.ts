@@ -168,7 +168,9 @@ describe('removeDead', () => {
       ...g,
       base: {
         ...g.base,
-        construction: [{ facility: 'watchtower', builderId: 'h1', workDone: 1, spent: {} }],
+        construction: [
+          { facility: 'watchtower', toLevel: 1, builderId: 'h1', workDone: 1, spent: {} },
+        ],
       },
     };
     expect(g.humans.some((h) => h.id !== 'h1' && 'h1' in h.info.relationships)).toBe(true);

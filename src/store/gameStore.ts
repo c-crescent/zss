@@ -39,6 +39,8 @@ import {
   resolveTurn,
   spendSkillPoints,
   startBuilding,
+  canUpgrade,
+  startUpgrade,
   takeFromBase,
   transferStack,
   unassignFromOrders,
@@ -124,6 +126,8 @@ interface GameStore {
   transferItem: (humanId: HumanId, stackIndex: number, quantity: number) => void;
   /** Starts building a facility (uses its materials now; needs a builder to progress). */
   build: (facility: FacilityId) => void;
+  /** Starts upgrading a built facility to its next level (half the materials and time). Returns why not, or null. */
+  upgrade: (facility: FacilityId) => string | null;
   /** Sets (or, with null, removes) a construction's one builder. Returns why not, or null. */
   setBuilder: (facility: FacilityId, humanId: HumanId | null) => string | null;
   /** Cancels a construction; its materials go back to the base. */
@@ -330,6 +334,15 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     const game = startBuilding(get().game, facility);
     set({ game });
     void saveGame(AUTOSAVE_SLOT, game);
+  },
+
+  upgrade: (facility) => {
+    const error = canUpgrade(get().game, facility);
+    if (error) return error;
+    const game = startUpgrade(get().game, facility);
+    set({ game });
+    void saveGame(AUTOSAVE_SLOT, game);
+    return null;
   },
 
   setBuilder: (facility, humanId) => {

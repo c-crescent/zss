@@ -37,7 +37,9 @@ describe('FortifySection', () => {
       ...game,
       base: {
         ...game.base,
-        construction: [{ facility: 'kitchen', builderId: first.id, workDone: 0, spent: {} }],
+        construction: [
+          { facility: 'kitchen', toLevel: 1, builderId: first.id, workDone: 0, spent: {} },
+        ],
       },
       missions: [
         {

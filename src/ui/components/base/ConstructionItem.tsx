@@ -27,9 +27,10 @@ export function ConstructionItem({ construction }: { construction: Construction 
   const [error, setError] = useState<string | null>(null);
 
   const def = FACILITIES[construction.facility];
+  const upgrade = construction.toLevel > 1;
   const builder = builderOf(game, construction);
   const left = constructionTurnsLeft(game, construction);
-  const time = buildTime(construction.facility, builder);
+  const time = buildTime(construction.facility, builder, construction.toLevel);
   const refund = (Object.entries(construction.spent) as [ConstructionMaterial, number][])
     .map(([m, n]) => `${n} ${ITEMS[m].name}`)
     .join(', ');
@@ -41,10 +42,15 @@ export function ConstructionItem({ construction }: { construction: Construction 
     <li
       className="rounded border border-dashed border-accent/60 px-2 py-1 text-xs"
       data-testid="under-construction"
-      aria-label={`Building ${def.name}`}
+      aria-label={
+        upgrade ? `Upgrading ${def.name} to level ${construction.toLevel}` : `Building ${def.name}`
+      }
     >
       <div className="flex items-center gap-2">
-        <span className="font-medium text-accent">{def.name}</span>
+        <span className="font-medium text-accent">
+          {def.name}
+          {upgrade && <span className="font-normal"> → level {construction.toLevel}</span>}
+        </span>
 
         {/* Time left (with the Engineering formula on hover) */}
         {left === null ? (
@@ -157,7 +163,7 @@ export function ConstructionItem({ construction }: { construction: Construction 
                     >
                       <SurvivorName human={h} />
                       <span className="opacity-70">
-                        {duration(buildTime(construction.facility, h).result)}
+                        {duration(buildTime(construction.facility, h, construction.toLevel).result)}
                       </span>
                     </DropdownMenu.Item>
                   ))

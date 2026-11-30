@@ -9,6 +9,7 @@ import { ConstructionItem } from './ConstructionItem';
 
 const kitchen = (extra: Partial<Construction> = {}): Construction => ({
   facility: 'kitchen',
+  toLevel: 1,
   builderId: null,
   workDone: 0,
   spent: { wood: 6, components: 6, machineParts: 2 },

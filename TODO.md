@@ -1,5 +1,4 @@
 - [ ] Add more pre-built facilities as base packages for game creation.
-- [ ] Some facilities are now upgradeable to increase their output.
 - [ ] Add weighting to item types for location types. Farms should give food more often etc.
 - [ ] Add weighting to location spawn. Prevent too many giant hordes.
 - [ ] Fix item stack spawn at locations. Fewer weapons, more foods etc.

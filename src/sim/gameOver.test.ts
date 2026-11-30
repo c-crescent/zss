@@ -41,7 +41,7 @@ describe('game over', () => {
       ...dead,
       base: {
         ...dead.base,
-        construction: [{ facility, builderId: null, workDone: 0, spent: { wood: 5 } }],
+        construction: [{ facility, toLevel: 1, builderId: null, workDone: 0, spent: { wood: 5 } }],
       },
     };
     expect(cancelConstruction(over, facility)).toBe(over);

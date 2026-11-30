@@ -39,6 +39,7 @@ export function newGame(
   const base = newBase();
   base.facilities = [...(pkg?.facilities ?? [])];
   base.builtAtTurn = Object.fromEntries(base.facilities.map((f) => [f, 0]));
+  base.levels = Object.fromEntries(base.facilities.map((f) => [f, 1]));
 
   return {
     seed,

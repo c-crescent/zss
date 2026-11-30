@@ -29,6 +29,21 @@ changes.
   builds one thing at a time and can't be sent on missions while building
   (`canAssign` refuses). `cancelConstruction()` (instant; the UI asks first)
   returns everything in `spent` to the base inventory.
+- **Facility levels and upgrades** (scaffolding: every facility has
+  `maxLevel` 1 for now, so nothing can be upgraded yet). `FacilityDef.maxLevel`
+  (default 1); `base.levels` holds each finished facility's level (1 when
+  built, or from a starting package); `facilityLevel()` is 0 if not built.
+  `startUpgrade()` (instant; `canUpgrade` refuses if not built, at max level,
+  already under way, or short of materials) adds a construction with
+  `toLevel` = level + 1. It costs the facility's materials ÷
+  `BASE_RULES.upgradeDivisor` (2), rounded up (`constructionCost`), and its
+  build time ÷ 2, rounded up, before Engineering (`baseBuildTurns`,
+  `buildTime(facility, builder, toLevel)`). It needs one builder like any
+  construction, doesn't take a facility slot, keeps working while upgraded,
+  and on finishing raises `levels[facility]` (not `builtAtTurn`).
+  Cancelling refunds what it used. New builds are constructions with
+  `toLevel` 1. In the base panel, `UpgradeButton` shows "Lv n/max" and an ↑
+  button beside facilities with more than one level (none yet).
 - **Name:** `base.name` starts as `BASE.name` ("Base",
   `src/content/locations/rules.ts`). `renameBase()` (instant,
   `src/sim/base/rename.ts`) trims it; `canRenameBase()` refuses an empty name,

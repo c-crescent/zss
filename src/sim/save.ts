@@ -20,7 +20,7 @@ import type { GameState } from './state';
  * After release: also add a migration from the previous version to
  * MIGRATIONS, and a test that loads an old-version save.
  */
-export const SAVE_VERSION = 33; // 33: facility effects, vegetables, builtAtTurn
+export const SAVE_VERSION = 34; // 34: facility levels and upgrades
 
 export const GameStateSchema = z.object({
   seed: z.string().min(1),

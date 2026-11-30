@@ -8,6 +8,7 @@ import {
   type FacilityId,
   type ItemId,
 } from '@/content';
+import { maxLevel } from './building';
 import type { BaseState } from './state';
 
 const facilityId = z.enum(FACILITY_IDS as unknown as [FacilityId, ...FacilityId[]]);
@@ -21,9 +22,11 @@ export const BaseStateSchema: z.ZodType<BaseState> = z
     fortifierIds: z.array(z.string()),
     facilities: z.array(facilityId),
     builtAtTurn: z.partialRecord(facilityId, z.number().int().nonnegative()),
+    levels: z.partialRecord(facilityId, z.number().int().min(1)),
     construction: z.array(
       z.object({
         facility: facilityId,
+        toLevel: z.number().int().min(1),
         builderId: z.string().nullable(),
         workDone: z.number().int().nonnegative(),
         spent: z.partialRecord(z.enum(CONSTRUCTION_MATERIALS), z.number().int().positive()),
@@ -39,15 +42,34 @@ export const BaseStateSchema: z.ZodType<BaseState> = z
       })
       .nullable(),
   })
-  .refine((b) => b.facilities.length + b.construction.length <= BASE_RULES.facilitySlots, {
-    message: 'More facilities than slots',
-  })
+  .refine(
+    (b) =>
+      b.facilities.length + b.construction.filter((c) => c.toLevel === 1).length <=
+      BASE_RULES.facilitySlots,
+    { message: 'More facilities than slots' },
+  )
   .refine(
     (b) => {
-      const all = [...b.facilities, ...b.construction.map((c) => c.facility)];
-      return new Set(all).size === all.length;
+      // Built, or being built or upgraded: each facility at most once.
+      const constructing = b.construction.map((c) => c.facility);
+      const built = new Set(b.facilities);
+      const newBuilds = b.construction.filter((c) => c.toLevel === 1).map((c) => c.facility);
+      return (
+        new Set(constructing).size === constructing.length &&
+        built.size === b.facilities.length &&
+        newBuilds.every((f) => !built.has(f))
+      );
     },
     { message: 'Each facility can only be built once' },
+  )
+  .refine(
+    (b) =>
+      b.construction.every(
+        (c) =>
+          c.toLevel === 1 ||
+          (b.facilities.includes(c.facility) && c.toLevel <= maxLevel(c.facility)),
+      ) && Object.entries(b.levels).every(([f, l]) => (l ?? 1) <= maxLevel(f as FacilityId)),
+    { message: 'Only built facilities can be upgraded, up to their highest level' },
   )
   .refine(
     (b) => {

@@ -33,4 +33,11 @@ export const BASE_RULES = {
    */
   engineeringPerTurnSaved: 5,
   minimumBuildTurns: 1,
+
+  /**
+   * Upgrading a facility to its next level (up to its `maxLevel`) costs its
+   * materials ÷ this and takes its build time ÷ this, each rounded up: 2 =
+   * half. An upgrade doesn't take another facility slot.
+   */
+  upgradeDivisor: 2,
 } as const;

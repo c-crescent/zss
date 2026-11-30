@@ -5,6 +5,7 @@ import { duration } from '../../format';
 import { Tip } from '../Tip';
 import { BuildDialog } from './BuildDialog';
 import { ConstructionItem } from './ConstructionItem';
+import { UpgradeButton } from './UpgradeButton';
 
 /** "First harvest in 2 days", or "Harvesting: a vegetable every turn". */
 function gardenStatus(game: GameState): string | null {
@@ -45,7 +46,7 @@ export function FacilitiesSection() {
           {facilities.map((id) => {
             const status = id === 'garden' ? gardenStatus(game) : null;
             return (
-              <li key={id}>
+              <li key={id} className="flex items-center gap-1">
                 <Tip
                   content={
                     <>
@@ -62,6 +63,7 @@ export function FacilitiesSection() {
                     {FACILITIES[id].name}
                   </span>
                 </Tip>
+                <UpgradeButton facility={id} />
               </li>
             );
           })}

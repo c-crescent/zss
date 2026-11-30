@@ -53,6 +53,7 @@ describe('a new base', () => {
       fortifierIds: [],
       facilities: [],
       builtAtTurn: {},
+      levels: {},
       construction: [],
       cooking: null,
     });
@@ -79,6 +80,7 @@ describe('starting a build', () => {
     expect(countItem(game.baseInventory, 'components')).toBe(1);
     expect(latrine(game)).toEqual({
       facility: 'latrine',
+      toLevel: 1,
       builderId: null,
       workDone: 0,
       spent: { wood: 6, components: 2 },

@@ -10,7 +10,8 @@ import type { ItemId } from '../items';
  * To build one, the materials in `cost` must be at the base: in the base
  * inventory, or carried by survivors who are at the base. They're used up
  * when building starts. Building then takes `buildTurns` turns
- * (4 turns = 1 day; the UI shows this in hours and days).
+ * (4 turns = 1 day; the UI shows this in hours and days). A facility with a
+ * `maxLevel` above 1 can then be upgraded, a level at a time, for less.
  *
  * `description` says what each is for. Facilities with gameplay effects so
  * far: Kitchen (cooking, src/content/cooking.ts), Watchtower (sees events
@@ -35,6 +36,12 @@ export interface FacilityDef {
   cost: Partial<Record<ConstructionMaterial, number>>;
   /** Turns from starting to finished. */
   buildTurns: number;
+  /**
+   * Highest level it can be upgraded to (default 1: no upgrades). Each
+   * upgrade costs the `cost` ÷ BASE_RULES.upgradeDivisor and takes the
+   * `buildTurns` ÷ BASE_RULES.upgradeDivisor, both rounded up.
+   */
+  maxLevel?: number;
 }
 
 export const FACILITIES = {

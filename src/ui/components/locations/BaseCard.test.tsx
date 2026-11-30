@@ -70,8 +70,8 @@ describe('BaseCard', () => {
         ...game.base,
         facilities: ['latrine'],
         construction: [
-          { facility: 'kitchen', builderId: h1.id, workDone: 2, spent: {} },
-          { facility: 'watchtower', builderId: null, workDone: 0, spent: {} },
+          { facility: 'kitchen', toLevel: 1, builderId: h1.id, workDone: 2, spent: {} },
+          { facility: 'watchtower', toLevel: 1, builderId: null, workDone: 0, spent: {} },
         ],
       },
     });

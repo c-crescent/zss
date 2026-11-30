@@ -6,6 +6,7 @@ import {
   ITEMS,
   SKILLS,
   type ConstructionMaterial,
+  type FacilityDef,
   type FacilityId,
 } from '@/content';
 import {
@@ -62,9 +63,43 @@ export function materialsAtBase(state: GameState): Record<ConstructionMaterial, 
   return totals;
 }
 
-/** Facility slots in use: finished facilities plus ones being built. */
+/** Facility slots in use: finished facilities plus new ones being built (upgrades don't take a slot). */
 export function facilitySlotsUsed(state: Pick<GameState, 'base'>): number {
-  return state.base.facilities.length + state.base.construction.length;
+  return (
+    state.base.facilities.length + state.base.construction.filter((c) => c.toLevel === 1).length
+  );
+}
+
+// ── Levels and upgrades ─────────────────────────────────────
+
+/** The highest level a facility can reach (FacilityDef.maxLevel, default 1). */
+export function maxLevel(facility: FacilityId): number {
+  const def: FacilityDef = FACILITIES[facility];
+  return def.maxLevel ?? 1;
+}
+
+/** A facility's level at the base: 0 if it isn't built, else 1 or more. */
+export function facilityLevel(state: Pick<GameState, 'base'>, facility: FacilityId): number {
+  if (!state.base.facilities.includes(facility)) return 0;
+  return state.base.levels[facility] ?? 1;
+}
+
+/** Materials to build a facility (`toLevel` 1), or upgrade it: the cost ÷ BASE_RULES.upgradeDivisor, rounded up. */
+export function constructionCost(
+  facility: FacilityId,
+  toLevel = 1,
+): Partial<Record<ConstructionMaterial, number>> {
+  const cost = FACILITIES[facility].cost as Partial<Record<ConstructionMaterial, number>>;
+  if (toLevel <= 1) return { ...cost };
+  return Object.fromEntries(
+    Object.entries(cost).map(([m, n]) => [m, Math.ceil((n ?? 0) / BASE_RULES.upgradeDivisor)]),
+  );
+}
+
+/** Turns of work before Engineering: the build time, or ÷ BASE_RULES.upgradeDivisor (rounded up) for an upgrade. */
+export function baseBuildTurns(facility: FacilityId, toLevel = 1): number {
+  const turns = FACILITIES[facility].buildTurns;
+  return toLevel <= 1 ? turns : Math.ceil(turns / BASE_RULES.upgradeDivisor);
 }
 
 // ── Build time ──────────────────────────────────────────────
@@ -78,8 +113,9 @@ export function facilitySlotsUsed(state: Pick<GameState, 'base'>): number {
 export function buildTime(
   facility: FacilityId,
   builder: Pick<Human, 'attributes' | 'trainedSkills'> | null,
+  toLevel = 1,
 ): Worked {
-  const base = FACILITIES[facility].buildTurns;
+  const base = baseBuildTurns(facility, toLevel);
   if (!builder) return { formula: 'build time', working: `${base}`, result: base };
   const engineering = skillValue(builder, 'engineering');
   const per = BASE_RULES.engineeringPerTurnSaved;
@@ -106,7 +142,7 @@ export function constructionTurnsLeft(
 ): number | null {
   const builder = builderOf(state, c);
   if (!builder) return null;
-  return Math.max(0, buildTime(c.facility, builder).result - c.workDone);
+  return Math.max(0, buildTime(c.facility, builder, c.toLevel).result - c.workDone);
 }
 
 /** The construction a survivor is building, if any. */
@@ -131,12 +167,33 @@ export function canBuild(state: GameState, facility: FacilityId): string | null 
   if (facilitySlotsUsed(state) >= BASE_RULES.facilitySlots) {
     return `All ${BASE_RULES.facilitySlots} facility slots are in use.`;
   }
+  return missingMaterials(state, constructionCost(facility));
+}
+
+/** "Needs 1 Wood, 2 Components more at the base.", or null if the base has the materials. */
+function missingMaterials(
+  state: GameState,
+  cost: Partial<Record<ConstructionMaterial, number>>,
+): string | null {
   const have = materialsAtBase(state);
-  const missing = (Object.entries(def.cost) as [ConstructionMaterial, number][])
+  const missing = (Object.entries(cost) as [ConstructionMaterial, number][])
     .filter(([material, needed]) => have[material] < needed)
     .map(([material, needed]) => `${needed - have[material]} ${ITEMS[material].name}`);
-  if (missing.length > 0) return `Needs ${missing.join(', ')} more at the base.`;
-  return null;
+  return missing.length > 0 ? `Needs ${missing.join(', ')} more at the base.` : null;
+}
+
+/** Why a built facility can't be upgraded to its next level right now, or null if it can. */
+export function canUpgrade(state: GameState, facility: FacilityId): string | null {
+  const over = gameOverBlock(state);
+  if (over) return over;
+  const def = FACILITIES[facility];
+  const level = facilityLevel(state, facility);
+  if (level === 0) return `${def.name} isn't built.`;
+  if (level >= maxLevel(facility)) return `${def.name} is at its highest level.`;
+  if (state.base.construction.some((c) => c.facility === facility)) {
+    return `${def.name} is already being upgraded.`;
+  }
+  return missingMaterials(state, constructionCost(facility, level + 1));
 }
 
 /**
@@ -146,8 +203,26 @@ export function canBuild(state: GameState, facility: FacilityId): string | null 
  */
 export function startBuilding(state: GameState, facility: FacilityId): GameState {
   if (canBuild(state, facility)) return state;
+  return startConstruction(state, facility, 1);
+}
+
+/**
+ * Starts upgrading a built facility to its next level: uses up the
+ * upgrade's materials and adds it to the construction list (it then needs
+ * a builder, like any construction). Unchanged if it can't be upgraded.
+ */
+export function startUpgrade(state: GameState, facility: FacilityId): GameState {
+  if (canUpgrade(state, facility)) return state;
+  return startConstruction(state, facility, facilityLevel(state, facility) + 1);
+}
+
+/** Uses up the materials for `facility` at `toLevel` and adds the construction (call only when allowed). */
+function startConstruction(state: GameState, facility: FacilityId, toLevel: number): GameState {
   const atBase = new Set(humansAtBase(state).map((h) => h.id));
-  const cost = Object.entries(FACILITIES[facility].cost) as [ConstructionMaterial, number][];
+  const cost = Object.entries(constructionCost(facility, toLevel)) as [
+    ConstructionMaterial,
+    number,
+  ][];
 
   return produce(state, (draft) => {
     for (const [material, needed] of cost) {
@@ -167,6 +242,7 @@ export function startBuilding(state: GameState, facility: FacilityId): GameState
     }
     draft.base.construction.push({
       facility,
+      toLevel,
       builderId: null,
       workDone: 0,
       spent: Object.fromEntries(cost),
@@ -246,11 +322,17 @@ export function advanceConstruction(draft: GameState): void {
   }
   const finished = draft.base.construction.filter((c) => {
     const builder = builderOf(draft, c);
-    return builder !== null && c.workDone >= buildTime(c.facility, builder).result;
+    return builder !== null && c.workDone >= buildTime(c.facility, builder, c.toLevel).result;
   });
   for (const c of finished) {
+    if (c.toLevel > 1) {
+      // An upgrade: the facility is already built; it just goes up a level.
+      draft.base.levels[c.facility] = c.toLevel;
+      continue;
+    }
     draft.base.facilities.push(c.facility);
     draft.base.builtAtTurn[c.facility] = draft.turnsElapsed;
+    draft.base.levels[c.facility] = 1;
   }
   draft.base.construction = draft.base.construction.filter((c) => !finished.includes(c));
 }
