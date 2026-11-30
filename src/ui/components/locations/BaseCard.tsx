@@ -53,58 +53,68 @@ export function BaseCard() {
           <RenameBase editing={renaming} onEditingChange={setRenaming} />
         </div>
         <MaterialCounts />
-        <dl className="flex gap-3 text-xs" aria-label="Base stats">
-          <Tip content="Survivors in your group / how many the base can house.">
-            <div tabIndex={0} className="flex cursor-help gap-1">
-              <dt className="text-muted">Survivors</dt>
-              <dd className="tabular-nums" data-testid="survivor-slots">
-                {game.humans.length}/{survivorSlots}
-              </dd>
-            </div>
-          </Tip>
-          <Tip
-            content={
-              hasElectricity(game)
-                ? `The Generator supplies electricity to the whole base: ${duration(game.base.generator.fuelTurns)} of fuel left.`
-                : POWER_OFF[generatorStatus(game)]
-            }
-          >
-            <div tabIndex={0} className="flex cursor-help gap-1">
-              <dt className="text-muted">Power</dt>
-              <dd
-                className={`flex items-center gap-0.5 ${hasElectricity(game) ? 'text-success' : 'text-faint'}`}
-                data-testid="power"
-              >
-                {hasElectricity(game) && <LightBulbIcon />}
-                {hasElectricity(game) ? 'On' : 'Off'}
-              </dd>
-            </div>
-          </Tip>
-          <Tip content="Weight in base storage / what it holds (vehicles don't count). A Storage Area adds more.">
-            <div tabIndex={0} className="flex cursor-help gap-1">
-              <dt className="text-muted">Storage</dt>
-              <dd className="tabular-nums" data-testid="storage">
-                {storedWeight(game)}/{storageCapacity(game)} kg
-              </dd>
-            </div>
-          </Tip>
-          <Tip content="Vehicles at the base (stored or carried by survivors here) / parking spaces. A Parking Area adds more.">
-            <div tabIndex={0} className="flex cursor-help gap-1">
-              <dt className="text-muted">Parking</dt>
-              <dd className="tabular-nums" data-testid="parking">
-                {vehiclesAtBase(game)}/{parkingCapacity(game)}
-              </dd>
-            </div>
-          </Tip>
-          <Tip content={<FortificationTip />}>
-            <div tabIndex={0} className="flex cursor-help gap-1">
-              <dt className="text-muted">Fortification</dt>
-              <dd className="tabular-nums" data-testid="fortification">
-                {totalFortification(game).result}
-              </dd>
-            </div>
-          </Tip>
-        </dl>
+        {/* Two rows on a phone (people and power; then storage, parking and
+            fortification), one row from `sm` up. */}
+        <div
+          role="group"
+          aria-label="Base stats"
+          className="flex flex-col gap-y-1 text-xs sm:flex-row sm:gap-x-3"
+        >
+          <dl className="flex gap-3">
+            <Tip content="Survivors in your group / how many the base can house.">
+              <div tabIndex={0} className="flex cursor-help gap-1">
+                <dt className="text-muted">Survivors</dt>
+                <dd className="tabular-nums" data-testid="survivor-slots">
+                  {game.humans.length}/{survivorSlots}
+                </dd>
+              </div>
+            </Tip>
+            <Tip
+              content={
+                hasElectricity(game)
+                  ? `The Generator supplies electricity to the whole base: ${duration(game.base.generator.fuelTurns)} of fuel left.`
+                  : POWER_OFF[generatorStatus(game)]
+              }
+            >
+              <div tabIndex={0} className="flex cursor-help gap-1">
+                <dt className="text-muted">Power</dt>
+                <dd
+                  className={`flex items-center gap-0.5 ${hasElectricity(game) ? 'text-success' : 'text-faint'}`}
+                  data-testid="power"
+                >
+                  {hasElectricity(game) && <LightBulbIcon />}
+                  {hasElectricity(game) ? 'On' : 'Off'}
+                </dd>
+              </div>
+            </Tip>
+          </dl>
+          <dl className="flex gap-3">
+            <Tip content="Weight in base storage / what it holds (vehicles don't count). A Storage Area adds more.">
+              <div tabIndex={0} className="flex cursor-help gap-1">
+                <dt className="text-muted">Storage</dt>
+                <dd className="tabular-nums" data-testid="storage">
+                  {storedWeight(game)}/{storageCapacity(game)} kg
+                </dd>
+              </div>
+            </Tip>
+            <Tip content="Vehicles at the base (stored or carried by survivors here) / parking spaces. A Parking Area adds more.">
+              <div tabIndex={0} className="flex cursor-help gap-1">
+                <dt className="text-muted">Parking</dt>
+                <dd className="tabular-nums" data-testid="parking">
+                  {vehiclesAtBase(game)}/{parkingCapacity(game)}
+                </dd>
+              </div>
+            </Tip>
+            <Tip content={<FortificationTip />}>
+              <div tabIndex={0} className="flex cursor-help gap-1">
+                <dt className="text-muted">Fortification</dt>
+                <dd className="tabular-nums" data-testid="fortification">
+                  {totalFortification(game).result}
+                </dd>
+              </div>
+            </Tip>
+          </dl>
+        </div>
       </header>
 
       <div className="mt-2">

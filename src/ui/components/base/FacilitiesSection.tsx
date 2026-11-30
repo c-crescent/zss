@@ -74,7 +74,7 @@ export function FacilitiesSection() {
       {construction.length > 0 && (
         <ul
           data-scroll
-          className="mt-1.5 max-h-[45vh] space-y-1 overflow-y-auto pr-1"
+          className="mt-1.5 max-h-[45dvh] space-y-1 overflow-y-auto pr-1"
           aria-label="Under construction"
         >
           {construction.map((c) => (

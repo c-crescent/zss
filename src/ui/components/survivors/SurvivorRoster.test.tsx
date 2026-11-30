@@ -29,24 +29,40 @@ function renderRoster() {
   );
 }
 
-describe('survivor roster tabs', () => {
-  it('shows the living by default', () => {
+describe('survivor roster', () => {
+  it('lists the living, with the fallen as a closed category underneath', () => {
     renderRoster();
-    expect(screen.getByRole('tab', { name: `Alive (${alive.length})` })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
+    expect(screen.getByRole('heading', { name: `Alive (${alive.length})` })).toBeInTheDocument();
     expect(screen.getByRole('list', { name: 'Living survivors' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument(); // no longer a tab
+    const fallen = screen.getByRole('button', { name: 'Fallen (1)' });
+    expect(fallen).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('list', { name: 'Fallen survivors' })).not.toBeInTheDocument();
   });
 
-  it('lists the fallen on their own tab', () => {
+  it('opens the fallen under the living, and closes them again', () => {
     renderRoster();
-    // Radix tabs switch on mouse down (and focus), not click.
-    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Fallen (1)' }));
+    const fallen = screen.getByRole('button', { name: 'Fallen (1)' });
+    fireEvent.click(fallen);
+    expect(fallen).toHaveAttribute('aria-expanded', 'true');
     const list = screen.getByRole('list', { name: 'Fallen survivors' });
     expect(list).toHaveTextContent(dead ? fullName(dead) : '');
     expect(list).toHaveTextContent('Starved · Base · Day 1');
-    expect(screen.queryByRole('list', { name: 'Living survivors' })).not.toBeInTheDocument();
+    // Still there: the living stay in view above it.
+    const living = screen.getByRole('list', { name: 'Living survivors' });
+    expect(living.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(fallen);
+    expect(screen.queryByRole('list', { name: 'Fallen survivors' })).not.toBeInTheDocument();
+  });
+
+  it('shows the fallen category even when nobody has fallen', () => {
+    useGameStore.setState({ game, orders: [], tactics: {}, survivorPanel: null });
+    render(
+      <Tooltip.Provider>
+        <SurvivorRoster />
+      </Tooltip.Provider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Fallen (0)' }));
+    expect(screen.getByText('No one has fallen yet.')).toBeInTheDocument();
   });
 });

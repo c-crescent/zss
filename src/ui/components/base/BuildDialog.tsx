@@ -32,7 +32,7 @@ export function BuildDialog() {
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-scrim/70" />
-        <Dialog.Content className="fixed top-1/2 left-1/2 z-50 flex max-h-[85vh] w-[42rem] max-w-[95vw] -translate-1/2 flex-col rounded-lg border border-line bg-panel p-5 shadow-xl">
+        <Dialog.Content className="fixed inset-2 z-50 m-auto flex h-fit max-h-[calc(100dvh-1rem)] w-auto max-w-2xl flex-col rounded-lg border border-line bg-panel p-3 shadow-xl sm:p-5">
           <div className="flex items-baseline justify-between gap-4">
             <Dialog.Title className="text-lg font-semibold">Build a facility</Dialog.Title>
             <span className="text-xs text-muted tabular-nums">

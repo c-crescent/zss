@@ -19,6 +19,31 @@ describe('App', () => {
     expect(screen.getByTestId('time-slot-emoji')).toHaveTextContent('☀️');
   });
 
+  it('keeps End turn in the header (bottom right on a phone) and pins the game menu to the right', () => {
+    render(<App />);
+    const header = document.querySelector('header');
+    const slot = screen.getByTestId('end-turn-slot');
+    expect(slot).toContainElement(screen.getByRole('button', { name: /end turn/i }));
+    expect(header).toContainElement(slot);
+    // Not floating any more: the sticky header keeps it in reach.
+    expect(slot).not.toHaveClass('max-sm:fixed');
+    // The game menu sits in the header's first row, pushed right on a phone.
+    const menu = screen.getByRole('button', { name: 'Game menu' }).parentElement;
+    expect(menu).toHaveClass('max-sm:ml-auto');
+    // The header stays at the top while the page scrolls (below `lg`), edge to edge like the footer.
+    expect(header).toHaveClass('max-lg:sticky', 'max-lg:top-0');
+    expect(header).toHaveClass('max-lg:-mx-2', 'max-lg:-mt-2', 'max-lg:rounded-none');
+  });
+
+  it('shortens End turn to "End ⏳" on a phone, keeping its full name for screen readers', () => {
+    render(<App />);
+    const button = screen.getByRole('button', { name: 'End turn' });
+    expect(button).toHaveAttribute('aria-label', 'End turn');
+    expect(button).toHaveTextContent('End ⏳End Turn'); // phone text, then the full text from `sm` up
+    expect(within(button).getByText('End ⏳')).toHaveClass('sm:hidden');
+    expect(within(button).getByText('End Turn')).toHaveClass('max-sm:hidden');
+  });
+
   it('advances through the day and into the next one', () => {
     render(<App />);
     const button = screen.getByRole('button', { name: /end turn/i });

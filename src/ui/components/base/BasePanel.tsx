@@ -121,7 +121,7 @@ export function BasePanel({ open, onOpenChange }: BasePanelProps) {
           {items.length === 0 ? (
             <p className="text-xs text-faint">Nothing stored.</p>
           ) : (
-            <div data-scroll className="max-h-[60vh] overflow-y-auto pr-1">
+            <div data-scroll className="max-h-[60dvh] overflow-y-auto pr-1">
               <ul className="space-y-0.5" aria-label="Base inventory">
                 {sortInventory(items).map(({ stack, index: i }) => (
                   <ItemRow

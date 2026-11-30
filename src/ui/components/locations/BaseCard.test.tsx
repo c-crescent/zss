@@ -43,6 +43,27 @@ function setup() {
 const homeHeading = (card: HTMLElement) => within(card).getByRole('heading', { name: /^Home/ });
 
 describe('BaseCard', () => {
+  it('groups the stats in two rows: people and power, then storage, parking and fortification', () => {
+    const card = show(setup().game);
+    const rows = within(within(card).getByRole('group', { name: 'Base stats' })).getAllByRole(
+      'term',
+      { hidden: true },
+    );
+    const labels = rows.map((t) => t.textContent);
+    expect(labels).toEqual(['Survivors', 'Power', 'Storage', 'Parking', 'Fortification']);
+    const dls = card.querySelectorAll('[aria-label="Base stats"] > dl');
+    expect(dls).toHaveLength(2);
+    expect([...(dls[0]?.querySelectorAll('dt') ?? [])].map((t) => t.textContent)).toEqual([
+      'Survivors',
+      'Power',
+    ]);
+    expect([...(dls[1]?.querySelectorAll('dt') ?? [])].map((t) => t.textContent)).toEqual([
+      'Storage',
+      'Parking',
+      'Fortification',
+    ]);
+  });
+
   it('lists everyone at home by full name', () => {
     const { game } = setup();
     const card = show(game);

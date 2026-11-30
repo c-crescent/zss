@@ -28,20 +28,27 @@ export function EndTurnButton() {
       <button
         type="button"
         disabled={over}
-        className={`rounded px-4 py-2 font-medium text-accent-ink hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 ${
+        className={`rounded px-2.5 py-1 text-sm font-medium text-accent-ink hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 sm:px-4 sm:py-2 sm:text-base ${
           ready ? 'bg-success' : 'bg-warn'
         }`}
+        aria-label="End turn"
         data-testid="end-turn"
         data-ready={ready}
         // With Auto-Rest on, idle survivors rest instead: no need to ask.
         onClick={() => (ready || autoRest ? endTurn() : setConfirming(true))}
       >
-        End turn
+        {/* Short on a phone to save room: "End ⏳"; the full words from `sm` up. */}
+        <span aria-hidden className="sm:hidden">
+          End ⏳
+        </span>
+        <span aria-hidden className="max-sm:hidden">
+          End Turn
+        </span>
       </button>
       <Dialog.Root open={confirming} onOpenChange={setConfirming}>
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-50 bg-scrim/70" />
-          <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-96 max-w-[95vw] -translate-1/2 rounded-lg border border-line bg-panel p-6 shadow-xl">
+          <Dialog.Content className="fixed inset-2 z-50 m-auto h-fit max-h-[calc(100dvh-1rem)] w-auto max-w-sm overflow-y-auto rounded-lg border border-line bg-panel p-4 shadow-xl sm:p-6">
             <Dialog.Title className="text-lg font-semibold">Let survivors idle?</Dialog.Title>
             <Dialog.Description className="mt-2 text-sm text-muted">
               {names.length === 1 ? `${names[0]} has` : `${names.join(', ')} have`} nothing to do

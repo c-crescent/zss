@@ -79,7 +79,8 @@ export function AssignSlot({ location, kind }: AssignSlotProps) {
 
   return (
     <div className="rounded border border-line bg-raised/40 p-2" data-testid={`slot-${kind}`}>
-      <div className="flex items-center gap-2">
+      {/* Top-aligned, so the + sits at the same height in every slot however many lines the label wraps to. */}
+      <div className="flex items-start gap-2">
         <Tip
           content={
             <>
@@ -107,7 +108,7 @@ export function AssignSlot({ location, kind }: AssignSlotProps) {
             </>
           }
         >
-          <span tabIndex={0} className="flex-1 cursor-help text-sm">
+          <span tabIndex={0} className="min-h-7 flex-1 cursor-help py-1 text-sm leading-5">
             {def.name}{' '}
             <span className="text-xs text-muted">
               {!def.available

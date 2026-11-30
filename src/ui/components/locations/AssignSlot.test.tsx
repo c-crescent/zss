@@ -214,6 +214,23 @@ describe('AssignSlot', () => {
     expect(names).toEqual(best.map(fullName));
   });
 
+  it('top-aligns the + in every slot, so they line up however the label wraps', () => {
+    const { game, location } = setup();
+    useGameStore.setState({ game, orders: [], tactics: {} });
+    render(
+      <Tooltip.Provider>
+        <AssignSlot location={location} kind="scout" />
+        <AssignSlot location={location} kind="visit" />
+      </Tooltip.Provider>,
+    );
+    for (const kind of ['scout', 'visit']) {
+      const slot = screen.getByTestId(`slot-${kind}`);
+      const plus = within(slot).getByRole('button', { name: /^Add survivor to/ });
+      expect(plus).toHaveClass('h-7', 'w-7', 'shrink-0');
+      expect(plus.parentElement).toHaveClass('items-start'); // not items-center
+    }
+  });
+
   it('removes the + once the visit has 4 survivors', () => {
     const { game, location, h1 } = setup();
     const ids = ['h1', 'h2', 'h3', 'h4'];

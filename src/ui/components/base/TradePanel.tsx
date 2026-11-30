@@ -127,7 +127,7 @@ export function TradePanel({ open, onOpenChange }: TradePanelProps) {
 
         <section aria-label="Your goods">
           <h3 className="mb-1 text-xs tracking-wide text-muted uppercase">Pay with</h3>
-          <div data-scroll className="max-h-[60vh] space-y-3 overflow-y-auto pr-1">
+          <div data-scroll className="max-h-[60dvh] space-y-3 overflow-y-auto pr-1">
             {sources.map((src) => (
               <div key={src.id}>
                 <h4 className="text-xs text-muted">{src.name}</h4>

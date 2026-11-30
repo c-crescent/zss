@@ -15,8 +15,9 @@ changes.
   short rows (name, level, status, health/stamina/hunger/thirst as coloured
   numbers, and stress (amber) / trauma (red) pips, plus a **Rest** toggle
   bottom right for an idle survivor somewhere safe: `RestButton`, outside the
-  row's button), in Radix tabs: **Alive**
-  (the default) and **Fallen** (the dead, from `GameState.fallen`). Clicking a row opens the
+  row's button), under an **Alive (n)** heading, with **Fallen (n)** (the dead,
+  from `GameState.fallen`) as a collapsible category below the living (a Radix
+  accordion, closed until opened; not a tab). Clicking a row opens the
   **survivor panel** (`SurvivorPanel`, a `PopupPanel`) with everything else;
   it is also the level-up panel. The Base card on the board is a short
   summary (stats, material counts, who's home, facility slots, what's being
@@ -84,6 +85,55 @@ changes.
   must use.
 - Skills are displayed grouped by attribute order, then value (high to low),
   then name, filling each column top to bottom (`src/ui/sortSkills.ts`).
+
+## Mobile
+
+Phones are a target (the viewport meta is set; `theme-color` matches the page).
+Rules so far, to keep when changing the UI:
+
+- **Dialogs fit the visible viewport.** Every dialog is at most
+  `calc(100dvh − 1rem)` tall and fills the width minus 1rem up to its max (`dvh`, not `vh`,
+  so a phone's address bar doesn't hide the footer), and scrolls inside
+  itself: `PopupPanel`'s body scrolls between a fixed header and footer;
+  small dialogs (`NewGameDialog`, the end-turn and cancel-build prompts)
+  scroll as a whole. The new-game panels (recruit and supplies) are
+  `PopupPanel`s, so they fit by construction; candidates and packages stack
+  in one column below `md`.
+- **Dialogs are centred with insets, not translate.** `fixed inset-2 m-auto
+h-fit w-auto max-w-…` keeps them inside the screen whatever the layout
+  viewport does; `left-1/2` + `-translate-1/2` drifted off the right edge of a
+  phone. `html, body` don't scroll sideways (`overflow-x: hidden`) and
+  `main`'s grid is a single `minmax(0, 1fr)` column below `lg`, so one wide
+  element can't widen the page.
+- **Header on a phone:** the clock and weather are on the first row with the
+  game menu (cog) pinned to the far right; the second row is the history line
+  with **End turn** at its right (the bottom right of the header). The header is
+  sticky (below `lg`), edge to edge with no outer margin or rounded corners, like the footer, so End turn is always in reach. On a phone End turn is smaller and reads "End ⏳" (the full "End turn" is its accessible name, and shows from `sm` up). `html` hides sideways
+  overflow and `body` uses `overflow-x: clip` (not `hidden`, which would make
+  the body its own scroll container and break the sticky header).
+- **Mission slots:** the + in each slot (`AssignSlot`) is top-aligned (`items-start`, 28px) with a label of at least the same height, so the Scout and Visit buttons line up whatever the viewport and however many lines a label wraps to.
+- **Base card stats on a phone:** two rows (Survivors and Power; then Storage,
+  Parking and Fortification), one row from `sm` up. They're two `<dl>`s in a
+  `role="group"` named "Base stats".
+- **Two tabs below `lg`** (`MainBoard`, using `useMediaQuery`): on a phone or
+  a narrow window the board is two Radix tabs, **Locations** (the base card and
+  the weekly locations) and **Survivors (n)**, instead of one long page. The tab
+  bar is a **footer fixed to the bottom** of the screen and the **header is
+  sticky** at the top (below `lg`), so the board scrolls between them; dialogs
+  (z-40/50, against the header's and footer's z-30) cover both while open. The
+  board keeps a bottom margin so the last card clears the footer, and the
+  footer pads for the phone's home bar (`viewport-fit=cover`). Swipe anywhere on the board: left for the next tab,
+  right for the previous (at least 60px, mostly sideways; touches that start
+  on a slider, select or text area, or inside a dialog, are ignored). Each tab
+  opens scrolled to its top. From `lg` up it's the side-by-side layout, with no
+  tabs, as before.
+- **Tighter spacing under `sm`:** the page margin, the header, and the panel
+  header, body and footer use smaller padding on phones. The header and the
+  panel footer wrap instead of overflowing.
+- **No fixed widths:** dialogs use `w-auto` with a `max-w-…` (never `w-96` or
+  `w-[56rem]`). Heights use `dvh`.
+- `e2e/mobile.spec.ts` checks the new-game panels, the new-game dialog and the
+  header at 360×640 (run by the developer with `npm run e2e`).
 
 ## Free-form text and escaping
 

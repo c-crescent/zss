@@ -59,6 +59,20 @@
   scrollbar-color: var(--color-line) transparent;
 }
 
+/*
+ * Never scroll sideways. On a phone, one over-wide element would otherwise
+ * make the browser widen the whole layout viewport, pushing centred panels off
+ * the screen. Wide things must scroll or wrap inside their own box.
+ */
+html {
+  overflow-x: hidden;
+}
+
+/* `clip`, not `hidden`: hidden would make the body a scroll container of its own and break the sticky header. */
+body {
+  overflow-x: clip;
+}
+
 body {
   @apply bg-surface text-ink antialiased;
 }

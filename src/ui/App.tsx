@@ -5,10 +5,9 @@ import { useGameOver, useGameStore } from '@/store/gameStore';
 import { GameMenu } from './components/GameMenu';
 import { GameOverPanel } from './components/gameover/GameOverPanel';
 import { HistoryLog } from './components/HistoryLog';
-import { LocationsPanel } from './components/locations/LocationsPanel';
+import { MainBoard } from './components/MainBoard';
 import { RecruitPanel } from './components/recruit/RecruitPanel';
 import { SurvivorPanel } from './components/survivors/SurvivorPanel';
-import { SurvivorRoster } from './components/survivors/SurvivorRoster';
 import { Tip } from './components/Tip';
 import { EndTurnButton } from './components/EndTurnButton';
 import { TimeCounter } from './components/TimeCounter';
@@ -27,14 +26,17 @@ export function App() {
 
   return (
     <Tooltip.Provider delayDuration={200}>
-      <div className="mx-auto flex min-h-screen max-w-[110rem] flex-col gap-4 p-6">
-        <header className="flex items-center justify-between gap-6 rounded-lg border border-line bg-panel px-5 py-4">
-          <div className="flex items-center gap-4">
+      <div className="mx-auto flex min-h-dvh max-w-[110rem] flex-col gap-3 p-2 sm:gap-4 sm:p-6">
+        <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-lg border border-line bg-panel px-3 py-3 max-lg:sticky max-lg:top-0 max-lg:z-30 max-lg:-mx-2 max-lg:-mt-2 max-lg:rounded-none max-lg:border-x-0 max-lg:border-t-0 max-lg:shadow-[0_4px_12px] max-lg:shadow-scrim/50 sm:px-5 sm:py-4 sm:max-lg:-mx-6 sm:max-lg:-mt-6">
+          <div className="flex items-center gap-4 max-sm:flex-1">
             <TimeCounter />
             <WeatherBadge />
-            <GameMenu />
+            {/* Pinned to the far right of the first row on a phone. */}
+            <div className="max-sm:ml-auto">
+              <GameMenu />
+            </div>
           </div>
-          <div className="flex min-w-0 items-center gap-5">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2 max-sm:w-full max-sm:flex-nowrap max-sm:justify-between">
             {over && (
               <button
                 type="button"
@@ -45,25 +47,23 @@ export function App() {
               </button>
             )}
             <HistoryLog />
-            {over ? (
-              <Tip content={GAME_OVER_REASON}>
-                {/* Wrapper keeps the tooltip working while the button is disabled. */}
-                <span tabIndex={0} className="inline-flex">
-                  {endTurnButton}
-                </span>
-              </Tip>
-            ) : (
-              endTurnButton
-            )}
+            {/* Bottom right of the header; on a phone the header is sticky, so it stays in reach. */}
+            <div data-testid="end-turn-slot">
+              {over ? (
+                <Tip content={GAME_OVER_REASON}>
+                  {/* Wrapper keeps the tooltip working while the button is disabled. */}
+                  <span tabIndex={0} className="inline-flex">
+                    {endTurnButton}
+                  </span>
+                </Tip>
+              ) : (
+                endTurnButton
+              )}
+            </div>
           </div>
         </header>
-        {/* Locations are the main game area; survivors are a list on the side. */}
-        <main className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <LocationsPanel />
-          <aside className="lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto lg:pr-1">
-            <SurvivorRoster />
-          </aside>
-        </main>
+        {/* Locations are the main game area; survivors a side list (tabs on a phone). */}
+        <MainBoard />
         <SurvivorPanel />
         <GameOverPanel />
         <RecruitPanel />

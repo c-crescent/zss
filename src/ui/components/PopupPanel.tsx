@@ -21,6 +21,10 @@ interface PopupPanelProps {
 /**
  * A large pop-up panel over the game, for looking at one thing in detail
  * (e.g. a location being visited). The body scrolls; header and footer stay put.
+ * Centred with insets and auto margins (not left-1/2 + translate, which can
+ * drift off-screen when the page is wider than the phone), at most 56rem wide
+ * and as tall as the visible viewport (dvh, so a phone's address bar doesn't
+ * hide the footer), with a small margin and tighter padding on small screens.
  */
 export function PopupPanel({
   open,
@@ -43,9 +47,9 @@ export function PopupPanel({
         <Dialog.Content
           onEscapeKeyDown={block}
           onInteractOutside={block}
-          className="fixed top-1/2 left-1/2 z-40 flex max-h-[90vh] w-[56rem] max-w-[95vw] -translate-1/2 flex-col rounded-lg border border-line bg-panel shadow-xl"
+          className="fixed inset-2 z-40 m-auto flex h-fit max-h-[calc(100dvh-1rem)] w-auto max-w-4xl flex-col rounded-lg border border-line bg-panel shadow-xl"
         >
-          <div className="border-b border-line px-5 py-4">
+          <div className="border-b border-line px-3 py-3 sm:px-5 sm:py-4">
             <div className="flex flex-wrap items-center gap-2">
               {titleLead}
               <Dialog.Title className="text-lg font-semibold">{title}</Dialog.Title>
@@ -57,8 +61,8 @@ export function PopupPanel({
               </Dialog.Description>
             )}
           </div>
-          <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
-          <div className="flex items-center justify-end gap-3 border-t border-line px-5 py-3">
+          <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3 sm:px-5 sm:py-4">{children}</div>
+          <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t border-line px-3 py-2 sm:px-5 sm:py-3">
             {footer}
             {closable && (
               <Dialog.Close asChild>
