@@ -144,14 +144,14 @@ export function partyFightScore(party: readonly Member[], turn: number): Worked 
   };
 }
 
-/** One survivor's flee skills: Reflexes + Athletics. */
+/** One survivor's flee skills (COMBAT_RULES.fleeSkills: Athletics). */
 function fleeTotal(human: Fighter): number {
   return COMBAT_RULES.fleeSkills.reduce((sum, skill) => sum + skillValue(human, skill), 0);
 }
 
 /**
  * The number a flee roll must beat: the group's average of each survivor's
- * Reflexes + Athletics, plus teamwork and luck. The group escapes if a d100
+ * Athletics, plus teamwork and luck. The group escapes if a d100
  * roll comes up lower. At night it is higher by COMBAT_RULES.night.fleeBonus.
  */
 export function fleeTarget(party: readonly Member[], turn: number): Worked {

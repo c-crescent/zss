@@ -2,6 +2,7 @@ import { MISSION_KINDS } from '@/content';
 import type { HumanId } from '../humans';
 import type { GameState } from '../state';
 import type { Mission, MissionOrder } from './mission';
+import { scoutNoticesMore } from './awareness';
 import { canAssign } from './orders';
 import { missionSchedule, totalTurns } from './schedule';
 import { drivingCheck } from './vehicles';
@@ -62,7 +63,10 @@ export function advanceMissions(draft: GameState): HumanId[] {
 
     if (total !== null) {
       if (done >= total) {
-        if (mission.kind === 'scout') location.scouted = true;
+        if (mission.kind === 'scout') {
+          location.scouted = true;
+          scoutNoticesMore(draft, mission, location); // a sharp-eyed scout finds extra
+        }
         finish(mission);
       }
       continue;

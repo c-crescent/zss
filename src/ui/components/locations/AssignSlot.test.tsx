@@ -156,7 +156,7 @@ describe('AssignSlot', () => {
     expect(within(menu).queryByRole('menuitem')).toBeNull();
   });
 
-  it('shows why a pick was refused, e.g. a survivor who is cooking', async () => {
+  it('marks a busy survivor * and lists them after free ones, but still lets you pick them', async () => {
     const { game, location, h1 } = setup();
     const slot = show(
       { ...game, base: { ...game.base, cooking: { cookId: h1.id, ingredients: ['cannedBeans'] } } },
@@ -164,10 +164,54 @@ describe('AssignSlot', () => {
     );
     const plus = plusFor('scout', location);
     if (!plus) throw new Error('no +');
-    await open(plus);
-    fireEvent.click(screen.getByRole('menuitem', { name: fullName(h1) }));
-    expect(within(slot).getByRole('alert')).toHaveTextContent(`${h1.info.firstName} is cooking.`);
-    expect(useGameStore.getState().orders).toEqual([]);
+    const menu = await open(plus);
+    const items = within(menu).getAllByRole('menuitem');
+    expect(items.at(-1)).toHaveTextContent(`${fullName(h1)}*`);
+    expect(items[0]).not.toHaveTextContent('*');
+    fireEvent.click(items.at(-1) as HTMLElement);
+    // Taken off cooking and set up for the scout.
+    expect(useGameStore.getState().game.base.cooking).toBeNull();
+    expect(useGameStore.getState().orders).toEqual([
+      { kind: 'scout', locationId: location.id, humanIds: [h1.id] },
+    ]);
+    expect(within(slot).queryByRole('alert')).toBeNull();
+  });
+
+  it('marks a survivor already set up for another mission *', async () => {
+    const { game, location, h1 } = setup();
+    const other = game.locations[1];
+    if (!other) throw new Error('need a second location');
+    show(game, 'scout');
+    useGameStore.setState({
+      orders: [{ kind: 'scout', locationId: other.id, humanIds: [h1.id] }],
+    });
+    const plus = plusFor('scout', location);
+    if (!plus) throw new Error('no +');
+    const menu = await open(plus);
+    expect(
+      within(menu).getByRole('menuitem', { name: new RegExp(`^${fullName(h1)}\\*`) }),
+    ).toBeTruthy();
+  });
+
+  it('lists the scout with the best Awareness first, but not for a visit', async () => {
+    const { game, location, h1, h2, h3 } = setup();
+    const boosted = (h: typeof h1, awareness: number) => ({
+      ...h,
+      trainedSkills: { ...h.trainedSkills, awareness },
+    });
+    const humans = [boosted(h1, 0), boosted(h2, 30), boosted(h3, 15)];
+    const best = [...humans].sort((a, b) => {
+      const value = (h: typeof h1) => h.attributes.speed + h.trainedSkills.awareness;
+      return value(b) - value(a);
+    });
+    show({ ...game, humans }, 'scout');
+    const plus = plusFor('scout', location);
+    if (!plus) throw new Error('no +');
+    const menu = await open(plus);
+    const names = within(menu)
+      .getAllByRole('menuitem')
+      .map((o) => o.textContent);
+    expect(names).toEqual(best.map(fullName));
   });
 
   it('removes the + once the visit has 4 survivors', () => {

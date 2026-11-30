@@ -208,13 +208,14 @@ describe('formulas', () => {
     expect(fightScore(strong, 0)).toMatchObject({ result: 16, working: '8 + 8' });
   });
 
-  it('flee target = average Reflexes + Athletics (a vehicle adds nothing)', () => {
+  it('flee target = average Athletics (a vehicle adds nothing, and Reflexes does not count)', () => {
     const runner = withSkills(h, { reflexes: 10, athletics: 10 });
-    expect(fleeTarget([runner], 0).result).toBe(21); // + luck 1
+    expect(fleeTarget([runner], 0).result).toBe(11); // + luck 1
+    expect(fleeTarget([withSkills(h, { reflexes: 40, athletics: 10 })], 0).result).toBe(11);
     const withCar = { ...runner, inventory: addItem([], 'familySedan') };
-    expect(fleeTarget([withCar], 0).result).toBe(21);
+    expect(fleeTarget([withCar], 0).result).toBe(11);
     const slow = withSkills(h, { reflexes: 4, athletics: 4 });
-    expect(fleeTarget([runner, slow], 0).result).toBe(15); // (20 + 8) ÷ 2 + luck 1
+    expect(fleeTarget([runner, slow], 0).result).toBe(8); // (10 + 4) ÷ 2 + luck 1
     expect(chanceBelow(26)).toBe(25); // rolls 1–25 are under 26
   });
 });
@@ -265,8 +266,8 @@ describe('teamwork', () => {
   });
 
   it('raises the flee target', () => {
-    // Reflexes 5 + Athletics 10 = 15 each; + Partners both ways = 8.
-    expect(fleeTarget(pair(90, 90, { reflexes: 5, athletics: 10 }), 0).result).toBe(24); // + luck 1
+    // Athletics 10 each; + Partners both ways = 8.
+    expect(fleeTarget(pair(90, 90, { reflexes: 5, athletics: 10 }), 0).result).toBe(19); // + luck 1
   });
 
   it('lowers the chance of alerting the horde', () => {
@@ -299,7 +300,7 @@ describe('luck', () => {
       lucky(4, { reflexes: 5, athletics: 10 }),
       lucky(6, { reflexes: 5, athletics: 10 }),
     ];
-    expect(fleeTarget(runners, 0).result).toBe(15 + 0 + 5);
+    expect(fleeTarget(runners, 0).result).toBe(10 + 0 + 5);
   });
 
   it('adds each survivor’s own Luck to their dodge, not the group’s', () => {
@@ -365,12 +366,12 @@ describe('fighting', () => {
 
 describe('fleeing', () => {
   it('escapes about as often as the flee chance says, then heads home', () => {
-    // Reflexes 15 + Athletics 15 = 30 → under 30: 29%.
+    // Athletics 30 → under 30: 29%.
     let escaped = 0;
     for (let i = 0; i < 300; i++) {
       const { game, missionId, locationId } = alerted(
         'excessive',
-        { reflexes: 15, athletics: 15, endurance: 20 },
+        { athletics: 30, endurance: 20 },
         `FLEE-${i}`,
       );
       const after = resolveTurn(game, [], { [missionId]: 'flee' });

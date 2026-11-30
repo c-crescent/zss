@@ -8,11 +8,14 @@ import {
   canAssignBuilder,
   constructionTurnsLeft,
   fullName,
+  sortForJob,
+  takeOffJobs,
   type Construction,
 } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
 import { duration } from '../../format';
 import { Tip } from '../Tip';
+import { BusyMark } from '../survivors/BusyMark';
 import { SurvivorName } from '../survivors/SurvivorName';
 
 /**
@@ -21,6 +24,7 @@ import { SurvivorName } from '../survivors/SurvivorName';
  */
 export function ConstructionItem({ construction }: { construction: Construction }) {
   const game = useGameStore((s) => s.game);
+  const orders = useGameStore((s) => s.orders);
   const setBuilder = useGameStore((s) => s.setBuilder);
   const cancelBuild = useGameStore((s) => s.cancelBuild);
   const over = useGameOver();
@@ -36,8 +40,17 @@ export function ConstructionItem({ construction }: { construction: Construction 
   const refund = (Object.entries(construction.spent) as [ConstructionMaterial, number][])
     .map(([m, n]) => `${n} ${ITEMS[m].name}`)
     .join(', ');
-  const candidates = game.humans.filter(
-    (h) => h.id !== builder?.id && canAssignBuilder(game, construction.facility, h.id) === null,
+  // Anyone who could build it once taken off their other job (a busy one is marked *);
+  // free survivors first, then the best Engineering.
+  const candidates = sortForJob(
+    game,
+    orders,
+    game.humans.filter(
+      (h) =>
+        h.id !== builder?.id &&
+        canAssignBuilder(takeOffJobs(game, h.id), construction.facility, h.id) === null,
+    ),
+    'engineering',
   );
 
   return (
@@ -167,13 +180,16 @@ export function ConstructionItem({ construction }: { construction: Construction 
                 {candidates.length === 0 ? (
                   <div className="px-2 py-1 text-faint">Nobody available</div>
                 ) : (
-                  candidates.map((h) => (
+                  candidates.map(({ human: h, free }) => (
                     <DropdownMenu.Item
                       key={h.id}
                       onSelect={() => setError(setBuilder(construction.facility, h.id))}
                       className="flex cursor-pointer justify-between gap-3 rounded px-2 py-1 outline-none data-highlighted:bg-accent data-highlighted:text-accent-ink"
                     >
-                      <SurvivorName human={h} />
+                      <span>
+                        <SurvivorName human={h} />
+                        {!free && <BusyMark />}
+                      </span>
                       {!repair && (
                         <span className="opacity-70">
                           {duration(

@@ -2,7 +2,7 @@
 import 'fake-indexeddb/auto';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { buildTime, fullName, newGame, type Construction, type GameState } from '@/sim';
+import { buildTime, fullName, newGame, skillValue, type Construction, type GameState } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { duration } from '../../format';
 import { ConstructionItem } from './ConstructionItem';
@@ -84,7 +84,7 @@ describe('ConstructionItem', () => {
     expect(item()).toHaveTextContent('Paused: needs a builder');
   });
 
-  it('offers only survivors free to build, each with their build time', async () => {
+  it('lists free survivors first, marks busy ones *, and leaves out those away', async () => {
     const { state, first, second, third } = setup();
     const location = state.locations[0];
     if (!location) throw new Error('no locations');
@@ -105,12 +105,54 @@ describe('ConstructionItem', () => {
       key: 'Enter',
     });
     const options = await screen.findAllByRole('menuitem');
-    expect(options).toHaveLength(1);
+    expect(options).toHaveLength(2); // second is away on the scouting mission
     expect(options[0]).toHaveTextContent(
       `${fullName(third)}${duration(buildTime('kitchen', third).result)}`,
     );
-    fireEvent.click(options[0] as HTMLElement);
-    expect(useGameStore.getState().game.base.construction[0]?.builderId).toBe(third.id);
+    expect(options[0]).not.toHaveTextContent('*');
+    expect(options[1]).toHaveTextContent(
+      `${fullName(first)}*${duration(buildTime('kitchen', first).result)}`,
+    );
+    // The busy cook can still be picked: it takes them off cooking.
+    fireEvent.click(options[1] as HTMLElement);
+    const game = useGameStore.getState().game;
+    expect(game.base.construction[0]?.builderId).toBe(first.id);
+    expect(game.base.cooking).toBeNull();
+  });
+
+  it('puts the best Engineering first among free survivors', async () => {
+    const { state, first, second, third } = setup();
+    const boosted = (h: typeof first, engineering: number) => ({
+      ...h,
+      trainedSkills: { ...h.trainedSkills, engineering },
+    });
+    show({
+      ...state,
+      humans: state.humans.map((h) =>
+        h.id === first.id
+          ? boosted(h, 0)
+          : h.id === second.id
+            ? boosted(h, 12)
+            : h.id === third.id
+              ? boosted(h, 6)
+              : h,
+      ),
+    });
+    fireEvent.keyDown(within(item()).getByRole('button', { name: 'Assign a builder to Kitchen' }), {
+      key: 'Enter',
+    });
+    const options = await screen.findAllByRole('menuitem');
+    const order = options.map((o) => o.textContent ?? '');
+    const humans = useGameStore.getState().game.humans;
+    // Option order = Engineering high to low (ties keep the roster order).
+    const expected = [...humans]
+      .sort((x, y) => skillValue(y, 'engineering') - skillValue(x, 'engineering'))
+      .map(fullName);
+    expect(order.map((t) => expected.find((n) => t.startsWith(n)))).toEqual(expected);
+    const scores = expected.map((n) =>
+      skillValue(humans.find((h) => fullName(h) === n) ?? first, 'engineering'),
+    );
+    expect(scores[0]).toBeGreaterThan(scores[2] ?? 0); // the boosted skills really differ
   });
 
   it('says nobody is available when everyone is busy elsewhere', async () => {

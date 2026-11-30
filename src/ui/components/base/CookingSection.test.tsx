@@ -98,4 +98,35 @@ describe('CookingSection', () => {
     expect(countItem(after.baseInventory, 'simpleMeal')).toBe(1);
     expect(countItem(after.baseInventory, 'cannedBeans')).toBe(1);
   });
+
+  it('lists free cooks first, best Cooking skill first, with busy ones marked *', () => {
+    const game = withKitchen();
+    const humans = game.humans.map((h, i) => ({
+      ...h,
+      // Cooking skill: h1 lowest, h2 highest, h3 in between (roughly; sorted by the real total below).
+      trainedSkills: { ...h.trainedSkills, cooking: [0, 12, 6][i] ?? 0 },
+    }));
+    const section = show({
+      ...game,
+      humans,
+      base: { ...game.base, traineeId: humans[1]?.id ?? null }, // the best cook is training
+    });
+    const options = within(within(section).getByLabelText('Cook'))
+      .getAllByRole('option')
+      .slice(1)
+      .map((o) => o.textContent ?? '');
+    const trainee = humans[1];
+    if (!trainee) throw new Error('no survivor');
+    expect(options.at(-1)).toBe(`${fullName(trainee)} *`);
+    expect(options.slice(0, -1).some((t) => t.endsWith('*'))).toBe(false);
+    // Picking the busy cook is allowed and takes them off training.
+    fireEvent.change(within(section).getByLabelText('Cook'), { target: { value: trainee.id } });
+    fireEvent.change(within(section).getByLabelText('Ingredient 1'), {
+      target: { value: 'cannedBeans' },
+    });
+    fireEvent.click(within(section).getByRole('button', { name: 'Cook' }));
+    const state = useGameStore.getState().game.base;
+    expect(state.cooking?.cookId).toBe(trainee.id);
+    expect(state.traineeId).toBeNull();
+  });
 });

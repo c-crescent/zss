@@ -10,8 +10,11 @@ import {
   isIngredient,
   mealChances,
   rollsForExtraMeal,
+  sortForJob,
+  takeOffJobs,
 } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
+import { BUSY_TITLE } from '../survivors/BusyMark';
 import { SurvivorName } from '../survivors/SurvivorName';
 
 const SELECT =
@@ -32,6 +35,7 @@ function mealOutcome(chances: { excellent: number; fine: number }, ingredientCou
  */
 export function CookingSection() {
   const game = useGameStore((s) => s.game);
+  const orders = useGameStore((s) => s.orders);
   const start = useGameStore((s) => s.startCooking);
   const cancel = useGameStore((s) => s.cancelCooking);
   const over = useGameOver();
@@ -89,16 +93,17 @@ export function CookingSection() {
     );
   }
 
-  const cooks = humansAtBase(game);
+  const cooks = sortForJob(game, orders, humansAtBase(game), 'cooking');
   const options = [
     ...new Set(game.baseInventory.map((s) => s.item).filter((i) => isIngredient(i))),
   ];
   const ingredients = [first, second].filter((i): i is ItemId => i !== '');
-  const cook = cooks.find((h) => h.id === cookId);
+  const cook = cooks.find((c) => c.human.id === cookId)?.human;
   const reason = over
     ? GAME_OVER_REASON
     : cook
-      ? canStartCooking(game, cook.id, ingredients)
+      ? // Someone busy can still be picked: the start takes them off their other job.
+        canStartCooking(takeOffJobs(game, cook.id), cook.id, ingredients)
       : 'Pick a cook.';
   const chances = cook && ingredients.length > 0 ? mealChances(cook, ingredients.length) : null;
 
@@ -144,9 +149,10 @@ export function CookingSection() {
               className={SELECT}
             >
               <option value="">Pick a cook…</option>
-              {cooks.map((h) => (
-                <option key={h.id} value={h.id}>
+              {cooks.map(({ human: h, free }) => (
+                <option key={h.id} value={h.id} title={free ? undefined : BUSY_TITLE}>
                   {fullName(h)}
+                  {free ? '' : ' *'}
                 </option>
               ))}
             </select>

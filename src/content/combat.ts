@@ -12,8 +12,8 @@ export const COMBAT_RULES = {
   /** Dice rolled for alerts, fleeing and dodging: 1 to this, inclusive. */
   dieSides: 100,
 
-  /** Skills added up per survivor for a flee attempt (then averaged across the group). */
-  fleeSkills: ['reflexes', 'athletics'],
+  /** Skills added up per survivor for a flee attempt (then averaged across the group). Reflexes is for dodging. */
+  fleeSkills: ['athletics'],
 
   /** The skill a survivor dodges with (plus their own Luck). */
   dodgeSkill: 'reflexes',

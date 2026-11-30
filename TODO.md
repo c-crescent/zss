@@ -12,3 +12,4 @@
 - [ ] Infection risks.
 - [ ] Upgrade Branches.
 - [ ] Random traits for survivors.
+- [ ] Armor

@@ -55,6 +55,16 @@ changes.
   visiting: 4); `canAssign(..., orders)` and `startMissions` both enforce it.
   The + is removed when a location is scouted or the slot is full, and only
   disabled when the mission isn't possible right now; the tooltip explains.
+- **Sharp-eyed scouts** (`src/sim/missions/awareness.ts`; `SCOUT_RULES`,
+  `src/content/missions.ts`; `MISSION_KINDS.scout.skill` is Awareness, so the
+  scout picker lists the best first): when a scouting mission finishes
+  (`advanceMissions`), the scout rolls a d100 against their Awareness score
+  (success: roll ≤ score). The first success picks one random item at the
+  location, never a vehicle and never a stack already at 99, and adds 1 to
+  its stack; each further success in a row adds 1 more to that same stack, up
+  to 10 in a row (`maxSuccesses`); the first miss stops it. It is logged on
+  the location ("…spotted more than expected… +3 Rope"). The rolls use their
+  own stream, `awareness/<mission id>`, so the turn stream is untouched.
 - **Vehicles** (`src/sim/missions/vehicles.ts`; numbers in `VEHICLE_RULES`,
   `src/content/missions.ts`): each leg of a trip is decided as it starts
   (`Mission.outboundByVehicle` in `startMissions`; `returnByVehicle` by

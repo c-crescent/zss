@@ -41,6 +41,7 @@ import {
   intimidateNpc,
   persuadeNpc,
   assignToOrders,
+  takeOffJobs,
   canSpendSkillPoints,
   canAssignBuilder,
   cancelConstruction,
@@ -248,14 +249,19 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   setGameOverOpen: (open) => set({ gameOverOpen: open }),
 
   assign: (humanId, locationId, kind) => {
-    const { game, orders } = get();
+    const { orders } = get();
+    // Picking someone busy at the base takes them off their job first (the override).
+    const game = takeOffJobs(get().game, humanId);
     const error = canAssign(game, humanId, locationId, kind, orders);
     // Going on a mission replaces any order to rest.
     if (!error) {
+      const changed = game !== get().game;
       set((s) => ({
+        game,
         orders: assignToOrders(s.orders, humanId, locationId, kind),
         rests: setRestOrder(s.rests, humanId, false),
       }));
+      if (changed) void saveGame(AUTOSAVE_SLOT, game);
     }
     return error;
   },
@@ -329,9 +335,11 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   },
 
   startCooking: (humanId, ingredients) => {
-    const error = canStartCooking(get().game, humanId, ingredients);
+    // Picking someone busy takes them off their other job first (the override).
+    const freed = takeOffJobs(get().game, humanId);
+    const error = canStartCooking(freed, humanId, ingredients);
     if (error) return error;
-    const game = startCooking(get().game, humanId, ingredients);
+    const game = startCooking(freed, humanId, ingredients);
     // The cook stays at the base, so drop any mission they were set up for.
     set({
       game,
@@ -343,9 +351,11 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   },
 
   setTrainee: (humanId) => {
-    const error = humanId === null ? null : canTrain(get().game, humanId);
+    // Picking someone busy takes them off their other job first (the override).
+    const freed = humanId === null ? get().game : takeOffJobs(get().game, humanId);
+    const error = humanId === null ? null : canTrain(freed, humanId);
     if (error) return error;
-    const game = setTrainee(get().game, humanId);
+    const game = setTrainee(freed, humanId);
     // A trainee stays at the base: drop any mission or rest they were set up for.
     set((s) => ({
       game,
@@ -499,7 +509,9 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   },
 
   setBuilder: (facility, humanId) => {
-    const { game, orders, rests } = get();
+    const { orders, rests } = get();
+    // Picking someone busy takes them off their other job first (the override).
+    const game = humanId === null ? get().game : takeOffJobs(get().game, humanId);
     const error = humanId === null ? null : canAssignBuilder(game, facility, humanId);
     if (error) return error;
     const next = assignBuilder(game, facility, humanId);

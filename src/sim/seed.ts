@@ -91,4 +91,6 @@ export const STREAMS = {
   radio: 'radio',
   /** Weather: one sub-stream per turn, `weather/turn12` (the chance, then kind and length). */
   weather: 'weather',
+  /** A scout's Awareness rolls: one sub-stream per mission, `awareness/m3-loc-scout`. */
+  awareness: 'awareness',
 } as const;

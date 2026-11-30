@@ -2,7 +2,7 @@
 import 'fake-indexeddb/auto';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { addItem, newGame, totalFortification, type GameState } from '@/sim';
+import { addItem, fullName, newGame, totalFortification, type GameState } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { BasePanel } from './BasePanel';
 
@@ -217,5 +217,32 @@ describe('Training section', () => {
     expect(section()).toHaveTextContent('chance of +1 attribute a turn');
     fireEvent.click(within(section()).getByRole('button', { name: /^Stop .* training$/ }));
     expect(useGameStore.getState().game.base.traineeId).toBeNull();
+  });
+
+  it('lists free survivors first, marks a busy one *, and lets them be picked anyway', () => {
+    const game = withGym();
+    const [first, second] = game.humans;
+    if (!first || !second) throw new Error('need survivors');
+    // The first survivor is cooking, so busy.
+    show({
+      ...game,
+      base: {
+        ...game.base,
+        facilities: ['trainingArea', 'kitchen'],
+        cooking: { cookId: first.id, ingredients: ['cannedBeans'] },
+      },
+    });
+    const select = within(section()).getByRole('combobox', { name: 'Trainee' });
+    const options = within(select)
+      .getAllByRole('option')
+      .map((o) => o.textContent);
+    expect(options.slice(1)).toEqual([
+      ...game.humans.filter((h) => h.id !== first.id).map(fullName),
+      `${fullName(first)} *`,
+    ]);
+    fireEvent.change(select, { target: { value: first.id } });
+    const after = useGameStore.getState().game.base;
+    expect(after.traineeId).toBe(first.id);
+    expect(after.cooking).toBeNull(); // taken off cooking
   });
 });

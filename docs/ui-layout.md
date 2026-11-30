@@ -40,6 +40,19 @@ changes.
   Cook button, and a hint line with the refusal reason or the Fine and
   Excellent meal chances. While someone cooks it shows who, what, the
   chances and Cancel. Survivor status reads "Cooking".
+- **Survivor pickers** (the mission + menus, a construction's builder, the cook,
+  the trainee): `sortForJob()` (`src/sim/jobs.ts`) lists **free** survivors
+  first (`isFree`: idle at the base and not set up for a mission this turn),
+  and, if the job uses a skill, the highest skill first (builder:
+  Engineering; cook: Cooking; a mission kind can name one in
+  `MissionKindDef.skill`, none do yet); ties keep the roster order. A survivor
+  who isn't free gets an asterisk (`BusyMark`, or ` *` in a native select) but
+  can still be picked as an **override**: the store takes them off what they
+  were doing first (`takeOffJobs`: builder, cook or trainee; a mission order
+  is moved as before), then runs the usual checks. Survivors away on a
+  mission aren't offered (they can't be reached). The base's own `can…`
+  checks stay strict (they refuse someone busy); only the store's actions
+  `assign`, `setBuilder`, `startCooking` and `setTrainee` free them first.
 - **Renaming survivors:** the survivor panel's title has a pencil, directly
   to the right of the name (`RenameSurvivor`, like the base's), that swaps the name for a form with a
   character count and the reason a name is refused; the name is free text.

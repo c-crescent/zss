@@ -14,7 +14,7 @@ changes.
   and leaving are blocked. Each turn the player picks a `Tactic` per mission
   (store `tactics`, passed to `resolveTurn(state, orders, tactics)`; default
   fight). `resolveEncounters()` (turn phase): flee = d100 below
-  `fleeTarget()` (average Reflexes + Athletics)
+  `fleeTarget()` (average Athletics; Reflexes is for dodging only)
   escapes home; otherwise fight: threat −= `partyFightScore()` (each
   survivor's equipped weapon: damage + its skill, or bare hands = Unarmed +
   Strength with none equipped). Fighting wears each equipped weapon by its

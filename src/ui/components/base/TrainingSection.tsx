@@ -6,9 +6,12 @@ import {
   facilityLevel,
   fullName,
   humansAtBase,
+  sortForJob,
+  takeOffJobs,
   trainsAttributes,
 } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
+import { BUSY_TITLE } from '../survivors/BusyMark';
 import { SurvivorName } from '../survivors/SurvivorName';
 
 const SELECT =
@@ -21,6 +24,7 @@ const SELECT =
  */
 export function TrainingSection() {
   const game = useGameStore((s) => s.game);
+  const orders = useGameStore((s) => s.orders);
   const assign = useGameStore((s) => s.setTrainee);
   const over = useGameOver();
   const [error, setError] = useState<string | null>(null);
@@ -70,7 +74,12 @@ export function TrainingSection() {
     );
   }
 
-  const candidates = humansAtBase(game).filter((h) => canTrain(game, h.id) === null);
+  // Free survivors first; a busy one (marked *) can be picked and is taken off their job.
+  const candidates = sortForJob(
+    game,
+    orders,
+    humansAtBase(game).filter((h) => canTrain(takeOffJobs(game, h.id), h.id) === null),
+  );
   return (
     <section aria-label="Training">
       {heading}
@@ -84,9 +93,10 @@ export function TrainingSection() {
             onChange={(e) => setError(assign(e.target.value))}
           >
             <option value="">{candidates.length === 0 ? 'Nobody free' : 'Pick a survivor…'}</option>
-            {candidates.map((h) => (
-              <option key={h.id} value={h.id}>
+            {candidates.map(({ human: h, free }) => (
+              <option key={h.id} value={h.id} title={free ? undefined : BUSY_TITLE}>
                 {fullName(h)}
+                {free ? '' : ' *'}
               </option>
             ))}
           </select>

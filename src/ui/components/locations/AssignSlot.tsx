@@ -1,6 +1,6 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useState } from 'react';
-import { MISSION_KINDS, type MissionKindId } from '@/content';
+import { MISSION_KINDS, type MissionKindDef, type MissionKindId } from '@/content';
 import {
   assignedTo,
   canSendMission,
@@ -9,6 +9,7 @@ import {
   isSlotFull,
   drivingCheck,
   missionSchedule,
+  sortForJob,
   tooHeavyToTravel,
   totalTurns,
   type Location,
@@ -16,6 +17,7 @@ import {
 import { useGameStore } from '@/store/gameStore';
 import { duration } from '../../format';
 import { Tip } from '../Tip';
+import { BusyMark } from '../survivors/BusyMark';
 import { SurvivorName } from '../survivors/SurvivorName';
 
 interface AssignSlotProps {
@@ -39,7 +41,7 @@ export function AssignSlot({ location, kind }: AssignSlotProps) {
   const unassign = useGameStore((s) => s.unassign);
   const [error, setError] = useState<string | null>(null);
 
-  const def = MISSION_KINDS[kind];
+  const def: MissionKindDef = MISSION_KINDS[kind];
   const blocked = canSendMission(game, location.id, kind);
   const assigned = assignedTo(orders, location.id, kind);
   // The group set up so far drives both ways if it can (decided again as each leg starts).
@@ -52,7 +54,13 @@ export function AssignSlot({ location, kind }: AssignSlotProps) {
   const full = isSlotFull(orders, location.id, kind);
   const showPlus = !(kind === 'scout' && location.scouted) && !full;
   const away = humansOnMissions(game);
-  const available = game.humans.filter((h) => !away.has(h.id) && !assigned.includes(h.id));
+  // Free survivors first, then the best at the job's skill; busy ones stay pickable (marked *).
+  const available = sortForJob(
+    game,
+    orders,
+    game.humans.filter((h) => !away.has(h.id) && !assigned.includes(h.id)),
+    def.skill,
+  );
 
   const tryAssign = (humanId: string) => {
     setError(assign(humanId, location.id, kind));
@@ -126,7 +134,7 @@ export function AssignSlot({ location, kind }: AssignSlotProps) {
                 {available.length === 0 ? (
                   <div className="px-2 py-1 text-faint">Nobody available</div>
                 ) : (
-                  available.map((h) => {
+                  available.map(({ human: h, free }) => {
                     // Carrying too much: listed, but can't be picked until they drop something.
                     const heavy = tooHeavyToTravel(h);
                     return (
@@ -138,6 +146,7 @@ export function AssignSlot({ location, kind }: AssignSlotProps) {
                         className={`rounded px-2 py-1 outline-none data-highlighted:bg-accent data-highlighted:text-accent-ink ${heavy ? 'text-warn' : 'cursor-pointer'}`}
                       >
                         <SurvivorName human={h} />
+                        {!free && <BusyMark />}
                         {heavy && <span className="ml-1 text-xs">(too heavy)</span>}
                       </DropdownMenu.Item>
                     );
