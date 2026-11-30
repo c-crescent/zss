@@ -16,8 +16,10 @@ export const SURVIVAL_RULES = {
   hungerPerTurn: 1,
   thirstPerTurn: 7,
 
-  /** Stamina lost per turn while busy. */
+  /** Stamina lost per turn while busy (on foot; see drivingStaminaCost). */
   busyStaminaCost: 5,
+  /** Stamina lost per turn while travelling by vehicle (and so the experience earned). */
+  drivingStaminaCost: 1,
   /** Fighting drains this many times the busy cost (and so earns that much more experience). */
   fightingStaminaMultiplier: 2,
 

@@ -93,6 +93,29 @@ describe('resting', () => {
   });
 });
 
+describe('travelling by vehicle', () => {
+  it('costs 1 stamina instead of 5, and earns experience for just that', () => {
+    const base = nearby(bare(), 3);
+    const car = {
+      ...base,
+      humans: base.humans.map((h) =>
+        h.id === 'h1' ? { ...h, inventory: addItem(h.inventory, 'familySedan', 1) } : h,
+      ),
+    };
+    const order = [
+      { kind: 'visit' as const, locationId: car.locations[0]?.id ?? '', humanIds: ['h1'] },
+    ];
+    const driven = resolveTurn(car, order);
+    expect(activityOf(driven, 'h1')).toBe('driving');
+    expect(h1(driven).stats.stamina).toBe(h1(car).stats.stamina - R.drivingStaminaCost);
+    const walked = resolveTurn(base, order);
+    expect(activityOf(walked, 'h1')).toBe('travelling');
+    expect(h1(walked).stats.stamina).toBe(h1(base).stats.stamina - R.busyStaminaCost);
+    const xp = (g: GameState) => h1(g).stats.experience;
+    expect(xp(driven) - xp(car)).toBeLessThan(xp(walked) - xp(base));
+  });
+});
+
 describe('being busy costs 5 stamina', () => {
   it('while travelling', () => {
     let game = nearby(bare(), 3);

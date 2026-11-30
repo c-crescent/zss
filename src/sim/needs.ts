@@ -33,7 +33,14 @@ import type { GameState } from './state';
 
 /** What a survivor is doing this turn. Everything except `resting` is busy. */
 export type Activity =
-  'resting' | 'building' | 'fortifying' | 'cooking' | 'travelling' | 'scouting' | 'fighting';
+  | 'resting'
+  | 'building'
+  | 'fortifying'
+  | 'cooking'
+  | 'travelling'
+  | 'driving'
+  | 'scouting'
+  | 'fighting';
 
 /** What a survivor is doing at the start of turn `state.turnsElapsed`. */
 export function activityOf(
@@ -46,7 +53,8 @@ export function activityOf(
     const phase = location
       ? missionProgress(mission, location.distance, state.turnsElapsed).phase
       : 'outbound';
-    if (phase !== 'onSite') return 'travelling';
+    if (phase === 'outbound') return mission.outboundByVehicle ? 'driving' : 'travelling';
+    if (phase === 'return') return mission.returnByVehicle ? 'driving' : 'travelling';
     if (mission.kind === 'scout') return 'scouting';
     return mission.encounter ? 'fighting' : 'resting';
   }
@@ -70,7 +78,7 @@ const WATCHED = ['health', 'stamina', 'hunger', 'thirst'] as const;
  * Turn phase: applies the turn's survival costs to everyone still alive.
  *   - everyone: −hunger, −thirst
  *   - busy (travelling, scouting, fighting, building): −stamina (double when
- *     fighting); every point spent is gained as experience, which can level
+ *     fighting; only SURVIVAL_RULES.drivingStaminaCost when travelling by vehicle); every point spent is gained as experience, which can level
  *     them up
  *   - resting: +stamina (up to max; going over eases 1 more stress), −stress;
  *     twice the stamina at a base with a Sleeping Area (restStamina)
@@ -91,8 +99,11 @@ export function applyNeeds(
       s.stress = Math.max(0, s.stress - r.restStressRelief);
     } else {
       // Effort: stamina spent becomes experience. Fighting costs (and earns) double.
+      const activity = activities[human.id];
       const cost =
-        r.busyStaminaCost * (activities[human.id] === 'fighting' ? r.fightingStaminaMultiplier : 1);
+        activity === 'driving'
+          ? r.drivingStaminaCost
+          : r.busyStaminaCost * (activity === 'fighting' ? r.fightingStaminaMultiplier : 1);
       const spent = Math.min(s.stamina, cost);
       s.stamina -= spent;
       const levels = gainExperience(human, spent * PROGRESSION_RULES.experiencePerStamina);

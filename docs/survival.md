@@ -11,7 +11,9 @@ changes.
 - **Survival** (`src/sim/needs.ts`; numbers in `src/content/survival.ts`).
   Turn phases, in order: `applyNeeds` (every turn −1 hunger, −7 thirst;
   busy survivors per `activityOf` — travelling, scouting, fighting,
-  building — lose 5 stamina; resting ones, at base or visiting with no
+  building — lose 5 stamina (double when fighting, only 1 when travelling by
+  vehicle: `drivingStaminaCost`, activity `driving`, and the experience earned
+  from it shrinks to match); resting ones, at base or visiting with no
   horde, gain 15 stamina (30 at a base with a **Sleeping Area**) and lose 1
   stress; any stamina gain that would go
   over the cap eases 1 more stress, via `gainStamina`), then `lookAfterThemselves`
