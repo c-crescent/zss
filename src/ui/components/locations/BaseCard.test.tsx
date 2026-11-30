@@ -94,6 +94,33 @@ describe('BaseCard', () => {
     expect(items[1]).toHaveTextContent('Watchtower · paused: needs a builder');
   });
 
+  it('offers to take in or turn away a survivor who answered the radio', () => {
+    const { game } = setup();
+    const visitor = newGame('RADIO-VISITOR').humans[0];
+    if (!visitor) throw new Error('no visitor');
+    const recruit = { ...visitor, id: 'radio-5' };
+    const card = show({ ...game, radioRecruit: recruit });
+    const offer = within(card).getByRole('region', { name: 'Radio call answered' });
+    expect(offer).toHaveTextContent(fullName(recruit));
+    fireEvent.click(
+      within(offer).getByRole('button', { name: `Welcome ${recruit.info.firstName}` }),
+    );
+    const after = useGameStore.getState().game;
+    expect(after.radioRecruit).toBeNull();
+    expect(after.humans.map((h) => h.id)).toContain('radio-5');
+    expect(within(card).queryByRole('region', { name: 'Radio call answered' })).toBeNull();
+  });
+
+  it('turns a radio visitor away', () => {
+    const { game } = setup();
+    const visitor = newGame('RADIO-VISITOR').humans[0];
+    if (!visitor) throw new Error('no visitor');
+    const card = show({ ...game, radioRecruit: { ...visitor, id: 'radio-5' } });
+    fireEvent.click(within(card).getByRole('button', { name: 'Turn away' }));
+    expect(useGameStore.getState().game.radioRecruit).toBeNull();
+    expect(useGameStore.getState().game.humans).toHaveLength(game.humans.length);
+  });
+
   it('shows whether the base has power: off until a Generator is built', () => {
     const { game } = setup();
     const card = show(game);

@@ -52,3 +52,5 @@ changes.
   visiting group (not survivors who stayed home), and +20
   (`persuadeRelationshipBonus`) instead with whoever's Charm won a neutral
   survivor over (the group's best; the first on a tie).
+  (Survivors can also come to the base by answering a radio tower's call:
+  see Radio tower in [base.md](base.md).)

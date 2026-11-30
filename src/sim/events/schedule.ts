@@ -159,3 +159,8 @@ export function eventsBetween(seed: string, from: number, to: number): Scheduled
   }
   return events.filter((e) => e.turn >= from && e.turn <= to).sort((a, b) => a.turn - b.turn);
 }
+
+/** Whether a horde attack or raid hits the base at `turn`. */
+export function attackAt(seed: string, turn: number): boolean {
+  return eventsBetween(seed, turn, turn).some((e) => e.kind === 'horde' || e.kind === 'raid');
+}

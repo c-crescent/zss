@@ -6,12 +6,13 @@ import {
   growGarden,
   parkReturningVehicles,
   repairStaticDefence,
+  radioCall,
   runGenerator,
 } from './base';
 import { bondTogether } from './bonds';
 import { removeDead } from './deaths';
 import { resolveEncounters, type Tactics } from './encounters';
-import { runEvents } from './events';
+import { attackAt, runEvents } from './events';
 import { refreshLocationsWeekly } from './locations';
 import { activitiesNow, applyNeeds, lookAfterThemselves, stressFromLowNeeds } from './needs';
 import { advanceMissions, driveVehicles, startMissions, type MissionOrder } from './missions';
@@ -54,6 +55,8 @@ export function resolveTurn(
     cookMeals(draft, rng); // the cook turns ingredients into meals
     growGarden(draft, rng); // a ready garden gives a vegetable
     drawWater(draft); // a well gives a water bottle
+    // A powered radio tower may bring a survivor (not while the base is under attack).
+    radioCall(draft, attackAt(draft.seed, draft.turnsElapsed));
     runGenerator(draft); // a running generator burns a turn of fuel
     applyNeeds(draft, activities);
     lookAfterThemselves(draft); // eat, drink, use medicine before it's too late

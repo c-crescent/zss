@@ -3,6 +3,8 @@ import type { ColourTagId, FacilityId, ItemId, MissionKindId, StartingPackageId 
 import { AUTOSAVE_SLOT, loadGame, saveGame } from '@/persistence/db';
 import {
   acceptNpc,
+  acceptRadioRecruit,
+  declineRadioRecruit,
   applyMedicine,
   eatFood,
   equipWeapon,
@@ -106,6 +108,8 @@ interface GameStore {
   loot: (locationId: string, stackIndex: number, humanId: HumanId, quantity: number) => boolean;
   /** Accepts (true) or turns down (false) a friendly survivor's offer to join. Instant. */
   answerNpcOffer: (locationId: string, accept: boolean) => void;
+  /** Takes in (true) or turns away (false) the survivor who answered the radio tower. Instant. */
+  answerRadioRecruit: (accept: boolean) => void;
   /** Asks a neutral survivor to join (one try). Returns true if they joined. Instant. */
   persuadeNpc: (locationId: string) => boolean;
   /** Scares off a hostile survivor. Returns false if it went wrong (horde alerted). Instant. */
@@ -284,6 +288,12 @@ export const useGameStore = create<GameStore>()((set, get) => ({
 
   answerNpcOffer: (locationId, accept) => {
     const game = (accept ? acceptNpc : declineNpc)(get().game, locationId);
+    set({ game });
+    void saveGame(AUTOSAVE_SLOT, game);
+  },
+
+  answerRadioRecruit: (accept) => {
+    const game = (accept ? acceptRadioRecruit : declineRadioRecruit)(get().game);
     set({ game });
     void saveGame(AUTOSAVE_SLOT, game);
   },

@@ -83,9 +83,11 @@ export const FACILITIES = {
   },
   watchtower: {
     name: 'Watchtower',
-    description: 'See threats coming before they reach the walls.',
+    description:
+      'See threats coming before they reach the walls. Level 2 adds a radio tower (needs a Generator; works while the power is on): now and then a friendly survivor answers its call.',
     cost: { wood: 15, components: 4 },
     buildTurns: 8,
+    maxLevel: 2,
   },
   kitchen: {
     name: 'Kitchen',
@@ -149,6 +151,7 @@ export const FACILITY_IDS = Object.keys(FACILITIES) as FacilityId[];
 /** Facilities that can only be upgraded once another facility is built. */
 export const FACILITY_UPGRADE_NEEDS: Partial<Record<FacilityId, FacilityId>> = {
   kitchen: 'generator',
+  watchtower: 'generator',
 };
 
 /**
@@ -184,6 +187,14 @@ export const FACILITY_EFFECTS = {
    * each turn).
    */
   kitchen: { refrigerationLevel: 2 },
+  /**
+   * Watchtower: from `radioLevel` it's also a radio tower. Each turn it
+   * starts with the power on (and no one already waiting), there's
+   * `recruitChance` that a friendly survivor answers the call and turns up at
+   * the base; if the player takes them in, they and everyone at the base
+   * gain `relationshipBonus` towards each other.
+   */
+  watchtower: { radioLevel: 2, recruitChance: 0.05, relationshipBonus: 5 },
   /** Storage Area (id `logistics`): each level adds this many kg to BASE_RULES.storageCapacityKg. */
   logistics: { storageKgPerLevel: 200 },
   /** Each level adds this many parking spaces to BASE_RULES.startingParkingSpaces. */
@@ -218,6 +229,7 @@ export const FACILITY_EFFECTS = {
   staticDefence: { pointsPerLevel: number; repairPerTurn: number; repairPointsPerMaterial: number };
   generator: { fuelItem: ItemId; daysPerFuel: number };
   kitchen: { refrigerationLevel: number };
+  watchtower: { radioLevel: number; recruitChance: number; relationshipBonus: number };
   logistics: { storageKgPerLevel: number };
   parkingArea: { spacesPerLevel: number };
   sleepingArea: { restStaminaMultiplier: number };

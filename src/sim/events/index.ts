@@ -1,5 +1,5 @@
 export { canSeeEventsComing, caravanStock, runEvents, upcomingEvents, type Caravan } from './run';
-export { attackStrengthRange, eventsBetween, type ScheduledEvent } from './schedule';
+export { attackAt, attackStrengthRange, eventsBetween, type ScheduledEvent } from './schedule';
 export {
   barterDiscount,
   canTrade,

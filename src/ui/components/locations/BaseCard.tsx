@@ -22,6 +22,7 @@ import { BaseEvents } from '../base/BaseEvents';
 import { FortificationTip } from '../base/FortificationTip';
 import { LightBulbIcon } from '../base/LightBulbIcon';
 import { MaterialCounts } from '../base/MaterialCounts';
+import { RadioRecruitOffer } from '../base/RadioRecruitOffer';
 import { RenameBase } from '../base/RenameBase';
 import { Tip } from '../Tip';
 import { SurvivorName } from '../survivors/SurvivorName';
@@ -108,6 +109,9 @@ export function BaseCard() {
 
       <div className="mt-2">
         <BaseEvents />
+      </div>
+      <div className="mt-2 empty:hidden">
+        <RadioRecruitOffer />
       </div>
 
       <div className="mt-2 grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-start">

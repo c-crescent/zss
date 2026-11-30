@@ -26,11 +26,12 @@ changes.
   builds one thing at a time and can't be sent on missions while building
   (`canAssign` refuses). `cancelConstruction()` (instant; the UI asks first)
   returns everything in `spent` to the base inventory.
-- **Facility levels and upgrades** (the Clinic and the
-  Kitchen have `maxLevel` 2, the Parking Area 3, the Storage Area 5, the Static Defence 10;
+- **Facility levels and upgrades** (the Clinic, the Kitchen
+  and the Watchtower have `maxLevel` 2, the Parking Area 3, the Storage Area 5, the Static Defence 10;
   the rest 1). Some upgrades need another facility built first
-  (`FACILITY_UPGRADE_NEEDS`: the Kitchen needs a Generator; `canUpgrade`
-  refuses "Upgrading the Kitchen needs a Generator first."). `FacilityDef.maxLevel`
+  (`FACILITY_UPGRADE_NEEDS`: the Kitchen and the Watchtower need a
+  Generator; `canUpgrade` refuses "Upgrading the Kitchen needs a Generator
+  first."). `FacilityDef.maxLevel`
   (default 1); `base.levels` holds each finished facility's level (1 when
   built, or from a starting package); `facilityLevel()` is 0 if not built.
   `startUpgrade()` (instant; `canUpgrade` refuses if not built, at max level,
@@ -68,6 +69,24 @@ changes.
   damaged, a **Repair** button instead of ↑; the repair job shows as
   "Static Defence · repairing" with time left at full pace. A builder's
   status reads "Repairing Static Defence".
+- **Radio tower** (`src/sim/base/radio.ts`; numbers in
+  `FACILITY_EFFECTS.watchtower`): Watchtower level 2 (the upgrade needs a
+  Generator). It works only while the base has electricity
+  (`radioWorking`). The `radioCall` phase (just before `runGenerator`, so
+  a turn that starts powered counts): each turn it works, with nobody
+  already waiting, room at the base, and no horde attack or raid hitting
+  the base that turn (`attackAt`, `events/schedule.ts`; then no roll is
+  made at all), the `radio/turn<n>` stream rolls a 5% chance
+  (`recruitChance`); on a hit the same stream generates a friendly survivor
+  (`generateHuman`, id `radio-<turn>`, food dated that turn) who waits at
+  the base in `GameState.radioRecruit` (logged). They wait until answered:
+  `acceptRadioRecruit` (instant; `canAcceptRadioRecruit` needs room at the
+  base) adds them to the group with relationships rolled both ways
+  (`relationships/<a>/<b>` streams, like any recruit), then +5
+  (`relationshipBonus`) both ways with everyone at the base at that moment
+  (not those away), capped at 100; `declineRadioRecruit` turns them away.
+  Both are logged. The offer shows on the Base card and in the base panel
+  (`RadioRecruitOffer`: who, Welcome / Turn away).
 - **Parking** (`src/sim/base/parking.ts`): the base has room for
   `parkingCapacity()` = `BASE_RULES.startingParkingSpaces` (3) + 3
   (`FACILITY_EFFECTS.parkingArea.spacesPerLevel`) per **Parking Area** level

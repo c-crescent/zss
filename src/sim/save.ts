@@ -20,7 +20,7 @@ import type { GameState } from './state';
  * After release: also add a migration from the previous version to
  * MIGRATIONS, and a test that loads an old-version save.
  */
-export const SAVE_VERSION = 38; // 38: Generator fuel and switch (base.generator). 37: 37: Static Defence replaces the base's own fortification and the Fortify job. 36: 36: weighted item categories per location type, weighted/guaranteed distances and hordes, item totals per category
+export const SAVE_VERSION = 39; // 39: radio tower recruits (radioRecruit). 38: 38: Generator fuel and switch (base.generator). 37: 37: Static Defence replaces the base's own fortification and the Fortify job. 36: 36: weighted item categories per location type, weighted/guaranteed distances and hordes, item totals per category
 
 export const GameStateSchema = z.object({
   seed: z.string().min(1),
@@ -54,6 +54,7 @@ export const GameStateSchema = z.object({
       stock: InventorySchema,
     })
     .nullable(),
+  radioRecruit: HumanSchema.nullable(),
 }) as z.ZodType<GameState>;
 
 export interface SaveFile {

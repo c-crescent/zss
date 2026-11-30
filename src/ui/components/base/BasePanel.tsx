@@ -19,6 +19,7 @@ import { BaseEvents } from './BaseEvents';
 import { FacilitiesSection } from './FacilitiesSection';
 import { FortificationTip } from './FortificationTip';
 import { LightBulbIcon } from './LightBulbIcon';
+import { RadioRecruitOffer } from './RadioRecruitOffer';
 import { CookingSection } from './CookingSection';
 import { Tip } from '../Tip';
 import { MaterialCounts } from './MaterialCounts';
@@ -97,6 +98,9 @@ export function BasePanel({ open, onOpenChange }: BasePanelProps) {
     >
       <div className="mb-4">
         <BaseEvents />
+      </div>
+      <div className="mb-4 empty:hidden">
+        <RadioRecruitOffer />
       </div>
       <div className="grid gap-5 md:grid-cols-2">
         <div className="space-y-4">

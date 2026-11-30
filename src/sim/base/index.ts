@@ -64,6 +64,14 @@ export {
   setGeneratorOn,
   TURNS_PER_FUEL,
 } from './generator';
+export {
+  acceptRadioRecruit,
+  canAcceptRadioRecruit,
+  canDeclineRadioRecruit,
+  declineRadioRecruit,
+  radioCall,
+  radioWorking,
+} from './radio';
 export { canRenameBase, renameBase } from './rename';
 export { BaseStateSchema } from './schema';
 export {

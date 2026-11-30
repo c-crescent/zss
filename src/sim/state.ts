@@ -39,4 +39,6 @@ export interface GameState {
   fallen: FallenSurvivor[];
   /** A caravan at the base right now, or null (see events/run.ts). */
   caravan: Caravan | null;
+  /** A survivor who answered the radio tower's call, waiting at the base for an answer, or null (see base/radio.ts). */
+  radioRecruit: Human | null;
 }

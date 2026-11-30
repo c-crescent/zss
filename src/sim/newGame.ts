@@ -53,5 +53,6 @@ export function newGame(
     log: [],
     fallen: [],
     caravan: null,
+    radioRecruit: null,
   };
 }

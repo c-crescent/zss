@@ -43,7 +43,7 @@ describe('FacilitiesSection', () => {
       within(built)
         .getAllByRole('listitem')
         .map((li) => li.textContent),
-    ).toEqual(['Latrine', 'Watchtower']);
+    ).toEqual(['Latrine', 'WatchtowerLv 1/2↑']); // the Watchtower can go up to a radio tower
     expect(within(section).queryByRole('list', { name: 'Under construction' })).toBeNull();
     fireEvent.focus(within(built).getByText('Watchtower'));
     expect((await screen.findAllByText(FACILITIES.watchtower.description)).length).toBeGreaterThan(
