@@ -1,6 +1,6 @@
 import { ITEMS, SURVIVAL_RULES } from '@/content';
 import { assignBuilder, startBuilding } from './base';
-import { addItem, countItem, statMax, type Human } from './humans';
+import { addItem, countItem, skillValue, statMax, type Human } from './humans';
 import { newGame } from './newGame';
 import { activityOf, medicineHealth } from './needs';
 import type { GameState } from './state';
@@ -263,8 +263,9 @@ describe('medicine', () => {
     };
     const next = resolveTurn(hurt);
     expect(h1(next).stats.trauma).toBe(max - 3);
-    expect(h1(next).stats.health).toBe(Math.min(statMax(h1(next), 'health'), 30 + 45));
-    expect(medicineHealth(1)).toBe(15);
+    const healed = medicineHealth(3, h1(next)).result;
+    expect(healed).toBe(45 + skillValue(h1(next), 'medicine'));
+    expect(h1(next).stats.health).toBe(Math.min(statMax(h1(next), 'health'), 30 + healed));
   });
 
   it('is used when health drops below 20, until it is back to 20 or more', () => {
@@ -276,10 +277,12 @@ describe('medicine', () => {
       ),
     };
     const next = resolveTurn(medic);
-    // 4 → 19 (one bandage, still below 20) → 34 (a second). The kit is saved.
-    expect(h1(next).stats.health).toBe(34);
-    expect(h1(next).stats.trauma).toBe(0); // 2 − 1 − 1
-    expect(countItem(h1(next).inventory, 'bandages')).toBe(1);
+    // One bandage heals 15 + their Medicine skill (at least 1): 4 → 20 or more.
+    // The weakest medicine goes first; the kit is saved.
+    const medicine = skillValue(h1(next), 'medicine');
+    expect(h1(next).stats.health).toBe(4 + 15 + medicine);
+    expect(h1(next).stats.trauma).toBe(1); // 2 − 1
+    expect(countItem(h1(next).inventory, 'bandages')).toBe(2);
     expect(countItem(h1(next).inventory, 'firstAidKit')).toBe(1);
   });
 
@@ -304,7 +307,7 @@ describe('medicine', () => {
     };
     const next = resolveTurn(medic);
     expect(next.fallen).toEqual([]);
-    expect(h1(next).stats.health).toBe(45);
+    expect(h1(next).stats.health).toBe(45 + skillValue(h1(next), 'medicine'));
   });
 
   it('is not used below maximum trauma', () => {

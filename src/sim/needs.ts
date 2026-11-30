@@ -1,11 +1,13 @@
 import { ITEM_RULES, itemDef, PROGRESSION_RULES, SURVIVAL_RULES, type ItemId } from '@/content';
 import {
   gainExperience,
+  skillValue,
   statMax,
   takeFromStack,
   type Human,
   type HumanId,
   type InventoryStack,
+  type Worked,
 } from './humans';
 import { addLog } from './log';
 import { missionProgress, whereabouts } from './missions';
@@ -93,9 +95,26 @@ export function applyNeeds(
   }
 }
 
-/** Health a medicine heals: ITEM_RULES.medicineHealthPerTrauma per trauma stack it heals. */
-export function medicineHealth(traumaHealed: number): number {
+/** Health a medicine heals before the user's Medicine skill: ITEM_RULES.medicineHealthPerTrauma per trauma stack. */
+export function medicineBaseHealth(traumaHealed: number): number {
   return traumaHealed * ITEM_RULES.medicineHealthPerTrauma;
+}
+
+/**
+ * Health a medicine heals when `user` takes it: ITEM_RULES.medicineHealthPerTrauma
+ * per trauma stack it heals, plus 1 per point of the user's Medicine skill.
+ */
+export function medicineHealth(
+  traumaHealed: number,
+  user: Pick<Human, 'attributes' | 'trainedSkills'>,
+): Worked {
+  const perTrauma = ITEM_RULES.medicineHealthPerTrauma;
+  const skill = skillValue(user, 'medicine');
+  return {
+    formula: `${perTrauma} × trauma healed + Medicine`,
+    working: `${perTrauma} × ${traumaHealed} + ${skill}`,
+    result: medicineBaseHealth(traumaHealed) + skill,
+  };
 }
 
 /**
@@ -165,7 +184,7 @@ function takeBest(
  *   - Trauma at its maximum (which would kill them), or health below 20: use
  *     medicine, starting with what heals least (saving the best), until
  *     trauma is below its maximum and health is 20 or more. Each use heals
- *     both trauma and health (medicineHealth).
+ *     both trauma and health (medicineHealth: more with a higher Medicine skill).
  * Uses their own inventory first, then the base's if they're at the base.
  */
 export function lookAfterThemselves(draft: GameState): void {
@@ -211,7 +230,7 @@ export function lookAfterThemselves(draft: GameState): void {
       if (!item) break;
       const def = itemDef(item);
       if (def.category !== 'medicine') break;
-      const health = medicineHealth(def.heals);
+      const health = medicineHealth(def.heals, human).result;
       s.trauma = Math.max(0, s.trauma - def.heals);
       s.health = Math.min(statMax(human, 'health'), s.health + health);
       addLog(draft, {

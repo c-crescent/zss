@@ -23,7 +23,8 @@ import type { WeaponTypeId } from './weaponTypes';
  *   - vehicle:  durability (when new). Vehicles never stack: each is its own.
  *               Every vehicle is a car; put its body type in the name.
  *   - medicine: heals (trauma stacks healed per use; it also heals
- *               ITEM_RULES.medicineHealthPerTrauma health per stack)
+ *               ITEM_RULES.medicineHealthPerTrauma health per stack, plus the
+ *               user's Medicine skill)
  * Optional:
  *   - food:     cookedOnly: true for meals that can only be cooked (never
  *               found in locations, caravans, base supplies or kits)

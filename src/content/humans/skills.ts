@@ -73,7 +73,8 @@ export const SKILLS = {
   medicine: {
     name: 'Medicine',
     attribute: 'intelligence',
-    description: 'Treating wounds, infections and illness.',
+    description:
+      'Treating wounds, infections and illness. Each point heals 1 more health whenever this survivor uses medicine.',
   },
 
   // ── Perception ───────────────────────────────────────────

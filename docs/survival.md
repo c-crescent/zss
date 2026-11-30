@@ -18,7 +18,8 @@ changes.
   above 20, soonest-to-spoil first; trauma at max or health below 20: use
   medicine, lowest `heals` first, until trauma is below max and health is
   20+; each use also heals
-  `medicineHealth()` = heals × 15 health; own inventory first, then the base's
+  `medicineHealth(heals, user)` = heals × 15 + the user's **Medicine** skill
+  health (the hint shows the working); own inventory first, then the base's
   if at base). The player can also use medicine by hand: clicking a
   medicine's name in a survivor's inventory (`applyMedicine`,
   `src/sim/medicine.ts`, instant; same healing; refused with nothing to

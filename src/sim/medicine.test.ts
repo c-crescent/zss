@@ -1,6 +1,7 @@
-import { addItem, statMax, type Human } from './humans';
+import { addItem, skillValue, statMax, type Human } from './humans';
 import { applyMedicine, canApplyMedicine } from './medicine';
 import { newGame } from './newGame';
+import { medicineHealth } from './needs';
 import type { GameState } from './state';
 
 /** h1 carrying 2 bandages and a water bottle, hurt as given. */
@@ -27,9 +28,35 @@ describe('using medicine by hand', () => {
     const game = hurt({ trauma: 3, health: 40 });
     const next = applyMedicine(game, 'h1', bandages(game));
     expect(h1(next)?.stats.trauma).toBe(2); // bandages heal 1 trauma…
-    expect(h1(next)?.stats.health).toBe(55); // …and 1 × 15 health
+    // …and 1 × 15 health, plus 1 per point of their Medicine skill.
+    const medicine = skillValue(h1(next) as Human, 'medicine');
+    expect(h1(next)?.stats.health).toBe(
+      Math.min(statMax(h1(next) as Human, 'health'), 55 + medicine),
+    );
     expect(h1(next)?.inventory.find((s) => s.item === 'bandages')?.quantity).toBe(1);
     expect(next.log.at(-1)?.message).toMatch(/used Bandages/);
+  });
+
+  it('heals 1 more health per point of the user’s Medicine skill', () => {
+    const game = hurt({ trauma: 1, health: 1 });
+    const withMedicine = (trained: number): GameState => ({
+      ...game,
+      humans: game.humans.map((h) =>
+        h.id === 'h1' ? { ...h, trainedSkills: { ...h.trainedSkills, medicine: trained } } : h,
+      ),
+    });
+    const healed = (g: GameState) =>
+      (h1(applyMedicine(g, 'h1', bandages(g)))?.stats.health ?? 0) - 1;
+    const low = withMedicine(0);
+    const high = withMedicine(20);
+    const lowSkill = skillValue(h1(low) as Human, 'medicine');
+    expect(healed(low)).toBe(15 + lowSkill);
+    expect(healed(high)).toBe(15 + lowSkill + 20);
+    expect(medicineHealth(1, h1(high) as Human)).toEqual({
+      formula: '15 × trauma healed + Medicine',
+      working: `15 × 1 + ${lowSkill + 20}`,
+      result: 15 + lowSkill + 20,
+    });
   });
 
   it('never heals past full health or below 0 trauma', () => {

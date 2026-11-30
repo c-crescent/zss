@@ -178,19 +178,24 @@ describe('ItemRow medicine in a survivor’s inventory', () => {
     ).toBeGreaterThan(0);
   });
 
-  it('uses one when clicked: −1 trauma, +15 health', async () => {
+  it('uses one when clicked: −1 trauma, +15 health plus their Medicine skill', async () => {
     const inv: InventoryStack[] = [{ item: 'bandages', quantity: 2 }];
     const max = statMax(first, 'health');
-    setup(inv, { trauma: 2, health: max - 30 });
+    const medicine = skillValue(first, 'medicine');
+    setup(inv, { trauma: 2, health: 1 });
     renderRow(inv[0] as InventoryStack, { usable: 0 });
     const button = screen.getByRole('button', { name: 'Use Bandages' });
     fireEvent.focus(button);
     expect(
-      (await screen.findAllByText('Click to use one: −1 trauma, +15 health.')).length,
+      (
+        await screen.findAllByText(
+          `Click to use one: −1 trauma, +${15 + medicine} health (15 × trauma healed + Medicine = 15 × 1 + ${medicine}).`,
+        )
+      ).length,
     ).toBeGreaterThan(0);
     fireEvent.click(button);
     expect(me().stats.trauma).toBe(1);
-    expect(me().stats.health).toBe(max - 15);
+    expect(me().stats.health).toBe(Math.min(max, 1 + 15 + medicine));
     expect(me().inventory[0]?.quantity).toBe(1);
   });
 });

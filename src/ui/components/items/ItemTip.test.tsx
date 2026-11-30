@@ -33,7 +33,7 @@ describe('ItemTip', () => {
 
   it('medicine: trauma healed and health per use', () => {
     expect(details({ item: 'firstAidKit', quantity: 1 }).Heals).toBe(
-      '3 trauma, +45 health per use',
+      '3 trauma, +45 health per use, plus the user’s Medicine skill',
     );
   });
 

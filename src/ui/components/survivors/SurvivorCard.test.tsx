@@ -344,7 +344,9 @@ describe('SurvivorCard food that restores both', () => {
     fireEvent.click(within(inventory).getByRole('button', { name: 'Use Bandages' }));
     const after = useGameStore.getState().game.humans[0];
     expect(after?.stats.trauma).toBe(1);
-    expect(after?.stats.health).toBe(45);
+    expect(after?.stats.health).toBe(
+      Math.min(statMax(sore, 'health'), 30 + 15 + skillValue(sore, 'medicine')),
+    );
     expect(within(inventory).getByLabelText('Quantity 1')).toBeInTheDocument();
   });
 

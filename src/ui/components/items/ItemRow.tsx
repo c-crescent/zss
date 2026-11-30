@@ -61,7 +61,7 @@ export function ItemRow({ stack, compact = false, action, usableBy }: ItemRowPro
           label={`Use ${def.name}`}
           details={<ItemTip stack={stack} turnsLeft={turnsLeft} />}
           blocked={canApplyMedicine(game, usableBy.humanId, usableBy.stackIndex)}
-          hint={`Click to use one: −${def.heals} trauma, +${medicineHealth(def.heals)} health.`}
+          hint={owner ? medicineHint(def.heals, owner) : ''}
           onClick={() => takeMedicine(usableBy.humanId, usableBy.stackIndex)}
         />
       ) : usableBy && owner && def.category === 'consumable' && def.repairs ? (
@@ -159,6 +159,12 @@ export function ItemRow({ stack, compact = false, action, usableBy }: ItemRowPro
       </span>
     </li>
   );
+}
+
+/** "Click to use one: −1 trauma, +27 health (15 × trauma healed + Medicine = 15 × 1 + 12)." */
+function medicineHint(heals: number, user: Human): string {
+  const health = medicineHealth(heals, user);
+  return `Click to use one: −${heals} trauma, +${health.result} health (${health.formula} = ${health.working}).`;
 }
 
 /** "Click to repair: +25 durability to their Crowbar." (or "Click to refuel: …" for a vehicle) */

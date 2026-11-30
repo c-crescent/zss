@@ -33,7 +33,8 @@ yet). This file covers humans.
   Mental, each with exactly 3 skills (a content test checks), and Luck,
   with none. 15 skills in all (`src/content/humans/skills.ts`). Intelligence's
   are Cooking (used in the Kitchen: see [base.md](base.md)), Engineering and
-  Medicine. (Cooking replaced Electronics, which did nothing.)
+  Medicine (each point heals 1 more health whenever the survivor uses
+  medicine: see [survival.md](survival.md)). (Cooking replaced Electronics, which did nothing.)
 - **Skill value = linked attribute + trained points**, capped at 80.
   `Human.trainedSkills` stores only the points (0–60; every skill starts
   at 0). New humans get boosts: each number in

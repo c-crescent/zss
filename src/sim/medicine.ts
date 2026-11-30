@@ -10,7 +10,7 @@ import type { GameState } from './state';
  * Using medicine by hand (instant): the player picks a medicine in a
  * survivor's own inventory and they use one, healing the same as when they
  * use it on their own (see lookAfterThemselves in needs.ts): −heals trauma,
- * +medicineHealth(heals) health.
+ * +medicineHealth(heals, them) health (their Medicine skill adds to it).
  */
 
 /** Why `humanId` can't use the medicine at `stackIndex` of their inventory, or null. */
@@ -42,7 +42,7 @@ export function applyMedicine(state: GameState, humanId: HumanId, stackIndex: nu
     const def = itemDef(stack.item);
     if (def.category !== 'medicine') return;
     human.inventory = takeFromStack(human.inventory, stackIndex, 1).rest;
-    const health = medicineHealth(def.heals);
+    const health = medicineHealth(def.heals, human).result;
     const s = human.stats;
     s.trauma = Math.max(0, s.trauma - def.heals);
     s.health = Math.min(statMax(human, 'health'), s.health + health);
