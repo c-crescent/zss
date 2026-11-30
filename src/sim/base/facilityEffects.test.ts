@@ -6,7 +6,12 @@ import type { GameState } from '../state';
 import { TURNS_PER_DAY } from '../time';
 import { resolveTurn } from '../turn';
 import { assignBuilder, startBuilding } from './building';
-import { foodRestores, gardenFirstHarvestTurn, restStamina } from './facilityEffects';
+import {
+  foodRestores,
+  gardenFirstHarvestTurn,
+  restExtraStressRelief,
+  restStamina,
+} from './facilityEffects';
 
 const h1 = (g: GameState) => g.humans.find((h) => h.id === 'h1') as Human;
 
@@ -42,6 +47,33 @@ describe('Sleeping Area', () => {
     expect(restStamina(g, true, 15)).toBe(30);
     expect(restStamina(g, false, 15)).toBe(15);
     expect(restStamina(withFacilities([]), true, 15)).toBe(15);
+  });
+
+  /** withFacilities with a level 2 Sleeping Area. */
+  const level2 = (stats: Partial<Human['stats']> = {}): GameState => {
+    const g = withFacilities(['sleepingArea'], stats);
+    return { ...g, base: { ...g.base, levels: { sleepingArea: 2 } } };
+  };
+
+  it('at level 2, restores 20% more than level 1 and eases 1 more stress', () => {
+    expect(FACILITY_EFFECTS.sleepingArea.level2).toEqual({
+      staminaMultiplier: 1.2,
+      extraStressRelief: 1,
+    });
+    expect(restStamina(level2(), true, 15)).toBe(36); // 30 × 1.2
+    expect(restStamina(level2(), false, 15)).toBe(15);
+    expect(restExtraStressRelief(level2(), true)).toBe(1);
+    expect(restExtraStressRelief(level2(), false)).toBe(0);
+    expect(restExtraStressRelief(withFacilities(['sleepingArea']), true)).toBe(0);
+    // Through a turn: stamina 0 → 36; stress 3 → 1 (the usual 1, plus 1).
+    const next = h1(resolveTurn(level2({ stamina: 0, stress: 3 }), [], {}, ['h1']));
+    expect(next.stats.stamina).toBe(36);
+    expect(next.stats.stress).toBe(1);
+  });
+
+  it('eases nothing extra for survivors left idle, even at level 2', () => {
+    const next = h1(resolveTurn(level2({ stamina: 50, stress: 3 })));
+    expect(next.stats.stress).toBe(3);
   });
 });
 

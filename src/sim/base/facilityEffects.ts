@@ -3,13 +3,15 @@ import { addItem } from '../humans';
 import { addLog } from '../log';
 import type { Rng } from '../rng';
 import type { GameState } from '../state';
+import { facilityLevel } from './building';
 import { fitsInStorage } from '../storage';
 import { TURNS_PER_DAY } from '../time';
 
 /**
  * What finished facilities do (numbers in FACILITY_EFFECTS,
  * src/content/base/facilities.ts):
- *   - Sleeping Area: resting at the base restores more stamina (see applyNeeds)
+ *   - Sleeping Area: resting at the base restores more stamina, and at
+ *     level 2 eases more stress too (see applyNeeds)
  *   - Dining Area: food eaten at the base restores more (see lookAfterThemselves)
  *   - Garden: from a few days after it's finished, a vegetable every turn
  *   - Well: a Water Bottle every turn
@@ -20,11 +22,23 @@ import { TURNS_PER_DAY } from '../time';
 export const hasFacility = (state: Pick<GameState, 'base'>, facility: FacilityId) =>
   state.base.facilities.includes(facility);
 
-/** Stamina a survivor regains resting this turn: `base`, more at a base with a Sleeping Area. */
+/**
+ * Stamina a survivor regains resting this turn: `base`, twice that at a base
+ * with a Sleeping Area, and 20% more again (rounded) at its level 2.
+ */
 export function restStamina(state: Pick<GameState, 'base'>, atBase: boolean, base: number): number {
-  return atBase && hasFacility(state, 'sleepingArea')
-    ? base * FACILITY_EFFECTS.sleepingArea.restStaminaMultiplier
-    : base;
+  const level = atBase ? facilityLevel(state, 'sleepingArea') : 0;
+  if (level === 0) return base;
+  const fx = FACILITY_EFFECTS.sleepingArea;
+  const doubled = base * fx.restStaminaMultiplier;
+  return level >= 2 ? Math.round(doubled * fx.level2.staminaMultiplier) : doubled;
+}
+
+/** Extra stress resting eases this turn: 1 at a base with a level 2 Sleeping Area, else 0. */
+export function restExtraStressRelief(state: Pick<GameState, 'base'>, atBase: boolean): number {
+  return atBase && facilityLevel(state, 'sleepingArea') >= 2
+    ? FACILITY_EFFECTS.sleepingArea.level2.extraStressRelief
+    : 0;
 }
 
 /** What food restores when eaten: its own amounts, more (rounded) at a base with a Dining Area. */

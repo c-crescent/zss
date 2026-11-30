@@ -17,7 +17,12 @@ import {
   type Worked,
 } from './humans';
 import { facilityLevel } from './base';
-import { foodRestores, hasFacility, restStamina } from './base/facilityEffects';
+import {
+  foodRestores,
+  hasFacility,
+  restExtraStressRelief,
+  restStamina,
+} from './base/facilityEffects';
 import { consumedVerb } from './eat';
 import { addLog } from './log';
 import { missionProgress, whereabouts } from './missions';
@@ -82,7 +87,8 @@ const WATCHED = ['health', 'stamina', 'hunger', 'thirst'] as const;
  *     them up
  *   - resting (ordered, see rest.ts): +stamina (up to max; going over eases
  *     1 more stress), −stress; twice the stamina at a base with a Sleeping
- *     Area (restStamina)
+ *     Area, 20% more again and 1 more stress eased at its level 2
+ *     (restStamina, restExtraStressRelief)
  *   - idle: nothing beyond hunger and thirst
  */
 export function applyNeeds(
@@ -100,7 +106,7 @@ export function applyNeeds(
     if (activity === 'resting') {
       const atBase = whereabouts(draft, [], human.id).type === 'base';
       gainStamina(human, restStamina(draft, atBase, r.restStaminaGain));
-      s.stress = Math.max(0, s.stress - r.restStressRelief);
+      s.stress = Math.max(0, s.stress - r.restStressRelief - restExtraStressRelief(draft, atBase));
     } else {
       // Effort: stamina spent becomes experience. Fighting costs (and earns) double.
       const cost =

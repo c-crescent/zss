@@ -15,8 +15,8 @@ changes.
   vehicle: `drivingStaminaCost`, activity `driving`, and the experience earned
   from it shrinks to match); **idle** ones (nothing to do: at the base with
   no job, or on a visit with no horde alerted) recover nothing; **resting**
-  ones gain 15 stamina (30 at a base with a **Sleeping Area**) and lose 1
-  stress; any stamina gain that would go
+  ones gain 15 stamina (30 at a base with a **Sleeping Area**, 36 at its level 2)
+  and lose 1 stress (2 at a level 2 Sleeping Area); any stamina gain that would go
   over the cap eases 1 more stress, via `gainStamina`), then `lookAfterThemselves`
   (hunger or thirst at or below 20: eat/drink one item at a time until
   above 20, soonest-to-spoil first; food eaten at a base with a **Dining

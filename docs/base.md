@@ -26,8 +26,8 @@ changes.
   builds one thing at a time and can't be sent on missions while building
   (`canAssign` refuses). `cancelConstruction()` (instant; the UI asks first)
   returns everything in `spent` to the base inventory.
-- **Facility levels and upgrades** (the Clinic, the Kitchen
-  and the Watchtower have `maxLevel` 2, the Parking Area 3, the Storage Area 5, the Static Defence 10;
+- **Facility levels and upgrades** (the Clinic, the Kitchen,
+  the Sleeping Area and the Watchtower have `maxLevel` 2, the Parking Area 3, the Storage Area 5, the Static Defence 10;
   the rest 1). Some upgrades need another facility built first
   (`FACILITY_UPGRADE_NEEDS`: the Kitchen and the Watchtower need a
   Generator; `canUpgrade` refuses "Upgrading the Kitchen needs a Generator
@@ -172,8 +172,11 @@ changes.
 - **Facility effects** (`src/sim/base/facilityEffects.ts`; numbers in
   `FACILITY_EFFECTS`, `src/content/base/facilities.ts`). `base.builtAtTurn`
   records when each facility was finished (turn 0 for a starting package's).
-  **Sleeping Area:** survivors resting at the base regain twice the stamina
-  (`restStamina`, used by `applyNeeds`). **Dining Area:** food eaten at the
+  **Sleeping Area** (max level 2): survivors resting at the base regain
+  twice the stamina (`restStamina`, used by `applyNeeds`); at level 2, 20%
+  more again (rounded: 36 instead of 30) and 1 more stress eased each rest
+  (`restExtraStressRelief`: 2 in all, plus any overflow relief). Idle
+  survivors get none of it. **Dining Area:** food eaten at the
   base restores 20% more hunger and thirst, rounded (`foodRestores`, used by
   `lookAfterThemselves`). **Garden:** from 5 days after it's finished
   (`gardenFirstHarvestTurn`), the `growGarden` phase (after `cookMeals`)

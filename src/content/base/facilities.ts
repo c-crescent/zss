@@ -71,9 +71,11 @@ export const FACILITIES = {
   },
   sleepingArea: {
     name: 'Sleeping Area',
-    description: 'Proper beds: survivors resting at the base regain stamina twice as fast.',
+    description:
+      'Proper beds: survivors resting at the base regain stamina twice as fast. Level 2: 20% more again, and 1 more stress eased each rest.',
     cost: { wood: 12, components: 4 },
     buildTurns: 6,
+    maxLevel: 2,
   },
   workshop: {
     name: 'Workshop',
@@ -199,8 +201,16 @@ export const FACILITY_EFFECTS = {
   logistics: { storageKgPerLevel: 200 },
   /** Each level adds this many parking spaces to BASE_RULES.startingParkingSpaces. */
   parkingArea: { spacesPerLevel: 3 },
-  /** Survivors resting at the base gain this many times the usual stamina. */
-  sleepingArea: { restStaminaMultiplier: 2 },
+  /**
+   * Survivors resting at the base gain `restStaminaMultiplier` times the
+   * usual stamina. From `level2`, that's `level2.staminaMultiplier` times
+   * more again (rounded), and resting there eases `level2.extraStressRelief`
+   * more stress on top of the usual relief.
+   */
+  sleepingArea: {
+    restStaminaMultiplier: 2,
+    level2: { staminaMultiplier: 1.2, extraStressRelief: 1 },
+  },
   /** Food eaten at the base restores this many times its hunger and thirst (rounded). */
   diningArea: { foodRestoresMultiplier: 1.2 },
   /**
@@ -232,7 +242,10 @@ export const FACILITY_EFFECTS = {
   watchtower: { radioLevel: number; recruitChance: number; relationshipBonus: number };
   logistics: { storageKgPerLevel: number };
   parkingArea: { spacesPerLevel: number };
-  sleepingArea: { restStaminaMultiplier: number };
+  sleepingArea: {
+    restStaminaMultiplier: number;
+    level2: { staminaMultiplier: number; extraStressRelief: number };
+  };
   diningArea: { foodRestoresMultiplier: number };
   garden: { firstHarvestAfterDays: number; cropsPerTurn: number; crops: readonly ItemId[] };
 };

@@ -49,6 +49,7 @@ export {
   gardenFirstHarvestTurn,
   growGarden,
   hasFacility,
+  restExtraStressRelief,
   restStamina,
 } from './facilityEffects';
 export { parkingCapacity, parkReturningVehicles, vehicleCount, vehiclesAtBase } from './parking';
