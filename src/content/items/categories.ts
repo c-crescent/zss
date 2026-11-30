@@ -2,7 +2,7 @@
  * ITEM CATEGORIES
  *
  * Every item is exactly one of these. Some categories carry extra details
- * (see the ItemDef types in items.ts):
+ * (see the ItemDef types in itemTypes.ts):
  *   - consumable: everyday supplies; some repair weapons or vehicles (`repairs`)
  *   - material:   what facilities are built from (see base/facilities.ts)
  *   - weapon:   a weapon type (melee, ranged or firearm; see weaponTypes.ts)

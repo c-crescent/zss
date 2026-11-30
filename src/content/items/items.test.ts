@@ -2,6 +2,12 @@ import { CONSTRUCTION_MATERIALS, FACILITY_EFFECTS } from '../base';
 import { SKILLS } from '../humans';
 import { ITEM_CATEGORY_IDS } from './categories';
 import { COOKING_RULES } from '../cooking';
+import { CONSUMABLE_ITEMS } from './consumables';
+import { FOOD_ITEMS } from './food';
+import { MATERIAL_ITEMS } from './materials';
+import { MEDICINE_ITEMS } from './medicine';
+import { VEHICLE_ITEMS } from './vehicles';
+import { WEAPON_ITEMS } from './weapons';
 import { FINDABLE_ITEM_IDS, ITEM_IDS, ITEMS, itemDef } from './items';
 import { WEAPON_TYPE_IDS, WEAPON_TYPES } from './weaponTypes';
 
@@ -185,6 +191,25 @@ describe('items', () => {
     expect(ITEM_IDS.some((id) => ITEMS[id].startingItem)).toBe(true);
     for (const id of ITEM_IDS) {
       if (ITEMS[id].category === 'vehicle') expect(ITEMS[id].startingItem).toBe(false);
+    }
+  });
+});
+
+describe('item files', () => {
+  it('has unique ids across files, and every item sits in the file of its category', () => {
+    const files = {
+      consumable: CONSUMABLE_ITEMS,
+      material: MATERIAL_ITEMS,
+      weapon: WEAPON_ITEMS,
+      food: FOOD_ITEMS,
+      vehicle: VEHICLE_ITEMS,
+      medicine: MEDICINE_ITEMS,
+    };
+    const ids = Object.values(files).flatMap((f) => Object.keys(f));
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids.length).toBe(ITEM_IDS.length);
+    for (const [category, file] of Object.entries(files)) {
+      for (const def of Object.values(file)) expect(def.category).toBe(category);
     }
   });
 });

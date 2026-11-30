@@ -12,7 +12,7 @@ import type { SkillId } from '../humans';
 export interface WeaponTypeDef {
   name: string;
   skill: SkillId;
-  /** Trade value per point of damage × durability (see items.ts). */
+  /** Trade value per point of damage × durability (see weapons.ts). */
   valuePerPoint: number;
 }
 

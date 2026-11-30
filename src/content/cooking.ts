@@ -15,7 +15,7 @@ import type { ItemId } from './items';
  *   - otherwise lower than the score (a success): one `fine` meal too
  * With a third, an Excellent Meal is about half as likely as a Fine one
  * (e.g. score 60: Excellent on 1–19, Fine on 20–59).
- * The meals are cooked-only food items (see items.ts) and go to base storage.
+ * The meals are cooked-only food items (see food.ts) and go to base storage.
  */
 export const COOKING_RULES = {
   /** The facility a base needs before anyone can cook. */

@@ -16,6 +16,5 @@
 - [ ] When recruiting neutral survivors at location, the person whose Charm score is used get a bonus relationship score with them both ways.
 - [ ] Move the transfer all materials to base button to the base itself instead of in survivor inventory.
 - [ ] Reduce stamina drain while using a vehicle (this will also reduce grant exp).
-- [ ] Separate out items database.
 - [ ] Increase location and name variety.
 - [ ] Implement more specific consumables (reduce trauma etc.)

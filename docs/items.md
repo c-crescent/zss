@@ -6,7 +6,10 @@ Part of the game design notes indexed in [CLAUDE.md](../CLAUDE.md), which holds
 the architecture and coding rules. Keep this file up to date when the system
 changes.
 
-- **Items** (`src/content/items/`): every item is one category: consumable
+- **Items** (`src/content/items/`): one file per category (`consumables.ts`,
+  `materials.ts`, `weapons.ts`, `food.ts`, `vehicles.ts`, `medicine.ts`), joined
+  into `ITEMS` by `items.ts`; the definition types are in `itemTypes.ts`.
+  Every item is one category: consumable
   (everyday supplies, including repair supplies), material (what facilities
   are built from: exactly `CONSTRUCTION_MATERIALS`),
   weapon (with a weapon type: melee, ranged or firearm, each linked to a
