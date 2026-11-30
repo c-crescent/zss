@@ -1,3 +1,27 @@
 - [ ] Add more pre-built facilities as base packages for game creation.
-- [ ] Add weighting to item types for location types. Farms should give more food etc.
-- [ ] Fix too many weapons spawning at locations.
+- [ ] Some facilities are now upgradeable to increase their output.
+- [ ] Add weighting to item types for location types. Farms should give food more often etc.
+- [ ] Add weighting to location spawn. Prevent too many giant hordes.
+- [ ] Fix item stack spawn at locations. Fewer weapons, more foods etc.
+- [ ] Implement Clinic. Healing at a base with a clinic heals 50% more health. Upgrade to get a chance to heal additional trauma.
+- [ ] Implement Watchtower upgrade to get a warning even futher ahead.
+- [ ] Sleeping Area upgrade to also heals more stress.
+- [ ] Implement Workshop. Workshop allows crating of weapons using materials over time. Requires generator.
+- [ ] Implement parking area. Limit the amount of vehicles by parking spaces at a base, and parking area increases this amount.
+- [ ] Implement training area. Assign survivors here to significantly increase xp gain. Upgrade to get a chance to increase attribute.
+- [ ] Implement generator. Requires gas cans to fuel. Powers certain facilities or their upgrades.
+- [ ] Implement facilities levels.
+- [ ] Implement Barbed Wire. Permanently increases your base fortification.
+- [ ] Differentiate raids and hordes. Raids causes a game over if no one is at base, hordes don't.
+- [ ] Implement logistics / storage area. Limit base storage, this increases it. Level 2 allows refridgeration and food no longer spoils at base (requires generator)
+- [ ] Implement Latrine. Implement sickness that raises gradually for each survivor and will decrease health and causes stress after a certain treshold. Requires resting a turn at base to clean up. Level 2 is showers which reduce more sickness.
+- [ ] Implement radio tower. Requires generator. Can now attract friendly survivors to the base.
+- [ ] Add escalating difficulty. The horde grows larger each passing week.
+- [ ] Add new random events (weather etc.)
+- [ ] Allows custom survivor picture upload for users.
+- [ ] When recruiting neutral survivors at location, the person whose Charm score is used get a bonus relationship score with them both ways.
+- [ ] Move the transfer all materials to base button to the base itself instead of in survivor inventory.
+- [ ] Reduce stamina drain while using a vehicle (this will also reduce grant exp).
+- [ ] Separate out items database.
+- [ ] Increase location and name variety.
+- [ ] Implement more specific consumables (reduce trauma etc.)
