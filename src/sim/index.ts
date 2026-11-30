@@ -167,6 +167,7 @@ export {
 export { LOG_LIMIT, type LogEntry } from './log';
 export { activityOf, medicineBaseHealth, medicineHealth, type Activity } from './needs';
 export { canApplyMedicine, applyMedicine } from './medicine';
+export { canEatFood, consumedVerb, eatFood, foodGain, isDrink } from './eat';
 export { canSetColourTag, setColourTag } from './colourTag';
 export { canEquipWeapon, equipWeapon } from './equip';
 export {

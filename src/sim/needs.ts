@@ -10,6 +10,7 @@ import {
   type Worked,
 } from './humans';
 import { foodRestores, restStamina } from './base/facilityEffects';
+import { consumedVerb } from './eat';
 import { addLog } from './log';
 import { missionProgress, whereabouts } from './missions';
 import type { GameState } from './state';
@@ -219,7 +220,7 @@ export function lookAfterThemselves(draft: GameState): void {
         addLog(draft, {
           turn: draft.turnsElapsed,
           tone: 'info',
-          message: `${human.info.firstName} ${need === 'thirst' ? 'drank' : 'ate'} ${def.name}.`,
+          message: `${human.info.firstName} ${consumedVerb(item)} ${def.name}.`,
         });
       }
     }

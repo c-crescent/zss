@@ -25,7 +25,12 @@ changes.
   if at base). The player can also use medicine by hand: clicking a
   medicine's name in a survivor's inventory (`applyMedicine`,
   `src/sim/medicine.ts`, instant; same healing; refused with nothing to
-  heal). Then `stressFromLowNeeds` (+1 stress if any of health,
+  heal), and eat or drink by hand: clicking a food's name ("Eat …" /
+  "Drink …"; `eatFood`, `src/sim/eat.ts`, instant; same amounts, including
+  the Dining Area bonus; refused when it would restore nothing because
+  they're full). The log says "drank" for food marked `drink` in content
+  (water, juice, milk…) and "ate" for everything else, meals included,
+  whatever need it was eaten for (`consumedVerb`). Then `stressFromLowNeeds` (+1 stress if any of health,
   stamina, hunger or thirst is still below 20), then `removeDead`.
 - **Deaths** (`src/sim/deaths.ts`, turn phase `removeDead`): health, hunger
   or thirst at 0, or stress/trauma at max. Items stay where they died;

@@ -165,6 +165,41 @@ describe('ItemRow weapons in a survivor’s inventory', () => {
   });
 });
 
+describe('ItemRow food in a survivor’s inventory', () => {
+  it('eats one when clicked, with a hint of what it restores', async () => {
+    const inv: InventoryStack[] = [{ item: 'cannedBeans', quantity: 2, expiresAtTurn: 1000 }];
+    setup(inv, { hunger: 30 });
+    renderRow(inv[0] as InventoryStack, { usable: 0 });
+    const button = screen.getByRole('button', { name: 'Eat Canned Beans' });
+    fireEvent.focus(button);
+    expect((await screen.findAllByText('Click to eat one: +25 hunger.')).length).toBeGreaterThan(0);
+    fireEvent.click(button);
+    expect(me().stats.hunger).toBe(Math.min(statMax(first, 'hunger'), 55));
+    expect(me().inventory[0]?.quantity).toBe(1);
+  });
+
+  it('says Drink for drinks', () => {
+    const inv: InventoryStack[] = [{ item: 'waterBottle', quantity: 1, expiresAtTurn: 1000 }];
+    setup(inv, { thirst: 10 });
+    renderRow(inv[0] as InventoryStack, { usable: 0 });
+    fireEvent.click(screen.getByRole('button', { name: 'Drink Water Bottle' }));
+    expect(me().stats.thirst).toBe(40);
+  });
+
+  it('is disabled when they are too full', () => {
+    const inv: InventoryStack[] = [{ item: 'cannedBeans', quantity: 1, expiresAtTurn: 1000 }];
+    setup(inv, { hunger: statMax(first, 'hunger') });
+    renderRow(inv[0] as InventoryStack, { usable: 0 });
+    expect(screen.getByRole('button', { name: 'Eat Canned Beans' })).toBeDisabled();
+  });
+
+  it('is not clickable outside a survivor’s own inventory', () => {
+    setup([]);
+    renderRow({ item: 'cannedBeans', quantity: 1, expiresAtTurn: 1000 });
+    expect(screen.queryByRole('button', { name: 'Eat Canned Beans' })).toBeNull();
+  });
+});
+
 describe('ItemRow medicine in a survivor’s inventory', () => {
   it('is disabled when there is nothing to heal, with the reason', async () => {
     const inv: InventoryStack[] = [{ item: 'bandages', quantity: 2 }];

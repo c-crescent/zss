@@ -1,10 +1,14 @@
 import { useRef, type ReactNode } from 'react';
-import { itemDef, SKILLS, WEAPON_TYPES, type ItemDef } from '@/content';
+import { itemDef, SKILLS, WEAPON_TYPES, type ItemDef, type ItemId } from '@/content';
 import {
   canApplyMedicine,
+  canEatFood,
   canEquipWeapon,
   canRepair,
+  foodGain,
+  isDrink,
   repairTarget,
+  type GameState,
   type Human,
   medicineHealth,
   weaponDamage,
@@ -44,6 +48,7 @@ export function ItemRow({ stack, compact = false, action, usableBy }: ItemRowPro
   const game = useGameStore((s) => s.game);
   const actionRef = useRef<HTMLSpanElement>(null);
   const takeMedicine = useGameStore((s) => s.takeMedicine);
+  const eat = useGameStore((s) => s.eat);
   const equip = useGameStore((s) => s.equipWeapon);
   const repairWith = useGameStore((s) => s.repairWith);
   const owner = usableBy && game.humans.find((h) => h.id === usableBy.humanId);
@@ -72,6 +77,15 @@ export function ItemRow({ stack, compact = false, action, usableBy }: ItemRowPro
           blocked={canRepair(game, usableBy.humanId, usableBy.stackIndex)}
           hint={repairHint(owner, usableBy.stackIndex, def.repairs.amount)}
           onClick={() => repairWith(usableBy.humanId, usableBy.stackIndex)}
+        />
+      ) : usableBy && def.category === 'food' ? (
+        <ClickableName
+          name={def.name}
+          label={`${isDrink(stack.item) ? 'Drink' : 'Eat'} ${def.name}`}
+          details={<ItemTip stack={stack} turnsLeft={turnsLeft} />}
+          blocked={canEatFood(game, usableBy.humanId, usableBy.stackIndex)}
+          hint={foodHint(game, usableBy.humanId, stack.item)}
+          onClick={() => eat(usableBy.humanId, usableBy.stackIndex)}
         />
       ) : usableBy && def.category === 'weapon' && !stack.equipped ? (
         <ClickableName
@@ -162,6 +176,16 @@ export function ItemRow({ stack, compact = false, action, usableBy }: ItemRowPro
 }
 
 /** "Click to use one: −1 trauma, +27 health (15 × trauma healed + Medicine = 15 × 1 + 12)." */
+/** "Click to eat one: +25 hunger." (with the Dining Area's bonus when it applies) */
+function foodHint(game: GameState, humanId: HumanId, item: ItemId): string {
+  const gain = foodGain(game, humanId, item);
+  const parts = [
+    gain.hunger > 0 ? `+${gain.hunger} hunger` : null,
+    gain.thirst > 0 ? `+${gain.thirst} thirst` : null,
+  ].filter((p) => p !== null);
+  return `Click to ${isDrink(item) ? 'drink' : 'eat'} one: ${parts.join(', ')}.`;
+}
+
 function medicineHint(heals: number, user: Human): string {
   const health = medicineHealth(heals, user);
   return `Click to use one: −${heals} trauma, +${health.result} health (${health.formula} = ${health.working}).`;

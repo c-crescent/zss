@@ -18,6 +18,10 @@ changes.
   stacks per use).
   `ItemDef` is a union by category, so TypeScript enforces the extra
   fields; narrow with `itemDef(id).category`.
+- **Drinks:** food with `drink: true` (Water Bottle, Fruit Juice, Sparkling
+  Water, Sports Drink, Jug of Rainwater, Iced Tea, Water Jug, Coconut Water,
+  Carton of Milk, Protein Shake) is drunk rather than eaten: the log and
+  the inventory button say so (`isDrink`).
 - **Cooked-only meals:** Simple, Fine and Excellent Meal (food with
   `cookedOnly: true`) only come from cooking ([base.md](base.md)). Every
   random pool (location loot, caravan stock, base supplies, starting kits)

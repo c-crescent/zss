@@ -26,6 +26,7 @@ import type { WeaponTypeId } from './weaponTypes';
  *               ITEM_RULES.medicineHealthPerTrauma health per stack, plus the
  *               user's Medicine skill)
  * Optional:
+ *   - food:     drink: true for drinks (the log and buttons say "drink", not "eat")
  *   - food:     cookedOnly: true for meals that can only be cooked (never
  *               found in locations, caravans, base supplies or kits)
  *   - consumable: repairs { target, amount }: one item restores `amount`
@@ -79,6 +80,8 @@ export interface FoodItemDef extends BaseItemDef {
   restores: FoodRestores;
   /** Turns until it spoils, counted from when it's found or a run starts. */
   expiresInTurns: number;
+  /** Drinks (water, juice, milk…): survivors drink them rather than eat them. */
+  drink?: true;
   /**
    * Meals only: made by cooking at the base (see src/content/cooking.ts),
    * never found, traded or carried from the start of a run.
@@ -763,6 +766,7 @@ export const ITEMS = {
     weight: 1,
     value: 4,
     startingItem: true,
+    drink: true,
   },
   fruitJuice: {
     name: 'Fruit Juice',
@@ -773,6 +777,7 @@ export const ITEMS = {
     weight: 1,
     value: 4,
     startingItem: false,
+    drink: true,
   },
   cannedBeans: {
     name: 'Canned Beans',
@@ -943,6 +948,7 @@ export const ITEMS = {
     weight: 1,
     value: 3,
     startingItem: false,
+    drink: true,
   },
   sportsDrink: {
     name: 'Sports Drink',
@@ -953,6 +959,7 @@ export const ITEMS = {
     weight: 0.6,
     value: 3,
     startingItem: true,
+    drink: true,
   },
   rainwater: {
     name: 'Jug of Rainwater',
@@ -963,6 +970,7 @@ export const ITEMS = {
     weight: 4,
     value: 3,
     startingItem: false,
+    drink: true,
   },
   icedTea: {
     name: 'Iced Tea',
@@ -973,6 +981,7 @@ export const ITEMS = {
     weight: 0.5,
     value: 2,
     startingItem: false,
+    drink: true,
   },
   waterJug: {
     name: 'Water Jug',
@@ -983,6 +992,7 @@ export const ITEMS = {
     weight: 5,
     value: 8,
     startingItem: false,
+    drink: true,
   },
   coconutWater: {
     name: 'Coconut Water',
@@ -993,6 +1003,7 @@ export const ITEMS = {
     weight: 0.4,
     value: 3,
     startingItem: false,
+    drink: true,
   },
   cannedPeaches: {
     name: 'Canned Peaches',
@@ -1013,6 +1024,7 @@ export const ITEMS = {
     weight: 1,
     value: 3,
     startingItem: false,
+    drink: true,
   },
   instantNoodles: {
     name: 'Instant Noodles',
@@ -1053,6 +1065,7 @@ export const ITEMS = {
     weight: 0.4,
     value: 5,
     startingItem: false,
+    drink: true,
   },
 
   // Vegetables: grown by the Garden (see FACILITY_EFFECTS.garden), also found while scavenging.

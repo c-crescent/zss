@@ -4,6 +4,7 @@ import { AUTOSAVE_SLOT, loadGame, saveGame } from '@/persistence/db';
 import {
   acceptNpc,
   applyMedicine,
+  eatFood,
   equipWeapon,
   repairWeapon,
   storeMaterials,
@@ -109,6 +110,8 @@ interface GameStore {
   equipWeapon: (humanId: HumanId, stackIndex: number) => void;
   /** A survivor uses one of a medicine stack in their inventory. Instant. */
   takeMedicine: (humanId: HumanId, stackIndex: number) => void;
+  /** A survivor eats or drinks one of a food stack in their inventory. Instant. */
+  eat: (humanId: HumanId, stackIndex: number) => void;
   /** Sends a visiting group home. Instant. */
   leave: (locationId: string) => void;
   /** Spends a survivor's skill points. Returns why not, or null. */
@@ -301,6 +304,12 @@ export const useGameStore = create<GameStore>()((set, get) => ({
 
   takeMedicine: (humanId, stackIndex) => {
     const game = applyMedicine(get().game, humanId, stackIndex);
+    set({ game });
+    void saveGame(AUTOSAVE_SLOT, game);
+  },
+
+  eat: (humanId, stackIndex) => {
+    const game = eatFood(get().game, humanId, stackIndex);
     set({ game });
     void saveGame(AUTOSAVE_SLOT, game);
   },
