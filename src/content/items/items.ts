@@ -8,7 +8,7 @@ import type { WeaponTypeId } from './weaponTypes';
  * code and saves; `name` and `description` are shown to the player.
  *
  * Every item has:
- *   - category:     resource, weapon, food, vehicle or medicine
+ *   - category:     consumable, material, weapon, food, vehicle or medicine
  *   - weight:       kilograms, counted against encumbrance (vehicles: 0)
  *   - value:        trade value in dollars
  *   - startingItem: whether new survivors can start a run carrying it
@@ -21,6 +21,9 @@ import type { WeaponTypeId } from './weaponTypes';
  *   - vehicle:  durability (when new). Vehicles never stack: each is its own.
  *   - medicine: heals (trauma stacks healed per use; it also heals
  *               ITEM_RULES.medicineHealthPerTrauma health per stack)
+ * Optional:
+ *   - consumable: repairs { weaponType, amount }: one item restores `amount`
+ *               durability to a weapon of that type (see src/sim/repair.ts)
  */
 
 interface BaseItemDef {
@@ -34,8 +37,13 @@ interface BaseItemDef {
   startingItem: boolean;
 }
 
-export interface ResourceItemDef extends BaseItemDef {
-  category: 'resource';
+export interface ConsumableItemDef extends BaseItemDef {
+  category: 'consumable';
+  /** Repair supplies only: one item restores `amount` durability to a weapon of this type. */
+  repairs?: { weaponType: WeaponTypeId; amount: number };
+}
+export interface MaterialItemDef extends BaseItemDef {
+  category: 'material';
 }
 export interface WeaponItemDef extends BaseItemDef {
   category: 'weapon';
@@ -73,7 +81,12 @@ export interface MedicineItemDef extends BaseItemDef {
 }
 
 export type ItemDef =
-  ResourceItemDef | WeaponItemDef | FoodItemDef | VehicleItemDef | MedicineItemDef;
+  | ConsumableItemDef
+  | MaterialItemDef
+  | WeaponItemDef
+  | FoodItemDef
+  | VehicleItemDef
+  | MedicineItemDef;
 
 export const ITEM_RULES = {
   /** How many of one item a single inventory slot (stack) can hold. */
@@ -88,10 +101,10 @@ export const ITEM_RULES = {
 } as const;
 
 export const ITEMS = {
-  // ── Resources ────────────────────────────────────────────
+  // ── Consumables ──────────────────────────────────────────
   flashlight: {
     name: 'Flashlight',
-    category: 'resource',
+    category: 'consumable',
     description: 'A battery torch. Batteries not guaranteed.',
     weight: 0.3,
     value: 15,
@@ -99,7 +112,7 @@ export const ITEMS = {
   },
   batteries: {
     name: 'Batteries',
-    category: 'resource',
+    category: 'consumable',
     description: 'A pack of AA batteries.',
     weight: 0.1,
     value: 6,
@@ -107,7 +120,7 @@ export const ITEMS = {
   },
   lighter: {
     name: 'Lighter',
-    category: 'resource',
+    category: 'consumable',
     description: 'For fires, candles and the occasional cigarette.',
     weight: 0.05,
     value: 3,
@@ -115,7 +128,7 @@ export const ITEMS = {
   },
   hammer: {
     name: 'Hammer',
-    category: 'resource',
+    category: 'consumable',
     description: 'For building barricades.',
     weight: 0.7,
     value: 12,
@@ -123,7 +136,7 @@ export const ITEMS = {
   },
   rope: {
     name: 'Rope',
-    category: 'resource',
+    category: 'consumable',
     description: 'Fifteen metres of nylon rope.',
     weight: 1.5,
     value: 10,
@@ -131,7 +144,7 @@ export const ITEMS = {
   },
   roadMap: {
     name: 'Road Map',
-    category: 'resource',
+    category: 'consumable',
     description: 'A folded map of the local area.',
     weight: 0.1,
     value: 5,
@@ -139,7 +152,7 @@ export const ITEMS = {
   },
   purificationTablets: {
     name: 'Purification Tablets',
-    category: 'resource',
+    category: 'consumable',
     description: 'Makes questionable water drinkable.',
     weight: 0.05,
     value: 12,
@@ -147,17 +160,47 @@ export const ITEMS = {
   },
   gasCan: {
     name: 'Gas Can',
-    category: 'resource',
+    category: 'consumable',
     description: 'Five litres of petrol. Smells like freedom.',
     weight: 5,
     value: 25,
     startingItem: false,
   },
 
-  // Construction materials (used to build facilities; see facilities.ts)
+  // Repair supplies: each restores durability to one kind of weapon.
+  whetstone: {
+    name: 'Whetstone',
+    category: 'consumable',
+    description: 'Puts an edge back on knives, axes and bats with nails in.',
+    weight: 0.3,
+    value: 8,
+    startingItem: true,
+    repairs: { weaponType: 'melee', amount: 25 },
+  },
+  projectiles: {
+    name: 'Projectiles',
+    category: 'consumable',
+    description: 'Arrows, bolts and the odd sharpened stick for bows and crossbows.',
+    weight: 0.5,
+    value: 6,
+    startingItem: false,
+    repairs: { weaponType: 'ranged', amount: 25 },
+  },
+  ammo: {
+    name: 'Ammo',
+    category: 'consumable',
+    description: 'A box of mixed rounds. Something in here will fit.',
+    weight: 0.4,
+    value: 15,
+    startingItem: false,
+    repairs: { weaponType: 'firearm', amount: 25 },
+  },
+
+  // ── Materials ────────────────────────────────────────────
+  // Used to build facilities (see facilities.ts).
   wood: {
     name: 'Wood',
-    category: 'resource',
+    category: 'material',
     description: 'Planks and beams, salvaged or freshly cut.',
     weight: 2,
     value: 2,
@@ -165,7 +208,7 @@ export const ITEMS = {
   },
   components: {
     name: 'Components',
-    category: 'resource',
+    category: 'material',
     description: 'Nails, screws, brackets and hinges.',
     weight: 0.5,
     value: 3,
@@ -173,7 +216,7 @@ export const ITEMS = {
   },
   machineParts: {
     name: 'Machine Parts',
-    category: 'resource',
+    category: 'material',
     description: 'Gears, bearings, belts and pipes.',
     weight: 1,
     value: 8,
@@ -181,7 +224,7 @@ export const ITEMS = {
   },
   electronicParts: {
     name: 'Electronic Parts',
-    category: 'resource',
+    category: 'material',
     description: 'Circuit boards, wiring and switches.',
     weight: 0.3,
     value: 10,

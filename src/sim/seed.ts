@@ -82,4 +82,6 @@ export const STREAMS = {
   locations: 'locations',
   /** The base's starting supplies. */
   base: 'base',
+  /** Base events: `events/block3` (caravan and horde), `events/raid/day20`, `events/caravan/3` (its goods). */
+  events: 'events',
 } as const;

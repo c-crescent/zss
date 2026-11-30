@@ -8,8 +8,8 @@ import type { Human } from './human';
  * explain it to the player. The explanation and the number come from the
  * same few lines, so they can never disagree.
  *
- * "Strength" below is the attribute (1–10). "Endurance", "Fortitude" and
- * "Carry" are skill values (1–30: attribute + trained ranks; see skillValue()).
+ * "Strength" and "Mental" below are attributes (1–20). "Endurance" is a
+ * skill value (1–80: attribute + trained points; see skillValue()).
  */
 
 type Skilled = Pick<Human, 'attributes' | 'trainedSkills'>;
@@ -28,8 +28,7 @@ export interface Worked {
 // Player-facing names, taken from content so renames carry through.
 const STRENGTH = ATTRIBUTES.strength.name;
 const ENDURANCE = SKILLS.endurance.name;
-const FORTITUDE = SKILLS.fortitude.name;
-const CARRY = SKILLS.carry.name;
+const MENTAL = ATTRIBUTES.mental.name;
 
 /** Rounds to 2 decimal places, avoiding results like 17.600000000000001. */
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -41,17 +40,17 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 // Stress and trauma count UP from 0 to their max (breaking point).
 
 export const MAX_FORMULAS = {
-  /** 55 at Strength 1, 100 at Strength 10. */
+  /** 52 at Strength 1, 90 at Strength 20. */
   health: (h: Skilled): Worked => {
     const strength = h.attributes.strength;
     return {
-      formula: `50 + 5 × ${STRENGTH}`,
-      working: `50 + 5 × ${strength}`,
-      result: 50 + 5 * strength,
+      formula: `50 + 2 × ${STRENGTH}`,
+      working: `50 + 2 × ${strength}`,
+      result: 50 + 2 * strength,
     };
   },
 
-  /** 51–80. */
+  /** 51–130. */
   stamina: (h: Skilled): Worked => {
     const endurance = skillValue(h, 'endurance');
     return {
@@ -61,17 +60,17 @@ export const MAX_FORMULAS = {
     };
   },
 
-  /** 80–98. */
+  /** 60–98. */
   hunger: (h: Skilled): Worked => {
     const strength = h.attributes.strength;
     return {
-      formula: `100 − ${STRENGTH} × 2`,
-      working: `100 − ${strength} × 2`,
-      result: 100 - strength * 2,
+      formula: `100 − 2 × ${STRENGTH}`,
+      working: `100 − 2 × ${strength}`,
+      result: 100 - 2 * strength,
     };
   },
 
-  /** 90–99. */
+  /** 80–99. */
   thirst: (h: Skilled): Worked => {
     const strength = h.attributes.strength;
     return {
@@ -81,34 +80,33 @@ export const MAX_FORMULAS = {
     };
   },
 
-  /** 4–9. Fortitude 11 gives 3 + ⌈2.2⌉ = 6. */
+  /** 4–7. Mental 12 gives 3 + ⌈2.4⌉ = 6. */
   stress: (h: Skilled): Worked => {
-    const fortitude = skillValue(h, 'fortitude');
+    const mental = h.attributes.mental;
     return {
-      formula: `3 + ${FORTITUDE} ÷ 5, rounded up`,
-      working: `3 + ⌈${fortitude} ÷ 5⌉`,
-      result: 3 + Math.ceil(fortitude / 5),
+      formula: `3 + ${MENTAL} ÷ 5, rounded up`,
+      working: `3 + ⌈${mental} ÷ 5⌉`,
+      result: 3 + Math.ceil(mental / 5),
     };
   },
 
-  /** 4–9. */
+  /** 4–11. */
   trauma: (h: Skilled): Worked => {
     const endurance = skillValue(h, 'endurance');
     return {
-      formula: `3 + ${ENDURANCE} ÷ 5, rounded up`,
-      working: `3 + ⌈${endurance} ÷ 5⌉`,
-      result: 3 + Math.ceil(endurance / 5),
+      formula: `3 + ${ENDURANCE} ÷ 10, rounded up`,
+      working: `3 + ⌈${endurance} ÷ 10⌉`,
+      result: 3 + Math.ceil(endurance / 10),
     };
   },
 
-  /** Max carry weight, in kg. 11.2 kg at Strength 1 / Carry 1, 26 kg at 10 / 30. */
+  /** Max carry weight, in kg: 6 kg at Strength 1, 25 kg at Strength 20. */
   encumbrance: (h: Skilled): Worked => {
     const strength = h.attributes.strength;
-    const carry = skillValue(h, 'carry');
     return {
-      formula: `10 + ${STRENGTH} + 0.2 × ${CARRY}`,
-      working: `10 + ${strength} + 0.2 × ${carry}`,
-      result: round2(10 + strength + 0.2 * carry),
+      formula: `5 + ${STRENGTH}`,
+      working: `5 + ${strength}`,
+      result: 5 + strength,
       unit: 'kg',
     };
   },
@@ -160,7 +158,7 @@ export function experienceToNextLevel(_level: number): number {
 
 /**
  * A skill's value: its linked attribute plus the ranks trained in it,
- * kept within HUMAN_RULES.skills min–max (1–30).
+ * kept within HUMAN_RULES.skills min–max (1–80).
  */
 export function skillValue(human: Skilled, skill: SkillId): number {
   const { min, max } = HUMAN_RULES.skills;
@@ -168,7 +166,7 @@ export function skillValue(human: Skilled, skill: SkillId): number {
   return Math.min(max, Math.max(min, value));
 }
 
-/** Most ranks a skill can have trained: skill max − attribute max (30 − 10 = 20). */
+/** Most points a skill can have trained: skill max − attribute max (80 − 20 = 60). */
 export const MAX_TRAINED_RANKS = HUMAN_RULES.skills.max - HUMAN_RULES.attributes.max;
 
 /** Total weight (kg) of everything in a survivor's inventory. */
@@ -176,4 +174,23 @@ export function carriedWeight(human: Pick<Human, 'inventory'>): number {
   return round2(
     human.inventory.reduce((sum, stack) => sum + ITEMS[stack.item].weight * stack.quantity, 0),
   );
+}
+
+/**
+ * Over-encumbered: carrying more than their capacity. They can't travel
+ * (be sent on a mission, leave a location or flee) until they put something
+ * down, but can still rest and build at the base.
+ */
+export function isOverEncumbered(
+  human: Pick<Human, 'inventory' | 'attributes' | 'trainedSkills'>,
+): boolean {
+  return carriedWeight(human) > encumbranceCapacity(human);
+}
+
+/** Why a survivor can't travel because of their load, or null if they can. */
+export function tooHeavyToTravel(
+  human: Pick<Human, 'inventory' | 'attributes' | 'trainedSkills' | 'info'>,
+): string | null {
+  if (!isOverEncumbered(human)) return null;
+  return `${human.info.firstName} is carrying too much to travel (${carriedWeight(human)}/${encumbranceCapacity(human)} kg).`;
 }

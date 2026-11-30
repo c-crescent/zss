@@ -31,8 +31,8 @@ export function BuildDialog() {
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 bg-scrim/70" />
-        <Dialog.Content className="fixed top-1/2 left-1/2 flex max-h-[85vh] w-[42rem] max-w-[95vw] -translate-1/2 flex-col rounded-lg border border-line bg-panel p-5 shadow-xl">
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-scrim/70" />
+        <Dialog.Content className="fixed top-1/2 left-1/2 z-50 flex max-h-[85vh] w-[42rem] max-w-[95vw] -translate-1/2 flex-col rounded-lg border border-line bg-panel p-5 shadow-xl">
           <div className="flex items-baseline justify-between gap-4">
             <Dialog.Title className="text-lg font-semibold">Build a facility</Dialog.Title>
             <span className="text-xs text-muted tabular-nums">

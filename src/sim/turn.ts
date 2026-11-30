@@ -1,11 +1,12 @@
 import { produce } from 'immer';
-import { advanceConstruction } from './base';
+import { advanceConstruction, fortifyBase } from './base';
 import { bondTogether } from './bonds';
 import { removeDead } from './deaths';
 import { resolveEncounters, type Tactics } from './encounters';
+import { runEvents } from './events';
 import { refreshLocationsWeekly } from './locations';
 import { activitiesNow, applyNeeds, lookAfterThemselves, stressFromLowNeeds } from './needs';
-import { advanceMissions, startMissions, type MissionOrder } from './missions';
+import { advanceMissions, driveVehicles, startMissions, type MissionOrder } from './missions';
 import { createRng } from './rng';
 import { spoilFood } from './spoilage';
 import type { GameState } from './state';
@@ -32,10 +33,12 @@ export function resolveTurn(
 
     // 1. This turn
     startMissions(draft, orders);
+    driveVehicles(draft); // decide trips home starting now; driving wears vehicles
     const activities = activitiesNow(draft); // what everyone does this turn
     resolveEncounters(draft, rng, tactics);
     advanceMissions(draft);
     advanceConstruction(draft);
+    fortifyBase(draft); // fortifiers at home strengthen the walls
     applyNeeds(draft, activities);
     lookAfterThemselves(draft); // eat, drink, use medicine before it's too late
     stressFromLowNeeds(draft);
@@ -49,5 +52,6 @@ export function resolveTurn(
     // 3. Start of the next turn
     spoilFood(draft);
     refreshLocationsWeekly(draft);
+    runEvents(draft); // caravans, horde attacks and raids arriving now
   });
 }

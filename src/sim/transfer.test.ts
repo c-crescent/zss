@@ -2,7 +2,6 @@ import { BASE, CONSTRUCTION_MATERIALS, ITEMS } from '@/content';
 import { startingBaseInventory } from './base';
 import {
   addItem,
-  addStack,
   carriedWeight,
   countItem,
   encumbranceCapacity,
@@ -68,16 +67,14 @@ describe('base inventory', () => {
     }
   });
 
-  it('is part of a new game, together with the survivors\u2019 starting items', () => {
+  it('is the base inventory of a new game; survivors keep their own items', () => {
     const game = newGame('BASE-A');
-    const rolled = generateSurvivors('BASE-A').flatMap((h) => h.inventory);
-    const expected = rolled.reduce(addStack, startingBaseInventory('BASE-A'));
-    expect(game.baseInventory).toEqual(expected);
-    expect(rolled.length).toBeGreaterThan(0);
+    expect(game.baseInventory).toEqual(startingBaseInventory('BASE-A'));
   });
 
-  it('starts every survivor empty-handed', () => {
-    for (const h of newGame('BASE-A').humans) expect(h.inventory).toEqual([]);
+  it('starts every survivor with their kit', () => {
+    const rolled = generateSurvivors('BASE-A');
+    newGame('BASE-A').humans.forEach((h, i) => expect(h.inventory).toEqual(rolled[i]?.inventory));
   });
 });
 
@@ -150,14 +147,18 @@ describe('moving part of a stack', () => {
     expect(transferStack(game, 'h1', 0, 3)).toBe(game);
   });
 
-  it('refuses rather than losing items when a base stack would go over 99', () => {
+  it('starts a new base stack rather than going over 99', () => {
     const game = {
       ...setup(),
       baseInventory: [
         { item: 'bread' as const, quantity: 99, expiresAtTurn: ITEMS.bread.expiresInTurns },
       ],
     };
-    expect(canDrop(game, 'h1', 0, 1)).toMatch(/99/); // h1's bread has the same expiry
+    expect(canDrop(game, 'h1', 0, 1)).toBeNull(); // h1's bread has the same expiry
+    const next = transferStack(game, 'h1', 0, 1);
+    expect(next.baseInventory.filter((s) => s.item === 'bread').map((s) => s.quantity)).toEqual([
+      99, 1,
+    ]);
   });
 });
 

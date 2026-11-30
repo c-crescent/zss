@@ -10,8 +10,15 @@ export const BASE_RULES = {
   /** How many survivors can live at the base at once, at the start of a run. */
   startingSurvivorSlots: 10,
 
-  /** Fortification at the start of a run. */
+  /**
+   * The base's own fortification at the start of a run. The total the base
+   * defends with also adds the fight scores of everyone at the base (see
+   * src/sim/base/fortify.ts).
+   */
   startingFortification: 0,
+
+  /** Fortification each survivor assigned to fortify adds per turn at the base. */
+  fortifyPerTurn: 30,
 
   /** Most facilities the base can have, counting ones being built. */
   facilitySlots: 10,

@@ -21,46 +21,42 @@ export const HUMAN_RULES = {
 
   attributes: {
     min: 1,
-    max: 10,
+    max: 20,
     /**
-     * Every attribute starts at `min`; this many extra points are then
-     * scattered at random across them, never taking one above `startingMax`.
-     * (6 attributes at 1 plus 20 points: the average is about 4.3.) The
-     * occupation's changes are added after, and can go above `startingMax`
-     * (up to `max`).
+     * Every attribute except Luck gets one of these values, shuffled (so one
+     * is 15, one 12, and so on). Luck is rolled on its own, anywhere from
+     * `min` to `max`. The occupation's changes are added after, staying
+     * within min–max.
      */
-    startingPoints: 20,
-    startingMax: 8,
+    startingSpread: [15, 12, 10, 8, 5],
   },
 
   skills: {
     /**
-     * A skill's value = its linked attribute + the ranks trained in it.
-     * Example: Strength 6 and 2 trained ranks in Unarmed gives Unarmed 8.
+     * A skill's value = its linked attribute + the points trained in it.
+     * Example: Strength 12 and 5 points in Unarmed gives Unarmed 17.
      * Every attribute point therefore adds one point to each linked skill.
      *
      * The final value always stays within min–max. Because attributes go up
-     * to 10 and skills up to 30, a skill can have at most 20 trained ranks.
+     * to 20 and skills up to 80, a skill can have at most 60 trained points.
      */
     min: 1,
-    max: 30,
+    max: 80,
     /**
-     * Trained ranks at the start: each number goes to a different random
-     * skill (a 4-3-2-1 spread, repeated to make 15 points). Add, remove or
-     * change numbers freely; each must be within the trained-rank limit.
+     * Trained points at the start (every skill begins at 0): each number
+     * goes to a different random skill, so two skills get +15, two others
+     * +10 and two others +5. Add, remove or change numbers freely; each must
+     * be within the trained-point limit.
      */
-    startingSpread: [4, 4, 3, 2, 1, 1],
+    startingSpread: [15, 15, 10, 10, 5, 5],
   },
 
   // Statistic maximums (health, stamina, hunger, thirst, stress, trauma) are
   // formulas: see src/sim/humans/formulas.ts.
 
-  /**
-   * Number of random starting items rolled per survivor (see src/content/items),
-   * inclusive. In a new game these go into the base inventory, not on the
-   * survivors, for the player to hand out.
-   */
-  startingItems: { min: 1, max: 3 },
+  // Starting items: every survivor carries a kit of one weapon (for their
+  // best weapon skill), one medicine and one food, picked from items marked
+  // `startingItem` (see src/content/items and startingKit() in generate.ts).
 
   /** Everyone starts here. */
   startingLevel: 1,

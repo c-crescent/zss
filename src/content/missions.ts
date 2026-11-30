@@ -35,3 +35,17 @@ export const MISSION_KINDS = {
 export type MissionKindId = keyof typeof MISSION_KINDS;
 
 export const MISSION_KIND_IDS = Object.keys(MISSION_KINDS) as MissionKindId[];
+
+/**
+ * Travelling by vehicle. A group drives a leg of the trip (there, or back)
+ * if anyone in it has a vehicle and the group's vehicles have at least as
+ * much durability in total as there are people. Driving multiplies that
+ * leg's travel turns by `travelTimeMultiplier` (rounded up). Each turn of a
+ * driven leg costs each vehicle 1 durability, plus 1 more for each person
+ * without a vehicle of their own, taken from whichever vehicle has the most.
+ */
+export const VEHICLE_RULES = {
+  travelTimeMultiplier: 0.5,
+  wearPerVehicle: 1,
+  wearPerPassenger: 1,
+} as const;

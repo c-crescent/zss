@@ -31,7 +31,8 @@ const relationships = RELATIONSHIP_RULES;
  *   - 1–99 per stack; weapons and vehicles always 1, each in its own stack
  *   - only food has an expiry turn, and all food has one
  *   - only weapons and vehicles have durability (0 up to the item's maximum)
- *   - no two stacks that could have been merged
+ *   - no two stacks that could have been merged, unless one is full (99):
+ *     the base overflows into extra stacks
  */
 export const InventorySchema = z
   .array(
@@ -40,6 +41,7 @@ export const InventorySchema = z
       quantity: z.number().int().min(ITEM_RULES.stack.min).max(ITEM_RULES.stack.max),
       expiresAtTurn: z.number().int().optional(),
       durability: z.number().int().min(0).optional(),
+      equipped: z.literal(true).optional(),
     }),
   )
   .superRefine((stacks, ctx) => {
@@ -57,10 +59,21 @@ export const InventorySchema = z
         problem(`Durability is above ${def.name}'s maximum of ${def.durability}`);
       }
       if (hasDurability && s.quantity !== 1) problem('Weapons and vehicles never stack');
+      if (s.equipped && def.category !== 'weapon') problem('Only weapons can be equipped');
       stacks.slice(0, i).forEach((earlier) => {
-        if (canMerge(earlier as InventoryStack, s as InventoryStack)) problem('Duplicate stack');
+        const full = (x: { quantity: number }) => x.quantity >= ITEM_RULES.stack.max;
+        if (
+          canMerge(earlier as InventoryStack, s as InventoryStack) &&
+          !full(earlier) &&
+          !full(s)
+        ) {
+          problem('Duplicate stack');
+        }
       });
     });
+    if (stacks.filter((s) => s.equipped).length > 1) {
+      ctx.addIssue({ code: 'custom', message: 'Only one weapon can be equipped' });
+    }
   }) as z.ZodType<InventoryStack[]>;
 
 /** Validates a Human loaded from a save. Must match the Human interface. */

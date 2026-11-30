@@ -16,10 +16,13 @@ describe('human content', () => {
       expect(r.min).toBeLessThanOrEqual(r.max);
   });
 
-  it('can fit the starting attribute points under the rolled maximum', () => {
-    const { min, max, startingPoints, startingMax } = HUMAN_RULES.attributes;
-    expect(startingMax).toBeLessThanOrEqual(max);
-    expect(startingPoints).toBeLessThanOrEqual((startingMax - min) * ATTRIBUTE_IDS.length);
+  it('has one starting attribute value for each attribute but Luck, all within limits', () => {
+    const { min, max, startingSpread } = HUMAN_RULES.attributes;
+    expect(startingSpread).toHaveLength(ATTRIBUTE_IDS.filter((a) => a !== 'luck').length);
+    for (const v of startingSpread) {
+      expect(v).toBeGreaterThanOrEqual(min);
+      expect(v).toBeLessThanOrEqual(max);
+    }
   });
 
   it('can fit the starting skill ranks under the maximum', () => {
@@ -33,8 +36,10 @@ describe('human content', () => {
     }
   });
 
-  it('starts everyone with 15 skill points (a 4-3-2-1 spread, repeated)', () => {
-    expect(HUMAN_RULES.skills.startingSpread.reduce((a, b) => a + b, 0)).toBe(15);
+  it('boosts two skills by 15, two by 10 and two by 5 at the start', () => {
+    expect([...HUMAN_RULES.skills.startingSpread].sort((a, b) => b - a)).toEqual([
+      15, 15, 10, 10, 5, 5,
+    ]);
   });
 
   it('never lets an untrained skill fall below the skill minimum', () => {
@@ -42,14 +47,14 @@ describe('human content', () => {
     expect(HUMAN_RULES.attributes.min).toBeGreaterThanOrEqual(HUMAN_RULES.skills.min);
   });
 
-  it('has 5 skills per attribute, and none for Luck', () => {
+  it('has 3 skills per attribute, and none for Luck', () => {
     // Design rule from skills.ts.
     const expected: Record<AttributeId, number> = {
-      strength: 5,
-      speed: 5,
-      intelligence: 5,
-      perception: 5,
-      mental: 5,
+      strength: 3,
+      speed: 3,
+      intelligence: 3,
+      perception: 3,
+      mental: 3,
       luck: 0,
     };
     const counts = Object.fromEntries(ATTRIBUTE_IDS.map((a) => [a, 0])) as Record<
@@ -74,11 +79,9 @@ describe('human content', () => {
   it.each(Object.entries(OCCUPATIONS))(
     'occupation %s can always be applied within attribute limits',
     (_, occupation) => {
-      const { min, max, startingPoints } = HUMAN_RULES.attributes;
+      const { min, max } = HUMAN_RULES.attributes;
       const changes = Object.values(occupation.attributes) as number[];
-      // Negative changes are paid for out of the starting points.
-      const penalties = changes.filter((n) => n < 0).reduce((a, b) => a - b, 0);
-      expect(penalties).toBeLessThanOrEqual(startingPoints);
+      // Results are kept within min–max, so a change just can't be bigger than the range.
       for (const n of changes) expect(Math.abs(n)).toBeLessThanOrEqual(max - min);
     },
   );

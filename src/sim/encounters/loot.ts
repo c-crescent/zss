@@ -1,7 +1,16 @@
 import { produce } from 'immer';
 import { COMBAT_RULES, ITEMS } from '@/content';
-import { addStack, canReceive, takeFromStack, type HumanId } from '../humans';
+import {
+  addStack,
+  canReceive,
+  ensureEquipped,
+  takeFromStack,
+  tooHeavyToTravel,
+  type Human,
+  type HumanId,
+} from '../humans';
 import { addLog } from '../log';
+import { planReturn } from '../missions';
 import { createRng } from '../rng';
 import type { GameState } from '../state';
 import { alertChance, hordeThreat } from './chances';
@@ -76,7 +85,7 @@ export function lootStack(
     const { taken, rest } = takeFromStack(location.hidden.items, stackIndex, quantity);
     if (!taken) return;
     location.hidden.items = rest;
-    human.inventory = addStack(human.inventory, taken);
+    human.inventory = ensureEquipped(addStack(human.inventory, taken));
     draft.rng = rng.state();
 
     if (alerted) {
@@ -99,6 +108,15 @@ export function canLeave(state: GameState, locationId: string): string | null {
   const visit = activeVisitAt(state, locationId);
   if (!visit) return 'Nobody is at this location.';
   if (visit.mission.encounter) return 'The horde won’t let you just walk away: fight or flee.';
+  return partyTooHeavy(visit.party);
+}
+
+/** Why a group can't travel because someone carries too much, or null. */
+export function partyTooHeavy(party: readonly Human[]): string | null {
+  for (const h of party) {
+    const heavy = tooHeavyToTravel(h);
+    if (heavy) return `${heavy} Put something down first.`;
+  }
   return null;
 }
 
@@ -109,6 +127,9 @@ export function leaveLocation(state: GameState, locationId: string): GameState {
   if (!visit) return state;
   return produce(state, (draft) => {
     const mission = draft.missions.find((m) => m.id === visit.mission.id);
-    if (mission) mission.leftSiteAtTurn = draft.turnsElapsed;
+    if (mission) {
+      mission.leftSiteAtTurn = draft.turnsElapsed;
+      planReturn(draft, mission); // known straight away, so the trip home shows its length
+    }
   });
 }

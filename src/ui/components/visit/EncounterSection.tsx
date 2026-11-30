@@ -2,6 +2,7 @@ import {
   chanceBelow,
   fightScore,
   fleeTarget,
+  partyTooHeavy,
   fullName,
   partyFightScore,
   teamwork,
@@ -34,6 +35,7 @@ export function EncounterSection({ visit }: { visit: ActiveVisit }) {
   const tactic = tactics[visit.mission.id] ?? 'fight';
   const fight = partyFightScore(visit.party);
   const flee = fleeTarget(visit.party);
+  const tooHeavy = partyTooHeavy(visit.party);
   const left = Math.max(0, encounter.threat - fight.result);
 
   return (
@@ -97,24 +99,32 @@ export function EncounterSection({ visit }: { visit: ActiveVisit }) {
           This turn (happens when you end the turn)
         </legend>
         <div className="mt-1 grid gap-2 sm:grid-cols-2">
-          {TACTICS.map((t) => (
-            <label
-              key={t.id}
-              className={`flex cursor-pointer gap-2 rounded border p-2 text-sm ${tactic === t.id ? 'border-accent bg-accent/10' : 'border-line'}`}
-            >
-              <input
-                type="radio"
-                name={`tactic-${visit.mission.id}`}
-                checked={tactic === t.id}
-                onChange={() => setTactic(visit.mission.id, t.id)}
-                className="mt-1 accent-accent"
-              />
-              <span>
-                <span className="font-medium">{t.label}</span>
-                <span className="block text-xs text-muted">{t.help}</span>
-              </span>
-            </label>
-          ))}
+          {TACTICS.map((t) => {
+            // Someone carrying too much can't run: fleeing is off until they drop something.
+            const off = t.id === 'flee' ? tooHeavy : null;
+            return (
+              <label
+                key={t.id}
+                title={off ?? undefined}
+                className={`flex gap-2 rounded border p-2 text-sm ${tactic === t.id && !off ? 'border-accent bg-accent/10' : 'border-line'} ${off ? 'text-faint' : 'cursor-pointer'}`}
+              >
+                <input
+                  type="radio"
+                  name={`tactic-${visit.mission.id}`}
+                  checked={tactic === t.id && !off}
+                  disabled={off !== null}
+                  onChange={() => setTactic(visit.mission.id, t.id)}
+                  className="mt-1 accent-accent"
+                />
+                <span>
+                  <span className="font-medium">{t.label}</span>
+                  <span className={`block text-xs ${off ? 'text-warn' : 'text-muted'}`}>
+                    {off ?? t.help}
+                  </span>
+                </span>
+              </label>
+            );
+          })}
         </div>
         <p className="mt-2 text-xs text-muted">
           If you fight, the horde drops to {left} threat

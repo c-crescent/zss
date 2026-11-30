@@ -21,7 +21,9 @@ function gameWithLocationAt(distance: number): { game: GameState; location: Loca
   const first = game.locations[0];
   if (!first) throw new Error('no locations');
   const location = { ...first, distance };
-  return { game: { ...game, locations: [location, ...game.locations.slice(1)] }, location };
+  // Strong walls, so a base event can't end the run mid-test.
+  const base = { ...game.base, fortification: 10_000 };
+  return { game: { ...game, base, locations: [location, ...game.locations.slice(1)] }, location };
 }
 
 const scout = (locationId: string, humanIds: string[]): MissionOrder => ({

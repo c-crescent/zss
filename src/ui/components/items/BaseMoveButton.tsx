@@ -12,6 +12,7 @@ import { useGameOver, useGameStore } from '@/store/gameStore';
 import { middleAmount } from '../../itemLabels';
 import { AmountPicker } from './AmountPicker';
 import { MoveFooter, MovePopover } from './MovePopover';
+import { TransferIcon } from './TransferIcon';
 
 interface BaseMoveButtonProps {
   stack: InventoryStack;
@@ -62,17 +63,7 @@ export function BaseMoveButton({ stack, stackIndex }: BaseMoveButtonProps) {
           disabled={over}
           className="rounded p-0.5 text-accent hover:bg-accent/15 disabled:cursor-not-allowed disabled:text-faint disabled:hover:bg-transparent"
         >
-          <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden>
-            {/* Arrow out of a box: "move". */}
-            <path
-              d="M9 2h5v5M14 2 7 9M12 10v3a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+          <TransferIcon />
         </button>
       }
     >

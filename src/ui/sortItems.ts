@@ -1,6 +1,6 @@
 import { itemDef, type ItemDef } from '@/content';
 import { foodKind } from './itemLabels';
-import type { InventoryStack } from '@/sim';
+import { WEAPON_TYPE_ORDER, type InventoryStack } from '@/sim';
 
 /**
  * Display order for inventories (survivors, the base, locations):
@@ -11,7 +11,8 @@ import type { InventoryStack } from '@/sim';
  *      thirst only; within each, the most restored first (for "both", the
  *      two amounts added together)
  *   4. vehicles
- *   5. resources
+ *   5. consumables
+ *   6. materials
  * Remaining ties are broken alphabetically by name; identical items keep
  * the order they're stored in.
  *
@@ -23,15 +24,18 @@ import type { InventoryStack } from '@/sim';
 function group(def: ItemDef): number {
   switch (def.category) {
     case 'weapon':
-      return { firearm: 0, ranged: 1, melee: 2 }[def.weaponType];
+      // Same order as equipping picks weapons in (WEAPON_TYPE_ORDER in the sim).
+      return WEAPON_TYPE_ORDER.indexOf(def.weaponType);
     case 'medicine':
       return 3;
     case 'food':
       return { both: 4, hunger: 5, thirst: 6 }[foodKind(def)];
     case 'vehicle':
       return 7;
-    case 'resource':
+    case 'consumable':
       return 8;
+    case 'material':
+      return 9;
   }
 }
 

@@ -7,10 +7,14 @@ import {
   fullName,
   humansOnMissions,
   totalItems,
+  totalFortification,
 } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { duration } from '../../format';
 import { BasePanel } from '../base/BasePanel';
+import { BaseEvents } from '../base/BaseEvents';
+import { FortificationTip } from '../base/FortificationTip';
+import { MaterialCounts } from '../base/MaterialCounts';
 import { Tip } from '../Tip';
 
 /**
@@ -23,7 +27,7 @@ export function BaseCard() {
   const [panelOpen, setPanelOpen] = useState(false);
   const away = humansOnMissions(game);
   const home = game.humans.filter((h) => !away.has(h.id));
-  const { survivorSlots, fortification, construction } = game.base;
+  const { survivorSlots, construction } = game.base;
 
   return (
     <article
@@ -33,6 +37,7 @@ export function BaseCard() {
     >
       <header className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="font-semibold">{BASE.name}</h3>
+        <MaterialCounts />
         <dl className="flex gap-3 text-xs" aria-label="Base stats">
           <Tip content="Survivors in your group / how many the base can house.">
             <div tabIndex={0} className="flex cursor-help gap-1">
@@ -42,16 +47,20 @@ export function BaseCard() {
               </dd>
             </div>
           </Tip>
-          <Tip content="How well defended the base is.">
+          <Tip content={<FortificationTip />}>
             <div tabIndex={0} className="flex cursor-help gap-1">
               <dt className="text-muted">Fortification</dt>
               <dd className="tabular-nums" data-testid="fortification">
-                {fortification}
+                {totalFortification(game).result}
               </dd>
             </div>
           </Tip>
         </dl>
       </header>
+
+      <div className="mt-2">
+        <BaseEvents />
+      </div>
 
       <div className="mt-2 grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-start">
         <section>

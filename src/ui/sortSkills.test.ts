@@ -24,6 +24,6 @@ describe('sortSkills', () => {
     const names = sortSkills({ ...base, trainedSkills: untrained })
       .filter((s) => SKILLS[s].attribute === 'perception')
       .map((s) => SKILLS[s].name);
-    expect(names).toEqual(['Driving', 'Firearms', 'Lockpicking', 'Ranged Weapons', 'Stealth']);
+    expect(names).toEqual(['Firearms', 'Ranged Weapons', 'Stealth']);
   });
 });

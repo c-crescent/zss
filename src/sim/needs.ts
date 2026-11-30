@@ -20,7 +20,8 @@ import type { GameState } from './state';
  */
 
 /** What a survivor is doing this turn. Everything except `resting` is busy. */
-export type Activity = 'resting' | 'building' | 'travelling' | 'scouting' | 'fighting';
+export type Activity =
+  'resting' | 'building' | 'fortifying' | 'travelling' | 'scouting' | 'fighting';
 
 /** What a survivor is doing at the start of turn `state.turnsElapsed`. */
 export function activityOf(
@@ -38,6 +39,7 @@ export function activityOf(
     return mission.encounter ? 'fighting' : 'resting';
   }
   if (state.base.construction.some((c) => c.builderId === humanId)) return 'building';
+  if (state.base.fortifierIds.includes(humanId)) return 'fortifying';
   return 'resting';
 }
 

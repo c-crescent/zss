@@ -1,7 +1,28 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+/** Recruits the first candidate each round, until the run starts. */
+async function recruitFirstEachRound(page: Page) {
+  const recruit = page.getByRole('dialog', { name: 'Recruit your survivors' });
+  for (let i = 0; i < 3; i++) {
+    await recruit
+      .getByRole('button', { name: /^Recruit / })
+      .first()
+      .click();
+  }
+  await expect(recruit).toBeHidden();
+}
 
 test('a full day passes in four turns', async ({ page }) => {
   await page.goto('/');
+  await recruitFirstEachRound(page); // a first launch opens recruitment
+  // A known seed whose first horde attack comes well after day 1 (base
+  // events can end a run early while fortification is 0).
+  await page.getByRole('button', { name: 'Game menu' }).click();
+  await page.getByRole('menuitem', { name: /new game/i }).click();
+  await page.getByLabel(/seed/i).fill('E2E-DAY');
+  await page.getByRole('button', { name: /start run/i }).click();
+  await page.getByRole('button', { name: 'Abandon and start' }).click();
+  await recruitFirstEachRound(page);
   await expect(page.getByTestId('time-slot')).toHaveText('Morning');
   const endTurn = page.getByRole('button', { name: /end turn/i });
   for (let i = 0; i < 4; i++) await endTurn.click();
@@ -10,14 +31,26 @@ test('a full day passes in four turns', async ({ page }) => {
 });
 
 test('the same seed gives the same survivors', async ({ page }) => {
+  const menu = page.getByRole('button', { name: 'Game menu' });
   const namesForSeed = async (seed: string) => {
-    await page.getByRole('button', { name: /new game/i }).click();
+    await menu.click();
+    await page.getByRole('menuitem', { name: /new game/i }).click();
     await page.getByLabel(/seed/i).fill(seed);
     await page.getByRole('button', { name: /start run/i }).click();
+    await page.getByRole('button', { name: 'Abandon and start' }).click();
+    await recruitFirstEachRound(page);
+    const names = await page
+      .getByRole('complementary')
+      .getByRole('article')
+      .locator('h3')
+      .allTextContents();
+    await menu.click();
     await expect(page.getByTestId('seed')).toHaveText(seed);
-    return page.getByRole('article').locator('h3').allTextContents();
+    await page.keyboard.press('Escape');
+    return names;
   };
   await page.goto('/');
+  await recruitFirstEachRound(page); // a first launch opens recruitment
   const first = await namesForSeed('E2E-SEED');
   await namesForSeed('OTHER');
   expect(await namesForSeed('E2E-SEED')).toEqual(first);

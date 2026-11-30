@@ -1,6 +1,5 @@
 import * as Tabs from '@radix-ui/react-tabs';
 import { useGameStore } from '@/store/gameStore';
-import { EventLog } from '../EventLog';
 import { FallenList } from './FallenList';
 import { SurvivorCard } from './SurvivorCard';
 
@@ -49,7 +48,6 @@ export function SurvivorRoster() {
           <FallenList />
         </Tabs.Content>
       </Tabs.Root>
-      <EventLog />
     </section>
   );
 }

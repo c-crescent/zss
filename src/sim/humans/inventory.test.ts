@@ -26,9 +26,32 @@ describe('inventory', () => {
     expect(inv).toEqual([{ item: 'bandages', quantity: 4 }]);
   });
 
-  it('never goes above 99 in a stack', () => {
-    expect(countItem(addItem([{ item: 'rope', quantity: 98 }], 'rope', 5), 'rope')).toBe(99);
-    expect(countItem(addItem([], 'rope', 500), 'rope')).toBe(99);
+  it('never goes above 99 in a stack: the rest overflows into new stacks', () => {
+    expect(addItem([{ item: 'rope', quantity: 98 }], 'rope', 5)).toEqual([
+      { item: 'rope', quantity: 99 },
+      { item: 'rope', quantity: 4 },
+    ]);
+    const big = addItem([], 'rope', 250);
+    expect(big.map((s) => s.quantity)).toEqual([99, 99, 52]);
+    expect(countItem(big, 'rope')).toBe(250);
+  });
+
+  it('tops up the stack that isn’t full before starting another', () => {
+    const inv = [
+      { item: 'rope' as const, quantity: 99 },
+      { item: 'rope' as const, quantity: 10 },
+    ];
+    expect(addItem(inv, 'rope', 5).map((s) => s.quantity)).toEqual([99, 15]);
+  });
+
+  it('saves overflowing stacks, but not two partial ones of the same item', () => {
+    expect(InventorySchema.safeParse(addItem([], 'rope', 120)).success).toBe(true);
+    expect(
+      InventorySchema.safeParse([
+        { item: 'rope', quantity: 10 },
+        { item: 'rope', quantity: 10 },
+      ]).success,
+    ).toBe(false);
   });
 
   it('removes a stack when it reaches 0', () => {

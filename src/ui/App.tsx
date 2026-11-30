@@ -2,10 +2,10 @@ import * as Tooltip from '@radix-ui/react-tooltip';
 import { useEffect } from 'react';
 import { GAME_OVER_REASON } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
+import { GameMenu } from './components/GameMenu';
 import { GameOverPanel } from './components/gameover/GameOverPanel';
+import { HistoryLog } from './components/HistoryLog';
 import { LocationsPanel } from './components/locations/LocationsPanel';
-import { NewGameDialog } from './components/NewGameDialog';
-import { SeedBadge } from './components/SeedBadge';
 import { RecruitPanel } from './components/recruit/RecruitPanel';
 import { SurvivorPanel } from './components/survivors/SurvivorPanel';
 import { SurvivorRoster } from './components/survivors/SurvivorRoster';
@@ -36,11 +36,12 @@ export function App() {
   return (
     <Tooltip.Provider delayDuration={200}>
       <div className="mx-auto flex min-h-screen max-w-[110rem] flex-col gap-4 p-6">
-        <header className="flex items-center justify-between rounded-lg border border-line bg-panel px-5 py-4">
-          <TimeCounter />
-          <div className="flex items-center gap-5">
-            <SeedBadge />
-            <NewGameDialog />
+        <header className="flex items-center justify-between gap-6 rounded-lg border border-line bg-panel px-5 py-4">
+          <div className="flex items-center gap-4">
+            <TimeCounter />
+            <GameMenu />
+          </div>
+          <div className="flex min-w-0 items-center gap-5">
             {over && (
               <button
                 type="button"
@@ -50,6 +51,7 @@ export function App() {
                 Game over
               </button>
             )}
+            <HistoryLog />
             {over ? (
               <Tip content={GAME_OVER_REASON}>
                 {/* Wrapper keeps the tooltip working while the button is disabled. */}

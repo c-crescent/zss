@@ -10,7 +10,14 @@ export {
   teamwork,
 } from './chances';
 export { resolveEncounters, type Tactic, type Tactics } from './combat';
-export { canLeave, canLoot, leaveLocation, lootStack, type LootResult } from './loot';
+export {
+  canLeave,
+  canLoot,
+  leaveLocation,
+  lootStack,
+  partyTooHeavy,
+  type LootResult,
+} from './loot';
 export { activeVisitAt, activeVisitOf, partyOf, type ActiveVisit } from './party';
 export {
   acceptNpc,

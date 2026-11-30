@@ -1,5 +1,5 @@
 import { SKILL_IDS, SKILLS, type SkillId, type ZombieTierId } from '@/content';
-import { addItem, countItem, skillValue, statMax, type Human } from '../humans';
+import { addItem, countItem, ensureEquipped, skillValue, statMax, type Human } from '../humans';
 import type { Location } from '../locations';
 import { missionProgress, whereabouts } from '../missions';
 import { newGame } from '../newGame';
@@ -172,40 +172,47 @@ describe('formulas', () => {
     expect(hordeThreat('overwhelming').result).toBe(250);
   });
 
-  it('fight score = the best of each weapon (skill + damage) and bare hands (Unarmed + Strength)', () => {
+  it('fight score = equipped weapon damage + skill, or bare hands (Unarmed + Strength)', () => {
     // Bare hands: Unarmed 7 + Strength 1.
     const fighter = withSkills(h, { unarmed: 7, meleeWeapons: 6, firearms: 4 });
     expect(fightScore(fighter)).toMatchObject({ result: 8, working: '7 + 1' });
-    const armed = { ...fighter, inventory: addItem(addItem([], 'crowbar'), 'pistol') };
-    expect(fightScore(armed)).toMatchObject({ result: 34, working: '4 + 30' }); // pistol beats 6 + 15
+    // Carrying weapons isn't enough: only the equipped one counts.
+    const carrying = { ...fighter, inventory: addItem(addItem([], 'crowbar'), 'pistol') };
+    expect(fightScore(carrying).result).toBe(8);
+    const armed = { ...carrying, inventory: ensureEquipped(carrying.inventory) }; // the pistol
+    expect(fightScore(armed)).toMatchObject({ result: 34, working: '30 + 4' });
     expect(partyFightScore([fighter, armed]).result).toBe(42);
   });
 
-  it('prefers a strong weapon with low skill over a weak one with high skill', () => {
-    // Firearms 3 + Pistol 30 = 33 beats Melee Weapons 8 + Baseball Bat 12 = 20.
+  it('uses whichever weapon is equipped, even a weaker one', () => {
     const s = withSkills(h, { firearms: 3, meleeWeapons: 8 });
-    const both = { ...s, inventory: addItem(addItem([], 'baseballBat'), 'pistol') };
-    expect(fightScore(both)).toMatchObject({ result: 33, working: '3 + 30' });
+    const inventory = addItem(addItem([], 'baseballBat'), 'pistol');
+    const bat = inventory.findIndex((x) => x.item === 'baseballBat');
+    const withBat = {
+      ...s,
+      inventory: inventory.map((x, i) => (i === bat ? { ...x, equipped: true as const } : x)),
+    };
+    expect(fightScore(withBat)).toMatchObject({ result: 20, working: '12 + 8' });
   });
 
-  it('uses bare hands when they beat every weapon carried', () => {
-    // Unarmed 18 + Strength 8 = 26 beats Melee Weapons 8 + Kitchen Knife 8 = 16.
+  it('fights with the equipped weapon even when bare hands would be better', () => {
     const brawler = withSkills(h, { meleeWeapons: 8 });
     const strong = {
       ...brawler,
       attributes: { ...brawler.attributes, strength: 8 },
       trainedSkills: { ...brawler.trainedSkills, unarmed: 10, meleeWeapons: 0 },
-      inventory: addItem([], 'kitchenKnife'),
+      inventory: ensureEquipped(addItem([], 'kitchenKnife')),
     };
-    expect(fightScore(strong)).toMatchObject({ result: 26, working: '18 + 8' });
+    expect(fightScore(strong)).toMatchObject({ result: 16, working: '8 + 8' });
   });
 
-  it('flee target = average Reflexes + Climb + Swim, plus Driving with a vehicle', () => {
-    const runner = withSkills(h, { reflexes: 10, climb: 5, swim: 5, driving: 12 });
+  it('flee target = average Reflexes + Athletics (a vehicle adds nothing)', () => {
+    const runner = withSkills(h, { reflexes: 10, athletics: 10 });
     expect(fleeTarget([runner]).result).toBe(21); // + luck 1
     const withCar = { ...runner, inventory: addItem([], 'car') };
-    expect(fleeTarget([withCar]).result).toBe(33);
-    expect(fleeTarget([runner, withCar]).result).toBe(27);
+    expect(fleeTarget([withCar]).result).toBe(21);
+    const slow = withSkills(h, { reflexes: 4, athletics: 4 });
+    expect(fleeTarget([runner, slow]).result).toBe(15); // (20 + 8) ÷ 2 + luck 1
     expect(chanceBelow(26)).toBe(25); // rolls 1–25 are under 26
   });
 });
@@ -251,8 +258,8 @@ describe('teamwork', () => {
   });
 
   it('raises the flee target', () => {
-    // Reflexes 5 + Climb 5 + Swim 5 = 15 each; + Partners both ways = 8.
-    expect(fleeTarget(pair(90, 90, { reflexes: 5, climb: 5, swim: 5 })).result).toBe(24); // + luck 1
+    // Reflexes 5 + Athletics 10 = 15 each; + Partners both ways = 8.
+    expect(fleeTarget(pair(90, 90, { reflexes: 5, athletics: 10 })).result).toBe(24); // + luck 1
   });
 
   it('lowers the chance of alerting the horde', () => {
@@ -282,15 +289,15 @@ describe('luck', () => {
     const group = [lucky(4, { stealth: 1 }), lucky(6, { stealth: 1 })]; // average 5
     expect(alertChance('moderate', group).result).toBe(40 - 1 - 0 - 5);
     const runners = [
-      lucky(4, { reflexes: 5, climb: 5, swim: 5 }),
-      lucky(6, { reflexes: 5, climb: 5, swim: 5 }),
+      lucky(4, { reflexes: 5, athletics: 10 }),
+      lucky(6, { reflexes: 5, athletics: 10 }),
     ];
     expect(fleeTarget(runners).result).toBe(15 + 0 + 5);
   });
 
   it('adds each survivor’s own Luck to their dodge, not the group’s', () => {
-    expect(dodgeTarget(lucky(9, { dodge: 4 }))).toMatchObject({ result: 13, working: '4 + 9' });
-    expect(dodgeTarget(lucky(1, { dodge: 4 })).result).toBe(5);
+    expect(dodgeTarget(lucky(9, { reflexes: 4 }))).toMatchObject({ result: 13, working: '4 + 9' });
+    expect(dodgeTarget(lucky(1, { reflexes: 4 })).result).toBe(5);
   });
 });
 
@@ -315,23 +322,24 @@ describe('fighting', () => {
   });
 
   it('deals what is left as damage split between the group, less Endurance, +1 trauma', () => {
-    // Fight (1 + 1) × 2 = 4 vs threat 150 → 146 left → 73 each, minus Endurance 20 = 53.
-    // Dodge 1 + Luck 1 = 2: only a roll of 1 dodges, and this seed doesn't. Health is 55.
-    const { game } = alerted('many', { unarmed: 1, dodge: 1, endurance: 20 });
+    // Fight (1 + 1) × 2 = 4 vs threat 100 → 96 left → 48 each, minus Endurance 20 = 28.
+    // Reflexes 1 + Luck 1 = 2: only a roll of 1 dodges, and this seed doesn't. Health is 52,
+    // and fighting bare-handed first costs each their fight score (2).
+    const { game } = alerted('moderate', { unarmed: 1, reflexes: 1, endurance: 20 });
     const after = resolveTurn(game);
     for (const id of ['h1', 'h2']) {
       const h = after.humans.find((x) => x.id === id);
-      expect(h?.stats.health).toBe(55 - 53);
+      expect(h?.stats.health).toBe(52 - 2 - 28);
       expect(h?.stats.trauma).toBe(1);
     }
-    expect(visitOf(after, game.missions[0]?.locationId ?? '').mission.encounter?.threat).toBe(146);
+    expect(visitOf(after, game.missions[0]?.locationId ?? '').mission.encounter?.threat).toBe(96);
   });
 
   it('lets a good dodger avoid the damage some of the time', () => {
-    // Dodge 20: dodges when a d100 rolls 1–19 (19%). Over many runs some hit, some miss.
+    // Reflexes 20: dodges when a d100 rolls 1–19 (19%). Over many runs some hit, some miss.
     let dodged = 0;
     for (let i = 0; i < 200; i++) {
-      const { game } = alerted('few', { unarmed: 1, dodge: 20, endurance: 1 }, `DODGE-${i}`);
+      const { game } = alerted('few', { unarmed: 1, reflexes: 20, endurance: 1 }, `DODGE-${i}`);
       const h1 = resolveTurn(game).humans.find((h) => h.id === 'h1');
       if (h1?.stats.trauma === 0) dodged++;
     }
@@ -341,7 +349,7 @@ describe('fighting', () => {
 
   it('does not hurt survivors whose Endurance soaks up the whole share', () => {
     // Few: 50 − (21 + 21) = 8 left → 4 each, minus Endurance 20 → no damage, no trauma.
-    const { game } = alerted('few', { unarmed: 20, endurance: 20, dodge: 1 });
+    const { game } = alerted('few', { unarmed: 20, endurance: 20, reflexes: 1 });
     const after = resolveTurn(game);
     for (const id of ['h1', 'h2'])
       expect(after.humans.find((h) => h.id === id)?.stats.trauma).toBe(0);
@@ -350,12 +358,12 @@ describe('fighting', () => {
 
 describe('fleeing', () => {
   it('escapes about as often as the flee chance says, then heads home', () => {
-    // Reflexes 10 + Climb 10 + Swim 10 = 30 → under 30: 29%.
+    // Reflexes 15 + Athletics 15 = 30 → under 30: 29%.
     let escaped = 0;
     for (let i = 0; i < 300; i++) {
       const { game, missionId, locationId } = alerted(
         'excessive',
-        { reflexes: 10, climb: 10, swim: 10, endurance: 20 },
+        { reflexes: 15, athletics: 15, endurance: 20 },
         `FLEE-${i}`,
       );
       const after = resolveTurn(game, [], { [missionId]: 'flee' });
@@ -374,13 +382,13 @@ describe('fleeing', () => {
     // Flee target 3 (only rolls of 1 or 2 escape), so nearly every try fails.
     let failures = 0;
     for (let i = 0; i < 20; i++) {
-      const skills = { reflexes: 1, climb: 1, swim: 1, unarmed: 5, endurance: 20 };
-      const { game, missionId, locationId } = alerted('many', skills, `CAUGHT-${i}`);
+      const skills = { reflexes: 1, athletics: 1, unarmed: 5, endurance: 20 };
+      const { game, missionId, locationId } = alerted('moderate', skills, `CAUGHT-${i}`);
       const after = resolveTurn(game, [], { [missionId]: 'flee' });
       const encounter = activeVisitAt(after, locationId)?.mission.encounter;
       if (!encounter) continue; // one of the rare escapes
       failures++;
-      expect(encounter.threat).toBe(150 - 12); // fought with (5 + 1) × 2
+      expect(encounter.threat).toBe(100 - 12); // fought with (5 + 1) × 2
     }
     expect(failures).toBeGreaterThan(15);
   });
@@ -419,9 +427,13 @@ describe('deaths', () => {
   });
 
   it('kills at 0 hunger or thirst, or maximum stress', () => {
-    // No food or water at the base, so nobody can save themselves.
+    // No food, water or medicine anywhere, so nobody can save themselves.
     const fresh = newGame('DEATH');
-    const game = { ...fresh, baseInventory: [] };
+    const game = {
+      ...fresh,
+      baseInventory: [],
+      humans: fresh.humans.map((h) => ({ ...h, inventory: [] })),
+    };
     const [a, b, c] = game.humans;
     if (!a || !b || !c) throw new Error('need 3 survivors');
     const after = resolveTurn({
@@ -454,7 +466,7 @@ describe('deaths', () => {
 
 describe('saves', () => {
   it('saves and loads an encounter, the log and the fallen', () => {
-    const { game } = alerted('many', { unarmed: 1, dodge: 1, endurance: 1 });
+    const { game } = alerted('many', { unarmed: 1, reflexes: 1, endurance: 1 });
     const after = resolveTurn(game);
     expect(deserialize(serialize(after))).toEqual(after);
   });
@@ -471,5 +483,96 @@ describe('progress while on site', () => {
       turnsLeft: null,
     });
     expect(skillValue(game.humans[0] as Human, 'stealth')).toBe(1);
+  });
+});
+
+describe('weapon wear in fights', () => {
+  /** An alerted horde, with h1 given these weapons (the first usable one equipped). */
+  const armed = (weapons: Human['inventory']) => {
+    const { game, locationId } = alerted('moderate', { meleeWeapons: 10 }); // survivable
+    return {
+      locationId,
+      game: {
+        ...game,
+        humans: game.humans.map((h) =>
+          h.id === 'h1' ? { ...h, inventory: ensureEquipped(weapons) } : h,
+        ),
+      },
+    };
+  };
+  const h1 = (g: GameState) => g.humans.find((h) => h.id === 'h1');
+
+  it('wears the equipped weapon by the fight score it dealt', () => {
+    const { game } = armed([{ item: 'crowbar', quantity: 1, durability: 100 }]);
+    const score = fightScore(h1(game) as Human).result; // 15 + Melee 10 = 25
+    expect(score).toBe(25);
+    const next = resolveTurn(game);
+    expect(h1(next)?.inventory[0]?.durability).toBe(100 - score);
+    expect(h1(next)?.inventory[0]?.equipped).toBe(true);
+  });
+
+  it('fights at full strength with a nearly broken weapon, then breaks it and equips the next', () => {
+    const { game } = armed([
+      { item: 'crowbar', quantity: 1, durability: 5 },
+      { item: 'kitchenKnife', quantity: 1, durability: 30 },
+    ]);
+    const before = partyFightScore(
+      game.humans.filter((h) => h.id === 'h1' || h.id === 'h2'),
+    ).result;
+    const next = resolveTurn(game);
+    const [crowbar, knife] = h1(next)?.inventory ?? [];
+    expect(crowbar?.durability).toBe(0);
+    expect(crowbar?.equipped).toBeUndefined();
+    expect(knife?.equipped).toBe(true);
+    expect(
+      next.log.some((e) => /Crowbar broke\. They switched to their Kitchen Knife/.test(e.message)),
+    ).toBe(true);
+    // The horde took the crowbar's full score this turn.
+    const threat = (game.missions[0]?.encounter?.threat ?? 0) - before;
+    expect(next.missions[0]?.encounter?.threat).toBe(Math.max(0, threat));
+  });
+
+  it('falls back to bare hands once every weapon is broken; bare hands never wear', () => {
+    const { game } = armed([{ item: 'kitchenKnife', quantity: 1, durability: 1 }]);
+    const next = resolveTurn(game);
+    expect(h1(next)?.inventory[0]?.durability).toBe(0);
+    expect(fightScore(h1(next) as Human).formula).toMatch(/bare hands/);
+  });
+});
+
+describe('fighting bare-handed', () => {
+  /** An alerted 'few' horde (threat 50); h1 has this health and Unarmed 9 (score 10), h2 none. */
+  const brawl = (health: number) => {
+    const { game, locationId } = alerted('few', { unarmed: 9, reflexes: 1, endurance: 30 });
+    return {
+      locationId,
+      game: {
+        ...game,
+        humans: game.humans.map((h) =>
+          h.id === 'h1' ? { ...h, stats: { ...h.stats, health } } : h,
+        ),
+      },
+    };
+  };
+  const h1 = (g: GameState) => g.humans.find((h) => h.id === 'h1');
+
+  it('costs the fight score in health instead of durability', () => {
+    const { game } = brawl(40);
+    expect(fightScore(h1(game) as Human).result).toBe(10); // Unarmed 9 + Strength 1
+    expect(h1(resolveTurn(game))?.stats.health).toBe(30); // Endurance 30 soaks the horde's share
+  });
+
+  it('never takes them below 1 health', () => {
+    const { game } = brawl(4);
+    expect(h1(resolveTurn(game))?.stats.health).toBe(1);
+  });
+
+  it('kills a survivor already at 1, after their blows land', () => {
+    const { game, locationId } = brawl(1);
+    const next = resolveTurn(game);
+    expect(h1(next)).toBeUndefined();
+    expect(next.fallen.some((f) => f.name.startsWith(h1(game)?.info.firstName ?? '?'))).toBe(true);
+    // Threat 50 − (10 + 10 from both, + teamwork 0) = 30: h1's blows still counted.
+    expect(activeVisitAt(next, locationId)?.mission.encounter?.threat).toBe(30);
   });
 });

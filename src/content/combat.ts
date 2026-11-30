@@ -12,12 +12,11 @@ export const COMBAT_RULES = {
   /** Dice rolled for alerts, fleeing and dodging: 1 to this, inclusive. */
   dieSides: 100,
 
-  /**
-   * Skills added up per survivor for a flee attempt (then averaged across
-   * the group). Driving only counts for a survivor who has a vehicle.
-   */
-  fleeSkills: ['reflexes', 'climb', 'swim'],
-  fleeVehicleSkill: 'driving',
+  /** Skills added up per survivor for a flee attempt (then averaged across the group). */
+  fleeSkills: ['reflexes', 'athletics'],
+
+  /** The skill a survivor dodges with (plus their own Luck). */
+  dodgeSkill: 'reflexes',
 
   /**
    * Fighting bare-handed: this skill, plus this attribute as bonus damage.

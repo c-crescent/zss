@@ -19,6 +19,12 @@ export interface Mission {
    * turn is the first of the trip back). Missing while they're still there.
    */
   leftSiteAtTurn?: number;
+  /**
+   * Whether the group drove each leg (decided as the leg starts; see
+   * vehicles.ts). Missing for the trip back until it starts.
+   */
+  outboundByVehicle?: boolean;
+  returnByVehicle?: boolean;
   /** Visits only: an alerted horde the group is facing. Missing if none. */
   encounter?: Encounter;
 }

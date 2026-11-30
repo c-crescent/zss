@@ -8,8 +8,14 @@ import type { HumanId } from '../humans';
 export interface BaseState {
   /** How many survivors can live here at once. */
   survivorSlots: number;
-  /** How well defended the base is. */
+  /**
+   * The base's own fortification (walls, barricades), built up by
+   * fortifying and worn down by attacks. The total it defends with also
+   * counts survivors at the base: see totalFortification().
+   */
   fortification: number;
+  /** Survivors assigned to fortify (a standing job, like building), in order. */
+  fortifierIds: HumanId[];
   /** Facilities that are finished, in the order they were completed. */
   facilities: FacilityId[];
   /** Facilities being built. */
@@ -31,6 +37,7 @@ export function newBase(): BaseState {
   return {
     survivorSlots: BASE_RULES.startingSurvivorSlots,
     fortification: BASE_RULES.startingFortification,
+    fortifierIds: [],
     facilities: [],
     construction: [],
   };

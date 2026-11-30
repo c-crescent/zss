@@ -12,12 +12,19 @@ import {
   ITEM_IDS,
   ITEMS,
   SKILL_IDS,
+  WEAPON_TYPES,
+  itemDef,
+  type ItemCategoryId,
+  type ItemId,
+  type WeaponTypeId,
 } from '@/content';
 import { createRng, type Rng } from '../rng';
 import { deriveSeed, STREAMS } from '../seed';
 import { MAX_TRAINED_RANKS, maxHealth, maxHunger, maxStamina, maxThirst } from './formulas';
 import type { Human, HumanId, InventoryStack } from './human';
 import { addItem } from './inventory';
+import { ensureEquipped, WEAPON_TYPE_ORDER } from './weapons';
+import { skillValue } from './formulas';
 
 /**
  * The candidates offered when starting a run: `recruitment.rounds` rounds of
@@ -111,14 +118,9 @@ export function generateHuman(
   // linked attribute; see skillValue() in formulas.ts.)
   const trainedSkills = spreadPoints(rng, SKILL_IDS, HUMAN_RULES.skills.startingSpread);
 
-  // Inventory: a few random starting items. (Drawn last so that adding or
-  // changing items doesn't alter the rest of a seed's survivors.)
-  const startingItems = ITEM_IDS.filter((item) => ITEMS[item].startingItem);
-  const itemCount = rng.int(HUMAN_RULES.startingItems.min, HUMAN_RULES.startingItems.max);
-  let inventory: InventoryStack[] = [];
-  for (let i = 0; i < itemCount; i++) {
-    inventory = addItem(inventory, rng.pick(startingItems), 1, turn);
-  }
+  // Inventory: a starting kit, drawn last so that changing items doesn't
+  // alter the rest of a seed's survivors (see startingKit).
+  const inventory = startingKit(rng, attributes, trainedSkills, turn);
 
   return {
     id,
@@ -145,42 +147,65 @@ export function fullName(human: Pick<Human, 'info'>): string {
 }
 
 /**
- * Rolls starting attributes, then applies occupation changes.
- *
- * Every attribute starts at the minimum and the starting points are scattered
- * at random, never rolling one above `startingMax` (8). Room is kept so that,
- * after the occupation's changes are added, every attribute is still within
- * min–max:
- *   - an attribute with a +2 change is rolled no higher than max − 2 (or 8,
- *     whichever is lower);
- *   - an attribute with a −1 change is rolled at least min + 1 (that point
- *     comes out of the starting points).
- * So the total is always (min × attributes) + startingPoints + 3.
+ * Rolls starting attributes, then applies occupation changes: the five
+ * attributes other than Luck share out HUMAN_RULES.attributes.startingSpread
+ * (15, 12, 10, 8, 5) in a random order; Luck is anything from 1 to 20. The
+ * occupation's changes are then added, keeping each within 1–20.
  */
 export function rollAttributes(
   rng: Rng,
   changes: Partial<Record<AttributeId, number>>,
 ): Record<AttributeId, number> {
-  const { min, max, startingPoints, startingMax } = HUMAN_RULES.attributes;
-  const change = (a: AttributeId) => changes[a] ?? 0;
-  const floor = (a: AttributeId) => min + Math.max(0, -change(a));
-  const reserved = ATTRIBUTE_IDS.reduce((sum, a) => sum + floor(a) - min, 0);
-
-  const rolled = scatterPoints(rng, ATTRIBUTE_IDS, {
-    start: floor,
-    max: (a) => Math.min(startingMax, max - Math.max(0, change(a))),
-    points: startingPoints - reserved,
-  });
-  return Object.fromEntries(ATTRIBUTE_IDS.map((a) => [a, rolled[a] + change(a)])) as Record<
-    AttributeId,
-    number
-  >;
+  const { min, max, startingSpread } = HUMAN_RULES.attributes;
+  // Every attribute but Luck takes one value from the spread, shuffled.
+  const others = ATTRIBUTE_IDS.filter((a) => a !== 'luck');
+  const pool: number[] = [...startingSpread];
+  const rolled = {} as Record<AttributeId, number>;
+  for (const a of others) {
+    const [value] = pool.splice(rng.int(0, pool.length - 1), 1);
+    rolled[a] = value ?? min;
+  }
+  rolled.luck = rng.int(min, max);
+  // Then the occupation's changes, staying within min–max.
+  return Object.fromEntries(
+    ATTRIBUTE_IDS.map((a) => [a, Math.min(max, Math.max(min, rolled[a] + (changes[a] ?? 0)))]),
+  ) as Record<AttributeId, number>;
 }
 
 /**
- * Sets every key to `start`, then hands out `points` one at a time to random
- * keys, never taking a key above `max`. `start` and `max` can vary per key.
+ * A new survivor's kit: one weapon for their best weapon skill (Melee
+ * Weapons, Ranged Weapons or Firearms; ties go in weapon order, firearms
+ * first), one medicine and one food, each picked from that category's
+ * starting items (any weapon of the type if none is a starting item). The
+ * weapon is equipped. Food spoils counting from `turn`.
  */
+function startingKit(
+  rng: Rng,
+  attributes: Human['attributes'],
+  trainedSkills: Human['trainedSkills'],
+  turn: number,
+): InventoryStack[] {
+  const skilled = { attributes, trainedSkills };
+  const weaponType = [...WEAPON_TYPE_ORDER].sort(
+    (a, b) =>
+      skillValue(skilled, WEAPON_TYPES[b].skill) - skillValue(skilled, WEAPON_TYPES[a].skill),
+  )[0] as WeaponTypeId;
+  const pool = (category: ItemCategoryId, fits: (id: ItemId) => boolean = () => true) => {
+    const all = ITEM_IDS.filter((id) => ITEMS[id].category === category && fits(id));
+    const starting = all.filter((id) => ITEMS[id].startingItem);
+    return starting.length > 0 ? starting : all;
+  };
+  const ofType = (id: ItemId) => {
+    const def = itemDef(id);
+    return def.category === 'weapon' && def.weaponType === weaponType;
+  };
+  let kit: InventoryStack[] = [];
+  for (const items of [pool('weapon', ofType), pool('medicine'), pool('food')]) {
+    kit = addItem(kit, rng.pick(items), 1, turn);
+  }
+  return ensureEquipped(kit);
+}
+
 /**
  * Every key at 0, then each amount in `spread` is given to a different
  * random key (capped at MAX_TRAINED_RANKS). Draws once per amount, in order.
@@ -197,25 +222,6 @@ function spreadPoints<K extends string>(
     const index = rng.int(0, open.length - 1);
     const [key] = open.splice(index, 1);
     if (key !== undefined) values[key] = Math.min(MAX_TRAINED_RANKS, amount);
-  }
-  return values;
-}
-
-function scatterPoints<K extends string>(
-  rng: Rng,
-  keys: readonly K[],
-  rules: {
-    start: number | ((key: K) => number);
-    max: number | ((key: K) => number);
-    points: number;
-  },
-): Record<K, number> {
-  const at = (v: number | ((key: K) => number), k: K) => (typeof v === 'function' ? v(k) : v);
-  const values = Object.fromEntries(keys.map((k) => [k, at(rules.start, k)])) as Record<K, number>;
-  for (let i = 0; i < rules.points; i++) {
-    const open = keys.filter((k) => values[k] < at(rules.max, k));
-    if (open.length === 0) break;
-    values[rng.pick(open)] += 1;
   }
   return values;
 }

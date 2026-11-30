@@ -160,6 +160,7 @@ export function LocationPanel({ visit, open, onOpenChange }: LocationPanelProps)
                           key={stackKey(stack, index)}
                           stack={stack}
                           compact
+                          usableBy={{ humanId: h.id, stackIndex: index }}
                           action={
                             <TransferButton humanId={h.id} stack={stack} stackIndex={index} />
                           }

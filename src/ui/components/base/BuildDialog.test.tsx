@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { addItem, buildTime, countItem, fullName, newGame } from '@/sim';
+import { addItem, buildTime, countItem, fullName, newGame, totalFortification } from '@/sim';
 import { duration } from '../../format';
 import { useGameStore } from '@/store/gameStore';
 import { App } from '../../App';
@@ -46,7 +46,10 @@ describe('Base', () => {
   it('shows survivor slots, fortification and facility slots on the board', () => {
     render(<App />);
     expect(within(card()).getByTestId('survivor-slots')).toHaveTextContent('3/10');
-    expect(within(card()).getByTestId('fortification')).toHaveTextContent('0');
+    // The total: the base's own (0 at the start) plus everyone's fight score.
+    expect(within(card()).getByTestId('fortification')).toHaveTextContent(
+      String(totalFortification(useGameStore.getState().game).result),
+    );
     const summary = within(card()).getByRole('region', { name: 'Facilities summary' });
     expect(summary).toHaveTextContent('0/10');
     expect(summary).toHaveTextContent('Nothing being built.');
@@ -68,6 +71,16 @@ describe('Base', () => {
 });
 
 describe('Build dialog', () => {
+  // Regression: the Build dialog opened behind the base panel it's opened from
+  // (the panel is layer 40; dialogs had no layer), so nothing could be built.
+  it('opens above the base panel, not behind it', () => {
+    render(<App />);
+    const layer = (el: HTMLElement) => Number(/\bz-(\d+)\b/.exec(el.className)?.[1] ?? 0);
+    const panel = basePanel();
+    const build = openBuild();
+    expect(layer(build)).toBeGreaterThan(layer(panel));
+  });
+
   it('lists all twelve facilities with their cost and build time', () => {
     render(<App />);
     const dialog = openBuild();
@@ -155,5 +168,29 @@ describe('Build dialog', () => {
     const game = useGameStore.getState().game;
     expect(countItem(game.baseInventory, 'wood')).toBe(8);
     expect(countItem(game.baseInventory, 'components')).toBe(3);
+  });
+});
+
+describe('Fortifying', () => {
+  it('assigns and removes fortifiers from the base panel', async () => {
+    render(<App />);
+    const panel = basePanel();
+    const section = within(panel).getByRole('region', { name: 'Fortifying' });
+    expect(section).toHaveTextContent('Nobody.');
+    fireEvent.keyDown(
+      within(section).getByRole('button', { name: 'Assign a survivor to fortify' }),
+      {
+        key: 'Enter',
+      },
+    );
+    const first = useGameStore.getState().game.humans[0];
+    if (!first) throw new Error('no survivor');
+    fireEvent.click(await screen.findByRole('menuitem', { name: fullName(first) }));
+    expect(useGameStore.getState().game.base.fortifierIds).toEqual([first.id]);
+    expect(section).toHaveTextContent(fullName(first));
+    fireEvent.click(
+      within(section).getByRole('button', { name: `Stop ${fullName(first)} fortifying` }),
+    );
+    expect(useGameStore.getState().game.base.fortifierIds).toEqual([]);
   });
 });

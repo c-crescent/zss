@@ -8,14 +8,18 @@ import { resolveTurn } from './turn';
 
 const R = SURVIVAL_RULES;
 
-/** A new game whose base has no food or medicine (so nobody eats unless a test says so). */
+/**
+ * A new game with no food or medicine at the base or on anyone (so nobody
+ * eats unless a test says so).
+ */
 function bare(): GameState {
   const game = newGame('NEEDS');
+  const supplies = (s: { item: keyof typeof ITEMS }) =>
+    ['food', 'medicine'].includes(ITEMS[s.item].category);
   return {
     ...game,
-    baseInventory: game.baseInventory.filter(
-      (s) => !['food', 'medicine'].includes(ITEMS[s.item].category),
-    ),
+    baseInventory: game.baseInventory.filter((s) => !supplies(s)),
+    humans: game.humans.map((h) => ({ ...h, inventory: h.inventory.filter((s) => !supplies(s)) })),
   };
 }
 

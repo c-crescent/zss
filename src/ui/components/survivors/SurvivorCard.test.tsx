@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import 'fake-indexeddb/auto';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { ITEMS, OCCUPATIONS } from '@/content';
@@ -6,10 +7,12 @@ import {
   addItem,
   addStack,
   carriedWeight,
+  ensureEquipped,
   encumbranceCapacity,
   explainMax,
   fullName,
   newGame,
+  skillValue,
   statMax,
   type Human,
 } from '@/sim';
@@ -55,7 +58,9 @@ describe('SurvivorCard condensed view', () => {
   });
 
   it('shows health, stamina, hunger and thirst as numbers', () => {
-    const tired: Human = { ...human, stats: { ...human.stats, stamina: 10, hunger: 40 } };
+    // Hunger at 40% of their max: yellow (50% or less), not yet red.
+    const hunger = Math.floor(statMax(human, 'hunger') * 0.4);
+    const tired: Human = { ...human, stats: { ...human.stats, stamina: 10, hunger } };
     renderRow(tired);
     const stats = screen.getByRole('definition', { name: /^Health / });
     expect(stats).toHaveTextContent(String(human.stats.health));
@@ -123,7 +128,11 @@ describe('SurvivorCard', () => {
     });
     const list = screen.getByRole('list', { name: 'Inventory' });
     expect(list.children).toHaveLength(2);
-    expect(list.children[0]).toHaveTextContent(`${ITEMS.crowbar.name}100/10015 dmgMelee2.5 kg`);
+    // Damage shows as base + their skill with it.
+    const melee = skillValue(human, 'meleeWeapons');
+    expect(list.children[0]).toHaveTextContent(
+      `${ITEMS.crowbar.name}100/10015 + ${melee} dmgMelee2.5 kg`,
+    );
     expect(list.children[1]).toHaveTextContent(`${ITEMS.bandages.name}×3Medicine0.3 kg`);
     expect(screen.getByRole('region', { name: 'Inventory' })).toHaveTextContent('4 items');
   });
@@ -135,13 +144,18 @@ describe('SurvivorCard', () => {
     expect(meter).toHaveAttribute('aria-valuemax', String(encumbranceCapacity(human)));
   });
 
-  it('turns the encumbrance bar red when nearly full', () => {
-    const heavy: Human = { ...human, inventory: [{ item: 'crowbar', quantity: 40 }] };
-    renderCard(heavy);
-    expect(screen.getByRole('meter', { name: 'Encumbrance' })).toHaveAttribute(
-      'data-tone',
-      'danger',
-    );
+  it('turns the encumbrance bar red when over the capacity', () => {
+    renderCard({ ...human, inventory: addItem([], 'gasCan', 40) });
+    const meter = screen.getByRole('meter', { name: 'Encumbrance' });
+    expect(Number(meter.getAttribute('aria-valuenow'))).toBeGreaterThan(encumbranceCapacity(human));
+    expect(meter).toHaveAttribute('data-tone', 'danger');
+  });
+
+  it('turns the encumbrance bar yellow from 80% full, but not red until over', () => {
+    // Rope is 1.5 kg: fill to just over 80% of capacity, without going over.
+    const ropes = Math.ceil((encumbranceCapacity(human) * 0.8) / 1.5);
+    renderCard({ ...human, inventory: [{ item: 'rope', quantity: ropes }] });
+    expect(screen.getByRole('meter', { name: 'Encumbrance' })).toHaveAttribute('data-tone', 'warn');
   });
 });
 
@@ -201,7 +215,9 @@ describe('SurvivorCard item details', () => {
     renderCard({ ...human, inventory: addItem(addItem([], 'bread', 2, 0), 'pistol') });
     const list = screen.getByRole('list', { name: 'Inventory' });
     // Weapons are listed before food.
-    expect(list.children[0]).toHaveTextContent('Pistol80/8030 dmgFirearm');
+    expect(list.children[0]).toHaveTextContent(
+      `Pistol80/8030 + ${skillValue(human, 'firearms')} dmgFirearm`,
+    );
     expect(list.children[1]).toHaveTextContent('Loaf of Bread×2Food');
     expect(within(list.children[1] as HTMLElement).getByTestId('spoils-in')).toHaveTextContent(
       'spoils in 4 days', // 16 turns × 6 hours
@@ -235,8 +251,76 @@ describe('SurvivorCard weapons', () => {
     expect(within(fresh).getByTestId('durability')).toHaveTextContent('100/100');
     expect(within(used).getByTestId('durability')).toHaveTextContent('30/100');
     expect(within(used).getByTestId('durability')).toHaveClass('text-warn');
-    expect(within(fresh).getByTestId('damage')).toHaveTextContent(`${ITEMS.crowbar.damage} dmg`);
+    expect(within(fresh).getByTestId('damage')).toHaveTextContent(
+      `${ITEMS.crowbar.damage} + ${skillValue(human, 'meleeWeapons')} dmg`,
+    );
     expect(fresh.textContent).not.toMatch(/×/);
+  });
+});
+
+describe('SurvivorCard equipping', () => {
+  it('marks the equipped weapon (E), and equips another when its name is clicked', () => {
+    renderCard({ ...human, inventory: ensureEquipped(addItem(addItem([], 'pistol'), 'crowbar')) });
+    const list = screen.getByRole('list', { name: 'Inventory' });
+    const [pistolRow, crowbarRow] = [
+      list.children[0] as HTMLElement,
+      list.children[1] as HTMLElement,
+    ];
+    expect(pistolRow).toHaveTextContent('(E)');
+    expect(crowbarRow).not.toHaveTextContent('(E)');
+    // The equipped one isn't a button; the other is.
+    expect(within(pistolRow).queryByRole('button', { name: /^Equip/ })).toBeNull();
+    fireEvent.click(within(crowbarRow).getByRole('button', { name: 'Equip Crowbar' }));
+    const after = screen.getByRole('list', { name: 'Inventory' }).children;
+    expect(after[1]).toHaveTextContent('(E)');
+    expect(after[0]).not.toHaveTextContent('(E)');
+  });
+
+  it('disables equipping a broken weapon', () => {
+    renderCard({
+      ...human,
+      inventory: ensureEquipped([
+        { item: 'crowbar', quantity: 1, durability: 50 },
+        { item: 'pistol', quantity: 1, durability: 0 },
+      ]),
+    });
+    expect(screen.getByRole('button', { name: 'Equip Pistol' })).toBeDisabled();
+  });
+});
+
+describe('SurvivorCard repairing', () => {
+  it('repairs a weapon when a repair item’s name is clicked', () => {
+    renderCard({
+      ...human,
+      inventory: ensureEquipped([
+        { item: 'crowbar', quantity: 1, durability: 40 },
+        { item: 'whetstone', quantity: 2 },
+      ]),
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Repair with Whetstone' }));
+    const list = screen.getByRole('list', { name: 'Inventory' });
+    expect(within(list).getByTestId('durability')).toHaveTextContent('65/100');
+    expect(within(list).getByLabelText('Quantity 1')).toBeInTheDocument();
+  });
+
+  it('disables a repair item with nothing of its type to repair', () => {
+    renderCard({ ...human, inventory: [{ item: 'ammo', quantity: 1 }] });
+    expect(screen.getByRole('button', { name: 'Repair with Ammo' })).toBeDisabled();
+  });
+});
+
+describe('SurvivorCard storing materials', () => {
+  it('stores every material at the base from under the inventory', () => {
+    renderCard({ ...human, inventory: addItem(addItem([], 'wood', 3), 'rope') });
+    fireEvent.click(screen.getByRole('button', { name: 'Store all materials at base' }));
+    const list = screen.getByRole('list', { name: 'Inventory' });
+    expect(within(list).queryByText('Wood')).toBeNull();
+    expect(within(list).getByText('Rope')).toBeInTheDocument();
+  });
+
+  it('is disabled with no materials to store', () => {
+    renderCard({ ...human, inventory: addItem([], 'rope') });
+    expect(screen.getByRole('button', { name: 'Store all materials at base' })).toBeDisabled();
   });
 });
 
@@ -247,5 +331,32 @@ describe('SurvivorCard food that restores both', () => {
       within(screen.getByRole('list', { name: 'Inventory' })).getByText('Canned Soup'),
     );
     expect((await screen.findAllByText('+15 hunger, +10 thirst')).length).toBeGreaterThan(0);
+  });
+
+  it('uses a medicine when its name is clicked', () => {
+    const sore: Human = {
+      ...human,
+      stats: { ...human.stats, trauma: 2, health: 30 },
+      inventory: addItem([], 'bandages', 2),
+    };
+    renderCard(sore);
+    const inventory = screen.getByRole('list', { name: 'Inventory' });
+    fireEvent.click(within(inventory).getByRole('button', { name: 'Use Bandages' }));
+    const after = useGameStore.getState().game.humans[0];
+    expect(after?.stats.trauma).toBe(1);
+    expect(after?.stats.health).toBe(45);
+    expect(within(inventory).getByLabelText('Quantity 1')).toBeInTheDocument();
+  });
+
+  it('disables a medicine when there is nothing to heal, and other items aren’t buttons', () => {
+    const fine: Human = {
+      ...human,
+      stats: { ...human.stats, trauma: 0, health: statMax(human, 'health') },
+      inventory: addItem(addItem([], 'bandages'), 'bread'),
+    };
+    renderCard(fine);
+    const inventory = screen.getByRole('list', { name: 'Inventory' });
+    expect(within(inventory).getByRole('button', { name: 'Use Bandages' })).toBeDisabled();
+    expect(within(inventory).queryByRole('button', { name: /^Use Bread/ })).not.toBeInTheDocument();
   });
 });

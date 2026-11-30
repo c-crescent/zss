@@ -5,6 +5,7 @@
  */
 export * from './base';
 export * from './combat';
+export * from './events';
 export * from './humans';
 export * from './items';
 export * from './locations';

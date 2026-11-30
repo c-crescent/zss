@@ -1,3 +1,4 @@
+import { CONSTRUCTION_MATERIALS } from '../base';
 import { SKILLS } from '../humans';
 import { ITEM_CATEGORY_IDS } from './categories';
 import { ITEM_IDS, ITEMS, itemDef } from './items';
@@ -66,6 +67,20 @@ describe('items', () => {
       }),
     );
     expect(kinds).toEqual(new Set(['both', 'hunger', 'thirst']));
+  });
+
+  it('makes materials exactly what facilities are built from', () => {
+    const materials = ITEM_IDS.filter((id) => ITEMS[id].category === 'material');
+    expect([...materials].sort()).toEqual([...CONSTRUCTION_MATERIALS].sort());
+  });
+
+  it('has a repair supply for every weapon type, each restoring some durability', () => {
+    const repairs = ITEM_IDS.flatMap((id) => {
+      const def = itemDef(id);
+      return def.category === 'consumable' && def.repairs ? [def.repairs] : [];
+    });
+    expect(new Set(repairs.map((r) => r.weaponType))).toEqual(new Set(WEAPON_TYPE_IDS));
+    for (const r of repairs) expect(r.amount).toBeGreaterThan(0);
   });
 
   it('links every weapon type to a real skill', () => {

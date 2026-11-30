@@ -1,6 +1,7 @@
 import { produce } from 'immer';
-import { BASE, ITEM_RULES } from '@/content';
+import { BASE, ITEM_RULES, itemDef } from '@/content';
 import {
+  ensureEquipped,
   addStack,
   canReceive,
   spaceFor,
@@ -81,7 +82,11 @@ export function canDrop(
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > stack.quantity) {
     return `Choose between 1 and ${stack.quantity}.`;
   }
-  if (quantity > spaceFor(destinationItems(state, destination), stack)) {
+  // The base overflows into new stacks; a location keeps one stack per item.
+  if (
+    destination.type === 'location' &&
+    quantity > spaceFor(destinationItems(state, destination), stack)
+  ) {
     return `${destination.name} can't hold more than ${ITEM_RULES.stack.max} in one stack.`;
   }
   return null;
@@ -107,7 +112,7 @@ export function transferStack(
     if (!human) return;
     const { taken, rest } = takeFromStack(human.inventory, stackIndex, quantity);
     if (!taken) return;
-    human.inventory = rest;
+    human.inventory = ensureEquipped(rest); // put down their weapon? equip the next
     if (destination.type === 'base') {
       draft.baseInventory = addStack(draft.baseInventory, taken);
     } else {
@@ -161,6 +166,35 @@ export function takeFromBase(
     const { taken, rest } = takeFromStack(draft.baseInventory, stackIndex, quantity);
     if (!human || !taken) return;
     draft.baseInventory = rest;
-    human.inventory = addStack(human.inventory, taken);
+    human.inventory = ensureEquipped(addStack(human.inventory, taken));
+  });
+}
+
+const isMaterial = (stack: InventoryStack) => itemDef(stack.item).category === 'material';
+
+/**
+ * Why a survivor can't put all their construction materials into the base's
+ * storage, or null if they can. Only at the base.
+ */
+export function canStoreMaterials(state: GameState, humanId: HumanId): string | null {
+  const over = gameOverBlock(state);
+  if (over) return over;
+  const human = state.humans.find((h) => h.id === humanId);
+  if (!human) return 'Unknown survivor.';
+  if (itemDestination(state, humanId)?.type !== 'base') return 'Only at the base.';
+  if (!human.inventory.some(isMaterial)) return `${human.info.firstName} has no materials.`;
+  return null; // the base never runs out of room: full stacks overflow into new ones
+}
+
+/** Moves every construction material a survivor carries into the base's storage (instant). */
+export function storeMaterials(state: GameState, humanId: HumanId): GameState {
+  if (canStoreMaterials(state, humanId)) return state;
+  return produce(state, (draft) => {
+    const human = draft.humans.find((h) => h.id === humanId);
+    if (!human) return;
+    for (const stack of human.inventory.filter(isMaterial)) {
+      draft.baseInventory = addStack(draft.baseInventory, stack);
+    }
+    human.inventory = human.inventory.filter((s) => !isMaterial(s));
   });
 }

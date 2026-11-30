@@ -1,11 +1,5 @@
 import { newBase, startingBaseInventory } from './base';
-import {
-  addStack,
-  generateSurvivors,
-  startingGroup,
-  type Human,
-  type InventoryStack,
-} from './humans';
+import { generateSurvivors, startingGroup, type Human } from './humans';
 import { startingLocations } from './locations';
 import { deriveSeed, normalizeSeed, STREAMS } from './seed';
 import type { GameState } from './state';
@@ -15,15 +9,14 @@ import type { GameState } from './state';
  * recruitCandidates(seed)), or a default group if none are given. The same
  * seed and picks always produce the same starting state.
  *
- * Survivors start empty-handed: the items rolled for each of them
- * (HUMAN_RULES.startingItems) are put in the base inventory instead, for the
- * player to hand out.
+ * Survivors keep their starting kit (a weapon, medicine and food; see
+ * generateHuman); the base gets its own starting supplies.
  */
 export function newGame(seedInput: string, picks?: readonly Human[]): GameState {
   const seed = normalizeSeed(seedInput);
   const group = picks ? startingGroup(seed, picks) : generateSurvivors(seed);
-  const { humans, items } = emptyHanded(group);
-  const baseInventory = items.reduce(addStack, startingBaseInventory(seed));
+  const humans = group;
+  const baseInventory = startingBaseInventory(seed);
   return {
     seed,
     rng: deriveSeed(seed, STREAMS.turns),
@@ -35,13 +28,6 @@ export function newGame(seedInput: string, picks?: readonly Human[]): GameState 
     missions: [],
     log: [],
     fallen: [],
-  };
-}
-
-/** Takes every survivor's items off them. */
-function emptyHanded(humans: Human[]): { humans: Human[]; items: InventoryStack[] } {
-  return {
-    humans: humans.map((h) => ({ ...h, inventory: [] })),
-    items: humans.flatMap((h) => h.inventory),
+    caravan: null,
   };
 }

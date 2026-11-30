@@ -9,9 +9,18 @@ export {
   constructionBy,
   constructionTurnsLeft,
   facilitySlotsUsed,
+  materialBreakdown,
   materialsAtBase,
+  type MaterialCount,
   startBuilding,
 } from './building';
+export {
+  canFortify,
+  fortifyBase,
+  isFortifying,
+  setFortifying,
+  totalFortification,
+} from './fortify';
 export { BaseStateSchema } from './schema';
 export { newBase, type BaseState, type Construction } from './state';
 export { startingBaseInventory } from './supplies';

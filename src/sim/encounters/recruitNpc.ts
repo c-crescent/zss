@@ -11,7 +11,7 @@ import {
   type ZombieTierId,
 } from '@/content';
 import { gameOverBlock } from '../gameOver';
-import { fullName, skillValue, type Human, type Worked } from '../humans';
+import { ensureEquipped, fullName, skillValue, type Human, type Worked } from '../humans';
 import { addLog } from '../log';
 import { createRng } from '../rng';
 import { deriveSeed, STREAMS } from '../seed';
@@ -22,7 +22,8 @@ import { activeVisitAt } from './party';
 /**
  * Other survivors met on a visit joining the group (instant actions).
  * A friendly one offers to join (`acceptNpc`, or `declineNpc`); a neutral one
- * can be asked once (`persuadeNpc`): a d100 below `persuadeChance()` and
+ * can be asked once (`persuadeNpc`): a d100 below `persuadeChance()` (the
+ * group's best Charm) and
  * they join, otherwise they refuse for good. A hostile one can be scared
  * off (`intimidateNpc`): they leave either way, but a failed roll raises
  * the zombie tier by one and alerts the horde. Hostile ones never join.
@@ -32,24 +33,25 @@ import { activeVisitAt } from './party';
 
 type Talker = Pick<Human, 'attributes' | 'trainedSkills'>;
 
-/** The group's best `skill` × `per`, as a chance (%) up to 100. */
-function bestSkillChance(party: readonly Talker[], skill: SkillId, per: number): Worked {
-  const best = Math.max(0, ...party.map((h) => skillValue(h, skill)));
+/** The group's best `skill`, as a chance (%) up to 100. */
+function bestSkillChance(party: readonly Talker[], skill: SkillId): Worked {
+  const values = party.map((h) => skillValue(h, skill));
+  const best = Math.max(0, ...values);
   return {
-    formula: `best ${SKILLS[skill].name} in the group × ${per}`,
-    working: `${best} × ${per}`,
-    result: Math.min(100, best * per),
+    formula: `best ${SKILLS[skill].name} in the group`,
+    working: values.length > 1 ? `best of ${values.join(', ')}` : `${best}`,
+    result: Math.min(100, best),
     unit: '%',
   };
 }
 
-/** Chance (%) that a neutral survivor agrees to join: the group's best Charm × 3. */
+/** Chance (%) that a neutral survivor agrees to join: the group's best Charm. */
 export const persuadeChance = (party: readonly Talker[]): Worked =>
-  bestSkillChance(party, NPC_RULES.persuadeSkill, NPC_RULES.persuadePer);
+  bestSkillChance(party, NPC_RULES.persuadeSkill);
 
-/** Chance (%) that a hostile survivor is scared off quietly: the group's best Intimidate × 3. */
+/** Chance (%) that a hostile survivor is scared off quietly: the group's best Intimidate. */
 export const intimidateChance = (party: readonly Talker[]): Worked =>
-  bestSkillChance(party, NPC_RULES.intimidateSkill, NPC_RULES.intimidatePer);
+  bestSkillChance(party, NPC_RULES.intimidateSkill);
 
 /**
  * Why the group can't recruit the survivor at this location right now
@@ -91,6 +93,8 @@ function join(draft: GameState, locationId: string, missionId: string): void {
     other.info.relationships[recruit.id] = roll(other.id, recruit.id);
   }
 
+  // Carrying several weapons? They pick up the first in weapon order.
+  recruit.inventory = ensureEquipped(recruit.inventory);
   draft.humans.push(recruit);
   mission.humanIds.push(recruit.id);
   location.hidden.npc = null;

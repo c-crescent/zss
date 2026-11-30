@@ -3,6 +3,8 @@
  *
  * Every item is exactly one of these. Some categories carry extra details
  * (see the ItemDef types in items.ts):
+ *   - consumable: everyday supplies; some repair weapons (`repairs`)
+ *   - material:   what facilities are built from (see base/facilities.ts)
  *   - weapon:   a weapon type (melee, ranged or firearm; see weaponTypes.ts)
  *   - food:     what it restores (hunger, thirst or both) and how long it keeps
  *   - vehicle:  weighs nothing, and a survivor can only have one
@@ -16,7 +18,8 @@ export interface ItemCategoryDef {
 }
 
 export const ITEM_CATEGORIES = {
-  resource: { name: 'Resource' },
+  consumable: { name: 'Consumable' },
+  material: { name: 'Material' },
   weapon: { name: 'Weapon' },
   food: { name: 'Food' },
   vehicle: { name: 'Vehicle' },

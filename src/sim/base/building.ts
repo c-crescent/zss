@@ -35,15 +35,30 @@ import { gameOverBlock, isGameOver } from '../gameOver';
 
 // ── Materials ───────────────────────────────────────────────
 
+/** How much of a material the base has: in storage, and carried by survivors who are there. */
+export interface MaterialCount {
+  stored: number;
+  carried: number;
+  total: number;
+}
+
+/** Each construction material at the base, split into storage and what survivors there carry. */
+export function materialBreakdown(state: GameState): Record<ConstructionMaterial, MaterialCount> {
+  const atBase = humansAtBase(state);
+  const counts = {} as Record<ConstructionMaterial, MaterialCount>;
+  for (const material of CONSTRUCTION_MATERIALS) {
+    const stored = countItem(state.baseInventory, material);
+    const carried = atBase.reduce((sum, h) => sum + countItem(h.inventory, material), 0);
+    counts[material] = { stored, carried, total: stored + carried };
+  }
+  return counts;
+}
+
 /** Construction materials available at the base: its inventory plus survivors who are there. */
 export function materialsAtBase(state: GameState): Record<ConstructionMaterial, number> {
-  const atBase = humansAtBase(state);
+  const counts = materialBreakdown(state);
   const totals = {} as Record<ConstructionMaterial, number>;
-  for (const material of CONSTRUCTION_MATERIALS) {
-    totals[material] =
-      countItem(state.baseInventory, material) +
-      atBase.reduce((sum, h) => sum + countItem(h.inventory, material), 0);
-  }
+  for (const material of CONSTRUCTION_MATERIALS) totals[material] = counts[material].total;
   return totals;
 }
 
@@ -174,6 +189,9 @@ export function canAssignBuilder(
   const human = state.humans.find((h) => h.id === humanId);
   if (!human) return 'Unknown survivor.';
   if (humansOnMissions(state).has(humanId)) return `${human.info.firstName} is away on a mission.`;
+  if (state.base.fortifierIds.includes(humanId)) {
+    return `${human.info.firstName} is fortifying the base.`;
+  }
   const other = constructionBy(state, humanId);
   if (other && other.facility !== facility) {
     return `${human.info.firstName} is already building the ${FACILITIES[other.facility].name}.`;

@@ -28,7 +28,7 @@ export interface Human {
     relationships: Record<HumanId, number>;
   };
 
-  /** 1–10 each. Already includes the occupation's changes. */
+  /** 1–20 each. Already includes the occupation's changes. */
   attributes: Record<AttributeId, number>;
 
   stats: {
@@ -51,7 +51,7 @@ export interface Human {
   };
 
   /**
-   * Ranks trained in each skill (0–20), NOT the skill's value. The value
+   * Points trained in each skill (0–60), NOT the skill's value. The value
    * adds the linked attribute: use skillValue(human, skill) from formulas.ts.
    */
   trainedSkills: Record<SkillId, number>;
@@ -75,4 +75,9 @@ export interface InventoryStack {
   expiresAtTurn?: number;
   /** Weapons and vehicles only: durability left (the maximum is the item's `durability`). */
   durability?: number;
+  /**
+   * Weapons in a survivor's inventory only: the one they fight with. Set
+   * only by ensureEquipped() / equipWeapon(); moving a stack drops it.
+   */
+  equipped?: true;
 }

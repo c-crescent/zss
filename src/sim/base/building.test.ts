@@ -13,6 +13,7 @@ import {
   cancelConstruction,
   constructionTurnsLeft,
   facilitySlotsUsed,
+  materialBreakdown,
   materialsAtBase,
   startBuilding,
 } from './building';
@@ -48,6 +49,7 @@ describe('a new base', () => {
     expect(newGame('BUILD').base).toEqual({
       survivorSlots: 10,
       fortification: 0,
+      fortifierIds: [],
       facilities: [],
       construction: [],
     });
@@ -79,6 +81,20 @@ describe('starting a build', () => {
     });
   });
 
+  it('leaves out materials carried by survivors who are away', () => {
+    const game = withMaterials({ wood: 4 });
+    const carrying = {
+      ...game,
+      humans: game.humans.map((h, i) =>
+        i === 0 ? { ...h, inventory: addItem([], 'wood', 5) } : h,
+      ),
+    };
+    const away = resolveTurn(carrying, [
+      { kind: 'visit', locationId: carrying.locations[0]?.id ?? '', humanIds: ['h1'] },
+    ]);
+    expect(materialBreakdown(away).wood).toMatchObject({ stored: 4, carried: 0 });
+  });
+
   it('counts materials carried by survivors at the base, using the base first', () => {
     const game = withMaterials({ wood: 4, components: 2 });
     const [first, ...rest] = game.humans;
@@ -88,6 +104,7 @@ describe('starting a build', () => {
       humans: [{ ...first, inventory: addItem([], 'wood', 5) }, ...rest],
     };
     expect(materialsAtBase(carrying).wood).toBe(9);
+    expect(materialBreakdown(carrying).wood).toEqual({ stored: 4, carried: 5, total: 9 });
 
     const next = startBuilding(carrying, 'latrine'); // 6 wood: 4 from base, 2 from survivor
     expect(countItem(next.baseInventory, 'wood')).toBe(0);

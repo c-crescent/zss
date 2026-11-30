@@ -3,11 +3,12 @@ import type { AttributeId } from './attributes';
 /**
  * HUMAN SKILLS
  *
- * Learned abilities. A skill's value is its linked attribute plus the ranks
- * trained in it, from 1 to 30 (limits in HUMAN_RULES, rules.ts). Survivors
- * gain skill points by levelling up and spend them on ranks.
+ * Learned abilities. A skill's value is its linked attribute plus the
+ * points trained in it, up to 80 (limits in HUMAN_RULES, rules.ts). Points
+ * start at 0 (plus a few starting boosts); survivors gain more by levelling
+ * up.
  *
- * Design rule: every attribute has 5 skills, except Luck, which has none.
+ * Design rule: every attribute has 3 skills, except Luck, which has none.
  * (content test: humans.test.ts checks this.)
  *
  * To add a skill: add an entry below, under its attribute. TypeScript checks
@@ -29,11 +30,6 @@ export const SKILLS = {
     attribute: 'strength',
     description: 'Fighting with fists, feet and whatever is to hand.',
   },
-  resistance: {
-    name: 'Resistance',
-    attribute: 'strength',
-    description: 'Physical toughness against trauma.',
-  },
   meleeWeapons: {
     name: 'Melee Weapons',
     attribute: 'strength',
@@ -42,39 +38,25 @@ export const SKILLS = {
   endurance: {
     name: 'Endurance',
     attribute: 'strength',
-    description: 'Keeping going through long, hard work, marches and fights.',
-  },
-  carry: {
-    name: 'Carry',
-    attribute: 'strength',
-    description: 'Hauling heavy loads. Raises how much weight you can carry (encumbrance).',
+    description:
+      'Keeping going through long, hard work, marches and fights, and toughness against trauma.',
   },
 
   // ── Speed ────────────────────────────────────────────────
   reflexes: {
     name: 'Reflexes',
     attribute: 'speed',
-    description: 'Reacting in an instant when something lunges out of the dark.',
+    description: 'Reacting in an instant: getting out of the way of grasping hands and teeth.',
   },
   awareness: {
     name: 'Awareness',
     attribute: 'speed',
     description: 'Noticing threats and movement around you before it is too late.',
   },
-  climb: {
-    name: 'Climb',
+  athletics: {
+    name: 'Athletics',
     attribute: 'speed',
-    description: 'Scaling fences, walls and rooftops.',
-  },
-  dodge: {
-    name: 'Dodge',
-    attribute: 'speed',
-    description: 'Getting out of the way of grasping hands and teeth.',
-  },
-  swim: {
-    name: 'Swim',
-    attribute: 'speed',
-    description: 'Crossing rivers and flooded streets.',
+    description: 'Climbing fences and rooftops, and swimming rivers and flooded streets.',
   },
 
   // ── Intelligence ─────────────────────────────────────────
@@ -82,11 +64,6 @@ export const SKILLS = {
     name: 'Electronics',
     attribute: 'intelligence',
     description: 'Wiring, radios, generators and alarms.',
-  },
-  humanBiology: {
-    name: 'Human Biology',
-    attribute: 'intelligence',
-    description: 'How the body works, and how the infection changes it.',
   },
   engineering: {
     name: 'Engineering',
@@ -98,32 +75,17 @@ export const SKILLS = {
     attribute: 'intelligence',
     description: 'Treating wounds, infections and illness.',
   },
-  nature: {
-    name: 'Nature',
-    attribute: 'intelligence',
-    description: 'Foraging, farming, tracking and living off the land.',
-  },
 
   // ── Perception ───────────────────────────────────────────
-  driving: {
-    name: 'Driving',
-    attribute: 'perception',
-    description: 'Handling cars, vans and motorbikes, often badly maintained ones.',
-  },
   rangedWeapons: {
     name: 'Ranged Weapons',
     attribute: 'perception',
     description: 'Bows, crossbows and thrown weapons.',
   },
-  lockpicking: {
-    name: 'Lockpicking',
-    attribute: 'perception',
-    description: 'Opening locked doors, cabinets and cars without making noise.',
-  },
   stealth: {
     name: 'Stealth',
     attribute: 'perception',
-    description: 'Moving unseen and unheard.',
+    description: 'Moving unseen and unheard, and getting through locked doors quietly.',
   },
   firearms: {
     name: 'Firearms',
@@ -132,11 +94,6 @@ export const SKILLS = {
   },
 
   // ── Mental ───────────────────────────────────────────────
-  fortitude: {
-    name: 'Fortitude',
-    attribute: 'mental',
-    description: 'Mental toughness against stress.',
-  },
   charm: {
     name: 'Charm',
     attribute: 'mental',
@@ -151,11 +108,6 @@ export const SKILLS = {
     name: 'Intimidate',
     attribute: 'mental',
     description: 'Getting your way through threats and presence.',
-  },
-  psychology: {
-    name: 'Psychology',
-    attribute: 'mental',
-    description: 'Understanding people: reading intentions and helping others cope.',
   },
 
   // ── Luck ─────────────────────────────────────────────────

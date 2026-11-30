@@ -7,7 +7,9 @@ import {
   fullName,
   humansOnMissions,
   isSlotFull,
+  drivingCheck,
   missionSchedule,
+  tooHeavyToTravel,
   totalTurns,
   type Location,
 } from '@/sim';
@@ -38,8 +40,14 @@ export function AssignSlot({ location, kind }: AssignSlotProps) {
 
   const def = MISSION_KINDS[kind];
   const blocked = canSendMission(game, location.id, kind);
-  const schedule = missionSchedule(kind, location.distance);
   const assigned = assignedTo(orders, location.id, kind);
+  // The group set up so far drives both ways if it can (decided again as each leg starts).
+  const group = game.humans.filter((h) => assigned.includes(h.id));
+  const driving = drivingCheck(group);
+  const schedule = missionSchedule(kind, location.distance, {
+    outboundByVehicle: driving.drives,
+    returnByVehicle: driving.drives,
+  });
   const full = isSlotFull(orders, location.id, kind);
   const showPlus = !(kind === 'scout' && location.scouted) && !full;
   const away = humansOnMissions(game);
@@ -79,6 +87,13 @@ export function AssignSlot({ location, kind }: AssignSlotProps) {
                     : `${duration(schedule.outbound)} there + ${duration(schedule.onSite)} on site + ${duration(schedule.return)} back = ${duration(totalTurns(schedule) ?? 0)}`}
                 </p>
               )}
+              {driving.vehicles > 0 && (
+                <p className={`mt-1 tabular-nums ${driving.drives ? 'text-success' : 'text-warn'}`}>
+                  {driving.drives
+                    ? `By vehicle: half the travel time. Uses ${driving.needed} durability per turn travelling (${driving.durability} left).`
+                    : `Not driving: the vehicles have ${driving.durability} durability, and the group needs ${driving.needed}.`}
+                </p>
+              )}
               {blocked && <p className="mt-1 text-warn">{blocked}</p>}
             </>
           }
@@ -91,6 +106,7 @@ export function AssignSlot({ location, kind }: AssignSlotProps) {
                 : schedule.onSite === null
                   ? `· ${duration(schedule.outbound)} each way`
                   : `· ${duration(totalTurns(schedule) ?? 0)}`}
+              {driving.drives && ' · 🚗 by vehicle'}
             </span>
           </span>
         </Tip>
@@ -109,15 +125,22 @@ export function AssignSlot({ location, kind }: AssignSlotProps) {
                 {available.length === 0 ? (
                   <div className="px-2 py-1 text-faint">Nobody available</div>
                 ) : (
-                  available.map((h) => (
-                    <DropdownMenu.Item
-                      key={h.id}
-                      onSelect={() => tryAssign(h.id)}
-                      className="cursor-pointer rounded px-2 py-1 outline-none data-highlighted:bg-accent data-highlighted:text-accent-ink"
-                    >
-                      {fullName(h)}
-                    </DropdownMenu.Item>
-                  ))
+                  available.map((h) => {
+                    // Carrying too much: listed, but can't be picked until they drop something.
+                    const heavy = tooHeavyToTravel(h);
+                    return (
+                      <DropdownMenu.Item
+                        key={h.id}
+                        disabled={heavy !== null}
+                        title={heavy ?? undefined}
+                        onSelect={() => tryAssign(h.id)}
+                        className={`rounded px-2 py-1 outline-none data-highlighted:bg-accent data-highlighted:text-accent-ink ${heavy ? 'text-warn' : 'cursor-pointer'}`}
+                      >
+                        {fullName(h)}
+                        {heavy && <span className="ml-1 text-xs">(too heavy)</span>}
+                      </DropdownMenu.Item>
+                    );
+                  })
                 )}
               </DropdownMenu.Content>
             </DropdownMenu.Portal>

@@ -2,6 +2,7 @@ import type { BaseState } from './base';
 import type { Human, InventoryStack } from './humans';
 import type { Location } from './locations';
 import type { FallenSurvivor } from './deaths';
+import type { Caravan } from './events';
 import type { LogEntry } from './log';
 import type { Mission } from './missions';
 
@@ -36,4 +37,6 @@ export interface GameState {
   log: LogEntry[];
   /** Survivors who have died this run, in order. */
   fallen: FallenSurvivor[];
+  /** A caravan at the base right now, or null (see events/run.ts). */
+  caravan: Caravan | null;
 }

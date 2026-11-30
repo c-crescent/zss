@@ -18,10 +18,14 @@ import {
   persuadeNpc,
 } from './recruitNpc';
 
-/** `h` with `skill` at `value` (or as close as its attribute allows). */
+/** `h` with `skill` at exactly `value` (its attribute set to 1, the rest trained). */
 function withSkill(h: Human, skill: SkillId, value: number): Human {
-  const base = h.attributes[SKILLS[skill].attribute];
-  return { ...h, trainedSkills: { ...h.trainedSkills, [skill]: Math.max(0, value - base) } };
+  const attribute = SKILLS[skill].attribute;
+  return {
+    ...h,
+    attributes: { ...h.attributes, [attribute]: 1 },
+    trainedSkills: { ...h.trainedSkills, [skill]: Math.max(0, value - 1) },
+  };
 }
 const withCharm = (h: Human, charm: number) => withSkill(h, 'charm', charm);
 
@@ -69,6 +73,35 @@ describe('recruiting other survivors', () => {
     expect(next.log.at(-1)?.message).toMatch(/joined the group/);
   });
 
+  it('equips the first of several weapons a joining survivor carries', () => {
+    const { game, locationId, npcId } = arrived('friendly');
+    const withWeapons = {
+      ...game,
+      locations: game.locations.map((l) =>
+        l.id === locationId && l.hidden.npc
+          ? {
+              ...l,
+              hidden: {
+                ...l.hidden,
+                npc: {
+                  ...l.hidden.npc,
+                  human: {
+                    ...l.hidden.npc.human,
+                    inventory: [
+                      { item: 'kitchenKnife' as const, quantity: 1, durability: 30 },
+                      { item: 'pistol' as const, quantity: 1, durability: 80 },
+                    ],
+                  },
+                },
+              },
+            }
+          : l,
+      ),
+    };
+    const recruit = acceptNpc(withWeapons, locationId).humans.find((h) => h.id === npcId);
+    expect(recruit?.inventory.find((s) => s.equipped)?.item).toBe('pistol'); // firearms first
+  });
+
   it('travels home with the group', () => {
     const { game, locationId, npcId } = arrived('friendly');
     let g = leaveLocation(acceptNpc(game, locationId), locationId);
@@ -85,18 +118,18 @@ describe('recruiting other survivors', () => {
     expect(acceptNpc(next, locationId)).toBe(next);
   });
 
-  it('the chance to persuade is the best Charm in the group × 3', () => {
+  it('the chance to persuade is the best Charm in the group', () => {
     const { game } = arrived('neutral');
     const [a, b] = game.humans;
     if (!a || !b) throw new Error('no humans');
-    expect(persuadeChance([withCharm(a, 5), withCharm(b, 12)]).result).toBe(36);
-    expect(persuadeChance([withCharm(a, 30)]).result).toBe(90);
+    expect(persuadeChance([withCharm(a, 5), withCharm(b, 12)]).result).toBe(12);
+    expect(persuadeChance([withCharm(a, 80)]).result).toBe(80);
   });
 
   it('a neutral survivor joins on a good roll, and refuses for good on a bad one', () => {
-    // Best Charm (30) gives 90%: find a turn-stream position whose roll succeeds.
-    const sure = arrived('neutral', 'NPC', 30);
-    expect(persuadeChance(activeVisitAt(sure.game, sure.locationId)?.party ?? []).result).toBe(90);
+    // Best Charm (80) gives 80%: find a turn-stream position whose roll succeeds.
+    const sure = arrived('neutral', 'NPC', 80);
+    expect(persuadeChance(activeVisitAt(sure.game, sure.locationId)?.party ?? []).result).toBe(80);
     const yes = Array.from({ length: 20 }, (_, i) =>
       persuadeNpc({ ...sure.game, rng: i + 1 }, sure.locationId),
     ).find((r) => r.joined);
@@ -136,12 +169,12 @@ describe('recruiting other survivors', () => {
     };
     const visitAt = (g: GameState, id: string) => g.missions.find((m) => m.locationId === id);
 
-    it('the chance is the best Intimidate in the group × 3', () => {
+    it('the chance is the best Intimidate in the group', () => {
       const { game } = arrived('hostile');
       const [a, b] = game.humans;
       if (!a || !b) throw new Error('no humans');
       const party = [withSkill(a, 'intimidate', 4), withSkill(b, 'intimidate', 11)];
-      expect(intimidateChance(party).result).toBe(33);
+      expect(intimidateChance(party).result).toBe(11);
     });
 
     it('on a success they leave and nothing else happens', () => {

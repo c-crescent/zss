@@ -4,6 +4,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { ITEM_CATEGORIES, ITEMS, ZOMBIE_TIERS } from '@/content';
 import {
   addItem,
+  countItem,
   fullName,
   itemCategories,
   newGame,
@@ -12,13 +13,17 @@ import {
   type Human,
   type Location,
 } from '@/sim';
+import { AUTOSAVE_SLOT, deleteSave } from '@/persistence/db';
 import { useGameStore } from '@/store/gameStore';
 import { App } from '../../App';
 
 let location: Location;
 let human: Human;
 
-beforeEach(() => {
+beforeEach(async () => {
+  // No autosave from an earlier test: <App /> loads it on mount, which would
+  // replace the game set up here.
+  await deleteSave(AUTOSAVE_SLOT);
   // A known run, with the first location 2 turns away (3-turn scouting trip).
   const game = newGame('UI-LOCATIONS');
   const first = game.locations[0];
@@ -138,6 +143,32 @@ describe('Locations', () => {
       return !a || a.distance < b.distance || (a.distance === b.distance && a.name <= b.name);
     });
 
+  it('shows the base’s materials at a glance, with storage and carried split on hover', async () => {
+    const { game } = useGameStore.getState();
+    useGameStore.setState({
+      game: {
+        ...game,
+        baseInventory: addItem([], 'wood', 4),
+        humans: game.humans.map((h) =>
+          h.id === human.id ? { ...h, inventory: addItem([], 'wood', 3) } : h,
+        ),
+      },
+    });
+    render(<App />);
+    const base = screen.getByRole('article', { name: 'Base' });
+    const materials = within(base).getByRole('list', { name: 'Base materials' });
+    const wood = within(materials).getByLabelText('Wood: 7');
+    expect(within(materials).getByLabelText('Electronic Parts: 0')).toBeInTheDocument();
+    fireEvent.focus(wood);
+    expect(
+      (await screen.findAllByText('4 in storage + 3 carried by survivors at the base')).length,
+    ).toBeGreaterThan(0);
+    // The base panel shows them too.
+    fireEvent.click(screen.getByRole('button', { name: 'Open base' }));
+    const panel = screen.getByRole('dialog', { name: 'Base' });
+    expect(within(panel).getByRole('list', { name: 'Base materials' })).toBeInTheDocument();
+  });
+
   it('lists locations closest first (ties by name)', () => {
     render(<App />);
     const shown = shownLocations();
@@ -201,6 +232,42 @@ describe('Locations', () => {
     expect(status()).toHaveTextContent('At Base');
   });
 
+  it('shows a shorter trip, by vehicle, once a survivor with one is assigned', async () => {
+    const withCar = {
+      ...human,
+      inventory: [{ item: 'car' as const, quantity: 1, durability: 120 }],
+    };
+    const { game } = useGameStore.getState();
+    useGameStore.setState({
+      game: { ...game, humans: game.humans.map((h) => (h.id === human.id ? withCar : h)) },
+    });
+    render(<App />);
+    const slot = () => within(card()).getByTestId('slot-scout');
+    expect(slot()).toHaveTextContent('18 hours'); // distance 2: 1 + 1 + 1 turns on foot
+    expect(slot()).not.toHaveTextContent('by vehicle');
+    await assignScout(withCar);
+    expect(slot()).toHaveTextContent('by vehicle');
+    expect(slot()).toHaveTextContent('18 hours'); // a 1-turn leg can't get shorter
+  });
+
+  it('lists an over-encumbered survivor as disabled, in yellow, everywhere', async () => {
+    const { game } = useGameStore.getState();
+    const heavy = { ...human, inventory: addItem([], 'gasCan', 40) }; // 200 kg
+    useGameStore.setState({
+      game: { ...game, humans: game.humans.map((h) => (h.id === human.id ? heavy : h)) },
+    });
+    render(<App />);
+    expect(within(survivorCard()).getByRole('heading', { name: fullName(human) })).toHaveClass(
+      'text-warn',
+    );
+    fireEvent.keyDown(scoutPlus(), { key: 'Enter' });
+    const item = await screen.findByRole('menuitem', { name: /too heavy/ });
+    expect(item).toHaveAttribute('data-disabled');
+    expect(item).toHaveClass('text-warn');
+    fireEvent.click(item);
+    expect(useGameStore.getState().orders).toEqual([]);
+  });
+
   it('offers visiting, for up to 4 survivors', () => {
     render(<App />);
     expect(
@@ -246,7 +313,7 @@ describe('Locations', () => {
 });
 
 describe('Base inventory and transfers', () => {
-  // Survivors start empty-handed, so give this one something to move.
+  // Give this one a known inventory to move.
   beforeEach(() => {
     human = { ...human, inventory: addItem(addItem([], 'rope'), 'bandages', 2) };
     useGameStore.setState((s) => ({
@@ -288,6 +355,21 @@ describe('Base inventory and transfers', () => {
     expect(totalItems(after.baseInventory)).toBe(totalItems(before) + first.quantity);
     fireEvent.click(within(survivorPanel()).getByRole('button', { name: 'Close' }));
     expect(baseList()).toHaveTextContent(name);
+  });
+
+  it('moves an item when its weight is clicked, like the move icon', () => {
+    render(<App />);
+    expand();
+    const row = (name: string) =>
+      within(within(survivorPanel()).getByRole('list', { name: 'Inventory' }))
+        .getByText(name)
+        .closest('li') as HTMLElement;
+    // A single Rope: moves straight away.
+    fireEvent.click(within(row('Rope')).getByTestId('item-weight'));
+    expect(countItem(useGameStore.getState().game.humans[0]?.inventory ?? [], 'rope')).toBe(0);
+    // Two Bandages: opens the same how-many picker as the icon.
+    fireEvent.click(within(row('Bandages')).getByTestId('item-weight'));
+    expect(screen.getByRole('button', { name: /^Move \d/ })).toBeInTheDocument();
   });
 
   it('disables transfers while the survivor is travelling', async () => {

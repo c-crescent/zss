@@ -1,4 +1,4 @@
-import { fullName, humansOnMissions, statMax, type Human } from '@/sim';
+import { fullName, humansOnMissions, statMax, tooHeavyToTravel, type Human } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { STAT_LABEL } from '../../labels';
 import { QuickStats } from './QuickStats';
@@ -44,6 +44,7 @@ function Pips({ stat, value, max }: { stat: 'stress' | 'trauma'; value: number; 
  * the survivor panel with everything else.
  */
 export function SurvivorCard({ human }: SurvivorCardProps) {
+  const heavy = tooHeavyToTravel(human); // over-encumbered: can't travel
   const { stats } = human;
   const away = useGameStore((s) => humansOnMissions(s.game).has(human.id));
   const openSurvivor = useGameStore((s) => s.openSurvivor);
@@ -60,7 +61,12 @@ export function SurvivorCard({ human }: SurvivorCardProps) {
         className="block w-full rounded-lg px-3 py-2 text-left hover:bg-raised/40"
       >
         <div className="flex items-center gap-2">
-          <h3 className="flex-1 truncate font-semibold">{fullName(human)}</h3>
+          <h3
+            className={`flex-1 truncate font-semibold ${heavy ? 'text-warn' : ''}`}
+            title={heavy ?? undefined}
+          >
+            {fullName(human)}
+          </h3>
           <span className="text-xs text-accent">
             {STAT_LABEL.level} {stats.level}
             {stats.skillPoints > 0 && (

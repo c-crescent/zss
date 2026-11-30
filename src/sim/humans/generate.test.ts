@@ -2,6 +2,9 @@ import {
   ATTRIBUTE_IDS,
   HUMAN_RULES,
   ITEMS,
+  itemDef,
+  WEAPON_TYPE_IDS,
+  WEAPON_TYPES,
   OCCUPATIONS,
   RELATIONSHIP_RULES,
   SKILL_IDS,
@@ -58,13 +61,10 @@ describe('generateSurvivors', () => {
     }
   });
 
-  it('spends exactly the starting points, plus the occupation +3', () => {
-    const { attributes: a, skills: s } = HUMAN_RULES;
+  it('spends exactly the starting skill boosts', () => {
+    const { skills: s } = HUMAN_RULES;
     const sum = (r: Record<string, number>) => Object.values(r).reduce((x, y) => x + y, 0);
     for (const human of generateSurvivors('ABCD-EFGH')) {
-      expect(sum(human.attributes)).toBe(
-        a.min * ATTRIBUTE_IDS.length + a.startingPoints + HUMAN_RULES.occupationAttributeTotal,
-      );
       expect(sum(human.trainedSkills)).toBe(s.startingSpread.reduce((x, y) => x + y, 0));
     }
   });
@@ -157,16 +157,27 @@ describe('skillValue', () => {
 });
 
 describe('inventory and encumbrance', () => {
-  it('gives each survivor the configured number of starting items', () => {
-    const { min, max } = HUMAN_RULES.startingItems;
+  it('gives each survivor a kit: one weapon (equipped), one medicine and one food', () => {
     for (const seed of SEEDS) {
-      for (const h of generateSurvivors(seed)) {
-        expect(totalItems(h.inventory)).toBeGreaterThanOrEqual(min);
-        expect(totalItems(h.inventory)).toBeLessThanOrEqual(max);
-        for (const stack of h.inventory) expect(ITEMS[stack.item].startingItem).toBe(true);
-        // Repeats are merged into one stack, except weapons, which never stack.
-        const stacked = h.inventory.filter((s) => ITEMS[s.item].category !== 'weapon');
-        expect(new Set(stacked.map((s) => s.item)).size).toBe(stacked.length);
+      for (const h of recruitCandidates(seed).flat()) {
+        expect(totalItems(h.inventory)).toBe(3);
+        const categories = h.inventory.map((s) => ITEMS[s.item].category).sort();
+        expect(categories).toEqual(['food', 'medicine', 'weapon']);
+        expect(h.inventory.find((s) => s.equipped)?.item).toBe(
+          h.inventory.find((s) => ITEMS[s.item].category === 'weapon')?.item,
+        );
+        expect(carriedWeight(h)).toBeLessThanOrEqual(encumbranceCapacity(h));
+      }
+    }
+  });
+
+  it('matches the weapon to their best weapon skill (not Unarmed)', () => {
+    for (const seed of SEEDS) {
+      for (const h of recruitCandidates(seed).flat()) {
+        const weapon = h.inventory.map((s) => itemDef(s.item)).find((d) => d.category === 'weapon');
+        if (weapon?.category !== 'weapon') throw new Error('no weapon');
+        const best = Math.max(...WEAPON_TYPE_IDS.map((t) => skillValue(h, WEAPON_TYPES[t].skill)));
+        expect(skillValue(h, WEAPON_TYPES[weapon.weaponType].skill)).toBe(best);
       }
     }
   });
@@ -211,29 +222,27 @@ describe('rollAttributes (occupation changes)', () => {
   const { min, max } = HUMAN_RULES.attributes;
 
   it.each(Object.entries(OCCUPATIONS))('applies %s within limits, every time', (_, occupation) => {
-    const changes: Partial<Record<string, number>> = occupation.attributes;
     for (let i = 0; i < 300; i++) {
       const attrs = rollAttributes(createRng(i), occupation.attributes);
       for (const a of ATTRIBUTE_IDS) {
         expect(attrs[a]).toBeGreaterThanOrEqual(min);
         expect(attrs[a]).toBeLessThanOrEqual(max);
-        // A +n change always leaves the attribute at least min + n.
-        expect(attrs[a]).toBeGreaterThanOrEqual(min + Math.max(0, changes[a] ?? 0));
-        // The random part (before the occupation's change) is never above 8.
-        expect(attrs[a] - (changes[a] ?? 0)).toBeLessThanOrEqual(
-          HUMAN_RULES.attributes.startingMax,
-        );
       }
     }
   });
 
-  it('rolls 20 points on top of 1 in each attribute, before the occupation', () => {
-    const sum = (r: Record<string, number>) => Object.values(r).reduce((x, y) => x + y, 0);
-    for (let i = 0; i < 100; i++) {
+  it('shares out 15, 12, 10, 8 and 5 between the attributes other than Luck', () => {
+    const spread = [...HUMAN_RULES.attributes.startingSpread].sort((x, y) => y - x);
+    const lucks = new Set<number>();
+    for (let i = 0; i < 200; i++) {
       const attrs = rollAttributes(createRng(i), {});
-      expect(sum(attrs)).toBe(ATTRIBUTE_IDS.length + 20);
-      for (const a of ATTRIBUTE_IDS) expect(attrs[a]).toBeLessThanOrEqual(8);
+      const others = ATTRIBUTE_IDS.filter((a) => a !== 'luck').map((a) => attrs[a]);
+      expect(others.sort((x, y) => y - x)).toEqual(spread);
+      expect(attrs.luck).toBeGreaterThanOrEqual(1);
+      expect(attrs.luck).toBeLessThanOrEqual(20);
+      lucks.add(attrs.luck);
     }
+    expect(lucks.size).toBeGreaterThan(15); // Luck really is anywhere from 1 to 20
   });
 
   it('lets an occupation take an attribute above 8', () => {

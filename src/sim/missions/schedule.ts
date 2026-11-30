@@ -1,4 +1,4 @@
-import type { MissionKindId } from '@/content';
+import { VEHICLE_RULES, type MissionKindId } from '@/content';
 import type { Mission } from './mission';
 
 /**
@@ -28,8 +28,29 @@ export const MISSION_SCHEDULES: Record<MissionKindId, (distance: number) => Sche
   visit: (distance) => ({ outbound: distance, onSite: null, return: distance }),
 };
 
-export function missionSchedule(kind: MissionKindId, distance: number): Schedule {
-  return MISSION_SCHEDULES[kind](distance);
+/** Which legs of a trip are driven (missing = on foot). */
+export interface Driving {
+  outboundByVehicle?: boolean | undefined;
+  returnByVehicle?: boolean | undefined;
+}
+
+/** Travel turns for a leg: cut by VEHICLE_RULES.travelTimeMultiplier when driven (rounded up). */
+export function travelTurns(turns: number, byVehicle: boolean | undefined): number {
+  return byVehicle ? Math.ceil(turns * VEHICLE_RULES.travelTimeMultiplier) : turns;
+}
+
+/** A mission's schedule: the kind's formula, with driven legs shortened. */
+export function missionSchedule(
+  kind: MissionKindId,
+  distance: number,
+  driving: Driving = {},
+): Schedule {
+  const base = MISSION_SCHEDULES[kind](distance);
+  return {
+    outbound: travelTurns(base.outbound, driving.outboundByVehicle),
+    onSite: base.onSite,
+    return: travelTurns(base.return, driving.returnByVehicle),
+  };
 }
 
 /** Total turns for a fixed-length mission, or null if the stay is open-ended. */
@@ -53,11 +74,14 @@ export interface MissionProgress {
  * is skipped. For open-ended stays, the return starts at `leftSiteAtTurn`.
  */
 export function missionProgress(
-  mission: Pick<Mission, 'kind' | 'startedAtTurn' | 'leftSiteAtTurn'>,
+  mission: Pick<
+    Mission,
+    'kind' | 'startedAtTurn' | 'leftSiteAtTurn' | 'outboundByVehicle' | 'returnByVehicle'
+  >,
   distance: number,
   turnsElapsed: number,
 ): MissionProgress {
-  const schedule = missionSchedule(mission.kind, distance);
+  const schedule = missionSchedule(mission.kind, distance, mission);
   const done = turnsElapsed - mission.startedAtTurn;
 
   if (done < schedule.outbound) {

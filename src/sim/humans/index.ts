@@ -1,6 +1,8 @@
 export {
   carriedWeight,
   encumbranceCapacity,
+  isOverEncumbered,
+  tooHeavyToTravel,
   experienceToNextLevel,
   MAX_TRAINED_RANKS,
   CAPPED_STATS,
@@ -54,3 +56,12 @@ export {
   type SkillAllocation,
 } from './progression';
 export { HumanSchema, InventorySchema } from './schema';
+export {
+  compareWeapons,
+  ensureEquipped,
+  equippedWeapon,
+  isUsableWeapon,
+  unequipped,
+  weaponDamage,
+  WEAPON_TYPE_ORDER,
+} from './weapons';

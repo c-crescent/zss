@@ -4,6 +4,8 @@
 export {
   carriedWeight,
   encumbranceCapacity,
+  isOverEncumbered,
+  tooHeavyToTravel,
   experienceToNextLevel,
   fullName,
   recruitCandidates,
@@ -31,6 +33,12 @@ export {
   canCarry,
   canMerge,
   canReceive,
+  compareWeapons,
+  ensureEquipped,
+  equippedWeapon,
+  isUsableWeapon,
+  weaponDamage,
+  WEAPON_TYPE_ORDER,
   maxReceivable,
   neverStacks,
   newStack,
@@ -61,14 +69,19 @@ export {
   canSendMission,
   humansOnMissions,
   isSlotFull,
+  drivingCheck,
   missionProgress,
   missionSchedule,
   orderFor,
   totalTurns,
+  travelTurns,
+  usableVehicle,
   unassignFromOrders,
   whereabouts,
   type Mission,
   type MissionOrder,
+  type Driving,
+  type DrivingCheck,
   type MissionPhase,
   type Schedule,
   type Whereabouts,
@@ -83,7 +96,13 @@ export {
   constructionBy,
   constructionTurnsLeft,
   facilitySlotsUsed,
+  materialBreakdown,
   materialsAtBase,
+  canFortify,
+  isFortifying,
+  setFortifying,
+  totalFortification,
+  type MaterialCount,
   startBuilding,
   type BaseState,
   type Construction,
@@ -95,6 +114,7 @@ export {
   activeVisitOf,
   alertChance,
   canLeave,
+  partyTooHeavy,
   canLoot,
   chanceBelow,
   dodgeTarget,
@@ -126,6 +146,22 @@ export {
 } from './encounters';
 export { LOG_LIMIT, type LogEntry } from './log';
 export { activityOf, medicineHealth, type Activity } from './needs';
+export { canApplyMedicine, applyMedicine } from './medicine';
+export { canEquipWeapon, equipWeapon } from './equip';
+export {
+  canSeeEventsComing,
+  canTrade,
+  eventsBetween,
+  trade,
+  tradeTotals,
+  upcomingEvents,
+  type Caravan,
+  type PayLine,
+  type ScheduledEvent,
+  type TradeLine,
+  type TradeOffer,
+} from './events';
+export { canRepair, repairTarget, repairWeapon } from './repair';
 export { newGame } from './newGame';
 export { deserialize, serialize, SAVE_VERSION } from './save';
 export { generateSeed, normalizeSeed } from './seed';
@@ -147,6 +183,8 @@ export {
   itemDestination,
   takeFromBase,
   transferStack,
+  canStoreMaterials,
+  storeMaterials,
   type ItemDestination,
 } from './transfer';
 export { resolveTurn } from './turn';

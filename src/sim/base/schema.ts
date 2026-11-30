@@ -9,6 +9,7 @@ export const BaseStateSchema: z.ZodType<BaseState> = z
   .object({
     survivorSlots: z.number().int().min(0),
     fortification: z.number().min(0),
+    fortifierIds: z.array(z.string()),
     facilities: z.array(facilityId),
     construction: z.array(
       z.object({

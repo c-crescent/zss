@@ -1,3 +1,4 @@
+import type { ConstructionMaterial } from '@/content';
 import type { TimeSlot } from '@/sim';
 
 /**
@@ -13,6 +14,14 @@ export const SLOT_LABEL: Record<TimeSlot, string> = {
   night: 'Night',
 };
 
+/** A small picture for each time slot, shown next to its name on the clock. */
+export const SLOT_EMOJI: Record<TimeSlot, string> = {
+  morning: '☀️',
+  afternoon: '⛅',
+  evening: '🌇',
+  night: '🌙',
+};
+
 export const STAT_LABEL = {
   health: 'Health',
   stamina: 'Stamina',
@@ -24,3 +33,11 @@ export const STAT_LABEL = {
   level: 'Level',
   experience: 'XP',
 } as const;
+
+/** An icon for each construction material, for the base's at-a-glance counts. */
+export const MATERIAL_ICON: Record<ConstructionMaterial, string> = {
+  wood: '🪵',
+  components: '🔩',
+  machineParts: '⚙️',
+  electronicParts: '🔌',
+};

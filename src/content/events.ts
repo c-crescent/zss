@@ -1,0 +1,52 @@
+/**
+ * BASE EVENTS
+ *
+ * Things that come to the base: caravans (traders), horde attacks (zombies)
+ * and raids (hostile people). When each happens is rolled from the run's
+ * seed (see src/sim/events/schedule.ts), so a seed always has the same
+ * events. All numbers here are a first pass, to be tuned.
+ *
+ * Time is in days (4 turns each) unless it says turns.
+ */
+export const EVENT_RULES = {
+  /** Caravans and horde attacks each come once in every period of this many days. */
+  periodDays: 14,
+
+  /** No horde attack or raid within this many days of a caravan's stay, or of each other. */
+  spacingDays: 1,
+
+  caravan: {
+    /** How long a caravan stays at the base. */
+    stayDays: 3,
+    /** How many different items it brings to sell. */
+    stock: { min: 5, max: 10 },
+    /** How many of each (weapons and vehicles: always 1). */
+    quantity: { min: 1, max: 5 },
+  },
+
+  horde: {
+    /** Taken off the base's fortification when it arrives. */
+    strength: { min: 50, max: 150 },
+  },
+
+  raid: {
+    /** Raids only happen from this day on. */
+    startDay: 15,
+    /** Chance of a raid on any given day (unless it's too close to another event). */
+    dailyChance: 0.1,
+    /** Taken off the base's fortification when it arrives. */
+    strength: { min: 10, max: 50 },
+  },
+
+  /** With this facility built, the base sees events coming this many turns ahead. */
+  warning: { facility: 'watchtower', turnsAhead: 6 },
+} as const;
+
+/** Player-facing names for each kind of event. */
+export const EVENT_KINDS = {
+  caravan: { name: 'Caravan', icon: '🐫' },
+  horde: { name: 'Horde attack', icon: '🧟' },
+  raid: { name: 'Raid', icon: '🏴' },
+} as const;
+
+export type EventKindId = keyof typeof EVENT_KINDS;

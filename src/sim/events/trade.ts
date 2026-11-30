@@ -1,0 +1,135 @@
+import { produce } from 'immer';
+import { ITEMS } from '@/content';
+import { gameOverBlock } from '../gameOver';
+import {
+  addStack,
+  ensureEquipped,
+  takeFromStack,
+  type HumanId,
+  type InventoryStack,
+} from '../humans';
+import { addLog } from '../log';
+import type { GameState } from '../state';
+import { humansAtBase } from '../transfer';
+
+/**
+ * Trading with a caravan at the base (instant). The player picks goods to
+ * buy and items to pay with, from the base's storage or from survivors at
+ * the base. A trade goes through when what's paid is worth at least what's
+ * bought (by the items' trade `value`). Bought goods go into the base's
+ * storage; payment goes into the caravan's stock.
+ */
+
+/** Some of one stack: by its index in the caravan's stock, the base, or a survivor's inventory. */
+export interface TradeLine {
+  index: number;
+  quantity: number;
+}
+export interface PayLine extends TradeLine {
+  /** Where it comes from: the base's storage, or a survivor at the base. */
+  from: 'base' | HumanId;
+}
+export interface TradeOffer {
+  buy: TradeLine[];
+  pay: PayLine[];
+}
+
+const valueOf = (stack: InventoryStack, quantity: number) => ITEMS[stack.item].value * quantity;
+
+/** Where a pay line's items are, if it's somewhere the player can pay from. */
+function paySource(state: GameState, from: PayLine['from']): InventoryStack[] | null {
+  if (from === 'base') return state.baseInventory;
+  return humansAtBase(state).find((h) => h.id === from)?.inventory ?? null;
+}
+
+/** What the offer is worth each way ($), counting only lines that make sense. */
+export function tradeTotals(state: GameState, offer: TradeOffer): { buy: number; pay: number } {
+  const buy = offer.buy.reduce((sum, l) => {
+    const stack = state.caravan?.stock[l.index];
+    return sum + (stack ? valueOf(stack, l.quantity) : 0);
+  }, 0);
+  const pay = offer.pay.reduce((sum, l) => {
+    const stack = paySource(state, l.from)?.[l.index];
+    return sum + (stack ? valueOf(stack, l.quantity) : 0);
+  }, 0);
+  return { buy, pay };
+}
+
+/** Why the trade can't go through, or null if it can. */
+export function canTrade(state: GameState, offer: TradeOffer): string | null {
+  const over = gameOverBlock(state);
+  if (over) return over;
+  const caravan = state.caravan;
+  if (!caravan) return 'There is no caravan at the base.';
+  const buy = offer.buy.filter((l) => l.quantity > 0);
+  if (buy.length === 0) return 'Choose something to buy.';
+  const seen = new Set<string>();
+  const once = (key: string) => {
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  };
+  for (const l of buy) {
+    const stack = caravan.stock[l.index];
+    if (!stack || !Number.isInteger(l.quantity) || l.quantity > stack.quantity) {
+      return 'The caravan doesn’t have that many.';
+    }
+    if (!once(`caravan:${l.index}`)) return 'Each item can only be listed once.';
+  }
+  for (const l of offer.pay.filter((x) => x.quantity > 0)) {
+    const stack = paySource(state, l.from)?.[l.index];
+    if (!stack || !Number.isInteger(l.quantity) || l.quantity > stack.quantity) {
+      return 'You can only pay with what’s at the base.';
+    }
+    if (!once(`${l.from}:${l.index}`)) return 'Each item can only be listed once.';
+  }
+  const totals = tradeTotals(state, offer);
+  if (totals.pay < totals.buy) {
+    return `Not enough: the caravan wants $${totals.buy} in goods, and you're offering $${totals.pay}.`;
+  }
+  return null;
+}
+
+/** Highest index first, so taking from one stack never moves the ones still to take. */
+const descending = <T extends TradeLine>(lines: readonly T[]) =>
+  lines.filter((l) => l.quantity > 0).sort((a, b) => b.index - a.index);
+
+/** Makes the trade. Unchanged if it isn't allowed (see canTrade). */
+export function trade(state: GameState, offer: TradeOffer): GameState {
+  if (canTrade(state, offer)) return state;
+  const totals = tradeTotals(state, offer);
+  return produce(state, (draft) => {
+    const caravan = draft.caravan;
+    if (!caravan) return;
+
+    let bought: InventoryStack[] = [];
+    for (const l of descending(offer.buy)) {
+      const { taken, rest } = takeFromStack(caravan.stock, l.index, l.quantity);
+      if (!taken) continue;
+      caravan.stock = rest;
+      bought = addStack(bought, taken);
+    }
+
+    let paid: InventoryStack[] = [];
+    for (const from of new Set(offer.pay.map((l) => l.from))) {
+      const human = from === 'base' ? undefined : draft.humans.find((h) => h.id === from);
+      let items = from === 'base' ? draft.baseInventory : (human?.inventory ?? []);
+      for (const l of descending(offer.pay.filter((x) => x.from === from))) {
+        const { taken, rest } = takeFromStack(items, l.index, l.quantity);
+        if (!taken) continue;
+        items = rest;
+        paid = addStack(paid, taken);
+      }
+      if (from === 'base') draft.baseInventory = items;
+      else if (human) human.inventory = ensureEquipped(items); // gave away their weapon?
+    }
+
+    for (const s of bought) draft.baseInventory = addStack(draft.baseInventory, s);
+    for (const s of paid) caravan.stock = addStack(caravan.stock, s);
+    addLog(draft, {
+      turn: draft.turnsElapsed,
+      tone: 'success',
+      message: `Traded with the caravan: $${totals.pay} of goods for $${totals.buy}.`,
+    });
+  });
+}

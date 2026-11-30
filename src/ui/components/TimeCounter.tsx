@@ -1,6 +1,6 @@
 import { getClock, TIME_SLOTS, type TimeSlot } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
-import { SLOT_LABEL } from '../labels';
+import { SLOT_EMOJI, SLOT_LABEL } from '../labels';
 
 // Full class names so Tailwind can find them when scanning the source.
 const SLOT_BG: Record<TimeSlot, string> = {
@@ -34,8 +34,13 @@ export function TimeCounter() {
       <div className="h-8 w-px bg-line" aria-hidden />
 
       <div className="flex flex-col gap-1.5">
-        <span className={`text-sm font-medium ${SLOT_TEXT[slot]}`} data-testid="time-slot">
-          {SLOT_LABEL[slot]}
+        <span className="flex items-center gap-1.5">
+          <span className={`text-sm font-medium ${SLOT_TEXT[slot]}`} data-testid="time-slot">
+            {SLOT_LABEL[slot]}
+          </span>
+          <span className="text-sm leading-none" aria-hidden data-testid="time-slot-emoji">
+            {SLOT_EMOJI[slot]}
+          </span>
         </span>
         <ol className="flex gap-1" aria-label="Time of day">
           {TIME_SLOTS.map((s, i) => (

@@ -6,6 +6,7 @@ import { middleAmount } from '../../itemLabels';
 import { Tip } from '../Tip';
 import { AmountPicker } from './AmountPicker';
 import { MoveFooter, MovePopover } from './MovePopover';
+import { TransferIcon } from './TransferIcon';
 
 interface TransferButtonProps {
   humanId: HumanId;
@@ -38,19 +39,9 @@ export function TransferButton({ humanId, stack, stackIndex }: TransferButtonPro
       disabled={blocked !== null}
       onClick={needsPicker ? undefined : () => transferItem(humanId, stackIndex, 1)}
       aria-label={label}
-      className="rounded p-0.5 text-danger hover:bg-danger/15 disabled:cursor-not-allowed disabled:text-faint disabled:hover:bg-transparent"
+      className="rounded p-0.5 text-accent hover:bg-accent/15 disabled:cursor-not-allowed disabled:text-faint disabled:hover:bg-transparent"
     >
-      <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden>
-        {/* Two arrows passing each other: "transfer". */}
-        <path
-          d="M2 5h10m-3-3 3 3-3 3M14 11H4m3-3-3 3 3 3"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
+      <TransferIcon />
     </button>
   );
 

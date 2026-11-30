@@ -38,18 +38,18 @@ describe('experience', () => {
     expect(experienceToNextLevel(7)).toBe(100);
   });
 
-  it('levels up at 100, keeping any extra, and gives 5 skill points', () => {
+  it('levels up at 100, keeping any extra, and gives 15 skill points', () => {
     const h = fresh();
     expect(gainExperience(h, 99)).toBe(0);
     expect(h.stats).toMatchObject({ level: 1, experience: 99, skillPoints: 0 });
     expect(gainExperience(h, 4)).toBe(1);
-    expect(h.stats).toMatchObject({ level: 2, experience: 3, skillPoints: 5 });
+    expect(h.stats).toMatchObject({ level: 2, experience: 3, skillPoints: 15 });
   });
 
   it('can level up more than once from one big gain', () => {
     const h = fresh();
     expect(gainExperience(h, 250)).toBe(2);
-    expect(h.stats).toMatchObject({ level: 3, experience: 50, skillPoints: 10 });
+    expect(h.stats).toMatchObject({ level: 3, experience: 50, skillPoints: 30 });
   });
 });
 
@@ -91,7 +91,7 @@ describe('experience from effort', () => {
 
   it('levels up from effort and logs it', () => {
     const game = travelling(withStats({ experience: 98 }));
-    expect(h1(game).stats).toMatchObject({ level: 2, experience: 3, skillPoints: 5 });
+    expect(h1(game).stats).toMatchObject({ level: 2, experience: 3, skillPoints: 15 });
     expect(game.log.some((e) => /reached level 2/.test(e.message))).toBe(true);
   });
 });
@@ -108,13 +108,13 @@ describe('spending skill points', () => {
   });
 
   it('can spend some now and keep the rest', () => {
-    const next = spendSkillPoints(withPoints(5), 'h1', { climb: 2 });
+    const next = spendSkillPoints(withPoints(5), 'h1', { athletics: 2 });
     expect(h1(next).stats.skillPoints).toBe(3);
   });
 
   it('refuses to spend more points than they have', () => {
-    expect(canSpendSkillPoints(withPoints(2), 'h1', { climb: 3 })).toMatch(/only has 2 points/);
-    expect(spendSkillPoints(withPoints(2), 'h1', { climb: 3 }).humans).toEqual(
+    expect(canSpendSkillPoints(withPoints(2), 'h1', { athletics: 3 })).toMatch(/only has 2 points/);
+    expect(spendSkillPoints(withPoints(2), 'h1', { athletics: 3 }).humans).toEqual(
       withPoints(2).humans,
     );
   });
@@ -127,15 +127,15 @@ describe('spending skill points', () => {
       ...game,
       humans: game.humans.map((x) =>
         x.id === 'h1'
-          ? { ...x, trainedSkills: { ...x.trainedSkills, swim: MAX_TRAINED_RANKS - 1 } }
+          ? { ...x, trainedSkills: { ...x.trainedSkills, athletics: MAX_TRAINED_RANKS - 1 } }
           : x,
       ),
     };
-    expect(roomInSkill(h1(nearlyMaxed), 'swim')).toBe(
-      Math.min(1, HUMAN_RULES.skills.max - skillValue(h1(nearlyMaxed), 'swim')),
+    expect(roomInSkill(h1(nearlyMaxed), 'athletics')).toBe(
+      Math.min(1, HUMAN_RULES.skills.max - skillValue(h1(nearlyMaxed), 'athletics')),
     );
-    expect(canSpendSkillPoints(nearlyMaxed, 'h1', { swim: 2 })).toMatch(/can't go any higher/);
-    expect(roomInSkill(h, 'swim')).toBeGreaterThan(0);
+    expect(canSpendSkillPoints(nearlyMaxed, 'h1', { athletics: 2 })).toMatch(/can't go any higher/);
+    expect(roomInSkill(h, 'athletics')).toBeGreaterThan(0);
   });
 
   it('needs at least one point and real skills', () => {
@@ -144,6 +144,6 @@ describe('spending skill points', () => {
       /Unknown skill/,
     );
     expect(SKILL_IDS.length).toBeGreaterThan(0);
-    expect(PROGRESSION_RULES.skillPointsPerLevel).toBe(5);
+    expect(PROGRESSION_RULES.skillPointsPerLevel).toBe(15);
   });
 });

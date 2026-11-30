@@ -16,5 +16,5 @@ export const PROGRESSION_RULES = {
   experiencePerLevel: 100,
 
   /** Skill points awarded per level up, to spend on any skills. */
-  skillPointsPerLevel: 5,
+  skillPointsPerLevel: 15,
 } as const;

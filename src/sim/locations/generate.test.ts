@@ -1,4 +1,4 @@
-import { HUMAN_RULES, ITEMS, LOCATION_RULES, LOCATION_TYPES, ZOMBIE_TIERS } from '@/content';
+import { ITEMS, LOCATION_RULES, LOCATION_TYPES, ZOMBIE_TIERS } from '@/content';
 import { generateLocations, hasSignsOfSurvivors, itemCategories } from './generate';
 import { LocationSchema } from './schema';
 
@@ -80,13 +80,14 @@ describe('generateLocations', () => {
       generateLocations(seed, week, LOCATION_RULES.count),
     ).flatMap((l) => (l.hidden.npc ? [l.hidden.npc.human] : []));
     expect(npcs.length).toBeGreaterThan(0);
-    const { min, max } = HUMAN_RULES.startingItems;
     for (const npc of npcs) {
-      const count = npc.inventory.reduce((n, s) => n + s.quantity, 0);
-      expect(count).toBeGreaterThanOrEqual(min);
-      expect(count).toBeLessThanOrEqual(max);
+      // The same kit as any survivor: a weapon, a medicine and a food.
+      expect(npc.inventory.map((s) => ITEMS[s.item].category).sort()).toEqual([
+        'food',
+        'medicine',
+        'weapon',
+      ]);
       for (const stack of npc.inventory) {
-        expect(ITEMS[stack.item].startingItem).toBe(true);
         if (stack.expiresAtTurn !== undefined) {
           expect(stack.expiresAtTurn).toBeGreaterThan(weekStart);
         }

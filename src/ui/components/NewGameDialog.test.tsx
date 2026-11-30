@@ -5,19 +5,28 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { SEED_ALPHABET } from '@/sim/seed';
 import { useGameStore } from '@/store/gameStore';
 import { HUMAN_RULES } from '@/content';
-import { NewGameDialog } from './NewGameDialog';
+import { GameMenu } from './GameMenu';
 import { RecruitPanel } from './recruit/RecruitPanel';
 
 const seed = () => useGameStore.getState().game.seed;
 
-const openDialog = () => {
+const renderMenu = () =>
   render(
     <Tooltip.Provider>
-      <NewGameDialog />
+      <GameMenu />
       <RecruitPanel />
     </Tooltip.Provider>,
   );
-  fireEvent.click(screen.getByRole('button', { name: /new game/i }));
+
+/** Opens the cog menu and picks New game. */
+const chooseNewGame = () => {
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Game menu' }), { key: 'Enter' });
+  fireEvent.click(screen.getByRole('menuitem', { name: /new game/i }));
+};
+
+const openDialog = () => {
+  renderMenu();
+  chooseNewGame();
   return screen.getByRole('dialog');
 };
 
@@ -25,6 +34,14 @@ beforeEach(() => {
   useGameStore.getState().startNewGame('TEST-1');
   useGameStore.setState({ recruit: null });
 });
+
+/** Confirms abandoning the current run (the second step after Start run). */
+const confirmAbandon = () =>
+  fireEvent.click(
+    within(screen.getByRole('dialog', { name: 'Abandon this run?' })).getByRole('button', {
+      name: 'Abandon and start',
+    }),
+  );
 
 /** Picks the first candidate in every round of recruitment. */
 function recruitAll() {
@@ -38,6 +55,7 @@ describe('NewGameDialog', () => {
   it('starts a run with a random seed when the field is left blank', () => {
     const dialog = openDialog();
     fireEvent.click(within(dialog).getByRole('button', { name: /start run/i }));
+    confirmAbandon();
     recruitAll();
     expect(seed()).not.toBe('TEST-1');
     expect(seed()).toMatch(new RegExp(`^[${SEED_ALPHABET}]{4}-[${SEED_ALPHABET}]{4}$`));
@@ -45,18 +63,14 @@ describe('NewGameDialog', () => {
   });
 
   it('gives a different random seed each time', () => {
-    render(
-      <Tooltip.Provider>
-        <NewGameDialog />
-        <RecruitPanel />
-      </Tooltip.Provider>,
-    );
+    renderMenu();
     const seeds = new Set<string>();
     for (let i = 0; i < 5; i++) {
-      fireEvent.click(screen.getByRole('button', { name: /new game/i }));
+      chooseNewGame();
       fireEvent.click(
         within(screen.getByRole('dialog')).getByRole('button', { name: /start run/i }),
       );
+      confirmAbandon();
       recruitAll();
       seeds.add(seed());
     }
@@ -68,6 +82,7 @@ describe('NewGameDialog', () => {
     const input = within(dialog).getByLabelText(/seed/i);
     fireEvent.change(input, { target: { value: 'my run' } });
     fireEvent.submit(input);
+    confirmAbandon();
     recruitAll();
     expect(seed()).toBe('MY RUN');
   });
@@ -76,6 +91,7 @@ describe('NewGameDialog', () => {
     const dialog = openDialog();
     fireEvent.change(within(dialog).getByLabelText(/seed/i), { target: { value: 'pick me' } });
     fireEvent.click(within(dialog).getByRole('button', { name: /start run/i }));
+    confirmAbandon();
 
     const chosen: string[] = [];
     for (let round = 1; round <= 3; round++) {
@@ -110,6 +126,7 @@ describe('NewGameDialog', () => {
   it('cannot close the recruit panel before the group is complete', () => {
     const dialog = openDialog();
     fireEvent.click(within(dialog).getByRole('button', { name: /start run/i }));
+    confirmAbandon();
     const panel = screen.getByRole('dialog', { name: 'Recruit your survivors' });
     expect(within(panel).queryByRole('button', { name: 'Close' })).toBeNull();
     fireEvent.keyDown(panel, { key: 'Escape' });
@@ -134,5 +151,33 @@ describe('NewGameDialog', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: /start run/i }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(seed()).toBe('TEST-1');
+  });
+
+  describe('confirming', () => {
+    it('asks before abandoning the current run, naming its day and seed', () => {
+      const dialog = openDialog();
+      fireEvent.click(within(dialog).getByRole('button', { name: /start run/i }));
+      const confirm = screen.getByRole('dialog', { name: 'Abandon this run?' });
+      expect(confirm).toHaveTextContent('Day 1');
+      expect(confirm).toHaveTextContent('TEST-1');
+      expect(screen.queryByRole('dialog', { name: 'Recruit your survivors' })).toBeNull();
+    });
+
+    it('goes back to the seed without starting anything', () => {
+      const dialog = openDialog();
+      fireEvent.change(within(dialog).getByLabelText(/seed/i), { target: { value: 'kept' } });
+      fireEvent.click(within(dialog).getByRole('button', { name: /start run/i }));
+      fireEvent.click(screen.getByRole('button', { name: 'Go back' }));
+      expect(screen.getByLabelText(/seed/i)).toHaveValue('kept');
+      expect(useGameStore.getState().recruit).toBeNull();
+    });
+
+    it('skips the question once the run is over', () => {
+      useGameStore.setState((s) => ({ game: { ...s.game, humans: [] } }));
+      const dialog = openDialog();
+      fireEvent.click(within(dialog).getByRole('button', { name: /start run/i }));
+      expect(screen.queryByRole('dialog', { name: 'Abandon this run?' })).toBeNull();
+      expect(screen.getByRole('dialog', { name: 'Recruit your survivors' })).toBeInTheDocument();
+    });
   });
 });

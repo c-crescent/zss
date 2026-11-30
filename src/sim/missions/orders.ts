@@ -1,5 +1,5 @@
 import { BASE, FACILITIES, MISSION_KINDS, type MissionKindId } from '@/content';
-import type { HumanId } from '../humans';
+import { tooHeavyToTravel, type HumanId } from '../humans';
 import type { LocationId } from '../locations';
 import type { GameState } from '../state';
 import type { MissionOrder } from './mission';
@@ -87,6 +87,11 @@ export function canAssign(
   if (building) {
     return `${human.info.firstName} is building the ${FACILITIES[building.facility].name}.`;
   }
+  if (state.base.fortifierIds.includes(humanId)) {
+    return `${human.info.firstName} is fortifying the base.`;
+  }
+  const heavy = tooHeavyToTravel(human);
+  if (heavy) return heavy;
   const blocked = canSendMission(state, locationId, kind);
   if (blocked) return blocked;
   const others = assignedTo(orders, locationId, kind).filter((id) => id !== humanId);

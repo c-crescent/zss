@@ -1,6 +1,7 @@
 import { ITEM_RULES, ITEMS, itemDef, type ItemId } from '@/content';
 import { carriedWeight, encumbranceCapacity } from './formulas';
 import type { Human, InventoryStack } from './human';
+import { unequipped } from './weapons';
 
 /**
  * Inventory helpers. Pure: they return a new inventory and never modify the
@@ -47,9 +48,11 @@ export function canMerge(a: InventoryStack, b: InventoryStack): boolean {
 }
 
 /**
- * Adds a stack, merging it into an identical one if there is one. Weapons
- * and vehicles are added one stack each. A stack never goes above ITEM_RULES.stack.max;
- * check spaceFor() first if nothing may be lost.
+ * Adds a stack, merging it into an identical one that isn't full. Weapons
+ * and vehicles are added one stack each. A stack never goes above
+ * ITEM_RULES.stack.max (99): the rest goes into new stacks of up to 99, so
+ * nothing is lost (the base can hold e.g. Wood ×99 and Wood ×12). Survivors
+ * and locations keep to one stack per item: check spaceFor() first there.
  */
 export function addStack(
   inventory: readonly InventoryStack[],
@@ -57,15 +60,24 @@ export function addStack(
 ): InventoryStack[] {
   if (stack.quantity <= 0) return [...inventory];
   if (neverStacks(stack.item)) {
-    const one = { ...stack, quantity: 1 };
+    // A moved weapon is never equipped where it lands (see ensureEquipped).
+    const one = { ...unequipped(stack), quantity: 1 };
     return [...inventory, ...Array.from({ length: stack.quantity }, () => ({ ...one }))];
   }
   const { max } = ITEM_RULES.stack;
-  const existing = inventory.find((s) => canMerge(s, stack));
-  if (!existing) return [...inventory, { ...stack, quantity: Math.min(max, stack.quantity) }];
-  return inventory.map((s) =>
-    s === existing ? { ...s, quantity: Math.min(max, s.quantity + stack.quantity) } : s,
+  let left = stack.quantity;
+  const existing = inventory.find((s) => canMerge(s, stack) && s.quantity < max);
+  const filled = existing ? Math.min(left, max - existing.quantity) : 0;
+  left -= filled;
+  const result = inventory.map((s) =>
+    s === existing ? { ...s, quantity: s.quantity + filled } : s,
   );
+  while (left > 0) {
+    const n = Math.min(max, left);
+    result.push({ ...stack, quantity: n });
+    left -= n;
+  }
+  return result;
 }
 
 /**

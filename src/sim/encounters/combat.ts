@@ -1,9 +1,10 @@
-import { COMBAT_RULES } from '@/content';
-import { maxTrauma, skillValue } from '../humans';
+import { COMBAT_RULES, ITEMS } from '@/content';
+import { ensureEquipped, equippedWeapon, maxTrauma, skillValue, type Human } from '../humans';
 import { addLog } from '../log';
 import type { Rng } from '../rng';
 import type { GameState } from '../state';
-import { chanceBelow, dodgeTarget, fleeTarget, partyFightScore } from './chances';
+import { chanceBelow, dodgeTarget, fightScore, fleeTarget, partyFightScore } from './chances';
+import { partyTooHeavy } from './loot';
 import { activeVisitAt } from './party';
 
 /** What a group facing a horde does this turn. Chosen by the player; defaults to fight. */
@@ -24,6 +25,12 @@ export type Tactics = Readonly<Record<string, Tactic>>;
  * split evenly between the group. Each survivor rolls a d100 against their
  * Dodge: lower and they take nothing; otherwise the damage is reduced by
  * their Endurance. Any damage taken adds 1 trauma.
+ *
+ * Fighting wears weapons: each survivor's equipped weapon loses durability
+ * equal to their fight score (the damage it dealt). A weapon with less left
+ * still fights at full strength, then breaks (0), and the next usable
+ * weapon they carry is equipped (weapon order). Fighting bare-handed costs
+ * the fight score in health instead (never below 1; at 1 already, it kills).
  */
 export function resolveEncounters(draft: GameState, rng: Rng, tactics: Tactics): void {
   const d100 = () => rng.int(1, COMBAT_RULES.dieSides);
@@ -39,8 +46,11 @@ export function resolveEncounters(draft: GameState, rng: Rng, tactics: Tactics):
     const log = (message: string, tone: 'info' | 'success' | 'warn' | 'danger') =>
       addLog(draft, { turn: draft.turnsElapsed, tone, locationId: location.id, message });
 
-    // Flee?
-    if ((tactics[mission.id] ?? 'fight') === 'flee') {
+    // Flee? Not with someone carrying too much: they stay and fight.
+    const tooHeavy = partyTooHeavy(party);
+    if ((tactics[mission.id] ?? 'fight') === 'flee' && tooHeavy) {
+      log(`The group couldn’t flee: ${tooHeavy.split(' (')[0]}. They had to fight.`, 'warn');
+    } else if ((tactics[mission.id] ?? 'fight') === 'flee') {
       const target = fleeTarget(party).result;
       const roll = d100();
       if (roll < target) {
@@ -60,6 +70,7 @@ export function resolveEncounters(draft: GameState, rng: Rng, tactics: Tactics):
 
     // Fight.
     const fight = partyFightScore(party).result;
+    wearWeapons(party, log);
     const threat = Math.max(0, mission.encounter.threat - fight);
     if (threat === 0) {
       delete mission.encounter;
@@ -88,6 +99,43 @@ export function resolveEncounters(draft: GameState, rng: Rng, tactics: Tactics):
     }
     log(
       `The horde has ${threat} threat left (${chanceBelow(fleeTarget(party).result)}% chance to flee).`,
+      'warn',
+    );
+  }
+}
+
+/**
+ * After the group's blows land: each fighter's equipped weapon loses their
+ * fight score in durability (broken ones are swapped). Fighting bare-handed
+ * costs that much health instead, but never below 1, unless they were
+ * already at 1: then it kills them (their blows still counted).
+ */
+function wearWeapons(
+  party: Human[],
+  log: (message: string, tone: 'warn' | 'danger') => void,
+): void {
+  for (const human of party) {
+    const weapon = equippedWeapon(human);
+    if (!weapon) {
+      const hurt = fightScore(human).result;
+      const health = human.stats.health;
+      human.stats.health = health <= 1 ? 0 : Math.max(1, health - hurt);
+      log(
+        human.stats.health === 0
+          ? `${human.info.firstName} fought bare-handed with nothing left to give.`
+          : `${human.info.firstName} fought bare-handed (−${health - human.stats.health} health).`,
+        human.stats.health === 0 ? 'danger' : 'warn',
+      );
+      continue;
+    }
+    const index = human.inventory.indexOf(weapon);
+    const left = Math.max(0, (weapon.durability ?? 0) - fightScore(human).result);
+    human.inventory = human.inventory.map((s, i) => (i === index ? { ...s, durability: left } : s));
+    if (left > 0) continue;
+    human.inventory = ensureEquipped(human.inventory);
+    const next = equippedWeapon(human);
+    log(
+      `${human.info.firstName}'s ${ITEMS[weapon.item].name} broke.${next ? ` They switched to their ${ITEMS[next.item].name}.` : ''}`,
       'warn',
     );
   }

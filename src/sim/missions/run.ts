@@ -3,6 +3,7 @@ import type { GameState } from '../state';
 import type { MissionOrder } from './mission';
 import { canAssign } from './orders';
 import { missionSchedule, totalTurns } from './schedule';
+import { drivingCheck } from './vehicles';
 
 /**
  * Turn phases for missions. Both mutate an Immer draft inside resolveTurn().
@@ -21,12 +22,14 @@ export function startMissions(draft: GameState, orders: readonly MissionOrder[])
       .slice(0, max);
     if (humanIds.length === 0) continue;
     for (const id of humanIds) sent.add(id);
+    const party = draft.humans.filter((h) => humanIds.includes(h.id));
     draft.missions.push({
       id: `m${draft.turnsElapsed}-${order.locationId}-${order.kind}`,
       kind: order.kind,
       locationId: order.locationId,
       humanIds,
       startedAtTurn: draft.turnsElapsed,
+      outboundByVehicle: drivingCheck(party).drives,
     });
   }
 }
@@ -47,7 +50,7 @@ export function advanceMissions(draft: GameState): void {
       draft.missions = draft.missions.filter((m) => m.id !== mission.id);
       continue;
     }
-    const schedule = missionSchedule(mission.kind, location.distance);
+    const schedule = missionSchedule(mission.kind, location.distance, mission);
     const done = draft.turnsElapsed - mission.startedAtTurn + 1; // including this turn
     const total = totalTurns(schedule);
 

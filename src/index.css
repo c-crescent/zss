@@ -40,3 +40,35 @@
 body {
   @apply bg-surface text-ink antialiased;
 }
+
+/*
+ * Cursors match what an element does. Tailwind v4 no longer gives buttons a
+ * pointer, so every clickable kind gets one here (utility classes such as
+ * cursor-help or disabled:cursor-not-allowed still win, being a later layer).
+ * Anything disabled shows "not allowed".
+ */
+@layer base {
+  button,
+  summary,
+  select,
+  [role='button'],
+  [role='menuitem'],
+  [role='tab'],
+  [role='option'],
+  input[type='radio'],
+  input[type='checkbox'],
+  input[type='range'],
+  label:has(> input[type='radio']),
+  label:has(> input[type='checkbox']) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  label:has(> input:disabled),
+  [data-disabled],
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+}

@@ -57,10 +57,11 @@ describe('sortInventory', () => {
       'First Aid Kit',
       'Painkillers',
     ]);
+    // Consumables before materials, each alphabetical.
     expect(names(inventoryOf('wood', 'batteries', 'rope', 'components'))).toEqual([
       'Batteries',
-      'Components',
       'Rope',
+      'Components',
       'Wood',
     ]);
   });

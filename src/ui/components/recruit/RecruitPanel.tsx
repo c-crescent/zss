@@ -96,7 +96,7 @@ function CandidateCard({ human, onPick }: { human: Human; onPick: () => void }) 
 
       {human.inventory.length > 0 && (
         <p className="mt-2 text-xs text-muted">
-          Brings to the base:{' '}
+          Carries:{' '}
           <span className="text-ink">
             {human.inventory
               .map((s) =>

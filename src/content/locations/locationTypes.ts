@@ -18,16 +18,16 @@ export interface LocationTypeDef {
 }
 
 export const LOCATION_TYPES = {
-  gasStation: { name: 'Gas Station', categories: ['resource', 'food', 'vehicle'] },
+  gasStation: { name: 'Gas Station', categories: ['consumable', 'material', 'food', 'vehicle'] },
   pharmacy: { name: 'Pharmacy', categories: ['medicine', 'food'] },
-  supermarket: { name: 'Supermarket', categories: ['food', 'medicine', 'resource'] },
-  hardwareStore: { name: 'Hardware Store', categories: ['resource', 'weapon'] },
+  supermarket: { name: 'Supermarket', categories: ['food', 'medicine', 'consumable', 'material'] },
+  hardwareStore: { name: 'Hardware Store', categories: ['consumable', 'material', 'weapon'] },
   policeStation: { name: 'Police Station', categories: ['weapon', 'medicine', 'vehicle'] },
-  school: { name: 'School', categories: ['food', 'medicine', 'resource'] },
+  school: { name: 'School', categories: ['food', 'medicine', 'consumable', 'material'] },
   hospital: { name: 'Hospital', categories: ['medicine', 'food'] },
-  house: { name: 'House', categories: ['food', 'medicine', 'resource', 'weapon'] },
-  farm: { name: 'Farm', categories: ['food', 'resource', 'vehicle'] },
-  campsite: { name: 'Campsite', categories: ['food', 'resource', 'weapon'] },
+  house: { name: 'House', categories: ['food', 'medicine', 'consumable', 'material', 'weapon'] },
+  farm: { name: 'Farm', categories: ['food', 'consumable', 'material', 'vehicle'] },
+  campsite: { name: 'Campsite', categories: ['food', 'consumable', 'material', 'weapon'] },
 } as const satisfies Record<string, LocationTypeDef>;
 
 export type LocationTypeId = keyof typeof LOCATION_TYPES;

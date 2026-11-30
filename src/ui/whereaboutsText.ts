@@ -16,7 +16,7 @@ export function whereaboutsText(where: Whereabouts): { title: string; detail?: s
       switch (where.phase) {
         case 'outbound':
           return {
-            title: `Travelling to ${where.location.name}`,
+            title: `${where.mission.outboundByVehicle ? 'Driving' : 'Travelling'} to ${where.location.name}`,
             detail: `Arrives in ${duration(where.turnsLeftInPhase ?? 0)}`,
           };
         case 'onSite':
@@ -31,7 +31,9 @@ export function whereaboutsText(where: Whereabouts): { title: string; detail?: s
           };
         case 'return':
           return {
-            title: `Returning from ${where.location.name}`,
+            title: where.mission.returnByVehicle
+              ? `Driving back from ${where.location.name}`
+              : `Returning from ${where.location.name}`,
             detail: `Back in ${duration(where.turnsLeft ?? 0)}`,
           };
       }

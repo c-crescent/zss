@@ -13,6 +13,7 @@ import { STAT_LABEL } from '../../labels';
 import { Tip } from '../Tip';
 import { FormulaTip } from './FormulaTip';
 import { InventoryList } from './InventoryList';
+import { StoreMaterialsButton } from './StoreMaterialsButton';
 import { PipCounter } from './PipCounter';
 import { RelationshipList } from './RelationshipList';
 import { SkillList } from './SkillList';
@@ -108,6 +109,7 @@ export function SurvivorDetails({ human, group }: { human: Human; group: readonl
           <div data-scroll className="max-h-72 overflow-y-auto pr-1">
             <InventoryList human={human} />
           </div>
+          <StoreMaterialsButton humanId={human.id} />
         </Section>
         <div className="mt-auto">
           <Section title="Relationships" meta={`${Object.keys(info.relationships).length} people`}>

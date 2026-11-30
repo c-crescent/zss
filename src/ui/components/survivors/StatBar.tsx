@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { barTone, type BarTone } from '../../barTone';
+import { barTone, loadTone, type BarTone } from '../../barTone';
 import { StatName, StatTip } from './StatTip';
 
 const FILL: Record<BarTone, string> = {
@@ -14,7 +14,8 @@ interface StatBarProps {
   max: number;
   /**
    * For bars that fill up as things get worse, such as encumbrance. The
-   * colour then follows the space left: yellow once half full, red at 80%.
+   * colour then follows the load: yellow from 80% full, red only once
+   * it's over (see loadTone).
    */
   fillMeansBad?: boolean;
   /** Formats the numbers in the label, e.g. formatKg. */
@@ -36,7 +37,7 @@ export function StatBar({
   tip,
 }: StatBarProps) {
   const pct = max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0;
-  const tone = fillMeansBad ? barTone(max - value, max) : barTone(value, max);
+  const tone = fillMeansBad ? loadTone(value, max) : barTone(value, max);
   return (
     <StatTip label={label} tip={tip}>
       <div className="flex justify-between text-xs">

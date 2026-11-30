@@ -15,7 +15,7 @@ import type { AttributeId } from './attributes';
  * A test (humans.test.ts) checks every occupation follows this rule.
  *
  * Changes are applied on top of the random starting attributes, and the
- * result still stays within 1–10.
+ * result still stays within 1–20.
  *
  * To add an occupation: copy an entry below. The key (e.g. `busDriver`) is the
  * id used in code and saves; `name` is shown to the player. Every survivor

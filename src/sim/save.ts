@@ -20,7 +20,7 @@ import type { GameState } from './state';
  * After release: also add a migration from the previous version to
  * MIGRATIONS, and a test that loads an old-version save.
  */
-export const SAVE_VERSION = 17; // 17: starting skills as a 15-point spread
+export const SAVE_VERSION = 25; // 25: fortifying survivors
 
 export const GameStateSchema = z.object({
   seed: z.string().min(1),
@@ -47,6 +47,13 @@ export const GameStateSchema = z.object({
       place: z.string(),
     }),
   ),
+  caravan: z
+    .object({
+      arrivedAtTurn: z.number().int().nonnegative(),
+      leavesAtTurn: z.number().int().nonnegative(),
+      stock: InventorySchema,
+    })
+    .nullable(),
 }) as z.ZodType<GameState>;
 
 export interface SaveFile {

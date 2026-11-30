@@ -3,6 +3,14 @@ import type { FacilityId, MissionKindId } from '@/content';
 import { AUTOSAVE_SLOT, loadGame, saveGame } from '@/persistence/db';
 import {
   acceptNpc,
+  applyMedicine,
+  equipWeapon,
+  repairWeapon,
+  storeMaterials,
+  setFortifying,
+  canTrade,
+  canFortify,
+  trade,
   assignBuilder,
   declineNpc,
   intimidateNpc,
@@ -32,6 +40,7 @@ import {
   type MissionOrder,
   type SkillAllocation,
   type Tactic,
+  type TradeOffer,
 } from '@/sim';
 
 /**
@@ -72,6 +81,18 @@ interface GameStore {
   persuadeNpc: (locationId: string) => boolean;
   /** Scares off a hostile survivor. Returns false if it went wrong (horde alerted). Instant. */
   intimidateNpc: (locationId: string) => boolean;
+  /** Assigns (true) or takes off (false) a survivor fortifying the base. Returns why not, or null. */
+  setFortifying: (humanId: HumanId, on: boolean) => string | null;
+  /** Trades with the caravan at the base. Returns why not, or null. Instant. */
+  tradeWithCaravan: (offer: TradeOffer) => string | null;
+  /** A survivor at base puts every material they carry into storage. Instant. */
+  storeMaterials: (humanId: HumanId) => void;
+  /** A survivor uses one repair item (Whetstone, Ammo…) on a weapon of theirs. Instant. */
+  repairWith: (humanId: HumanId, stackIndex: number) => void;
+  /** A survivor equips the weapon at `stackIndex` of their inventory. Instant. */
+  equipWeapon: (humanId: HumanId, stackIndex: number) => void;
+  /** A survivor uses one of a medicine stack in their inventory. Instant. */
+  takeMedicine: (humanId: HumanId, stackIndex: number) => void;
   /** Sends a visiting group home. Instant. */
   leave: (locationId: string) => void;
   /** Spends a survivor's skill points. Returns why not, or null. */
@@ -182,6 +203,49 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     set({ game: state });
     void saveGame(AUTOSAVE_SLOT, state);
     return quietly;
+  },
+
+  setFortifying: (humanId, on) => {
+    const error = on ? canFortify(get().game, humanId) : null;
+    if (error) return error;
+    const game = setFortifying(get().game, humanId, on);
+    // A fortifier stays at the base, so drop any mission they were set up for.
+    set({ game, orders: on ? unassignFromOrders(get().orders, humanId) : get().orders });
+    void saveGame(AUTOSAVE_SLOT, game);
+    return null;
+  },
+
+  tradeWithCaravan: (offer) => {
+    const error = canTrade(get().game, offer);
+    if (error) return error;
+    const game = trade(get().game, offer);
+    set({ game });
+    void saveGame(AUTOSAVE_SLOT, game);
+    return null;
+  },
+
+  storeMaterials: (humanId) => {
+    const game = storeMaterials(get().game, humanId);
+    set({ game });
+    void saveGame(AUTOSAVE_SLOT, game);
+  },
+
+  repairWith: (humanId, stackIndex) => {
+    const game = repairWeapon(get().game, humanId, stackIndex);
+    set({ game });
+    void saveGame(AUTOSAVE_SLOT, game);
+  },
+
+  equipWeapon: (humanId, stackIndex) => {
+    const game = equipWeapon(get().game, humanId, stackIndex);
+    set({ game });
+    void saveGame(AUTOSAVE_SLOT, game);
+  },
+
+  takeMedicine: (humanId, stackIndex) => {
+    const game = applyMedicine(get().game, humanId, stackIndex);
+    set({ game });
+    void saveGame(AUTOSAVE_SLOT, game);
   },
 
   leave: (locationId) => {

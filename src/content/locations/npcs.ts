@@ -37,15 +37,13 @@ export const NPC_ATTITUDE_IDS = Object.keys(NPC_ATTITUDES) as NpcAttitudeId[];
 
 /**
  * Other survivors met on a visit. A friendly one offers to join; a neutral
- * one can be asked once: d100 below the group's best Charm × `persuadePer`
- * and they join, otherwise they turn the offer down. A hostile one can be
- * scared off: d100 below the group's best Intimidate × `intimidatePer` and
+ * one can be asked once: d100 below the group's best Charm and they join,
+ * otherwise they turn the offer down. A hostile one can be scared off: d100
+ * below the group's best Intimidate and
  * they leave quietly; otherwise they still leave, but the noise draws more
  * zombies (the location's tier goes up one) and alerts the horde.
  */
 export const NPC_RULES = {
   persuadeSkill: 'charm',
-  persuadePer: 3,
   intimidateSkill: 'intimidate',
-  intimidatePer: 3,
 } as const;

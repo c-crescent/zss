@@ -16,7 +16,7 @@ describe('base content', () => {
   });
 
   it('uses construction materials that are real resource items', () => {
-    for (const m of CONSTRUCTION_MATERIALS) expect(ITEMS[m].category).toBe('resource');
+    for (const m of CONSTRUCTION_MATERIALS) expect(ITEMS[m].category).toBe('material');
   });
 
   it('has sensible base rules', () => {

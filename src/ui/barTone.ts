@@ -16,3 +16,15 @@ export function barTone(value: number, max: number): BarTone {
   if (fraction <= BAR_WARN_AT) return 'warn';
   return 'ok';
 }
+
+/** At or above this fraction of capacity, a load bar (encumbrance) turns yellow. */
+export const LOAD_WARN_AT = 0.8;
+
+/**
+ * Colour of a bar that fills up as things get worse (encumbrance): yellow
+ * from 80% full, red only once it's over capacity (over-encumbered).
+ */
+export function loadTone(value: number, max: number): BarTone {
+  if (value > max) return 'danger';
+  return max > 0 && value / max >= LOAD_WARN_AT ? 'warn' : 'ok';
+}

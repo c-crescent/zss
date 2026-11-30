@@ -8,7 +8,7 @@ import {
   itemDef,
   type ZombieTierId,
 } from '@/content';
-import { relationshipTier, skillValue, type Human, type Worked } from '../humans';
+import { equippedWeapon, relationshipTier, skillValue, type Human, type Worked } from '../humans';
 
 /**
  * The formulas behind looting, hordes, fighting and fleeing. Each returns a
@@ -90,33 +90,29 @@ export function hordeThreat(zombies: ZombieTierId): Worked {
 }
 
 /**
- * A survivor's fight score: the highest of every way they could fight.
- *   - each weapon they carry: its skill + its damage (Firearms 3 + Pistol 30
- *     = 33 beats Melee Weapons 8 + Baseball Bat 12 = 20)
- *   - bare hands: Unarmed + Strength (Strength is the bonus damage)
+ * A survivor's fight score: with their equipped weapon (see
+ * humans/weapons.ts), its damage + their skill with it (Pistol 30 +
+ * Firearms 3 = 33); with no weapon equipped, bare hands: Unarmed + Strength
+ * (Strength is the bonus damage).
  */
 export function fightScore(human: Fighter): Worked {
+  const weapon = equippedWeapon(human);
+  const def = weapon ? itemDef(weapon.item) : null;
+  if (weapon && def?.category === 'weapon') {
+    const skill = WEAPON_TYPES[def.weaponType].skill;
+    return {
+      formula: `${ITEMS[weapon.item].name} damage + ${SKILLS[skill].name}`,
+      working: `${def.damage} + ${skillValue(human, skill)}`,
+      result: def.damage + skillValue(human, skill),
+    };
+  }
   const unarmed = skillValue(human, COMBAT_RULES.unarmedSkill);
   const strength = human.attributes[COMBAT_RULES.unarmedBonusAttribute];
-  let best: Worked = {
+  return {
     formula: `${SKILLS[COMBAT_RULES.unarmedSkill].name} + ${ATTRIBUTES[COMBAT_RULES.unarmedBonusAttribute].name} (bare hands)`,
     working: `${unarmed} + ${strength}`,
     result: unarmed + strength,
   };
-  for (const stack of human.inventory) {
-    const def = itemDef(stack.item);
-    if (def.category !== 'weapon') continue;
-    const skill = WEAPON_TYPES[def.weaponType].skill;
-    const score = skillValue(human, skill) + def.damage;
-    if (score > best.result) {
-      best = {
-        formula: `${SKILLS[skill].name} + ${ITEMS[stack.item].name} damage`,
-        working: `${skillValue(human, skill)} + ${def.damage}`,
-        result: score,
-      };
-    }
-  }
-  return best;
 }
 
 /** The group's total fight score: everyone's fight score added up. */
@@ -130,47 +126,40 @@ export function partyFightScore(party: readonly Member[]): Worked {
   };
 }
 
-/** One survivor's flee skills: Reflexes + Climb + Swim (+ Driving if they have a vehicle). */
+/** One survivor's flee skills: Reflexes + Athletics. */
 function fleeTotal(human: Fighter): number {
-  const hasVehicle = human.inventory.some((s) => ITEMS[s.item].category === 'vehicle');
-  const skills = [
-    ...COMBAT_RULES.fleeSkills,
-    ...(hasVehicle ? [COMBAT_RULES.fleeVehicleSkill] : []),
-  ];
-  return skills.reduce((sum, skill) => sum + skillValue(human, skill), 0);
+  return COMBAT_RULES.fleeSkills.reduce((sum, skill) => sum + skillValue(human, skill), 0);
 }
 
 /**
  * The number a flee roll must beat: the group's average of each survivor's
- * Reflexes + Climb + Swim (+ Driving, only if that survivor has a vehicle).
- * The group escapes if a d100 roll comes up lower.
+ * Reflexes + Athletics, plus teamwork and luck. The group escapes if a d100
+ * roll comes up lower.
  */
 export function fleeTarget(party: readonly Member[]): Worked {
   const totals = party.map(fleeTotal);
   const team = teamwork(party).result;
   const luck = groupLuck(party).result;
-  const names = [...COMBAT_RULES.fleeSkills, COMBAT_RULES.fleeVehicleSkill].map(
-    (s) => SKILLS[s].name,
-  );
+  const names = COMBAT_RULES.fleeSkills.map((s) => SKILLS[s].name);
   const avg =
     totals.length > 1 ? `(${totals.join(' + ')}) ÷ ${totals.length}` : `${totals[0] ?? 0}`;
   return {
-    formula: `average of ${names.slice(0, 3).join(' + ')} (+ ${names[3]} with a vehicle), + teamwork + luck`,
+    formula: `average of ${names.join(' + ')}, + teamwork + luck`,
     working: `${avg} + ${team} + ${luck}`,
     result: round1(average(totals) + team + luck),
   };
 }
 
 /**
- * The number a survivor's dodge roll must come in under: their own Dodge
+ * The number a survivor's dodge roll must come in under: their own Reflexes
  * plus their own Luck (dodging is personal, unlike the group's checks).
  * Lower on a d100 and they take no damage.
  */
 export function dodgeTarget(human: Pick<Human, 'attributes' | 'trainedSkills'>): Worked {
-  const dodge = skillValue(human, 'dodge');
+  const dodge = skillValue(human, COMBAT_RULES.dodgeSkill);
   const luck = human.attributes[COMBAT_RULES.luckAttribute];
   return {
-    formula: `${SKILLS.dodge.name} + ${ATTRIBUTES[COMBAT_RULES.luckAttribute].name}`,
+    formula: `${SKILLS[COMBAT_RULES.dodgeSkill].name} + ${ATTRIBUTES[COMBAT_RULES.luckAttribute].name}`,
     working: `${dodge} + ${luck}`,
     result: dodge + luck,
   };

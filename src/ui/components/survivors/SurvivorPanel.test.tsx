@@ -28,28 +28,28 @@ const survivor = (id: string) =>
 const endTurn = () => fireEvent.click(screen.getByRole('button', { name: /end turn/i }));
 
 describe('Survivor panel as the level-up panel', () => {
-  it('opens when a survivor levels up, with their 5 points to spend', () => {
+  it('opens when a survivor levels up, with their 15 points to spend', () => {
     aboutToLevel(['h1']);
     render(<App />);
     endTurn();
     const h = survivor('h1');
-    expect(h.stats).toMatchObject({ level: 2, skillPoints: 5 });
+    expect(h.stats).toMatchObject({ level: 2, skillPoints: 15 });
 
     const panel = screen.getByRole('dialog', { name: `${fullName(h)}: Level up!` });
     expect(panel).toHaveTextContent('Reached level 2!');
-    expect(within(panel).getByTestId('points-left')).toHaveTextContent('5');
+    expect(within(panel).getByTestId('points-left')).toHaveTextContent('15');
     // The rest of the survivor's details are right there too.
     expect(within(panel).getByRole('region', { name: 'Inventory' })).toBeInTheDocument();
 
     const before = skillValue(h, 'stealth');
     const add = within(panel).getByRole('button', { name: 'Add a point to Stealth' });
     for (let i = 0; i < 3; i++) fireEvent.click(add);
-    fireEvent.click(within(panel).getByRole('button', { name: 'Add a point to Climb' }));
-    expect(within(panel).getByTestId('points-left')).toHaveTextContent('1');
+    fireEvent.click(within(panel).getByRole('button', { name: 'Add a point to Athletics' }));
+    expect(within(panel).getByTestId('points-left')).toHaveTextContent('11');
     fireEvent.click(within(panel).getByRole('button', { name: 'Spend 4 points' }));
 
     expect(skillValue(survivor('h1'), 'stealth')).toBe(before + 3);
-    expect(survivor('h1').stats.skillPoints).toBe(1);
+    expect(survivor('h1').stats.skillPoints).toBe(11);
   });
 
   it('will not add more than the points available', () => {
@@ -57,8 +57,8 @@ describe('Survivor panel as the level-up panel', () => {
     render(<App />);
     endTurn();
     const panel = screen.getByRole('dialog', { name: /Level up!/ });
-    const add = within(panel).getByRole('button', { name: 'Add a point to Swim' });
-    for (let i = 0; i < 5; i++) fireEvent.click(add);
+    const add = within(panel).getByRole('button', { name: 'Add a point to Athletics' });
+    for (let i = 0; i < 15; i++) fireEvent.click(add);
     expect(add).toBeDisabled();
     expect(within(panel).getByTestId('points-left')).toHaveTextContent('0');
   });
@@ -80,13 +80,13 @@ describe('Survivor panel as the level-up panel', () => {
     render(<App />);
     endTurn();
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(survivor('h1').stats.skillPoints).toBe(5);
+    expect(survivor('h1').stats.skillPoints).toBe(15);
 
     const name = fullName(survivor('h1'));
     const card = screen.getByRole('article', { name });
-    expect(card).toHaveTextContent('+5');
+    expect(card).toHaveTextContent('+15');
     fireEvent.click(within(card).getByRole('button', { name: new RegExp(name) }));
     const panel = screen.getByRole('dialog', { name });
-    expect(within(panel).getByTestId('points-left')).toHaveTextContent('5');
+    expect(within(panel).getByTestId('points-left')).toHaveTextContent('15');
   });
 });

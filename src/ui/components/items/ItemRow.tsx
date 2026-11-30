@@ -1,6 +1,16 @@
-import type { ReactNode } from 'react';
-import { itemDef } from '@/content';
-import type { InventoryStack } from '@/sim';
+import { useRef, type ReactNode } from 'react';
+import { itemDef, SKILLS, WEAPON_TYPES, type ItemDef } from '@/content';
+import {
+  canApplyMedicine,
+  canEquipWeapon,
+  canRepair,
+  repairTarget,
+  type Human,
+  medicineHealth,
+  weaponDamage,
+  type HumanId,
+  type InventoryStack,
+} from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { duration, formatKg } from '../../format';
 import { barTone } from '../../barTone';
@@ -14,15 +24,30 @@ interface ItemRowProps {
   compact?: boolean;
   /** A button shown at the end of the row, e.g. transfer. */
   action?: ReactNode;
+  /**
+   * For a survivor's own inventory: their id and the stack's index there
+   * (the stored index, not the display position). Medicine names then become
+   * buttons that use one, weapon names buttons that equip it; the equipped
+   * weapon shows a green (E), and weapon damage shows as base + their skill.
+   */
+  usableBy?: { humanId: HumanId; stackIndex: number };
 }
 
 /**
  * One item stack: name (hover for details), count, category tag, how long
- * food has left, and total weight (not for vehicles, which weigh nothing).
+ * food has left, and total weight (not for vehicles, which weigh nothing;
+ * clicking it does the row's action, like moving the item).
  * Used for survivors, the base and scouted locations.
  */
-export function ItemRow({ stack, compact = false, action }: ItemRowProps) {
+export function ItemRow({ stack, compact = false, action, usableBy }: ItemRowProps) {
   const turnsElapsed = useGameStore((s) => s.game.turnsElapsed);
+  const game = useGameStore((s) => s.game);
+  const actionRef = useRef<HTMLSpanElement>(null);
+  const takeMedicine = useGameStore((s) => s.takeMedicine);
+  const equip = useGameStore((s) => s.equipWeapon);
+  const repairWith = useGameStore((s) => s.repairWith);
+  const owner = usableBy && game.humans.find((h) => h.id === usableBy.humanId);
+  const damage = owner ? weaponDamage(owner, stack) : null;
   const def = itemDef(stack.item);
   const turnsLeft =
     stack.expiresAtTurn === undefined ? undefined : stack.expiresAtTurn - turnsElapsed;
@@ -30,11 +55,45 @@ export function ItemRow({ stack, compact = false, action }: ItemRowProps) {
 
   return (
     <li className={`flex items-baseline gap-2 ${compact ? 'text-xs' : 'text-sm'}`}>
-      <Tip content={<ItemTip stack={stack} turnsLeft={turnsLeft} />}>
-        <span tabIndex={0} className="cursor-help">
-          {def.name}
+      {usableBy && def.category === 'medicine' ? (
+        <ClickableName
+          name={def.name}
+          label={`Use ${def.name}`}
+          details={<ItemTip stack={stack} turnsLeft={turnsLeft} />}
+          blocked={canApplyMedicine(game, usableBy.humanId, usableBy.stackIndex)}
+          hint={`Click to use one: −${def.heals} trauma, +${medicineHealth(def.heals)} health.`}
+          onClick={() => takeMedicine(usableBy.humanId, usableBy.stackIndex)}
+        />
+      ) : usableBy && owner && def.category === 'consumable' && def.repairs ? (
+        <ClickableName
+          name={def.name}
+          label={`Repair with ${def.name}`}
+          details={<ItemTip stack={stack} turnsLeft={turnsLeft} />}
+          blocked={canRepair(game, usableBy.humanId, usableBy.stackIndex)}
+          hint={repairHint(owner, usableBy.stackIndex, def.repairs.amount)}
+          onClick={() => repairWith(usableBy.humanId, usableBy.stackIndex)}
+        />
+      ) : usableBy && def.category === 'weapon' && !stack.equipped ? (
+        <ClickableName
+          name={def.name}
+          label={`Equip ${def.name}`}
+          details={<ItemTip stack={stack} turnsLeft={turnsLeft} />}
+          blocked={canEquipWeapon(game, usableBy.humanId, usableBy.stackIndex)}
+          hint="Click to equip: they fight with this from now on."
+          onClick={() => equip(usableBy.humanId, usableBy.stackIndex)}
+        />
+      ) : (
+        <Tip content={<ItemTip stack={stack} turnsLeft={turnsLeft} />}>
+          <span tabIndex={0} className="cursor-help">
+            {def.name}
+          </span>
+        </Tip>
+      )}
+      {stack.equipped && (
+        <span className="text-xs font-semibold text-success" title="Equipped: fights with this">
+          (E)
         </span>
-      </Tip>
+      )}
       {/* Weapons and vehicles never stack: show durability (and damage) instead of a count. */}
       {def.category === 'weapon' || def.category === 'vehicle' ? (
         <span
@@ -54,10 +113,18 @@ export function ItemRow({ stack, compact = false, action }: ItemRowProps) {
         <span
           className="text-xs whitespace-nowrap text-danger tabular-nums"
           data-testid="damage"
-          aria-label={`Damage ${def.damage}`}
-          title="Damage"
+          aria-label={
+            damage
+              ? `Damage ${damage.base} + ${weaponSkillName(def)} ${damage.skill}`
+              : `Damage ${def.damage}`
+          }
+          title={
+            damage
+              ? `Base damage + ${weaponSkillName(def)} = ${damage.total} (their fight score with it)`
+              : 'Damage'
+          }
         >
-          {def.damage} dmg
+          {damage ? `${damage.base} + ${damage.skill}` : def.damage} dmg
         </span>
       )}
       <span className="rounded bg-raised px-1.5 text-[10px] tracking-wide whitespace-nowrap text-muted uppercase">
@@ -73,12 +140,78 @@ export function ItemRow({ stack, compact = false, action }: ItemRowProps) {
       )}
       <span className="ml-auto flex items-baseline gap-2">
         {!compact && def.category !== 'vehicle' && (
-          <span className="text-muted tabular-nums" data-testid="item-weight">
+          // A bigger target for the row's move: clicking the weight presses
+          // the action button (the button stays the keyboard control).
+          <span
+            className={`text-muted tabular-nums ${action ? 'cursor-pointer hover:text-ink' : ''}`}
+            data-testid="item-weight"
+            onClick={() => {
+              const button = actionRef.current?.querySelector('button');
+              if (button && !button.disabled) button.click();
+            }}
+          >
             {formatKg(def.weight * stack.quantity)}
           </span>
         )}
-        {action}
+        <span ref={actionRef} className="contents">
+          {action}
+        </span>
       </span>
     </li>
+  );
+}
+
+/** "Click to repair: +25 durability to their Crowbar." */
+function repairHint(owner: Human, stackIndex: number, amount: number): string {
+  const target = repairTarget(owner, stackIndex);
+  const weapon = target === null ? undefined : owner.inventory[target];
+  return weapon
+    ? `Click to repair: +${amount} durability to their ${itemDef(weapon.item).name}.`
+    : '';
+}
+
+/** The skill a weapon uses, by name (e.g. "Melee Weapons"). */
+function weaponSkillName(def: Extract<ItemDef, { category: 'weapon' }>): string {
+  return SKILLS[WEAPON_TYPES[def.weaponType].skill].name;
+}
+
+/** An item name in a survivor's inventory that does something when clicked (use, equip). */
+function ClickableName({
+  name,
+  label,
+  details,
+  blocked,
+  hint,
+  onClick,
+}: {
+  name: string;
+  label: string;
+  details: ReactNode;
+  blocked: string | null;
+  hint: string;
+  onClick: () => void;
+}) {
+  return (
+    <Tip
+      content={
+        <div className="space-y-1">
+          {details}
+          <p className={blocked ? 'text-warn' : 'text-accent'}>{blocked ?? hint}</p>
+        </div>
+      }
+    >
+      {/* Wrapper keeps the tooltip working while the button is disabled. */}
+      <span tabIndex={blocked ? 0 : -1} className="inline-flex">
+        <button
+          type="button"
+          disabled={blocked !== null}
+          onClick={onClick}
+          aria-label={label}
+          className="text-accent underline decoration-dotted underline-offset-2 hover:text-ink disabled:cursor-not-allowed disabled:text-ink disabled:no-underline"
+        >
+          {name}
+        </button>
+      </span>
+    </Tip>
   );
 }

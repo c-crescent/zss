@@ -1,7 +1,7 @@
 /**
  * HUMAN ATTRIBUTES
  *
- * A survivor's innate qualities, from 1 (very poor) to 10 (exceptional).
+ * A survivor's innate qualities, from 1 (very poor) to 20 (exceptional).
  * The limits live in HUMAN_RULES (rules.ts).
  *
  * Each attribute adds its value to every skill linked to it (see skills.ts).
@@ -22,7 +22,8 @@ export const ATTRIBUTES = {
   strength: {
     name: 'Strength',
     short: 'STR',
-    description: 'Physical power and toughness. Affects health, close combat and resisting trauma.',
+    description:
+      'Physical power and toughness. Affects health, how much you can carry, close combat and resisting trauma.',
   },
   speed: {
     name: 'Speed',
@@ -32,12 +33,12 @@ export const ATTRIBUTES = {
   intelligence: {
     name: 'Intelligence',
     short: 'INT',
-    description: 'Knowledge and problem solving: technical, medical and natural.',
+    description: 'Knowledge and problem solving: technical and medical.',
   },
   perception: {
     name: 'Perception',
     short: 'PER',
-    description: 'Keen eyes and steady hands: aiming, driving and delicate work.',
+    description: 'Keen eyes and steady hands: aiming and moving unseen.',
   },
   mental: {
     name: 'Mental',

@@ -1,12 +1,17 @@
 import { BASE } from '@/content';
-import { humansOnMissions, totalItems } from '@/sim';
+import { humansOnMissions, totalFortification, totalItems } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { stackKey } from '../../itemLabels';
 import { sortInventory } from '../../sortItems';
 import { BaseMoveButton } from '../items/BaseMoveButton';
 import { ItemRow } from '../items/ItemRow';
 import { PopupPanel } from '../PopupPanel';
+import { BaseEvents } from './BaseEvents';
 import { FacilitiesSection } from './FacilitiesSection';
+import { FortificationTip } from './FortificationTip';
+import { FortifySection } from './FortifySection';
+import { Tip } from '../Tip';
+import { MaterialCounts } from './MaterialCounts';
 
 interface BasePanelProps {
   open: boolean;
@@ -38,14 +43,26 @@ export function BasePanel({ open, onOpenChange }: BasePanelProps) {
             </span>
           </span>
           <span>
-            Fortification <span className="text-ink tabular-nums">{game.base.fortification}</span>
+            <Tip content={<FortificationTip />}>
+              <span tabIndex={0} className="cursor-help underline decoration-dotted">
+                Fortification{' '}
+                <span className="text-ink tabular-nums">{totalFortification(game).result}</span>
+              </span>
+            </Tip>
           </span>
           <span>Home: {home.length ? home.map((h) => h.info.firstName).join(', ') : 'nobody'}</span>
+          <MaterialCounts />
         </span>
       }
     >
+      <div className="mb-4">
+        <BaseEvents />
+      </div>
       <div className="grid gap-5 md:grid-cols-2">
-        <FacilitiesSection />
+        <div className="space-y-4">
+          <FacilitiesSection />
+          <FortifySection />
+        </div>
 
         <section aria-label="Base inventory section">
           <h4 className="mb-1 flex justify-between text-xs tracking-wide text-muted uppercase">
