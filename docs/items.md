@@ -23,8 +23,9 @@ changes.
   random pool (location loot, caravan stock, base supplies, starting kits)
   draws from `FINDABLE_ITEM_IDS`, which leaves them out.
 - **Catalogue size:** 15 weapons of each type (melee, ranged, firearm),
-  10 vehicles, 10 medicines and 30 foods (15 for hunger, 7 for thirst, 8
-  for both) (a content test checks the counts, and that
+  10 vehicles, 10 medicines and 40 foods: 30 (15 for hunger, 7 for thirst,
+  8 for both) plus 10 vegetables (10 hunger and 10 thirst each; the
+  Garden's crops, also found like any food) (a content test checks the counts, and that
   every item name is unique). **Weapon prices** follow their total damage
   over their life: value ≈ damage × durability ×
   `WEAPON_TYPES[type].valuePerPoint` (melee 0.025, ranged 0.06, firearm

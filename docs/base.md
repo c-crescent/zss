@@ -76,3 +76,15 @@ changes.
   It's logged and the cook is unassigned. If the cook or an ingredient is
   gone by then, nothing is cooked or used. Meals spoil after 12 turns (3
   days) and are `cookedOnly`: never found (see [items.md](items.md)).
+- **Facility effects** (`src/sim/base/facilityEffects.ts`; numbers in
+  `FACILITY_EFFECTS`, `src/content/base/facilities.ts`). `base.builtAtTurn`
+  records when each facility was finished (turn 0 for a starting package's).
+  **Sleeping Area:** survivors resting at the base regain twice the stamina
+  (`restStamina`, used by `applyNeeds`). **Dining Area:** food eaten at the
+  base restores 20% more hunger and thirst, rounded (`foodRestores`, used by
+  `lookAfterThemselves`). **Garden:** from 5 days after it's finished
+  (`gardenFirstHarvestTurn`), the `growGarden` phase (after `cookMeals`)
+  adds a random vegetable (one of 10, `FACILITY_EFFECTS.garden.crops`;
+  turn stream) to base storage every turn; only the first harvest is
+  logged. The Garden's tooltip in the base panel shows the time to the
+  first harvest, then "Harvesting".

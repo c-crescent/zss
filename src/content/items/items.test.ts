@@ -1,4 +1,4 @@
-import { CONSTRUCTION_MATERIALS } from '../base';
+import { CONSTRUCTION_MATERIALS, FACILITY_EFFECTS } from '../base';
 import { SKILLS } from '../humans';
 import { ITEM_CATEGORY_IDS } from './categories';
 import { COOKING_RULES } from '../cooking';
@@ -96,12 +96,12 @@ describe('items', () => {
     expect(ITEM_IDS.filter((id) => ITEMS[id].category === 'medicine')).toHaveLength(10);
   });
 
-  it('has 30 foods to find, with plenty for hunger, for thirst and for both', () => {
+  it('has 40 foods to find (30 + 10 vegetables), with plenty for hunger, thirst and both', () => {
     const foods = ITEM_IDS.flatMap((id) => {
       const d = itemDef(id);
       return d.category === 'food' && !d.cookedOnly ? [d.restores] : [];
     });
-    expect(foods).toHaveLength(30);
+    expect(foods).toHaveLength(40);
     const count = (kind: (r: (typeof foods)[number]) => boolean) => foods.filter(kind).length;
     expect(count((r) => !!r.hunger && !r.thirst)).toBeGreaterThanOrEqual(5);
     expect(count((r) => !r.hunger && !!r.thirst)).toBeGreaterThanOrEqual(5);
@@ -125,6 +125,18 @@ describe('items', () => {
     ]);
     for (const id of Object.values(COOKING_RULES.meals)) {
       expect(FINDABLE_ITEM_IDS).not.toContain(id);
+    }
+  });
+
+  it('has 10 garden vegetables, each restoring 10 hunger and 10 thirst', () => {
+    const crops = FACILITY_EFFECTS.garden.crops;
+    expect(crops).toHaveLength(10);
+    expect(new Set(crops).size).toBe(10);
+    for (const id of crops) {
+      const d = itemDef(id);
+      expect(d.category).toBe('food');
+      if (d.category === 'food') expect(d.restores).toEqual({ hunger: 10, thirst: 10 });
+      expect(FINDABLE_ITEM_IDS).toContain(id);
     }
   });
 

@@ -9,6 +9,7 @@ import {
   type InventoryStack,
   type Worked,
 } from './humans';
+import { foodRestores, restStamina } from './base/facilityEffects';
 import { addLog } from './log';
 import { missionProgress, whereabouts } from './missions';
 import type { GameState } from './state';
@@ -62,7 +63,8 @@ const WATCHED = ['health', 'stamina', 'hunger', 'thirst'] as const;
  *   - busy (travelling, scouting, fighting, building): −stamina (double when
  *     fighting); every point spent is gained as experience, which can level
  *     them up
- *   - resting: +stamina (up to max; going over eases 1 more stress), −stress
+ *   - resting: +stamina (up to max; going over eases 1 more stress), −stress;
+ *     twice the stamina at a base with a Sleeping Area (restStamina)
  */
 export function applyNeeds(
   draft: GameState,
@@ -75,7 +77,8 @@ export function applyNeeds(
     s.thirst = Math.max(0, s.thirst - r.thirstPerTurn);
 
     if ((activities[human.id] ?? 'resting') === 'resting') {
-      gainStamina(human, r.restStaminaGain);
+      const atBase = whereabouts(draft, [], human.id).type === 'base';
+      gainStamina(human, restStamina(draft, atBase, r.restStaminaGain));
       s.stress = Math.max(0, s.stress - r.restStressRelief);
     } else {
       // Effort: stamina spent becomes experience. Fighting costs (and earns) double.
@@ -191,6 +194,7 @@ export function lookAfterThemselves(draft: GameState): void {
   const limit = SURVIVAL_RULES.eatAtOrBelow;
   for (const human of draft.humans) {
     const supplies = suppliesFor(draft, human);
+    const atBase = whereabouts(draft, [], human.id).type === 'base';
     const s = human.stats;
 
     for (const need of ['thirst', 'hunger'] as const) {
@@ -208,8 +212,10 @@ export function lookAfterThemselves(draft: GameState): void {
         if (!item) break;
         const def = itemDef(item);
         if (def.category !== 'food') break;
-        s.hunger = Math.min(statMax(human, 'hunger'), s.hunger + (def.restores.hunger ?? 0));
-        s.thirst = Math.min(statMax(human, 'thirst'), s.thirst + (def.restores.thirst ?? 0));
+        // More at a base with a Dining Area.
+        const gained = foodRestores(draft, atBase, def.restores);
+        s.hunger = Math.min(statMax(human, 'hunger'), s.hunger + gained.hunger);
+        s.thirst = Math.min(statMax(human, 'thirst'), s.thirst + gained.thirst);
         addLog(draft, {
           turn: draft.turnsElapsed,
           tone: 'info',

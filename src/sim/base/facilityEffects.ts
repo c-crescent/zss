@@ -1,0 +1,71 @@
+import { FACILITY_EFFECTS, ITEMS, type FacilityId, type FoodRestores } from '@/content';
+import { addItem } from '../humans';
+import { addLog } from '../log';
+import type { Rng } from '../rng';
+import type { GameState } from '../state';
+import { TURNS_PER_DAY } from '../time';
+
+/**
+ * What finished facilities do (numbers in FACILITY_EFFECTS,
+ * src/content/base/facilities.ts):
+ *   - Sleeping Area: resting at the base restores more stamina (see applyNeeds)
+ *   - Dining Area: food eaten at the base restores more (see lookAfterThemselves)
+ *   - Garden: from a few days after it's finished, a vegetable every turn
+ */
+
+/** Whether the base has finished building `facility`. */
+export const hasFacility = (state: Pick<GameState, 'base'>, facility: FacilityId) =>
+  state.base.facilities.includes(facility);
+
+/** Stamina a survivor regains resting this turn: `base`, more at a base with a Sleeping Area. */
+export function restStamina(state: Pick<GameState, 'base'>, atBase: boolean, base: number): number {
+  return atBase && hasFacility(state, 'sleepingArea')
+    ? base * FACILITY_EFFECTS.sleepingArea.restStaminaMultiplier
+    : base;
+}
+
+/** What food restores when eaten: its own amounts, more (rounded) at a base with a Dining Area. */
+export function foodRestores(
+  state: Pick<GameState, 'base'>,
+  atBase: boolean,
+  restores: FoodRestores,
+): { hunger: number; thirst: number } {
+  const m =
+    atBase && hasFacility(state, 'diningArea')
+      ? FACILITY_EFFECTS.diningArea.foodRestoresMultiplier
+      : 1;
+  return {
+    hunger: Math.round((restores.hunger ?? 0) * m),
+    thirst: Math.round((restores.thirst ?? 0) * m),
+  };
+}
+
+/** The turn the garden starts giving vegetables, or null without a garden. */
+export function gardenFirstHarvestTurn(state: Pick<GameState, 'base'>): number | null {
+  if (!hasFacility(state, 'garden')) return null;
+  const built = state.base.builtAtTurn.garden ?? 0;
+  return built + FACILITY_EFFECTS.garden.firstHarvestAfterDays * TURNS_PER_DAY;
+}
+
+/**
+ * Turn phase: a garden that's been growing long enough adds
+ * FACILITY_EFFECTS.garden.cropsPerTurn random vegetables to base storage
+ * (rolled from the turn stream, so only once a garden is ready).
+ */
+export function growGarden(draft: GameState, rng: Rng): void {
+  const first = gardenFirstHarvestTurn(draft);
+  if (first === null || draft.turnsElapsed < first) return;
+  const { crops, cropsPerTurn } = FACILITY_EFFECTS.garden;
+  const picked = Array.from({ length: cropsPerTurn }, () => rng.pick(crops));
+  for (const item of picked) {
+    draft.baseInventory = addItem(draft.baseInventory, item, 1, draft.turnsElapsed);
+  }
+  // Logged once, at the first harvest: every turn after would flood the log.
+  if (draft.turnsElapsed === first) {
+    addLog(draft, {
+      turn: draft.turnsElapsed,
+      tone: 'success',
+      message: `The garden’s first harvest: ${picked.map((i) => ITEMS[i].name).join(', ')}. It will give a vegetable every turn from now on.`,
+    });
+  }
+}

@@ -26,6 +26,8 @@ export interface BaseState {
   fortifierIds: HumanId[];
   /** Facilities that are finished, in the order they were completed. */
   facilities: FacilityId[];
+  /** When each finished facility was completed (GameState.turnsElapsed; 0 for ones a run starts with). */
+  builtAtTurn: Partial<Record<FacilityId, number>>;
   /** Facilities being built. */
   construction: Construction[];
   /** The meal being cooked this turn, or null (see cooking.ts). */
@@ -57,6 +59,7 @@ export function newBase(): BaseState {
     fortification: BASE_RULES.startingFortification,
     fortifierIds: [],
     facilities: [],
+    builtAtTurn: {},
     construction: [],
     cooking: null,
   };

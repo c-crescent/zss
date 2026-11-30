@@ -52,6 +52,7 @@ describe('a new base', () => {
       fortification: 0,
       fortifierIds: [],
       facilities: [],
+      builtAtTurn: {},
       construction: [],
       cooking: null,
     });

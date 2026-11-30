@@ -12,8 +12,10 @@ import type { ItemId } from '../items';
  * when building starts. Building then takes `buildTurns` turns
  * (4 turns = 1 day; the UI shows this in hours and days).
  *
- * Facilities have no gameplay effects yet; `description` says what each is
- * for. To add one, copy an entry below.
+ * `description` says what each is for. Facilities with gameplay effects so
+ * far: Kitchen (cooking, src/content/cooking.ts), Watchtower (sees events
+ * coming), and the ones in FACILITY_EFFECTS below. To add one, copy an
+ * entry below.
  */
 
 /** The items used as construction materials. */
@@ -50,7 +52,7 @@ export const FACILITIES = {
   },
   sleepingArea: {
     name: 'Sleeping Area',
-    description: 'Proper beds, so survivors actually rest.',
+    description: 'Proper beds: survivors resting at the base regain stamina twice as fast.',
     cost: { wood: 12, components: 4 },
     buildTurns: 6,
   },
@@ -74,13 +76,13 @@ export const FACILITIES = {
   },
   diningArea: {
     name: 'Dining Area',
-    description: 'Eating together keeps spirits up.',
+    description: 'Eating together: food eaten at the base restores 20% more hunger and thirst.',
     cost: { wood: 10, components: 2 },
     buildTurns: 4,
   },
   garden: {
     name: 'Garden',
-    description: 'Grow your own food.',
+    description: 'Grow your own food: from 5 days after it’s built, a vegetable every turn.',
     cost: { wood: 6, components: 2 },
     buildTurns: 6,
   },
@@ -113,3 +115,38 @@ export const FACILITIES = {
 export type FacilityId = keyof typeof FACILITIES;
 
 export const FACILITY_IDS = Object.keys(FACILITIES) as FacilityId[];
+
+/**
+ * What some finished facilities do (the numbers; the rules are in
+ * src/sim/base/facilityEffects.ts).
+ */
+export const FACILITY_EFFECTS = {
+  /** Survivors resting at the base gain this many times the usual stamina. */
+  sleepingArea: { restStaminaMultiplier: 2 },
+  /** Food eaten at the base restores this many times its hunger and thirst (rounded). */
+  diningArea: { foodRestoresMultiplier: 1.2 },
+  /**
+   * From `firstHarvestAfterDays` after it's finished, the garden adds
+   * `cropsPerTurn` random vegetables from `crops` to base storage every turn.
+   */
+  garden: {
+    firstHarvestAfterDays: 5,
+    cropsPerTurn: 1,
+    crops: [
+      'carrots',
+      'potatoes',
+      'tomatoes',
+      'cabbage',
+      'lettuce',
+      'cucumbers',
+      'onions',
+      'bellPeppers',
+      'zucchini',
+      'greenBeans',
+    ],
+  },
+} as const satisfies {
+  sleepingArea: { restStaminaMultiplier: number };
+  diningArea: { foodRestoresMultiplier: number };
+  garden: { firstHarvestAfterDays: number; cropsPerTurn: number; crops: readonly ItemId[] };
+};

@@ -248,6 +248,9 @@ export function advanceConstruction(draft: GameState): void {
     const builder = builderOf(draft, c);
     return builder !== null && c.workDone >= buildTime(c.facility, builder).result;
   });
-  for (const c of finished) draft.base.facilities.push(c.facility);
+  for (const c of finished) {
+    draft.base.facilities.push(c.facility);
+    draft.base.builtAtTurn[c.facility] = draft.turnsElapsed;
+  }
   draft.base.construction = draft.base.construction.filter((c) => !finished.includes(c));
 }

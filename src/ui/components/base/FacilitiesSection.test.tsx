@@ -64,4 +64,26 @@ describe('FacilitiesSection', () => {
     expect(within(section).queryByRole('list', { name: 'Built facilities' })).toBeNull();
     expect(section).not.toHaveTextContent('Nothing built yet.');
   });
+
+  it('shows when the garden will first harvest, then that it is harvesting', async () => {
+    const growing = {
+      ...withBase({ facilities: ['garden'], builtAtTurn: { garden: 0 } }),
+      turnsElapsed: 4,
+    };
+    show(growing);
+    fireEvent.focus(screen.getByTestId('facility-garden'));
+    expect((await screen.findAllByText(/^First harvest in /)).length).toBeGreaterThan(0);
+  });
+
+  it('says a ready garden is harvesting', async () => {
+    const ready = {
+      ...withBase({ facilities: ['garden'], builtAtTurn: { garden: 0 } }),
+      turnsElapsed: 30,
+    };
+    show(ready);
+    fireEvent.focus(screen.getByTestId('facility-garden'));
+    expect(
+      (await screen.findAllByText('Harvesting: a vegetable every turn.')).length,
+    ).toBeGreaterThan(0);
+  });
 });

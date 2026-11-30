@@ -20,6 +20,7 @@ export const BaseStateSchema: z.ZodType<BaseState> = z
     fortification: z.number().min(0),
     fortifierIds: z.array(z.string()),
     facilities: z.array(facilityId),
+    builtAtTurn: z.partialRecord(facilityId, z.number().int().nonnegative()),
     construction: z.array(
       z.object({
         facility: facilityId,

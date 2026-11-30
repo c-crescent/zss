@@ -33,6 +33,13 @@ export {
   rollsForExtraMeal,
   startCooking,
 } from './cooking';
+export {
+  foodRestores,
+  gardenFirstHarvestTurn,
+  growGarden,
+  hasFacility,
+  restStamina,
+} from './facilityEffects';
 export { canRenameBase, renameBase } from './rename';
 export { BaseStateSchema } from './schema';
 export { newBase, type BaseState, type Construction, type CookingJob } from './state';

@@ -38,6 +38,7 @@ export function newGame(
   for (const stack of pkg?.items ?? []) baseInventory = addStack(baseInventory, stack);
   const base = newBase();
   base.facilities = [...(pkg?.facilities ?? [])];
+  base.builtAtTurn = Object.fromEntries(base.facilities.map((f) => [f, 0]));
 
   return {
     seed,

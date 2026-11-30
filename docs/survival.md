@@ -12,10 +12,12 @@ changes.
   Turn phases, in order: `applyNeeds` (every turn −1 hunger, −7 thirst;
   busy survivors per `activityOf` — travelling, scouting, fighting,
   building — lose 5 stamina; resting ones, at base or visiting with no
-  horde, gain 15 stamina and lose 1 stress; any stamina gain that would go
+  horde, gain 15 stamina (30 at a base with a **Sleeping Area**) and lose 1
+  stress; any stamina gain that would go
   over the cap eases 1 more stress, via `gainStamina`), then `lookAfterThemselves`
   (hunger or thirst at or below 20: eat/drink one item at a time until
-  above 20, soonest-to-spoil first; trauma at max or health below 20: use
+  above 20, soonest-to-spoil first; food eaten at a base with a **Dining
+  Area** restores 20% more hunger and thirst, rounded; trauma at max or health below 20: use
   medicine, lowest `heals` first, until trauma is below max and health is
   20+; each use also heals
   `medicineHealth(heals, user)` = heals × 15 + the user's **Medicine** skill

@@ -1,0 +1,142 @@
+import { FACILITY_EFFECTS, type FacilityId } from '@/content';
+import { addItem, countItem, type Human } from '../humans';
+import { newGame } from '../newGame';
+import { deserialize, serialize } from '../save';
+import type { GameState } from '../state';
+import { TURNS_PER_DAY } from '../time';
+import { resolveTurn } from '../turn';
+import { assignBuilder, startBuilding } from './building';
+import { foodRestores, gardenFirstHarvestTurn, restStamina } from './facilityEffects';
+
+const h1 = (g: GameState) => g.humans.find((h) => h.id === 'h1') as Human;
+
+/** A new game with these facilities already built (at turn 0), and h1's stats changed. */
+function withFacilities(facilities: FacilityId[], stats: Partial<Human['stats']> = {}): GameState {
+  const game = newGame('FACILITIES');
+  return {
+    ...game,
+    // High fortification so no attack interrupts the many-turn tests.
+    base: {
+      ...game.base,
+      fortification: 100000,
+      facilities,
+      builtAtTurn: Object.fromEntries(facilities.map((f) => [f, 0])),
+    },
+    humans: game.humans.map((h) => (h.id === 'h1' ? { ...h, stats: { ...h.stats, ...stats } } : h)),
+  };
+}
+
+describe('Sleeping Area', () => {
+  it('doubles the stamina survivors regain resting at the base', () => {
+    const gain = (facilities: FacilityId[]) => {
+      const g = withFacilities(facilities, { stamina: 0 });
+      return h1(resolveTurn(g)).stats.stamina;
+    };
+    expect(gain([])).toBe(15);
+    expect(gain(['sleepingArea'])).toBe(30);
+    expect(FACILITY_EFFECTS.sleepingArea.restStaminaMultiplier).toBe(2);
+  });
+
+  it('only helps at the base', () => {
+    const g = withFacilities(['sleepingArea']);
+    expect(restStamina(g, true, 15)).toBe(30);
+    expect(restStamina(g, false, 15)).toBe(15);
+    expect(restStamina(withFacilities([]), true, 15)).toBe(15);
+  });
+});
+
+describe('Dining Area', () => {
+  /** h1 hungry at the base with only one tin of beans (25 hunger) to eat. */
+  const hungry = (facilities: FacilityId[]): GameState => {
+    const g = withFacilities(facilities, { hunger: 20 });
+    return {
+      ...g,
+      humans: g.humans.map((h) => (h.id === 'h1' ? { ...h, inventory: [] } : h)),
+      baseInventory: addItem([], 'cannedBeans', 1),
+    };
+  };
+
+  it('makes food eaten at the base restore 20% more', () => {
+    const without = h1(resolveTurn(hungry([]))).stats.hunger;
+    const withDining = h1(resolveTurn(hungry(['diningArea']))).stats.hunger;
+    expect(withDining - without).toBe(5); // 25 → 30
+  });
+
+  it('rounds, and only applies at the base', () => {
+    const g = withFacilities(['diningArea']);
+    expect(foodRestores(g, true, { hunger: 25 })).toEqual({ hunger: 30, thirst: 0 });
+    expect(foodRestores(g, true, { hunger: 8, thirst: 10 })).toEqual({ hunger: 10, thirst: 12 });
+    expect(foodRestores(g, false, { hunger: 25 })).toEqual({ hunger: 25, thirst: 0 });
+    expect(foodRestores(withFacilities([]), true, { thirst: 30 })).toEqual({
+      hunger: 0,
+      thirst: 30,
+    });
+  });
+});
+
+describe('Garden', () => {
+  const vegetables = (g: GameState) =>
+    FACILITY_EFFECTS.garden.crops.reduce((n, crop) => n + countItem(g.baseInventory, crop), 0);
+
+  /** A garden, an empty base, and survivors with plenty of their own food (so nobody eats from storage). */
+  const gardenGame = (): GameState => {
+    const g = withFacilities(['garden']);
+    return {
+      ...g,
+      baseInventory: [],
+      humans: g.humans.map((h) => ({
+        ...h,
+        inventory: addItem(addItem([], 'militaryRation', 30), 'waterJug', 30),
+      })),
+    };
+  };
+
+  it('gives nothing for 5 days, then one vegetable every turn', () => {
+    let g = gardenGame();
+    const first = 5 * TURNS_PER_DAY;
+    expect(gardenFirstHarvestTurn(g)).toBe(first);
+    const before = vegetables(g);
+    for (let t = 0; t < first; t++) g = resolveTurn(g);
+    expect(vegetables(g)).toBe(before);
+    g = resolveTurn(g);
+    expect(vegetables(g)).toBe(before + 1);
+    expect(g.log.some((l) => /garden’s first harvest/.test(l.message))).toBe(true);
+    for (let t = 0; t < 7; t++) g = resolveTurn(g);
+    expect(vegetables(g)).toBe(before + 8);
+    // Logged once, not every turn.
+    expect(g.log.filter((l) => /garden/.test(l.message))).toHaveLength(1);
+  });
+
+  it('picks different vegetables over time', () => {
+    let g = gardenGame();
+    for (let t = 0; t < 5 * TURNS_PER_DAY + 40; t++) g = resolveTurn(g);
+    const grown = FACILITY_EFFECTS.garden.crops.filter((c) => countItem(g.baseInventory, c) > 0);
+    expect(grown.length).toBeGreaterThan(3);
+  });
+
+  it('counts the days from when it was finished being built', () => {
+    let g = withFacilities([]);
+    g = {
+      ...g,
+      baseInventory: addItem(addItem([], 'wood', 20), 'components', 20),
+    };
+    g = assignBuilder(startBuilding(g, 'garden'), 'garden', 'h1');
+    while (!g.base.facilities.includes('garden')) g = resolveTurn(g);
+    const builtAt = g.base.builtAtTurn.garden;
+    expect(builtAt).toBe(g.turnsElapsed - 1); // finished during the last turn
+    expect(gardenFirstHarvestTurn(g)).toBe((builtAt ?? 0) + 5 * TURNS_PER_DAY);
+  });
+
+  it('has no harvest without a garden, and saves when facilities were built', () => {
+    expect(gardenFirstHarvestTurn(withFacilities([]))).toBeNull();
+    const g = withFacilities(['garden', 'sleepingArea']);
+    expect(deserialize(serialize(g))).toEqual(g);
+  });
+});
+
+describe('starting packages', () => {
+  it('record their facilities as built at turn 0', () => {
+    const g = newGame('PKG-BUILT', undefined, 'chef');
+    expect(g.base.builtAtTurn).toEqual({ kitchen: 0 });
+  });
+});

@@ -1,9 +1,21 @@
 import { BASE_RULES, FACILITIES } from '@/content';
-import { facilitySlotsUsed } from '@/sim';
+import { facilitySlotsUsed, gardenFirstHarvestTurn, type GameState } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
+import { duration } from '../../format';
 import { Tip } from '../Tip';
 import { BuildDialog } from './BuildDialog';
 import { ConstructionItem } from './ConstructionItem';
+
+/** "First harvest in 2 days", or "Harvesting: a vegetable every turn". */
+function gardenStatus(game: GameState): string | null {
+  const first = gardenFirstHarvestTurn(game);
+  if (first === null) return null;
+  // The harvest comes at the end of turn `first`, i.e. in (first − now + 1) turns.
+  const left = first - game.turnsElapsed;
+  return left >= 0
+    ? `First harvest in ${duration(left + 1)}.`
+    : 'Harvesting: a vegetable every turn.';
+}
 
 /** Built facilities, ones under construction (each its own scrollable list), and the Build button. Shown in the base panel. */
 export function FacilitiesSection() {
@@ -30,18 +42,29 @@ export function FacilitiesSection() {
           className="flex max-h-32 flex-wrap gap-1 overflow-y-auto pr-1"
           aria-label="Built facilities"
         >
-          {facilities.map((id) => (
-            <li key={id}>
-              <Tip content={FACILITIES[id].description}>
-                <span
-                  tabIndex={0}
-                  className="cursor-help rounded bg-success/15 px-1.5 py-0.5 text-xs text-success"
+          {facilities.map((id) => {
+            const status = id === 'garden' ? gardenStatus(game) : null;
+            return (
+              <li key={id}>
+                <Tip
+                  content={
+                    <>
+                      {FACILITIES[id].description}
+                      {status && <span className="mt-1 block text-ink">{status}</span>}
+                    </>
+                  }
                 >
-                  {FACILITIES[id].name}
-                </span>
-              </Tip>
-            </li>
-          ))}
+                  <span
+                    tabIndex={0}
+                    className="cursor-help rounded bg-success/15 px-1.5 py-0.5 text-xs text-success"
+                    data-testid={`facility-${id}`}
+                  >
+                    {FACILITIES[id].name}
+                  </span>
+                </Tip>
+              </li>
+            );
+          })}
         </ul>
       )}
       {construction.length > 0 && (
