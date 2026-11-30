@@ -50,7 +50,7 @@ export function EncounterSection({ visit }: { visit: ActiveVisit }) {
       <h3 className="font-semibold text-danger">The horde is alerted! Looting has stopped.</h3>
       {isNight(turn) && (
         <p className="mt-1 text-xs text-muted" data-testid="night-note">
-          Night: fighting is {Math.round((1 - COMBAT_RULES.night.fightMultiplier) * 100)}% weaker,
+          Dark: fighting is {Math.round((1 - COMBAT_RULES.night.fightMultiplier) * 100)}% weaker,
           and fleeing {COMBAT_RULES.night.fleeBonus}% likelier.
         </p>
       )}

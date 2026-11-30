@@ -7,17 +7,18 @@ import type { GeneratorStatus, TimeSlot } from '@/sim';
  * field; use that instead.)
  */
 
+/** The ids keep their old names (saves and code use them); only the words shown changed. */
 export const SLOT_LABEL: Record<TimeSlot, string> = {
-  morning: 'Morning',
-  afternoon: 'Afternoon',
-  evening: 'Evening',
-  night: 'Night',
+  morning: 'Dawn',
+  afternoon: 'Noon',
+  evening: 'Dusk',
+  night: 'Dark',
 };
 
 /** A small picture for each time slot, shown next to its name on the clock. */
 export const SLOT_EMOJI: Record<TimeSlot, string> = {
-  morning: '☀️',
-  afternoon: '⛅',
+  morning: '🌅',
+  afternoon: '☀️',
   evening: '🌇',
   night: '🌙',
 };

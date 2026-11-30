@@ -6,7 +6,7 @@ Part of the game design notes indexed in [CLAUDE.md](../CLAUDE.md), which holds
 the architecture and coding rules. Keep this file up to date when the system
 changes.
 
-- **Time:** each turn is one time slot: morning, afternoon, evening, night.
+- **Time:** each turn is one time slot: **Dawn, Noon, Dusk, Dark** (the ids stay `morning`, `afternoon`, `evening`, `night`; only the words shown, `SLOT_LABEL` in `src/ui/labels.ts`, changed).
   Four turns make a day. `GameState.turnsElapsed` is the only stored value;
   day and slot are derived with `getClock()` (`src/sim/time.ts`).
   **The UI never shows turns:** durations are shown in hours (1 turn = 6

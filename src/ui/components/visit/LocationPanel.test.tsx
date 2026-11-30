@@ -77,6 +77,14 @@ describe('Location panel', () => {
     expect(countItem(state().locations[0]?.hidden.items ?? [], 'rope')).toBe(2);
   });
 
+  it('shows Return home, not Commit, once the horde is dealt with', () => {
+    useGameStore.setState({ game: arriveAt('none'), orders: [], survivorPanel: null, tactics: {} });
+    render(<App />);
+    const panel = openPanel();
+    expect(within(panel).getByRole('button', { name: 'Return home' })).toBeEnabled();
+    expect(within(panel).queryByRole('button', { name: 'Commit' })).not.toBeInTheDocument();
+  });
+
   it('sends the group home', () => {
     useGameStore.setState({ game: arriveAt('none'), orders: [], survivorPanel: null, tactics: {} });
     render(<App />);
@@ -115,14 +123,34 @@ describe('Location panel with an alerted horde', () => {
     );
     expect(within(horde).getByRole('radio', { name: /Fight/ })).toBeChecked();
     expect(within(panel).getAllByRole('button', { name: /^Take / })[0]).toBeDisabled();
-    expect(within(panel).getByRole('button', { name: 'Return home' })).toBeDisabled();
+    // Can't head home with a horde here: the button is "Commit" instead.
+    expect(within(panel).queryByRole('button', { name: 'Return home' })).not.toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: 'Commit' })).toBeEnabled();
+  });
+
+  it('colours the horde size in the panel like it is outside: overwhelming is red', () => {
+    const game = arriveAt('overwhelming');
+    useGameStore.setState({ game, orders: [], survivorPanel: null, tactics: {} });
+    render(<App />);
+    const panel = openPanel();
+    expect(within(panel).getByText('Overwhelming')).toHaveClass('text-danger');
+  });
+
+  it('Commit closes the panel like Close, without sending anyone home', () => {
+    withHorde();
+    render(<App />);
+    const missionsBefore = state().missions;
+    fireEvent.click(within(openPanel()).getByRole('button', { name: 'Commit' }));
+    expect(screen.queryByRole('dialog', { name: location.name })).not.toBeInTheDocument();
+    expect(state().missions).toEqual(missionsBefore); // nobody left; the horde is still there
+    expect(state().missions[0]?.encounter).toBeDefined();
   });
 
   it('says so at night: fighting weaker, fleeing likelier', () => {
     withHorde(3);
     render(<App />);
     expect(within(openPanel()).getByTestId('night-note')).toHaveTextContent(
-      'Night: fighting is 10% weaker, and fleeing 10% likelier.',
+      'Dark: fighting is 10% weaker, and fleeing 10% likelier.',
     );
   });
 

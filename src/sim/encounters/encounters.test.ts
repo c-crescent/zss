@@ -604,9 +604,9 @@ describe('night', () => {
     const day = alertChance('moderate', party, DAY_TURN);
     const night = alertChance('moderate', party, NIGHT);
     expect(night.result).toBe(day.result - 10);
-    expect(night.formula).toContain('night');
+    expect(night.formula).toContain('dark');
     expect(night.working).toMatch(/− 10$/);
-    expect(day.formula).not.toContain('night');
+    expect(day.formula).not.toContain('dark');
     // Still within 0–100.
     const sneaky = party.map((h) => withSkills(h, { stealth: 20 }));
     expect(alertChance('few', sneaky, NIGHT).result).toBe(0);
@@ -626,7 +626,7 @@ describe('night', () => {
       const day = fightScore(h, DAY_TURN);
       const night = fightScore(h, NIGHT);
       expect(night.result).toBe(Math.round(day.result * 0.9));
-      expect(night.formula).toContain('× 0.9 at night');
+      expect(night.formula).toContain('× 0.9 in the dark');
     }
     const day = partyFightScore(party, DAY_TURN).result;
     const night = partyFightScore(party, NIGHT).result;

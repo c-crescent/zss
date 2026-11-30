@@ -17,14 +17,14 @@ describe('TimeCounter', () => {
     at(6); // day 2, evening
     const time = screen.getByRole('group', { name: 'Game time' });
     expect(within(time).getByTestId('day')).toHaveTextContent('2');
-    expect(within(time).getByTestId('time-slot')).toHaveTextContent('Evening');
+    expect(within(time).getByTestId('time-slot')).toHaveTextContent('Dusk');
     expect(within(time).getByTestId('time-slot')).toHaveClass('text-slot-evening');
   });
 
   it('marks progress through the day: past slots dim, the current one coloured', () => {
     at(6);
     const items = steps();
-    expect(items.map((li) => li.textContent)).toEqual(['Morning', 'Afternoon', 'Evening', 'Night']);
+    expect(items.map((li) => li.textContent)).toEqual(['Dawn', 'Noon', 'Dusk', 'Dark']);
     expect(items.map((li) => li.getAttribute('aria-current'))).toEqual([null, null, 'step', null]);
     expect(items[0]).toHaveClass('bg-faint');
     expect(items[1]).toHaveClass('bg-faint');
@@ -44,7 +44,7 @@ describe('TimeCounter', () => {
   it('shows night as the last slot of the day', () => {
     at(3);
     expect(screen.getByTestId('day')).toHaveTextContent('1');
-    expect(screen.getByTestId('time-slot')).toHaveTextContent('Night');
+    expect(screen.getByTestId('time-slot')).toHaveTextContent('Dark');
     expect(screen.getByTestId('time-slot-emoji')).toHaveTextContent('🌙');
     expect(steps()[3]).toHaveAttribute('aria-current', 'step');
   });

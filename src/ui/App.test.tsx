@@ -15,8 +15,8 @@ describe('App', () => {
   it('shows day 1, morning at the start', () => {
     render(<App />);
     expect(screen.getByTestId('day')).toHaveTextContent('1');
-    expect(screen.getByTestId('time-slot')).toHaveTextContent('Morning');
-    expect(screen.getByTestId('time-slot-emoji')).toHaveTextContent('☀️');
+    expect(screen.getByTestId('time-slot')).toHaveTextContent('Dawn');
+    expect(screen.getByTestId('time-slot-emoji')).toHaveTextContent('🌅');
   });
 
   it('keeps End turn in the header (bottom right on a phone) and pins the game menu to the right', () => {
@@ -57,17 +57,17 @@ describe('App', () => {
     };
 
     endTurn();
-    expect(screen.getByTestId('time-slot')).toHaveTextContent('Afternoon');
-    expect(screen.getByTestId('time-slot-emoji')).toHaveTextContent('⛅');
+    expect(screen.getByTestId('time-slot')).toHaveTextContent('Noon');
+    expect(screen.getByTestId('time-slot-emoji')).toHaveTextContent('☀️');
 
     endTurn();
     endTurn();
-    expect(screen.getByTestId('time-slot')).toHaveTextContent('Night');
+    expect(screen.getByTestId('time-slot')).toHaveTextContent('Dark');
     expect(screen.getByTestId('time-slot-emoji')).toHaveTextContent('🌙');
     expect(screen.getByTestId('day')).toHaveTextContent('1');
 
     endTurn();
-    expect(screen.getByTestId('time-slot')).toHaveTextContent('Morning');
+    expect(screen.getByTestId('time-slot')).toHaveTextContent('Dawn');
     expect(screen.getByTestId('day')).toHaveTextContent('2');
   });
 
@@ -81,7 +81,7 @@ describe('App', () => {
     for (const name of names) expect(dialog).toHaveTextContent(name);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Go back' }));
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByTestId('time-slot')).toHaveTextContent('Morning'); // not ended
+    expect(screen.getByTestId('time-slot')).toHaveTextContent('Dawn'); // not ended
   });
 
   it('with Auto-Rest on, stays yellow but ends without asking, resting the idle', () => {
@@ -98,7 +98,7 @@ describe('App', () => {
     expect(button).toHaveClass('bg-warn');
     fireEvent.click(button);
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByTestId('time-slot')).toHaveTextContent('Afternoon');
+    expect(screen.getByTestId('time-slot')).toHaveTextContent('Noon');
     for (const h of useGameStore.getState().game.humans)
       expect(h.stats.stamina).toBeGreaterThan(30);
     useGameStore.getState().setAutoRest(false);
@@ -112,7 +112,7 @@ describe('App', () => {
     expect(button).toHaveClass('bg-success');
     fireEvent.click(button);
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByTestId('time-slot')).toHaveTextContent('Afternoon');
+    expect(screen.getByTestId('time-slot')).toHaveTextContent('Noon');
   });
 
   it('shows the run seed in the game menu', () => {

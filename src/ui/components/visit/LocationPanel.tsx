@@ -2,6 +2,7 @@ import { ZOMBIE_TIERS } from '@/content';
 import { alertChance, canLeave, fullName, statMax, teamwork, type ActiveVisit } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { duration } from '../../format';
+import { ZOMBIE_TONE } from '../../zombieTone';
 import { stackKey } from '../../itemLabels';
 import { sortInventory } from '../../sortItems';
 import { ItemRow } from '../items/ItemRow';
@@ -39,6 +40,7 @@ export function LocationPanel({ visit, open, onOpenChange }: LocationPanelProps)
   const alert = alertChance(location.hidden.zombies, party, game.turnsElapsed);
   const team = teamwork(party);
   const leaveBlocked = canLeave(game, location.id);
+  const horde = visit.mission.encounter !== undefined;
   const events = game.log
     .filter((e) => e.locationId === location.id)
     .slice(-8)
@@ -53,7 +55,9 @@ export function LocationPanel({ visit, open, onOpenChange }: LocationPanelProps)
         <span className="flex flex-wrap gap-x-4">
           <span>
             Zombie density:{' '}
-            <span className="text-ink">{ZOMBIE_TIERS[location.hidden.zombies].name}</span>
+            <span className={ZOMBIE_TONE[location.hidden.zombies]}>
+              {ZOMBIE_TIERS[location.hidden.zombies].name}
+            </span>
           </span>
           <Tip
             content={
@@ -95,23 +99,40 @@ export function LocationPanel({ visit, open, onOpenChange }: LocationPanelProps)
         </span>
       }
       footer={
-        <Tip
-          content={leaveBlocked ?? `Head home: ${duration(location.distance)} back to the base.`}
-        >
-          <span tabIndex={0} className="inline-flex">
-            <button
-              type="button"
-              disabled={leaveBlocked !== null}
-              onClick={() => {
-                leave(location.id);
-                onOpenChange(false);
-              }}
-              className="rounded bg-accent px-3 py-1 text-sm font-medium text-accent-ink hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Return home
-            </button>
-          </span>
-        </Tip>
+        // With the horde alerted nobody can head home yet, so the button becomes
+        // "Commit": it just closes the panel (like Close), and the group's choice
+        // (fight or flee) plays out when the turn ends.
+        horde ? (
+          <Tip content="Commit to your choice: close this panel. Fight or flee plays out when you end the turn.">
+            <span tabIndex={0} className="inline-flex">
+              <button
+                type="button"
+                onClick={() => onOpenChange(false)}
+                className="rounded bg-blood px-3 py-1 text-sm font-medium text-ink hover:opacity-90"
+              >
+                Commit
+              </button>
+            </span>
+          </Tip>
+        ) : (
+          <Tip
+            content={leaveBlocked ?? `Head home: ${duration(location.distance)} back to the base.`}
+          >
+            <span tabIndex={0} className="inline-flex">
+              <button
+                type="button"
+                disabled={leaveBlocked !== null}
+                onClick={() => {
+                  leave(location.id);
+                  onOpenChange(false);
+                }}
+                className="rounded bg-accent px-3 py-1 text-sm font-medium text-accent-ink hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Return home
+              </button>
+            </span>
+          </Tip>
+        )
       }
     >
       <div className="space-y-4">

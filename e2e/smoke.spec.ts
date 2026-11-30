@@ -28,7 +28,7 @@ test('a full day passes in four turns', async ({ page }) => {
   await page.getByRole('button', { name: /start run/i }).click();
   await page.getByRole('button', { name: 'Abandon and start' }).click();
   await recruitFirstEachRound(page);
-  await expect(page.getByTestId('time-slot')).toHaveText('Morning');
+  await expect(page.getByTestId('time-slot')).toHaveText('Dawn');
   const endTurn = page.getByRole('button', { name: /end turn/i });
   for (let i = 0; i < 4; i++) {
     await endTurn.click();
@@ -36,7 +36,7 @@ test('a full day passes in four turns', async ({ page }) => {
     await page.getByRole('button', { name: 'Let them idle' }).click();
   }
   await expect(page.getByTestId('day')).toHaveText('2');
-  await expect(page.getByTestId('time-slot')).toHaveText('Morning');
+  await expect(page.getByTestId('time-slot')).toHaveText('Dawn');
 });
 
 test('the same seed gives the same survivors', async ({ page }) => {

@@ -29,7 +29,7 @@ changes.
   average Luck of everyone there (`groupLuck`); personal rolls (a dodge, a
   cook's meal) add the survivor's own Luck. (Not Luck-based: the world's
   own rolls, such as event schedules, loot and caravan stock.) All rolls use the turn stream (`GameState.rng`), so they're repeatable.
-- **Night** (`COMBAT_RULES.night`, `isNight(turn)` in `chances.ts`): in the
+- **Dark** (the `night` time slot; `COMBAT_RULES.night`, `isNight(turn)` in `chances.ts`): in the
   night time slot (`getClock(turnsElapsed).slot`) it is easier to sneak and
   flee but harder to fight. The alert chance is 10 percentage points lower
   (`stealthBonus`), the flee target 10 higher (`fleeBonus`, so 10 points more
@@ -41,7 +41,7 @@ changes.
   all take `turn`. It applies everywhere a fight score is used: encounters,
   weapon wear and bare-handed health cost (they follow the score), the base's
   fortification (`totalFortification`) and horde attacks and raids on the
-  base. The Worked formulas show "night" when it applies, and the horde panel
+  base. The Worked formulas show "dark" when it applies, and the horde panel
   says so.
 - **Other survivors** (`src/sim/encounters/recruitNpc.ts`; numbers in
   `NPC_RULES`, `src/content/locations/npcs.ts`): a location's `npc` shows in

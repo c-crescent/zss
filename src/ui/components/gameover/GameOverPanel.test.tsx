@@ -35,7 +35,7 @@ describe('game over', () => {
     const game = everyoneDead();
     render(<App />);
     const dialog = screen.getByRole('dialog', { name: 'Game over' });
-    expect(dialog).toHaveTextContent('Day 3, Afternoon');
+    expect(dialog).toHaveTextContent('Day 3, Noon');
     const fallen = within(dialog).getByRole('list', { name: 'Fallen survivors' });
     for (const h of game.humans) expect(fallen).toHaveTextContent(fullName(h));
   });
@@ -55,7 +55,7 @@ describe('game over', () => {
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     const text = String((writeText.mock.calls as unknown as string[][])[0]?.[0]);
     expect(text).toContain('Zombie survival run GAME-OVER-UI');
-    expect(text).toContain('Held out until Day 3, Afternoon');
+    expect(text).toContain('Held out until Day 3, Noon');
     expect(text).toContain(`Survivors lost: ${game.humans.length}`);
     expect(text).toContain('Longest-lived:');
     expect(summary).toHaveTextContent('Longest-lived:');

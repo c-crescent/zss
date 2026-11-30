@@ -31,9 +31,9 @@ describe('History log', () => {
     const panel = screen.getByRole('dialog', { name: 'History' });
     const items = within(panel).getAllByRole('listitem');
     expect(items.map((li) => li.textContent)).toEqual([
-      'D1 🌇EveningThird thing.',
-      'D1 ⛅AfternoonSecond thing.',
-      'D1 ☀️MorningFirst thing.',
+      'D1 🌇DuskThird thing.',
+      'D1 ☀️NoonSecond thing.',
+      'D1 🌅DawnFirst thing.',
     ]);
   });
 

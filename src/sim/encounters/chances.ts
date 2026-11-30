@@ -78,7 +78,7 @@ export function alertChance(zombies: ZombieTierId, party: readonly Member[], tur
   const luck = groupLuck(party).result;
   const night = isNight(turn) ? COMBAT_RULES.night.stealthBonus : 0;
   return {
-    formula: `(100% − ${ZOMBIE_TIERS[zombies].name} stealth chance) − average ${SKILLS.stealth.name} − teamwork − luck${night ? ' − night' : ''}`,
+    formula: `(100% − ${ZOMBIE_TIERS[zombies].name} stealth chance) − average ${SKILLS.stealth.name} − teamwork − luck${night ? ' − dark' : ''}`,
     working: `${base} − ${stealth} − ${team} − ${luck}${night ? ` − ${night}` : ''}`,
     result: round1(clampPercent(base - stealth - team - luck - night)),
     unit: '%',
@@ -107,7 +107,7 @@ export function fightScore(human: Fighter, turn: number): Worked {
   if (!isNight(turn)) return base;
   const { fightMultiplier } = COMBAT_RULES.night;
   return {
-    formula: `(${base.formula}) × ${fightMultiplier} at night`,
+    formula: `(${base.formula}) × ${fightMultiplier} in the dark`,
     working: `(${base.working}) × ${fightMultiplier}`,
     result: Math.round(base.result * fightMultiplier),
   };
@@ -163,7 +163,7 @@ export function fleeTarget(party: readonly Member[], turn: number): Worked {
     totals.length > 1 ? `(${totals.join(' + ')}) ÷ ${totals.length}` : `${totals[0] ?? 0}`;
   const night = isNight(turn) ? COMBAT_RULES.night.fleeBonus : 0;
   return {
-    formula: `average of ${names.join(' + ')}, + teamwork + luck${night ? ' + night' : ''}`,
+    formula: `average of ${names.join(' + ')}, + teamwork + luck${night ? ' + dark' : ''}`,
     working: `${avg} + ${team} + ${luck}${night ? ` + ${night}` : ''}`,
     result: round1(average(totals) + team + luck + night),
   };
