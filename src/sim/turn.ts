@@ -1,5 +1,12 @@
 import { produce } from 'immer';
-import { advanceConstruction, cookMeals, drawWater, fortifyBase, growGarden } from './base';
+import {
+  advanceConstruction,
+  cookMeals,
+  drawWater,
+  fortifyBase,
+  growGarden,
+  parkReturningVehicles,
+} from './base';
 import { bondTogether } from './bonds';
 import { removeDead } from './deaths';
 import { resolveEncounters, type Tactics } from './encounters';
@@ -40,7 +47,7 @@ export function resolveTurn(
     driveVehicles(draft); // decide trips home starting now; driving wears vehicles
     const activities = withRest(draft, activitiesNow(draft), rests); // what everyone does this turn
     resolveEncounters(draft, rng, tactics);
-    advanceMissions(draft);
+    parkReturningVehicles(draft, advanceMissions(draft)); // vehicles that won't fit are left behind
     advanceConstruction(draft);
     fortifyBase(draft); // fortifiers at home strengthen the walls
     cookMeals(draft, rng); // the cook turns ingredients into meals

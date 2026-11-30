@@ -1,6 +1,7 @@
 import { MISSION_KINDS } from '@/content';
+import type { HumanId } from '../humans';
 import type { GameState } from '../state';
-import type { MissionOrder } from './mission';
+import type { Mission, MissionOrder } from './mission';
 import { canAssign } from './orders';
 import { missionSchedule, totalTurns } from './schedule';
 import { drivingCheck } from './vehicles';
@@ -36,13 +37,18 @@ export function startMissions(draft: GameState, orders: readonly MissionOrder[])
 
 /**
  * Plays out the current turn for every mission, and brings survivors home
- * when the trip is over.
+ * when the trip is over. Returns who came home this turn.
  *   - Scouting: the location's hidden details are revealed once the scout is
  *     back at base to report them.
  *   - Visiting: revealed as soon as the group arrives (they can see it all).
  *     The group then stays until it leaves (leaveLocation, or fleeing).
  */
-export function advanceMissions(draft: GameState): void {
+export function advanceMissions(draft: GameState): HumanId[] {
+  const home: HumanId[] = [];
+  const finish = (mission: Mission) => {
+    home.push(...mission.humanIds);
+    draft.missions = draft.missions.filter((m) => m.id !== mission.id);
+  };
   for (const mission of [...draft.missions]) {
     const location = draft.locations.find((l) => l.id === mission.locationId);
     if (!location) {
@@ -57,7 +63,7 @@ export function advanceMissions(draft: GameState): void {
     if (total !== null) {
       if (done >= total) {
         if (mission.kind === 'scout') location.scouted = true;
-        draft.missions = draft.missions.filter((m) => m.id !== mission.id);
+        finish(mission);
       }
       continue;
     }
@@ -66,7 +72,8 @@ export function advanceMissions(draft: GameState): void {
     if (done >= schedule.outbound) location.scouted = true; // arrived
     const left = mission.leftSiteAtTurn;
     if (left !== undefined && draft.turnsElapsed - left + 1 >= schedule.return) {
-      draft.missions = draft.missions.filter((m) => m.id !== mission.id);
+      finish(mission);
     }
   }
+  return home;
 }

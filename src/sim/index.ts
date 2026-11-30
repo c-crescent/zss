@@ -96,6 +96,8 @@ export {
   baseBuildTurns,
   constructionCost,
   facilityLevel,
+  parkingCapacity,
+  vehiclesAtBase,
   maxLevel,
   startUpgrade,
   cancelConstruction,

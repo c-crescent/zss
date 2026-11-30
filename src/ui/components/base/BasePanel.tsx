@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import { humansOnMissions, totalFortification, totalItems } from '@/sim';
+import {
+  humansOnMissions,
+  parkingCapacity,
+  totalFortification,
+  totalItems,
+  vehiclesAtBase,
+} from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { stackKey } from '../../itemLabels';
 import { sortInventory } from '../../sortItems';
@@ -49,6 +55,12 @@ export function BasePanel({ open, onOpenChange }: BasePanelProps) {
             Survivors{' '}
             <span className="text-ink tabular-nums">
               {game.humans.length}/{game.base.survivorSlots}
+            </span>
+          </span>
+          <span>
+            Parking{' '}
+            <span className="text-ink tabular-nums" data-testid="base-panel-parking">
+              {vehiclesAtBase(game)}/{parkingCapacity(game)}
             </span>
           </span>
           <span>

@@ -47,6 +47,7 @@ export {
   hasFacility,
   restStamina,
 } from './facilityEffects';
+export { parkingCapacity, parkReturningVehicles, vehicleCount, vehiclesAtBase } from './parking';
 export { canRenameBase, renameBase } from './rename';
 export { BaseStateSchema } from './schema';
 export { newBase, type BaseState, type Construction, type CookingJob } from './state';

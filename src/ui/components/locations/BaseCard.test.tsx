@@ -2,7 +2,16 @@
 import 'fake-indexeddb/auto';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { addItem, buildTime, fullName, newGame, totalFortification, type GameState } from '@/sim';
+import {
+  addItem,
+  buildTime,
+  fullName,
+  newGame,
+  parkingCapacity,
+  totalFortification,
+  vehiclesAtBase,
+  type GameState,
+} from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { duration } from '../../format';
 import { BaseCard } from './BaseCard';
@@ -83,6 +92,24 @@ describe('BaseCard', () => {
     const left = buildTime('kitchen', h1).result - 2;
     expect(items[0]).toHaveTextContent(`Kitchen · ${h1.info.firstName}, ${duration(left)} left`);
     expect(items[1]).toHaveTextContent('Watchtower · paused: needs a builder');
+  });
+
+  it('shows parked vehicles against parking spaces, more with a Parking Area', () => {
+    const { game } = setup();
+    const state = {
+      ...game,
+      baseInventory: addItem(game.baseInventory, 'familySedan', 1),
+      base: {
+        ...game.base,
+        facilities: [...game.base.facilities, 'parkingArea' as const],
+        levels: { ...game.base.levels, parkingArea: 2 },
+      },
+    };
+    const card = show(state);
+    expect(within(card).getByTestId('parking')).toHaveTextContent(
+      `${vehiclesAtBase(state)}/${parkingCapacity(state)}`,
+    );
+    expect(parkingCapacity(state)).toBe(9);
   });
 
   it('shows survivor slots, total fortification and the stored item count', () => {

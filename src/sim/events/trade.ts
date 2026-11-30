@@ -1,5 +1,6 @@
 import { produce } from 'immer';
 import { EVENT_RULES, ITEMS } from '@/content';
+import { parkingCapacity, vehicleCount, vehiclesAtBase } from '../base';
 import { gameOverBlock } from '../gameOver';
 import {
   addStack,
@@ -23,6 +24,8 @@ import { humansAtBase } from '../transfer';
  * takes EVENT_RULES.caravan.barterDiscountPerPoint off the asking price per
  * point. Bought goods go into the base's storage; payment goes into the
  * caravan's stock.
+ * Vehicles bought need parking space at the base (see base/parking.ts),
+ * counting any paid with as freed up.
  */
 
 /** Some of one stack: by its index in the caravan's stock, the base, or a survivor's inventory. */
@@ -127,6 +130,20 @@ export function canTrade(state: GameState, offer: TradeOffer): string | null {
       return 'You can only pay with what’s at the base.';
     }
     if (!once(`${l.from}:${l.index}`)) return 'Each item can only be listed once.';
+  }
+  // Bought vehicles need a parking space (vehicles paid with free theirs up).
+  const units = (stack: InventoryStack | undefined, quantity: number) =>
+    stack ? vehicleCount([{ ...stack, quantity }]) : 0;
+  const boughtVehicles = buy.reduce((n, l) => n + units(caravan.stock[l.index], l.quantity), 0);
+  if (boughtVehicles > 0) {
+    const paidVehicles = offer.pay.reduce(
+      (n, l) => n + units(paySource(state, l.from)?.[l.index], l.quantity),
+      0,
+    );
+    const capacity = parkingCapacity(state);
+    if (vehiclesAtBase(state) - paidVehicles + boughtVehicles > capacity) {
+      return `No parking space: the base has room for ${capacity} vehicle${capacity === 1 ? '' : 's'}, and they’re taken.`;
+    }
   }
   const totals = tradeTotals(state, offer);
   if (totals.pay < totals.buy) {

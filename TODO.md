@@ -2,7 +2,6 @@
 - [ ] Implement Watchtower upgrade to get a warning even futher ahead.
 - [ ] Sleeping Area upgrade to also heals more stress.
 - [ ] Implement Workshop. Workshop allows crating of weapons using materials over time. Requires generator.
-- [ ] Implement parking area. Limit the amount of vehicles by parking spaces at a base, and parking area increases this amount.
 - [ ] Implement training area. Assign survivors here to significantly increase xp gain. Upgrade to get a chance to increase attribute.
 - [ ] Implement generator. Requires gas cans to fuel. Powers certain facilities or their upgrades.
 - [ ] Implement Barbed Wire. Permanently increases your base fortification.

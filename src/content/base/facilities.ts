@@ -47,9 +47,10 @@ export interface FacilityDef {
 export const FACILITIES = {
   parkingArea: {
     name: 'Parking Area',
-    description: 'Space to keep vehicles safe and ready.',
+    description: 'Room for 3 more vehicles at the base with each level.',
     cost: { wood: 10, components: 5 },
     buildTurns: 8,
+    maxLevel: 3,
   },
   clinic: {
     name: 'Clinic',
@@ -145,6 +146,8 @@ export const FACILITY_EFFECTS = {
    * `extraTrauma` more trauma.
    */
   clinic: { healthMultiplier: 1.25, extraTraumaLevel: 2, extraTrauma: 1 },
+  /** Each level adds this many parking spaces to BASE_RULES.startingParkingSpaces. */
+  parkingArea: { spacesPerLevel: 3 },
   /** Survivors resting at the base gain this many times the usual stamina. */
   sleepingArea: { restStaminaMultiplier: 2 },
   /** Food eaten at the base restores this many times its hunger and thirst (rounded). */
@@ -172,6 +175,7 @@ export const FACILITY_EFFECTS = {
 } as const satisfies {
   well: { item: ItemId; perTurn: number };
   clinic: { healthMultiplier: number; extraTraumaLevel: number; extraTrauma: number };
+  parkingArea: { spacesPerLevel: number };
   sleepingArea: { restStaminaMultiplier: number };
   diningArea: { foodRestoresMultiplier: number };
   garden: { firstHarvestAfterDays: number; cropsPerTurn: number; crops: readonly ItemId[] };

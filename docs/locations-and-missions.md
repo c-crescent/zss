@@ -68,6 +68,8 @@ changes.
   below 0, so a group always loses as much as it has people (no skill
   changes it); a leg already under way finishes at its pace. A Gas Can
   restores 40 durability to its carrier's vehicle (see [items.md](items.md)).
+  A group coming home with more vehicles than the base has parking for
+  leaves the extra behind (see Parking in [base.md](base.md)).
 - **Visits** (`kind: 'visit'`): travel the full distance each way and stay on
   site (`onSite: null` in the schedule) until `leaveLocation()` (instant) or
   a successful flee sets `Mission.leftSiteAtTurn`. Arriving reveals the

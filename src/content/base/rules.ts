@@ -22,6 +22,15 @@ export const BASE_RULES = {
   /** Fortification each survivor assigned to fortify adds per turn at the base. */
   fortifyPerTurn: 30,
 
+  /**
+   * Vehicles the base has room for without a Parking Area (each of its
+   * levels adds FACILITY_EFFECTS.parkingArea.spacesPerLevel). Counts vehicles
+   * in base storage and carried by survivors at the base. With no room left,
+   * the caravan won't sell more, and vehicles a returning group can't park
+   * are left behind (see src/sim/base/parking.ts).
+   */
+  startingParkingSpaces: 3,
+
   /** Most facilities the base can have, counting ones being built. */
   facilitySlots: 10,
 

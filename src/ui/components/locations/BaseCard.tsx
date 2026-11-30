@@ -5,6 +5,8 @@ import {
   constructionTurnsLeft,
   facilitySlotsUsed,
   humansOnMissions,
+  parkingCapacity,
+  vehiclesAtBase,
   totalItems,
   totalFortification,
 } from '@/sim';
@@ -50,6 +52,14 @@ export function BaseCard() {
               <dt className="text-muted">Survivors</dt>
               <dd className="tabular-nums" data-testid="survivor-slots">
                 {game.humans.length}/{survivorSlots}
+              </dd>
+            </div>
+          </Tip>
+          <Tip content="Vehicles at the base (stored or carried by survivors here) / parking spaces. A Parking Area adds more.">
+            <div tabIndex={0} className="flex cursor-help gap-1">
+              <dt className="text-muted">Parking</dt>
+              <dd className="tabular-nums" data-testid="parking">
+                {vehiclesAtBase(game)}/{parkingCapacity(game)}
               </dd>
             </div>
           </Tip>

@@ -29,8 +29,8 @@ changes.
   builds one thing at a time and can't be sent on missions while building
   (`canAssign` refuses). `cancelConstruction()` (instant; the UI asks first)
   returns everything in `spent` to the base inventory.
-- **Facility levels and upgrades** (only the Clinic has
-  `maxLevel` above 1 so far: 2). `FacilityDef.maxLevel`
+- **Facility levels and upgrades** (the Clinic has `maxLevel` 2, the
+  Parking Area 3; the rest 1). `FacilityDef.maxLevel`
   (default 1); `base.levels` holds each finished facility's level (1 when
   built, or from a starting package); `facilityLevel()` is 0 if not built.
   `startUpgrade()` (instant; `canUpgrade` refuses if not built, at max level,
@@ -43,7 +43,21 @@ changes.
   and on finishing raises `levels[facility]` (not `builtAtTurn`).
   Cancelling refunds what it used. New builds are constructions with
   `toLevel` 1. In the base panel, `UpgradeButton` shows "Lv n/max" and an ↑
-  button beside facilities with more than one level (none yet).
+  button beside facilities with more than one level.
+- **Parking** (`src/sim/base/parking.ts`): the base has room for
+  `parkingCapacity()` = `BASE_RULES.startingParkingSpaces` (3) + 3
+  (`FACILITY_EFFECTS.parkingArea.spacesPerLevel`) per **Parking Area** level
+  (max 3: 6, 9, 12). Parked = `vehiclesAtBase()`: vehicles in base storage
+  plus those carried by survivors at the base (broken ones too). Shown as
+  "Parking n/max" on the Base card and in the base panel's subtitle.
+  With no room: `canTrade` refuses a caravan trade that would leave more
+  vehicles at the base than spaces (vehicles paid with count as freed), and
+  the `parkReturningVehicles` phase (right after `advanceMissions`, which
+  returns who came home) keeps a returning group's vehicles up to the
+  spaces left, best durability first (roster order on a tie), and removes
+  the rest, logging each (warn): "No parking space at Base: Ann had to leave
+  the Family Sedan behind." Nothing else checks parking (a run can start
+  over it, e.g. a starting package); it only blocks buying and arriving.
 - **Name:** `base.name` starts as `BASE.name` ("Base",
   `src/content/locations/rules.ts`). `renameBase()` (instant,
   `src/sim/base/rename.ts`) trims it; `canRenameBase()` refuses an empty name,

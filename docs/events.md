@@ -37,7 +37,8 @@ changes.
   **Trading** (`trade.ts`, instant; `TradePanel`, opened from the Base card
   or panel while a caravan is here): pick goods to buy and items to pay
   with (base storage and survivors at the base); `canTrade` needs what's
-  paid (by item `value`) ≥ what the caravan asks. Goods go to base storage,
+  paid (by item `value`) ≥ what the caravan asks, and room to park any
+  vehicles bought (see Parking in [base.md](base.md)). Goods go to base storage,
   payment to the caravan. **Bartering** (`barterDiscount`): the survivor at
   the base with the best Barter skill (busy building, cooking or fortifying
   or not; first in the roster on a tie; nobody if everyone is away) takes

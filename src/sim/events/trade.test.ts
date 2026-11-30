@@ -348,3 +348,44 @@ describe('trade', () => {
     for (const { s } of lines) expect(countItem(next.baseInventory, s.item)).toBeGreaterThan(0);
   });
 });
+
+describe('parking', () => {
+  /** Enough rope to pay for a sedan (several stacks of up to 99). */
+  const rope = Math.ceil(ITEMS.familySedan.value / ITEMS.rope.value);
+  /** A caravan selling a sedan, paid for with base rope, and `parked` sedans at the base already. */
+  const carMarket = (parked: number): GameState => {
+    let base = addItem([], 'rope', rope);
+    for (let i = 0; i < parked; i++) base = addItem(base, 'familySedan', 1);
+    const g = market(addItem([], 'familySedan', 1), base);
+    return {
+      ...g,
+      humans: g.humans.map((h) => ({
+        ...h,
+        inventory: h.inventory.filter((s) => ITEMS[s.item].category !== 'vehicle'),
+      })),
+    };
+  };
+
+  /** Buys the sedan with all the rope at the base. */
+  const ropeOffer = (g: GameState): TradeOffer => ({
+    buy: [{ index: 0, quantity: 1 }],
+    pay: g.baseInventory.flatMap((s, index) =>
+      s.item === 'rope' ? [{ from: 'base' as const, index, quantity: s.quantity }] : [],
+    ),
+  });
+
+  it('refuses buying a vehicle when the base’s parking is full', () => {
+    expect(canTrade(carMarket(2), ropeOffer(carMarket(2)))).toBeNull();
+    expect(canTrade(carMarket(3), ropeOffer(carMarket(3)))).toMatch(/No parking space/);
+  });
+
+  it('lets a vehicle paid with free up its space', () => {
+    const g = carMarket(3);
+    const sedanIndex = g.baseInventory.findIndex((s) => s.item === 'familySedan');
+    const offer = {
+      buy: [{ index: 0, quantity: 1 }],
+      pay: [{ from: 'base' as const, index: sedanIndex, quantity: 1 }],
+    };
+    expect(canTrade(g, offer)).toBeNull();
+  });
+});
