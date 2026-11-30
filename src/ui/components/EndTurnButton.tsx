@@ -28,7 +28,7 @@ export function EndTurnButton() {
       <button
         type="button"
         disabled={over}
-        className={`rounded px-2.5 py-1 text-sm font-medium text-accent-ink hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 sm:px-4 sm:py-2 sm:text-base ${
+        className={`rounded px-2.5 py-1 text-sm font-medium whitespace-nowrap text-accent-ink hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 sm:px-4 sm:py-2 sm:text-base ${
           ready ? 'bg-success' : 'bg-warn'
         }`}
         aria-label="End turn"

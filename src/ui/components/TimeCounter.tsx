@@ -23,7 +23,7 @@ export function TimeCounter() {
   const { day, slot, slotIndex } = getClock(turnsElapsed);
 
   return (
-    <div className="flex items-center gap-4" role="group" aria-label="Game time">
+    <div className="flex shrink-0 items-center gap-4" role="group" aria-label="Game time">
       <div className="flex items-baseline gap-2">
         <span className="text-xs tracking-widest text-muted uppercase">Day</span>
         <span className="text-2xl font-semibold tabular-nums" data-testid="day">

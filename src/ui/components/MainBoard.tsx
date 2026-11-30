@@ -22,7 +22,8 @@ const OWN_DRAG = 'input[type="range"], select, textarea, [data-no-swipe]';
 
 /**
  * The main game area. Wide screens: locations in the middle, survivors in a
- * side list. Phones and narrow windows: two tabs, **Locations** and
+ * side list, filling the screen under the header; the header, the base card
+ * and the column titles stay put and only the lists under them scroll. Phones and narrow windows: two tabs, **Locations** and
  * **Survivors**, that can be swiped between (left for the next, right for the
  * previous) instead of scrolling a long page. The tabs are a footer fixed to the
  * bottom of the screen (under dialogs, which cover it, like the sticky header).
@@ -31,9 +32,10 @@ export function MainBoard() {
   const wide = useMediaQuery(WIDE);
   if (wide) {
     return (
-      <main className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      // Fills what is left under the header; each column scrolls its own list under its own title.
+      <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_22rem] grid-rows-[minmax(0,1fr)] gap-6">
         <LocationsPanel />
-        <aside className="lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto lg:pr-1">
+        <aside className="min-h-0">
           <SurvivorRoster />
         </aside>
       </main>

@@ -40,6 +40,9 @@ describe('App', () => {
     const button = screen.getByRole('button', { name: 'End turn' });
     expect(button).toHaveAttribute('aria-label', 'End turn');
     expect(button).toHaveTextContent('End ⏳End Turn'); // phone text, then the full text from `sm` up
+    // One line, never squeezed: the slot doesn't shrink and the label doesn't wrap.
+    expect(button).toHaveClass('whitespace-nowrap');
+    expect(screen.getByTestId('end-turn-slot')).toHaveClass('shrink-0');
     expect(within(button).getByText('End ⏳')).toHaveClass('sm:hidden');
     expect(within(button).getByText('End Turn')).toHaveClass('max-sm:hidden');
   });

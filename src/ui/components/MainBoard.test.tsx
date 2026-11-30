@@ -47,6 +47,23 @@ describe('MainBoard on a wide screen', () => {
     expect(survivors()).toBeInTheDocument();
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
   });
+
+  it('keeps the header, base card and titles still: only the lists under the titles scroll', () => {
+    setWide(true);
+    show();
+    const scrolls = (el: Element | null) => !!el?.closest('.lg\\:overflow-y-auto');
+    // Titles and the base card are outside any scrolling box...
+    expect(scrolls(screen.getByRole('heading', { name: /^Locations · Week/ }))).toBe(false);
+    expect(scrolls(screen.getByRole('heading', { name: 'Survivors' }))).toBe(false);
+    expect(scrolls(screen.getByRole('heading', { name: /^Alive/ }))).toBe(false);
+    expect(scrolls(screen.getByTestId('location-base'))).toBe(false);
+    // ...and the lists are inside one.
+    expect(scrolls(screen.getAllByRole('article')[1] ?? null)).toBe(true); // a location card
+    expect(scrolls(screen.getByRole('list', { name: 'Living survivors' }))).toBe(true);
+    expect(scrolls(screen.getByRole('button', { name: /^Fallen/ }))).toBe(true);
+    // The board fills the space under the header instead of growing the page.
+    expect(screen.getByRole('main')).toHaveClass('min-h-0', 'flex-1');
+  });
 });
 
 describe('MainBoard on a phone', () => {

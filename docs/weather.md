@@ -27,8 +27,8 @@ changes.
   The watchtower sees half as far ahead (`warningTurns`, rounded down: 3
   turns instead of 6), for both the upcoming list and its warnings (see
   [events.md](events.md)). The radio tower is unaffected.
-- **Heat wave** (🔥): everyone loses `heatWaveExtraThirst` (2) more thirst a
+- **Heat** (🔥, the `heatWave` kind: shown as just "Heat" to match "Rain"): everyone loses `heatWaveExtraThirst` (2) more thirst a
   turn, 9 in all (`thirstExtra`, used by `applyNeeds`).
-- **On screen:** `WeatherBadge`, beside the clock in the header: emoji, name
+- **On screen** (every kind alike; on a phone the time left is just the turns and an hourglass, "2 ⏳"): `WeatherBadge`, beside the clock in the header: emoji, name
   and time left ("Rain · 18 hours left"), with what it does on hover.
   Nothing shows in clear weather.

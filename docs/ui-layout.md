@@ -112,9 +112,17 @@ h-fit w-auto max-w-…` keeps them inside the screen whatever the layout
   overflow and `body` uses `overflow-x: clip` (not `hidden`, which would make
   the body its own scroll container and break the sticky header).
 - **Mission slots:** the + in each slot (`AssignSlot`) is top-aligned (`items-start`, 28px) with a label of at least the same height, so the Scout and Visit buttons line up whatever the viewport and however many lines a label wraps to.
+- **Header can't be broken:** the clock, the weather badge (on a phone its time left is just the turns and an hourglass, "2 ⏳"; the words, "· 12 hours left", from `sm` up) and the game menu stay on one line on a phone, and the menu never shrinks off screen; **End ⏳** is a single line (`whitespace-nowrap`, doesn't shrink); the history line takes the space left between the log icon and End and truncates with an ellipsis.
 - **Base card stats on a phone:** two rows (Survivors and Power; then Storage,
   Parking and Fortification), one row from `sm` up. They're two `<dl>`s in a
   `role="group"` named "Base stats".
+- **Desktop (from `lg`): nothing scrolls but the lists.** The page is exactly
+  the screen tall (`h-dvh`, no page scroll). The header, the base card, and the
+  "Locations · Week n" and "Survivors / Alive" titles stay put; the location
+  cards scroll in their own box under their title, and the survivor list (with
+  Fallen under it) scrolls in its own box under its titles
+  (`lg:overflow-y-auto`; `MainBoard`, `LocationsPanel`, `SurvivorRoster`). A very
+  tall base card (events, construction) takes room from the location list.
 - **Two tabs below `lg`** (`MainBoard`, using `useMediaQuery`): on a phone or
   a narrow window the board is two Radix tabs, **Locations** (the base card and
   the weekly locations) and **Survivors (n)**, instead of one long page. The tab

@@ -34,7 +34,7 @@ export function HistoryLog() {
   const latest = log.at(-1);
 
   return (
-    <div className="flex min-w-0 items-center gap-2">
+    <div className="flex min-w-0 items-center gap-2 max-sm:flex-1">
       <Tip content="History: every recent event">
         <button
           type="button"
@@ -55,7 +55,7 @@ export function HistoryLog() {
         </button>
       </Tip>
       <p
-        className={`max-w-md truncate text-sm ${latest ? TONE[latest.tone] : 'text-faint'}`}
+        className={`max-w-md min-w-0 truncate text-sm ${latest ? TONE[latest.tone] : 'text-faint'}`}
         data-testid="latest-event"
         title={latest?.message}
       >

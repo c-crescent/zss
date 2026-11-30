@@ -65,7 +65,7 @@ describe('the weather schedule', () => {
   it('logs when it starts and ends, and is saved', () => {
     let g = run('W-1');
     for (let i = 0; i < 400 && !g.weather.current; i++) g = resolveTurn(g);
-    expect(g.log.some((e) => /🌧️ Rain|🔥 Heat wave/.test(e.message))).toBe(true);
+    expect(g.log.some((e) => /🌧️ Rain|🔥 Heat/.test(e.message))).toBe(true);
     expect(deserialize(serialize(g))).toEqual(g);
     while (g.weather.current) g = resolveTurn(g);
     expect(g.log.some((e) => /is over\./.test(e.message))).toBe(true);

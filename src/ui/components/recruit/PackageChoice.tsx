@@ -100,13 +100,16 @@ function PackageCard({
           </li>
         ))}
       </ul>
-      <button
-        type="button"
-        onClick={onPick}
-        className="mt-3 rounded bg-accent px-3 py-1.5 text-sm font-medium text-accent-ink hover:opacity-90 md:mt-auto"
-      >
-        Choose {def.name}
-      </button>
+      {/* `mt-auto` pushes the button to the card's bottom; `pt-3` keeps a gap above it when the card is full. */}
+      <div className="mt-auto pt-3">
+        <button
+          type="button"
+          onClick={onPick}
+          className="w-full rounded bg-accent px-3 py-1.5 text-sm font-medium text-accent-ink hover:opacity-90"
+        >
+          Choose {def.name}
+        </button>
+      </div>
     </li>
   );
 }

@@ -27,7 +27,7 @@ export const WEATHER = {
     weight: 1,
   },
   heatWave: {
-    name: 'Heat wave',
+    name: 'Heat',
     emoji: '🔥',
     description: 'Everyone gets thirsty faster: 2 more thirst a turn.',
     weight: 1,

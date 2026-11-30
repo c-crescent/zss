@@ -110,13 +110,16 @@ function CandidateCard({ human, onPick }: { human: Human; onPick: () => void }) 
         </p>
       )}
 
-      <button
-        type="button"
-        onClick={onPick}
-        className="mt-3 rounded bg-accent px-3 py-1.5 text-sm font-medium text-accent-ink hover:opacity-90 md:mt-auto"
-      >
-        Recruit {info.firstName}
-      </button>
+      {/* `mt-auto` pushes the button to the card's bottom; `pt-3` keeps a gap above it when the card is full. */}
+      <div className="mt-auto pt-3">
+        <button
+          type="button"
+          onClick={onPick}
+          className="w-full rounded bg-accent px-3 py-1.5 text-sm font-medium text-accent-ink hover:opacity-90"
+        >
+          Recruit {info.firstName}
+        </button>
+      </div>
     </li>
   );
 }

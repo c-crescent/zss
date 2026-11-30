@@ -28,10 +28,16 @@ export function LocationsPanel() {
   const active = new Set(game.missions.map((m) => m.locationId));
 
   return (
-    <div className="space-y-5">
-      <BaseCard />
-      <section aria-labelledby="locations-heading" className="space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
+    // Wide screens: the base card and the title stay put; only the list under the title scrolls.
+    <div className="space-y-5 lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:gap-5 lg:space-y-0">
+      <div className="lg:shrink-0">
+        <BaseCard />
+      </div>
+      <section
+        aria-labelledby="locations-heading"
+        className="space-y-3 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:gap-3 lg:space-y-0"
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-2 lg:shrink-0">
           <h2
             id="locations-heading"
             className="text-sm font-semibold tracking-wide text-muted uppercase"
@@ -43,7 +49,7 @@ export function LocationsPanel() {
             location to send a survivor.
           </p>
         </div>
-        <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2 lg:min-h-0 lg:flex-1 lg:content-start lg:overflow-y-auto lg:pr-1 2xl:grid-cols-3">
           {sortLocations(game.locations, active).map((l) => (
             <LocationCard key={l.id} location={l} />
           ))}
