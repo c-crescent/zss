@@ -71,7 +71,7 @@ export function lootStack(
   const visit = activeVisitAt(state, locationId);
   if (!visit) return { state, alerted: false };
 
-  const chance = alertChance(visit.location.hidden.zombies, visit.party).result;
+  const chance = alertChance(visit.location.hidden.zombies, visit.party, state.turnsElapsed).result;
   const rng = createRng(state.rng);
   const roll = rng.int(1, COMBAT_RULES.dieSides);
   const alerted = roll <= chance;

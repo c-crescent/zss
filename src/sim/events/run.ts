@@ -154,7 +154,7 @@ function attack(draft: GameState, event: ScheduledEvent): void {
     return;
   }
   const fought = Math.min(
-    defenders.reduce((sum, h) => sum + fightScore(h).result, 0),
+    defenders.reduce((sum, h) => sum + fightScore(h, draft.turnsElapsed).result, 0),
     strength - own,
   );
   let left = strength - own - fought;

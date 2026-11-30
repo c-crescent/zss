@@ -14,6 +14,7 @@ import {
   fleeTarget,
   groupLuck,
   hordeThreat,
+  isNight,
   partyFightScore,
   teamwork,
 } from './chances';
@@ -56,8 +57,9 @@ function arrived(
   zombies: ZombieTierId,
   skills: Partial<Record<SkillId, number>> = {},
   seed = 'VISIT',
+  startTurn = 0,
 ) {
-  const game = newGame(seed);
+  const game = { ...newGame(seed), turnsElapsed: startTurn };
   const first = game.locations[0];
   if (!first) throw new Error('no location');
   const location: Location = {
@@ -156,13 +158,13 @@ describe('formulas', () => {
 
   it('alert chance = (100% − tier stealth chance) − average Stealth, within 0–100', () => {
     const party = (stealth: number) => [withSkills(h, { stealth }), withSkills(h, { stealth })];
-    expect(alertChance('few', party(5)).result).toBe(14); // 20 − 5 − luck 1
-    expect(alertChance('moderate', party(10)).result).toBe(29); // 40 − 10 − 1
-    expect(alertChance('overwhelming', party(20)).result).toBe(79);
-    expect(alertChance('few', party(20)).result).toBe(0); // can't go below 0
-    expect(alertChance('none', party(1)).result).toBe(0);
+    expect(alertChance('few', party(5), 0).result).toBe(14); // 20 − 5 − luck 1
+    expect(alertChance('moderate', party(10), 0).result).toBe(29); // 40 − 10 − 1
+    expect(alertChance('overwhelming', party(20), 0).result).toBe(79);
+    expect(alertChance('few', party(20), 0).result).toBe(0); // can't go below 0
+    expect(alertChance('none', party(1), 0).result).toBe(0);
     expect(
-      alertChance('few', [withSkills(h, { stealth: 4 }), withSkills(h, { stealth: 8 })]).working,
+      alertChance('few', [withSkills(h, { stealth: 4 }), withSkills(h, { stealth: 8 })], 0).working,
     ).toBe('20 − 6 − 0 − 1');
   });
 
@@ -175,13 +177,13 @@ describe('formulas', () => {
   it('fight score = equipped weapon damage + skill, or bare hands (Unarmed + Strength)', () => {
     // Bare hands: Unarmed 7 + Strength 1.
     const fighter = withSkills(h, { unarmed: 7, meleeWeapons: 6, firearms: 4 });
-    expect(fightScore(fighter)).toMatchObject({ result: 8, working: '7 + 1' });
+    expect(fightScore(fighter, 0)).toMatchObject({ result: 8, working: '7 + 1' });
     // Carrying weapons isn't enough: only the equipped one counts.
     const carrying = { ...fighter, inventory: addItem(addItem([], 'crowbar'), 'pistol') };
-    expect(fightScore(carrying).result).toBe(8);
+    expect(fightScore(carrying, 0).result).toBe(8);
     const armed = { ...carrying, inventory: ensureEquipped(carrying.inventory) }; // the pistol
-    expect(fightScore(armed)).toMatchObject({ result: 34, working: '30 + 4' });
-    expect(partyFightScore([fighter, armed]).result).toBe(42);
+    expect(fightScore(armed, 0)).toMatchObject({ result: 34, working: '30 + 4' });
+    expect(partyFightScore([fighter, armed], 0).result).toBe(42);
   });
 
   it('uses whichever weapon is equipped, even a weaker one', () => {
@@ -192,7 +194,7 @@ describe('formulas', () => {
       ...s,
       inventory: inventory.map((x, i) => (i === bat ? { ...x, equipped: true as const } : x)),
     };
-    expect(fightScore(withBat)).toMatchObject({ result: 20, working: '12 + 8' });
+    expect(fightScore(withBat, 0)).toMatchObject({ result: 20, working: '12 + 8' });
   });
 
   it('fights with the equipped weapon even when bare hands would be better', () => {
@@ -203,23 +205,28 @@ describe('formulas', () => {
       trainedSkills: { ...brawler.trainedSkills, unarmed: 10, meleeWeapons: 0 },
       inventory: ensureEquipped(addItem([], 'kitchenKnife')),
     };
-    expect(fightScore(strong)).toMatchObject({ result: 16, working: '8 + 8' });
+    expect(fightScore(strong, 0)).toMatchObject({ result: 16, working: '8 + 8' });
   });
 
   it('flee target = average Reflexes + Athletics (a vehicle adds nothing)', () => {
     const runner = withSkills(h, { reflexes: 10, athletics: 10 });
-    expect(fleeTarget([runner]).result).toBe(21); // + luck 1
+    expect(fleeTarget([runner], 0).result).toBe(21); // + luck 1
     const withCar = { ...runner, inventory: addItem([], 'familySedan') };
-    expect(fleeTarget([withCar]).result).toBe(21);
+    expect(fleeTarget([withCar], 0).result).toBe(21);
     const slow = withSkills(h, { reflexes: 4, athletics: 4 });
-    expect(fleeTarget([runner, slow]).result).toBe(15); // (20 + 8) ÷ 2 + luck 1
+    expect(fleeTarget([runner, slow], 0).result).toBe(15); // (20 + 8) ÷ 2 + luck 1
     expect(chanceBelow(26)).toBe(25); // rolls 1–25 are under 26
   });
 });
 
 /** Arrived at a location, and the horde alerted. */
-function alerted(zombies: ZombieTierId, skills: Partial<Record<SkillId, number>>, seed = 'FIGHT') {
-  const { game, locationId } = arrived(zombies, skills, seed);
+function alerted(
+  zombies: ZombieTierId,
+  skills: Partial<Record<SkillId, number>>,
+  seed = 'FIGHT',
+  startTurn = 0,
+) {
+  const { game, locationId } = arrived(zombies, skills, seed, startTurn);
   const withHorde: GameState = {
     ...game,
     missions: game.missions.map((m) => ({
@@ -251,7 +258,7 @@ describe('teamwork', () => {
 
   it('raises the group fight score', () => {
     // Unarmed 1 + Strength 1 = 2 each, + Friend both ways (2 + 2).
-    expect(partyFightScore(pair(50, 50, { unarmed: 1 }))).toMatchObject({
+    expect(partyFightScore(pair(50, 50, { unarmed: 1 }), 0)).toMatchObject({
       result: 2 + 2 + 4,
       working: '2 + 2 + 4',
     });
@@ -259,13 +266,13 @@ describe('teamwork', () => {
 
   it('raises the flee target', () => {
     // Reflexes 5 + Athletics 10 = 15 each; + Partners both ways = 8.
-    expect(fleeTarget(pair(90, 90, { reflexes: 5, athletics: 10 })).result).toBe(24); // + luck 1
+    expect(fleeTarget(pair(90, 90, { reflexes: 5, athletics: 10 }), 0).result).toBe(24); // + luck 1
   });
 
   it('lowers the chance of alerting the horde', () => {
     // Moderate: 40 − Stealth 1 − Close Friend both ways (6) = 33.
-    expect(alertChance('moderate', pair(70, 70, { stealth: 1 })).result).toBe(32); // − luck 1
-    expect(alertChance('moderate', pair(10, 10, { stealth: 1 })).result).toBe(38);
+    expect(alertChance('moderate', pair(70, 70, { stealth: 1 }), 0).result).toBe(32); // − luck 1
+    expect(alertChance('moderate', pair(10, 10, { stealth: 1 }), 0).result).toBe(38);
   });
 
   it('only counts people in the group', () => {
@@ -287,12 +294,12 @@ describe('luck', () => {
 
   it('lowers the alert chance and raises the flee target by the group’s average Luck', () => {
     const group = [lucky(4, { stealth: 1 }), lucky(6, { stealth: 1 })]; // average 5
-    expect(alertChance('moderate', group).result).toBe(40 - 1 - 0 - 5);
+    expect(alertChance('moderate', group, 0).result).toBe(40 - 1 - 0 - 5);
     const runners = [
       lucky(4, { reflexes: 5, athletics: 10 }),
       lucky(6, { reflexes: 5, athletics: 10 }),
     ];
-    expect(fleeTarget(runners).result).toBe(15 + 0 + 5);
+    expect(fleeTarget(runners, 0).result).toBe(15 + 0 + 5);
   });
 
   it('adds each survivor’s own Luck to their dodge, not the group’s', () => {
@@ -504,7 +511,7 @@ describe('weapon wear in fights', () => {
 
   it('wears the equipped weapon by the fight score it dealt', () => {
     const { game } = armed([{ item: 'crowbar', quantity: 1, durability: 100 }]);
-    const score = fightScore(h1(game) as Human).result; // 15 + Melee 10 = 25
+    const score = fightScore(h1(game) as Human, 0).result; // 15 + Melee 10 = 25
     expect(score).toBe(25);
     const next = resolveTurn(game);
     expect(h1(next)?.inventory[0]?.durability).toBe(100 - score);
@@ -518,6 +525,7 @@ describe('weapon wear in fights', () => {
     ]);
     const before = partyFightScore(
       game.humans.filter((h) => h.id === 'h1' || h.id === 'h2'),
+      0,
     ).result;
     const next = resolveTurn(game);
     const [crowbar, knife] = h1(next)?.inventory ?? [];
@@ -536,7 +544,7 @@ describe('weapon wear in fights', () => {
     const { game } = armed([{ item: 'kitchenKnife', quantity: 1, durability: 1 }]);
     const next = resolveTurn(game);
     expect(h1(next)?.inventory[0]?.durability).toBe(0);
-    expect(fightScore(h1(next) as Human).formula).toMatch(/bare hands/);
+    expect(fightScore(h1(next) as Human, 0).formula).toMatch(/bare hands/);
   });
 });
 
@@ -558,7 +566,7 @@ describe('fighting bare-handed', () => {
 
   it('costs the fight score in health instead of durability', () => {
     const { game } = brawl(40);
-    expect(fightScore(h1(game) as Human).result).toBe(10); // Unarmed 9 + Strength 1
+    expect(fightScore(h1(game) as Human, 0).result).toBe(10); // Unarmed 9 + Strength 1
     expect(h1(resolveTurn(game))?.stats.health).toBe(30); // Endurance 30 soaks the horde's share
   });
 
@@ -574,5 +582,65 @@ describe('fighting bare-handed', () => {
     expect(next.fallen.some((f) => f.name.startsWith(h1(game)?.info.firstName ?? '?'))).toBe(true);
     // Threat 50 − (10 + 10 from both, + teamwork 0) = 30: h1's blows still counted.
     expect(activeVisitAt(next, locationId)?.mission.encounter?.threat).toBe(30);
+  });
+});
+
+describe('night', () => {
+  const NIGHT = 3; // the fourth slot of day 1
+  const DAY_TURN = 0;
+  const [a, b] = newGame('NIGHT').humans;
+  if (!a || !b) throw new Error('need 2 survivors');
+  const party = [
+    withSkills(a, { stealth: 5, reflexes: 10, athletics: 10, unarmed: 20 }),
+    withSkills(b, { stealth: 5, reflexes: 10, athletics: 10, unarmed: 20 }),
+  ];
+
+  it('only the night slot counts', () => {
+    expect([0, 1, 2, 3, 4, 7].map(isNight)).toEqual([false, false, false, true, false, true]);
+  });
+
+  it('makes the horde 10 points less likely to notice, and says so', () => {
+    const day = alertChance('moderate', party, DAY_TURN);
+    const night = alertChance('moderate', party, NIGHT);
+    expect(night.result).toBe(day.result - 10);
+    expect(night.formula).toContain('night');
+    expect(night.working).toMatch(/− 10$/);
+    expect(day.formula).not.toContain('night');
+    // Still within 0–100.
+    const sneaky = party.map((h) => withSkills(h, { stealth: 20 }));
+    expect(alertChance('few', sneaky, NIGHT).result).toBe(0);
+    expect(alertChance('none', party, NIGHT).result).toBe(0);
+  });
+
+  it('makes fleeing 10 points likelier', () => {
+    const day = fleeTarget(party, DAY_TURN);
+    const night = fleeTarget(party, NIGHT);
+    expect(night.result).toBe(day.result + 10);
+    expect(chanceBelow(night.result)).toBe(chanceBelow(day.result) + 10);
+    expect(night.working).toMatch(/\+ 10$/);
+  });
+
+  it('cuts every survivor’s fight score by 10%, rounded', () => {
+    for (const h of party) {
+      const day = fightScore(h, DAY_TURN);
+      const night = fightScore(h, NIGHT);
+      expect(night.result).toBe(Math.round(day.result * 0.9));
+      expect(night.formula).toContain('× 0.9 at night');
+    }
+    const day = partyFightScore(party, DAY_TURN).result;
+    const night = partyFightScore(party, NIGHT).result;
+    expect(night).toBeLessThan(day);
+    expect(night).toBe(party.reduce((sum, h) => sum + fightScore(h, NIGHT).result, 0));
+  });
+
+  it('weakens the group’s blows in a fight at night', () => {
+    const hit = (startTurn: number) => {
+      const setup = alerted('few', { unarmed: 20 }, 'FIGHT', startTurn);
+      const next = resolveTurn(setup.game); // resolved on turn startTurn + 1
+      return visitOf(next, setup.locationId).mission.encounter?.threat;
+    };
+    // Same fighters, same horde: only the time of day differs.
+    expect(hit(0)).toBe(8); // turn 1, afternoon: 2 × 21 = 42 of 50
+    expect(hit(2)).toBe(12); // turn 3, night: 2 × round(21 × 0.9) = 2 × 19 = 38 of 50
   });
 });

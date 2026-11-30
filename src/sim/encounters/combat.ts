@@ -51,7 +51,7 @@ export function resolveEncounters(draft: GameState, rng: Rng, tactics: Tactics):
     if ((tactics[mission.id] ?? 'fight') === 'flee' && tooHeavy) {
       log(`The group couldn’t flee: ${tooHeavy.split(' (')[0]}. They had to fight.`, 'warn');
     } else if ((tactics[mission.id] ?? 'fight') === 'flee') {
-      const target = fleeTarget(party).result;
+      const target = fleeTarget(party, draft.turnsElapsed).result;
       const roll = d100();
       if (roll < target) {
         delete mission.encounter;
@@ -69,8 +69,8 @@ export function resolveEncounters(draft: GameState, rng: Rng, tactics: Tactics):
     }
 
     // Fight.
-    const fight = partyFightScore(party).result;
-    wearWeapons(party, log);
+    const fight = partyFightScore(party, draft.turnsElapsed).result;
+    wearWeapons(party, draft.turnsElapsed, log);
     const threat = Math.max(0, mission.encounter.threat - fight);
     if (threat === 0) {
       delete mission.encounter;
@@ -98,7 +98,7 @@ export function resolveEncounters(draft: GameState, rng: Rng, tactics: Tactics):
       log(`${human.info.firstName} took ${damage} damage (+1 trauma).`, 'danger');
     }
     log(
-      `The horde has ${threat} threat left (${chanceBelow(fleeTarget(party).result)}% chance to flee).`,
+      `The horde has ${threat} threat left (${chanceBelow(fleeTarget(party, draft.turnsElapsed).result)}% chance to flee).`,
       'warn',
     );
   }
@@ -112,12 +112,13 @@ export function resolveEncounters(draft: GameState, rng: Rng, tactics: Tactics):
  */
 function wearWeapons(
   party: Human[],
+  turn: number,
   log: (message: string, tone: 'warn' | 'danger') => void,
 ): void {
   for (const human of party) {
     const weapon = equippedWeapon(human);
     if (!weapon) {
-      const hurt = fightScore(human).result;
+      const hurt = fightScore(human, turn).result;
       const health = human.stats.health;
       human.stats.health = health <= 1 ? 0 : Math.max(1, health - hurt);
       log(
@@ -129,7 +130,7 @@ function wearWeapons(
       continue;
     }
     const index = human.inventory.indexOf(weapon);
-    const left = Math.max(0, (weapon.durability ?? 0) - fightScore(human).result);
+    const left = Math.max(0, (weapon.durability ?? 0) - fightScore(human, turn).result);
     human.inventory = human.inventory.map((s, i) => (i === index ? { ...s, durability: left } : s));
     if (left > 0) continue;
     human.inventory = ensureEquipped(human.inventory);

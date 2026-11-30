@@ -13,13 +13,13 @@ function setup(staticDefence = 10_000): GameState {
 describe('fortification', () => {
   it('is the Static Defence plus the fight score of everyone at the base', () => {
     const g = setup(40);
-    const scores = g.humans.map((h) => fightScore(h).result);
+    const scores = g.humans.map((h) => fightScore(h, 0).result);
     expect(totalFortification(g).result).toBe(40 + scores.reduce((a, b) => a + b, 0));
     // Someone away doesn't count.
     const away = resolveTurn(setup(), [
       { kind: 'visit', locationId: g.locations[0]?.id ?? '', humanIds: ['h1'] },
     ]);
-    const home = away.humans.filter((h) => h.id !== 'h1').map((h) => fightScore(h).result);
+    const home = away.humans.filter((h) => h.id !== 'h1').map((h) => fightScore(h, 0).result);
     expect(totalFortification(away).result).toBe(
       away.base.staticDefence + home.reduce((a, b) => a + b, 0),
     );
@@ -28,7 +28,17 @@ describe('fortification', () => {
   it('is only the defenders before a Static Defence is built', () => {
     const g = newGame('FORTIFY');
     expect(g.base.staticDefence).toBe(0);
-    const scores = g.humans.map((h) => fightScore(h).result);
+    const scores = g.humans.map((h) => fightScore(h, 0).result);
     expect(totalFortification(g).result).toBe(scores.reduce((a, b) => a + b, 0));
+  });
+
+  it('is weaker at night, as every survivor’s fight score is', () => {
+    const day = { ...setup(40), turnsElapsed: 0 };
+    const night = { ...setup(40), turnsElapsed: 3 };
+    const score = (g: GameState) =>
+      g.humans.reduce((sum, h) => sum + fightScore(h, g.turnsElapsed).result, 0);
+    expect(totalFortification(night).result).toBe(40 + score(night));
+    expect(score(night)).toBeLessThan(score(day));
+    expect(totalFortification(night).result).toBeLessThan(totalFortification(day).result);
   });
 });

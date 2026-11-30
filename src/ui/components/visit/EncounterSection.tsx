@@ -1,7 +1,9 @@
+import { COMBAT_RULES } from '@/content';
 import {
   chanceBelow,
   fightScore,
   fleeTarget,
+  isNight,
   partyTooHeavy,
   fullName,
   partyFightScore,
@@ -29,12 +31,13 @@ const TACTICS: { id: Tactic; label: string; help: string }[] = [
 export function EncounterSection({ visit }: { visit: ActiveVisit }) {
   const tactics = useGameStore((s) => s.tactics);
   const setTactic = useGameStore((s) => s.setTactic);
+  const turn = useGameStore((s) => s.game.turnsElapsed);
   const { encounter } = visit.mission;
   if (!encounter) return null;
 
   const tactic = tactics[visit.mission.id] ?? 'fight';
-  const fight = partyFightScore(visit.party);
-  const flee = fleeTarget(visit.party);
+  const fight = partyFightScore(visit.party, turn);
+  const flee = fleeTarget(visit.party, turn);
   const tooHeavy = partyTooHeavy(visit.party);
   const left = Math.max(0, encounter.threat - fight.result);
 
@@ -45,6 +48,12 @@ export function EncounterSection({ visit }: { visit: ActiveVisit }) {
       data-testid="encounter"
     >
       <h3 className="font-semibold text-danger">The horde is alerted! Looting has stopped.</h3>
+      {isNight(turn) && (
+        <p className="mt-1 text-xs text-muted" data-testid="night-note">
+          Night: fighting is {Math.round((1 - COMBAT_RULES.night.fightMultiplier) * 100)}% weaker,
+          and fleeing {COMBAT_RULES.night.fleeBonus}% likelier.
+        </p>
+      )}
       <dl className="mt-2 grid grid-cols-3 gap-3 text-sm">
         <div>
           <dt className="text-xs text-muted">Horde threat</dt>
@@ -56,7 +65,7 @@ export function EncounterSection({ visit }: { visit: ActiveVisit }) {
           content={
             <ul className="space-y-0.5 tabular-nums">
               {visit.party.map((h) => {
-                const s = fightScore(h);
+                const s = fightScore(h, turn);
                 return (
                   <li key={h.id}>
                     {h.info.firstName}: {s.formula} = {s.working} = {s.result}

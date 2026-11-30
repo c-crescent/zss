@@ -86,10 +86,14 @@ describe('Location panel', () => {
 });
 
 describe('Location panel with an alerted horde', () => {
-  function withHorde() {
+  function withHorde(turnsElapsed?: number) {
     const game = arriveAt('many');
     useGameStore.setState({
-      game: { ...game, missions: game.missions.map((m) => ({ ...m, encounter: { threat: 150 } })) },
+      game: {
+        ...game,
+        turnsElapsed: turnsElapsed ?? game.turnsElapsed,
+        missions: game.missions.map((m) => ({ ...m, encounter: { threat: 150 } })),
+      },
       orders: [],
       survivorPanel: null,
       tactics: {},
@@ -106,6 +110,20 @@ describe('Location panel with an alerted horde', () => {
     expect(within(horde).getByRole('radio', { name: /Fight/ })).toBeChecked();
     expect(within(panel).getAllByRole('button', { name: /^Take / })[0]).toBeDisabled();
     expect(within(panel).getByRole('button', { name: 'Return home' })).toBeDisabled();
+  });
+
+  it('says so at night: fighting weaker, fleeing likelier', () => {
+    withHorde(3);
+    render(<App />);
+    expect(within(openPanel()).getByTestId('night-note')).toHaveTextContent(
+      'Night: fighting is 10% weaker, and fleeing 10% likelier.',
+    );
+  });
+
+  it('has no night note by day', () => {
+    withHorde();
+    render(<App />);
+    expect(within(openPanel()).queryByTestId('night-note')).not.toBeInTheDocument();
   });
 
   it('uses the chosen tactic when the turn ends', () => {

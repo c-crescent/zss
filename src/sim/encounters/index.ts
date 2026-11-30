@@ -1,5 +1,6 @@
 export {
   alertChance,
+  isNight,
   chanceBelow,
   dodgeTarget,
   fightScore,

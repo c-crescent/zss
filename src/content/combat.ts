@@ -33,4 +33,14 @@ export const COMBAT_RULES = {
    * personal rolls (a dodge, cooking a meal) add the survivor's own.
    */
   luckAttribute: 'luck',
+
+  /**
+   * Night (the "night" time slot, see src/sim/time.ts): easier to sneak and
+   * slip away, harder to fight. `stealthBonus` percentage points come off the
+   * alert chance, `fleeBonus` are added to the flee target (a d100 roll, so
+   * also percentage points), and every survivor's fight score is multiplied
+   * by `fightMultiplier` (rounded). Applies to every fight, including the
+   * base's own defence.
+   */
+  night: { stealthBonus: 10, fleeBonus: 10, fightMultiplier: 0.9 },
 } as const;

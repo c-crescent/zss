@@ -23,6 +23,7 @@ export function LootButton({ visit, stack, stackIndex }: LootButtonProps) {
   const game = useGameStore((s) => s.game);
   const loot = useGameStore((s) => s.loot);
   const over = useGameOver();
+  const turn = useGameStore((s) => s.game.turnsElapsed);
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(() => middleAmount(stack.quantity));
   const [humanId, setHumanId] = useState<string | null>(null);
@@ -31,7 +32,7 @@ export function LootButton({ visit, stack, stackIndex }: LootButtonProps) {
   const locationId = visit.location.id;
   const firstAble = visit.party.find((h) => maxReceivable(h, stack) > 0)?.id ?? null;
   const chosen = humanId ?? firstAble;
-  const alert = alertChance(visit.location.hidden.zombies, visit.party);
+  const alert = alertChance(visit.location.hidden.zombies, visit.party, turn);
   const quantity = stack.quantity > 1 ? amount : 1;
 
   if (visit.mission.encounter) {

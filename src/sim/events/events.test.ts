@@ -129,8 +129,9 @@ describe('horde attacks and raids', () => {
         : h,
     ),
   });
+  /** The defenders' total fight score at the attack, which arrives on the next turn. */
   const defence = (game: GameState) =>
-    humansAtBase(game).reduce((sum, h) => sum + fightScore(h).result, 0);
+    humansAtBase(game).reduce((sum, h) => sum + fightScore(h, game.turnsElapsed + 1).result, 0);
   const durabilities = (game: GameState, ids: string[]) =>
     ids.map((id) => game.humans.find((h) => h.id === id)?.inventory[0]?.durability);
 

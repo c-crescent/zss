@@ -20,7 +20,7 @@ changes.
   after its stay; a horde (50–150) or raid (10–50, before growth) hits the base: its
   strength comes off the base's Static Defence first (that loss stays until
   it's repaired; see [base.md](base.md)),
-  then the defenders' fight scores take the rest (no lasting harm), then
+  then the defenders' fight scores (10% lower at night, see [encounters.md](encounters.md)) take the rest (no lasting harm), then
   what's left is spread evenly one point at a time over the defenders: an
   armed one's equipped weapon loses durability, an unarmed one (fight score
   Unarmed + Strength) loses health instead, never below 1 unless already at

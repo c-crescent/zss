@@ -8,6 +8,7 @@ import {
   itemDef,
   type ZombieTierId,
 } from '@/content';
+import { getClock } from '../time';
 import { equippedWeapon, relationshipTier, skillValue, type Human, type Worked } from '../humans';
 
 /**
@@ -24,6 +25,9 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 const average = (values: number[]) =>
   values.length === 0 ? 0 : values.reduce((a, b) => a + b, 0) / values.length;
 const clampPercent = (n: number) => Math.min(100, Math.max(0, n));
+
+/** Whether `turn` (GameState.turnsElapsed) is a night turn: the night modifiers apply (COMBAT_RULES.night). */
+export const isNight = (turn: number): boolean => getClock(turn).slot === 'night';
 
 /**
  * Teamwork: how well the group works together. For every pair in the group,
@@ -65,16 +69,18 @@ export function groupLuck(party: readonly Pick<Human, 'attributes'>[]): Worked {
  * Chance (%) that taking one item from a location alerts its horde:
  * 100% minus the zombie tier's stealth chance, reduced by the group's
  * average Stealth and by its teamwork (in percentage points), within 0–100%.
+ * At night it is lower still, by COMBAT_RULES.night.stealthBonus points.
  */
-export function alertChance(zombies: ZombieTierId, party: readonly Member[]): Worked {
+export function alertChance(zombies: ZombieTierId, party: readonly Member[], turn: number): Worked {
   const base = round1((1 - ZOMBIE_TIERS[zombies].stealthChance) * 100);
   const stealth = round1(average(party.map((h) => skillValue(h, 'stealth'))));
   const team = teamwork(party).result;
   const luck = groupLuck(party).result;
+  const night = isNight(turn) ? COMBAT_RULES.night.stealthBonus : 0;
   return {
-    formula: `(100% − ${ZOMBIE_TIERS[zombies].name} stealth chance) − average ${SKILLS.stealth.name} − teamwork − luck`,
-    working: `${base} − ${stealth} − ${team} − ${luck}`,
-    result: round1(clampPercent(base - stealth - team - luck)),
+    formula: `(100% − ${ZOMBIE_TIERS[zombies].name} stealth chance) − average ${SKILLS.stealth.name} − teamwork − luck${night ? ' − night' : ''}`,
+    working: `${base} − ${stealth} − ${team} − ${luck}${night ? ` − ${night}` : ''}`,
+    result: round1(clampPercent(base - stealth - team - luck - night)),
     unit: '%',
   };
 }
@@ -93,9 +99,21 @@ export function hordeThreat(zombies: ZombieTierId): Worked {
  * A survivor's fight score: with their equipped weapon (see
  * humans/weapons.ts), its damage + their skill with it (Pistol 30 +
  * Firearms 3 = 33); with no weapon equipped, bare hands: Unarmed + Strength
- * (Strength is the bonus damage).
+ * (Strength is the bonus damage). At night it is reduced by 10%
+ * (COMBAT_RULES.night.fightMultiplier), rounded.
  */
-export function fightScore(human: Fighter): Worked {
+export function fightScore(human: Fighter, turn: number): Worked {
+  const base = baseFightScore(human);
+  if (!isNight(turn)) return base;
+  const { fightMultiplier } = COMBAT_RULES.night;
+  return {
+    formula: `(${base.formula}) × ${fightMultiplier} at night`,
+    working: `(${base.working}) × ${fightMultiplier}`,
+    result: Math.round(base.result * fightMultiplier),
+  };
+}
+
+function baseFightScore(human: Fighter): Worked {
   const weapon = equippedWeapon(human);
   const def = weapon ? itemDef(weapon.item) : null;
   if (weapon && def?.category === 'weapon') {
@@ -116,8 +134,8 @@ export function fightScore(human: Fighter): Worked {
 }
 
 /** The group's total fight score: everyone's fight score added up. */
-export function partyFightScore(party: readonly Member[]): Worked {
-  const scores = party.map((h) => fightScore(h).result);
+export function partyFightScore(party: readonly Member[], turn: number): Worked {
+  const scores = party.map((h) => fightScore(h, turn).result);
   const team = teamwork(party).result;
   return {
     formula: 'sum of everyone’s fight score + teamwork',
@@ -134,19 +152,20 @@ function fleeTotal(human: Fighter): number {
 /**
  * The number a flee roll must beat: the group's average of each survivor's
  * Reflexes + Athletics, plus teamwork and luck. The group escapes if a d100
- * roll comes up lower.
+ * roll comes up lower. At night it is higher by COMBAT_RULES.night.fleeBonus.
  */
-export function fleeTarget(party: readonly Member[]): Worked {
+export function fleeTarget(party: readonly Member[], turn: number): Worked {
   const totals = party.map(fleeTotal);
   const team = teamwork(party).result;
   const luck = groupLuck(party).result;
   const names = COMBAT_RULES.fleeSkills.map((s) => SKILLS[s].name);
   const avg =
     totals.length > 1 ? `(${totals.join(' + ')}) ÷ ${totals.length}` : `${totals[0] ?? 0}`;
+  const night = isNight(turn) ? COMBAT_RULES.night.fleeBonus : 0;
   return {
-    formula: `average of ${names.join(' + ')}, + teamwork + luck`,
-    working: `${avg} + ${team} + ${luck}`,
-    result: round1(average(totals) + team + luck),
+    formula: `average of ${names.join(' + ')}, + teamwork + luck${night ? ' + night' : ''}`,
+    working: `${avg} + ${team} + ${luck}${night ? ` + ${night}` : ''}`,
+    result: round1(average(totals) + team + luck + night),
   };
 }
 

@@ -165,6 +165,7 @@ export {
   activeVisitAt,
   activeVisitOf,
   alertChance,
+  isNight,
   canLeave,
   partyTooHeavy,
   canLoot,

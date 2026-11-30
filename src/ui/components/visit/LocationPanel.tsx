@@ -36,7 +36,7 @@ export function LocationPanel({ visit, open, onOpenChange }: LocationPanelProps)
   const game = useGameStore((s) => s.game);
   const leave = useGameStore((s) => s.leave);
   const { location, party } = visit;
-  const alert = alertChance(location.hidden.zombies, party);
+  const alert = alertChance(location.hidden.zombies, party, game.turnsElapsed);
   const team = teamwork(party);
   const leaveBlocked = canLeave(game, location.id);
   const events = game.log
