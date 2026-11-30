@@ -16,14 +16,14 @@ import { addLog } from '../log';
 import { createRng } from '../rng';
 import { deriveSeed, STREAMS } from '../seed';
 import type { GameState } from '../state';
-import { hordeThreat } from './chances';
+import { groupLuck, hordeThreat } from './chances';
 import { activeVisitAt } from './party';
 
 /**
  * Other survivors met on a visit joining the group (instant actions).
  * A friendly one offers to join (`acceptNpc`, or `declineNpc`); a neutral one
  * can be asked once (`persuadeNpc`): a d100 below `persuadeChance()` (the
- * group's best Charm) and
+ * group's best Charm + its average Luck) and
  * they join, otherwise they refuse for good. A hostile one can be scared
  * off (`intimidateNpc`): they leave either way, but a failed roll raises
  * the zombie tier by one and alerts the horde. Hostile ones never join.
@@ -33,23 +33,27 @@ import { activeVisitAt } from './party';
 
 type Talker = Pick<Human, 'attributes' | 'trainedSkills'>;
 
-/** The group's best `skill`, as a chance (%) up to 100. */
+/**
+ * The group's best `skill` plus its luck (the average Luck of everyone
+ * there, like the group's other checks), as a chance (%) up to 100.
+ */
 function bestSkillChance(party: readonly Talker[], skill: SkillId): Worked {
   const values = party.map((h) => skillValue(h, skill));
   const best = Math.max(0, ...values);
+  const luck = party.length > 0 ? groupLuck(party).result : 0;
   return {
-    formula: `best ${SKILLS[skill].name} in the group`,
-    working: values.length > 1 ? `best of ${values.join(', ')}` : `${best}`,
-    result: Math.min(100, best),
+    formula: `best ${SKILLS[skill].name} in the group + luck`,
+    working: `${values.length > 1 ? `best of ${values.join(', ')}` : `${best}`} + ${luck}`,
+    result: Math.min(100, best + luck),
     unit: '%',
   };
 }
 
-/** Chance (%) that a neutral survivor agrees to join: the group's best Charm. */
+/** Chance (%) that a neutral survivor agrees to join: the group's best Charm + luck. */
 export const persuadeChance = (party: readonly Talker[]): Worked =>
   bestSkillChance(party, NPC_RULES.persuadeSkill);
 
-/** Chance (%) that a hostile survivor is scared off quietly: the group's best Intimidate. */
+/** Chance (%) that a hostile survivor is scared off quietly: the group's best Intimidate + luck. */
 export const intimidateChance = (party: readonly Talker[]): Worked =>
   bestSkillChance(party, NPC_RULES.intimidateSkill);
 

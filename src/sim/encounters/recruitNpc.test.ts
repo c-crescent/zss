@@ -18,12 +18,12 @@ import {
   persuadeNpc,
 } from './recruitNpc';
 
-/** `h` with `skill` at exactly `value` (its attribute set to 1, the rest trained). */
+/** `h` with `skill` at exactly `value` (its attribute set to 1, the rest trained) and Luck 1. */
 function withSkill(h: Human, skill: SkillId, value: number): Human {
   const attribute = SKILLS[skill].attribute;
   return {
     ...h,
-    attributes: { ...h.attributes, [attribute]: 1 },
+    attributes: { ...h.attributes, luck: 1, [attribute]: 1 },
     trainedSkills: { ...h.trainedSkills, [skill]: Math.max(0, value - 1) },
   };
 }
@@ -118,18 +118,28 @@ describe('recruiting other survivors', () => {
     expect(acceptNpc(next, locationId)).toBe(next);
   });
 
-  it('the chance to persuade is the best Charm in the group', () => {
+  it('the chance to persuade is the best Charm in the group, plus its average Luck', () => {
     const { game } = arrived('neutral');
     const [a, b] = game.humans;
     if (!a || !b) throw new Error('no humans');
-    expect(persuadeChance([withCharm(a, 5), withCharm(b, 12)]).result).toBe(12);
-    expect(persuadeChance([withCharm(a, 80)]).result).toBe(80);
+    // Everyone here has Luck 1.
+    expect(persuadeChance([withCharm(a, 5), withCharm(b, 12)]).result).toBe(13);
+    expect(persuadeChance([withCharm(a, 80)]).result).toBe(81);
+    const lucky = (h: Human, luck: number) => ({ ...h, attributes: { ...h.attributes, luck } });
+    const party = [lucky(withCharm(a, 5), 20), lucky(withCharm(b, 12), 10)];
+    expect(persuadeChance(party)).toEqual({
+      formula: 'best Charm in the group + luck',
+      working: 'best of 5, 12 + 15',
+      result: 27,
+      unit: '%',
+    });
+    expect(persuadeChance([lucky(withCharm(a, 95), 20)]).result).toBe(100); // never above 100
   });
 
   it('a neutral survivor joins on a good roll, and refuses for good on a bad one', () => {
-    // Best Charm (80) gives 80%: find a turn-stream position whose roll succeeds.
+    // Best Charm (80) + Luck 1 gives 81%: find a turn-stream position whose roll succeeds.
     const sure = arrived('neutral', 'NPC', 80);
-    expect(persuadeChance(activeVisitAt(sure.game, sure.locationId)?.party ?? []).result).toBe(80);
+    expect(persuadeChance(activeVisitAt(sure.game, sure.locationId)?.party ?? []).result).toBe(81);
     const yes = Array.from({ length: 20 }, (_, i) =>
       persuadeNpc({ ...sure.game, rng: i + 1 }, sure.locationId),
     ).find((r) => r.joined);
@@ -169,12 +179,12 @@ describe('recruiting other survivors', () => {
     };
     const visitAt = (g: GameState, id: string) => g.missions.find((m) => m.locationId === id);
 
-    it('the chance is the best Intimidate in the group', () => {
+    it('the chance is the best Intimidate in the group, plus its average Luck', () => {
       const { game } = arrived('hostile');
       const [a, b] = game.humans;
       if (!a || !b) throw new Error('no humans');
       const party = [withSkill(a, 'intimidate', 4), withSkill(b, 'intimidate', 11)];
-      expect(intimidateChance(party).result).toBe(11);
+      expect(intimidateChance(party).result).toBe(12); // 11 + Luck 1
     });
 
     it('on a success they leave and nothing else happens', () => {

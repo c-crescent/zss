@@ -27,9 +27,10 @@ export const COMBAT_RULES = {
   unarmedBonusAttribute: 'strength',
 
   /**
-   * Luck: the group's checks at a location (alerting the horde, fleeing) add
-   * the average of this attribute across everyone there; a survivor's dodge
-   * adds their own.
+   * Luck, added flat to every survivor-driven roll: the group's checks at a
+   * location (alerting the horde, fleeing, persuading or intimidating another
+   * survivor) add the average of this attribute across everyone there;
+   * personal rolls (a dodge, cooking a meal) add the survivor's own.
    */
   luckAttribute: 'luck',
 } as const;

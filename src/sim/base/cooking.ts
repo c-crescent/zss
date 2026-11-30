@@ -1,5 +1,5 @@
 import { produce } from 'immer';
-import { COOKING_RULES, ITEMS, itemDef, type ItemId } from '@/content';
+import { COMBAT_RULES, COOKING_RULES, ITEMS, itemDef, type ItemId } from '@/content';
 import { chanceBelow } from '../encounters';
 import { gameOverBlock } from '../gameOver';
 import { addItem, countItem, removeItem, skillValue, type Human, type HumanId } from '../humans';
@@ -35,19 +35,21 @@ export function isIngredient(item: ItemId): boolean {
 }
 
 /**
- * A cook's score for a meal: their Cooking skill, plus
- * COOKING_RULES.extraIngredientBonus per ingredient beyond the first.
+ * A cook's score for a meal: their Cooking skill + their own Luck (like a
+ * dodge, it's a personal roll), plus COOKING_RULES.extraIngredientBonus per
+ * ingredient beyond the first.
  */
 export function cookingScore(human: Human, ingredientCount: number): Worked {
   const skill = skillValue(human, 'cooking');
+  const luck = human.attributes[COMBAT_RULES.luckAttribute];
   const extra = Math.max(0, ingredientCount - 1) * COOKING_RULES.extraIngredientBonus;
   return extra > 0
     ? {
-        formula: `Cooking + ${COOKING_RULES.extraIngredientBonus} for a second ingredient`,
-        working: `${skill} + ${extra}`,
-        result: skill + extra,
+        formula: `Cooking + Luck + ${COOKING_RULES.extraIngredientBonus} for a second ingredient`,
+        working: `${skill} + ${luck} + ${extra}`,
+        result: skill + luck + extra,
       }
-    : { formula: 'Cooking', working: `${skill}`, result: skill };
+    : { formula: 'Cooking + Luck', working: `${skill} + ${luck}`, result: skill + luck };
 }
 
 /** Chances (%) of the extra meal: an Excellent one (under half the score), else a Fine one. */

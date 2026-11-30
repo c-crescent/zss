@@ -18,16 +18,20 @@ import {
   startCooking,
 } from './cooking';
 
-/** h1 with a Cooking skill of exactly `value` (Intelligence + trained points). */
-const withCooking = (h: Human, value: number): Human => {
+/** The Luck every test cook has, so `score` below is exactly Cooking + Luck. */
+const LUCK = 10;
+
+/** h1 with Luck 10 and a cooking score (Cooking + Luck) of exactly `score`. */
+const withCooking = (h: Human, score: number): Human => {
   const trained = Object.fromEntries(SKILL_IDS.map((s) => [s, 0])) as Human['trainedSkills'];
   return {
     ...h,
-    trainedSkills: { ...trained, cooking: value - h.attributes.intelligence },
+    attributes: { ...h.attributes, luck: LUCK },
+    trainedSkills: { ...trained, cooking: score - LUCK - h.attributes.intelligence },
   };
 };
 
-/** A game with a Kitchen, h1's Cooking at 50, and some food in base storage. */
+/** A game with a Kitchen, h1's cooking score at 50 (Cooking 40 + Luck 10), and some food in base storage. */
 function kitchenGame(opts: { kitchen?: boolean; cooking?: number } = {}): GameState {
   const game = newGame('COOKING');
   return {
@@ -129,11 +133,17 @@ describe('cooking a meal (end of turn)', () => {
     expect(meals(cook(started(['cannedBeans']), 50))).toEqual({ simple: 1, fine: 0, excellent: 0 });
   });
 
-  it('adds 10 to the cooking score for a second ingredient', () => {
+  it('scores Cooking + the cook’s Luck, and adds 10 for a second ingredient', () => {
     const h1 = kitchenGame().humans.find((h) => h.id === 'h1') as Human;
-    expect(skillValue(h1, 'cooking')).toBe(50);
-    expect(cookingScore(h1, 1).result).toBe(50);
+    expect(skillValue(h1, 'cooking')).toBe(40);
+    expect(cookingScore(h1, 1)).toEqual({
+      formula: 'Cooking + Luck',
+      working: '40 + 10',
+      result: 50,
+    });
     expect(cookingScore(h1, 2).result).toBe(50 + COOKING_RULES.extraIngredientBonus);
+    const luckier = { ...h1, attributes: { ...h1.attributes, luck: 18 } };
+    expect(cookingScore(luckier, 1).result).toBe(58);
     // 55 fails with one ingredient but succeeds with two (score 60); 29 is critical with two.
     expect(meals(cook(started(['cannedBeans']), 55)).fine).toBe(0);
     expect(meals(cook(started(['cannedBeans', 'cannedBeans']), 55)).fine).toBe(1);

@@ -24,9 +24,11 @@ changes.
   already at 1, it kills them (their blows still count); at 0 the horde is wiped
   out (zombies → none). Leftover threat is split evenly as damage: d100
   below `dodgeTarget()` (own Reflexes + own Luck) avoids it, Endurance reduces it, any damage adds 1 trauma.
-  **Luck:** the group's checks (alert chance, flee target) also add
-  the average Luck of everyone there (`groupLuck`); a dodge adds the
-  survivor's own Luck. All rolls use the turn stream (`GameState.rng`), so they're repeatable.
+  **Luck:** every survivor-driven roll adds Luck flat. The group's checks
+  (alert chance, flee target, persuading and intimidating an NPC) add the
+  average Luck of everyone there (`groupLuck`); personal rolls (a dodge, a
+  cook's meal) add the survivor's own Luck. (Not Luck-based: the world's
+  own rolls, such as event schedules, loot and caravan stock.) All rolls use the turn stream (`GameState.rng`), so they're repeatable.
 - **Other survivors** (`src/sim/encounters/recruitNpc.ts`; numbers in
   `NPC_RULES`, `src/content/locations/npcs.ts`): a location's `npc` shows in
   the location panel during a visit. NPCs are rolled with `generateHuman`,
@@ -34,8 +36,9 @@ changes.
   location appears (`turn` argument). A friendly one offers to join
   (`acceptNpc`, or `declineNpc`); a neutral one can be asked once
   (`persuadeNpc`: d100 on the turn stream below `persuadeChance()` = the
-  group's best Charm). Hostile ones never join, but can be scared off
-  (`intimidateNpc`: d100 below `intimidateChance()` = best Intimidate).
+  group's best Charm + its average Luck, at most 100). Hostile ones never
+  join, but can be scared off (`intimidateNpc`: d100 below
+  `intimidateChance()` = best Intimidate + average Luck).
   They leave either way; on a failed roll the location's zombie tier goes
   up one (`nextZombieTier`, capped at the top) and the horde is alerted at
   the new tier's threat. Turned down or refused

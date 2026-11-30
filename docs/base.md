@@ -65,8 +65,8 @@ changes.
   `cancelCooking` frees them and uses nothing. At the end of the turn
   (`cookMeals` phase, after `fortifyBase`) the ingredients are used up, a
   **Simple Meal** (hunger 30, thirst 40) goes into base storage, and the cook
-  rolls a d100 (turns stream) against their cooking score = Cooking skill,
-  +10 with 2 ingredients (`cookingScore`): under half of it adds an
+  rolls a d100 (turns stream) against their cooking score = Cooking skill +
+  their own Luck, +10 with 2 ingredients (`cookingScore`): under half of it adds an
   **Excellent Meal** (100/100), otherwise under it a **Fine Meal** (60/80).
   It's logged and the cook is unassigned. If the cook or an ingredient is
   gone by then, nothing is cooked or used. Meals spoil after 12 turns (3
