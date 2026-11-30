@@ -192,7 +192,10 @@ describe('AssignSlot', () => {
 
   it('warns when the group’s vehicles can’t carry everyone', async () => {
     const { game, location, h1, h2 } = setup();
-    const withCar = { ...h1, inventory: [{ item: 'car' as const, quantity: 1, durability: 1 }] };
+    const withCar = {
+      ...h1,
+      inventory: [{ item: 'familySedan' as const, quantity: 1, durability: 1 }],
+    };
     const slot = show(
       { ...game, humans: game.humans.map((h) => (h.id === h1.id ? withCar : h)) },
       'visit',
@@ -207,7 +210,10 @@ describe('AssignSlot', () => {
   it('halves travel by vehicle and says what it costs', async () => {
     const { game, location, h1 } = setup();
     const far = { ...location, distance: 4 };
-    const withCar = { ...h1, inventory: [{ item: 'car' as const, quantity: 1, durability: 50 }] };
+    const withCar = {
+      ...h1,
+      inventory: [{ item: 'familySedan' as const, quantity: 1, durability: 50 }],
+    };
     const slot = show(
       {
         ...game,

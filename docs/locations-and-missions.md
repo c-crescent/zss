@@ -42,7 +42,8 @@ changes.
   `startMissions`) costs each vehicle 1 durability, plus 1 per person without
   one, from the highest-durability vehicle each time (`wearVehicles`), never
   below 0, so a group always loses as much as it has people (no skill
-  changes it); a leg already under way finishes at its pace.
+  changes it); a leg already under way finishes at its pace. A Gas Can
+  restores 40 durability to its carrier's vehicle (see [items.md](items.md)).
 - **Visits** (`kind: 'visit'`): travel the full distance each way and stay on
   site (`onSite: null` in the schedule) until `leaveLocation()` (instant) or
   a successful flee sets `Mission.leftSiteAtTurn`. Arriving reveals the

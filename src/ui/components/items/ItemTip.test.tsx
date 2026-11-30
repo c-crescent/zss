@@ -45,11 +45,11 @@ describe('ItemTip', () => {
   });
 
   it('vehicle: durability and the one-per-survivor limit, but no weight', () => {
-    const d = details({ item: 'car', quantity: 1 });
-    expect(d.Durability).toBe('120 / 120'); // full when no durability is stored
+    const d = details({ item: 'familySedan', quantity: 1 });
+    expect(d.Durability).toBe('130 / 130'); // full when no durability is stored
     expect(d.Limit).toBe('One per survivor');
     expect(d).not.toHaveProperty('Weight');
-    expect(d.Value).toBe('$4,000');
+    expect(d.Value).toBe('$3,600');
   });
 
   it('a stack: value each with the total, and weight as quantity × each', () => {

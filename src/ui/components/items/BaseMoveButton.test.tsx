@@ -15,14 +15,14 @@ import {
 import { useGameStore } from '@/store/gameStore';
 import { BaseMoveButton } from './BaseMoveButton';
 
-/** Base storage: 4 rope (stack 0), 1 hammer (stack 1). h1 already has a bicycle. */
+/** Base storage: 4 rope (stack 0), 1 hammer (stack 1). h1 already has a hatchback. */
 function baseGame(): GameState {
   const game = newGame('UI-BASEMOVE');
   return {
     ...game,
     baseInventory: addItem(addItem([], 'rope', 4), 'hammer'),
     humans: game.humans.map((h) =>
-      h.id === 'h1' ? { ...h, inventory: addItem([], 'bicycle') } : h,
+      h.id === 'h1' ? { ...h, inventory: addItem([], 'hatchback') } : h,
     ),
   };
 }
@@ -68,9 +68,9 @@ describe('BaseMoveButton', () => {
   });
 
   it('skips survivors who can’t carry it when picking who gets it', async () => {
-    use({ ...state(), baseInventory: addItem([], 'car') });
+    use({ ...state(), baseInventory: addItem([], 'familySedan') });
     renderFor(0);
-    const dialog = await open('Car');
+    const dialog = await open('Hondai Accolade (family sedan)');
     const h1 = within(dialog).getByRole('radio', { name: new RegExp(fullName(human('h1'))) });
     expect(h1).toBeDisabled();
     expect(h1).not.toBeChecked();
@@ -79,7 +79,7 @@ describe('BaseMoveButton', () => {
       within(dialog).getByRole('radio', { name: new RegExp(fullName(human('h2'))) }),
     ).toBeChecked();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Give' }));
-    expect(countItem(human('h2').inventory, 'car')).toBe(1);
+    expect(countItem(human('h2').inventory, 'familySedan')).toBe(1);
   });
 
   it('says nobody is at the base when everyone is out', async () => {

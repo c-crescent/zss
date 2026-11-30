@@ -42,11 +42,11 @@ describe('tradeTotals', () => {
         { index: 9, quantity: 4 }, // nothing there
       ],
       pay: [
-        { from: 'base', index: 0, quantity: 2 }, // crowbar $36
+        { from: 'base', index: 0, quantity: 2 }, // crowbar $76
         { from: 'nobody', index: 0, quantity: 1 }, // not a survivor
       ],
     };
-    expect(tradeTotals(g, offer)).toEqual({ buy: 35, pay: 36 });
+    expect(tradeTotals(g, offer)).toEqual({ buy: 35, pay: 76 });
   });
 });
 

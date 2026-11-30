@@ -87,3 +87,48 @@ describe('repairing weapons', () => {
     expect(canRepair(g, 'h1', 0)).toMatch(/doesn’t repair/);
   });
 });
+
+describe('refuelling vehicles with gas cans', () => {
+  it('adds 40 durability to the survivor’s vehicle, using one gas can', () => {
+    const g = withInventory([
+      { item: 'familySedan', quantity: 1, durability: 50 },
+      { item: 'gasCan', quantity: 2 },
+    ]);
+    expect(repairTarget(h1(g), at(g, 'gasCan'))).toBe(at(g, 'familySedan'));
+    const next = repairWeapon(g, 'h1', at(g, 'gasCan'));
+    expect(durabilityOf(next, 'familySedan')).toBe(90);
+    expect(h1(next).inventory.find((s) => s.item === 'gasCan')?.quantity).toBe(1);
+    expect(next.log.at(-1)?.message).toMatch(
+      /refuelled their Hondai Accolade \(family sedan\) with Gas Can \(\+40 durability\)/,
+    );
+  });
+
+  it('gets a vehicle at 0 durability going again, but never above full', () => {
+    const empty = withInventory([
+      { item: 'hatchback', quantity: 1, durability: 0 },
+      { item: 'gasCan', quantity: 1 },
+    ]);
+    expect(durabilityOf(repairWeapon(empty, 'h1', at(empty, 'gasCan')), 'hatchback')).toBe(40);
+    const nearlyFull = withInventory([
+      { item: 'hatchback', quantity: 1, durability: 90 },
+      { item: 'gasCan', quantity: 1 },
+    ]);
+    const next = repairWeapon(nearlyFull, 'h1', at(nearlyFull, 'gasCan'));
+    expect(durabilityOf(next, 'hatchback')).toBe(100);
+    expect(next.log.at(-1)?.message).toMatch(/\(\+10 durability\)/);
+  });
+
+  it('does nothing, and uses nothing, with no vehicle or a full one', () => {
+    const none = withInventory([
+      { item: 'crowbar', quantity: 1, durability: 10 },
+      { item: 'gasCan', quantity: 1 },
+    ]);
+    expect(canRepair(none, 'h1', at(none, 'gasCan'))).toBe('No vehicle here needs refuelling.');
+    expect(repairWeapon(none, 'h1', at(none, 'gasCan'))).toBe(none);
+    const full = withInventory([
+      { item: 'jeep', quantity: 1 }, // no durability stored: full
+      { item: 'gasCan', quantity: 1 },
+    ]);
+    expect(canRepair(full, 'h1', at(full, 'gasCan'))).toBe('No vehicle here needs refuelling.');
+  });
+});

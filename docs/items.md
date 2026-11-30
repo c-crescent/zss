@@ -18,6 +18,18 @@ changes.
   stacks per use).
   `ItemDef` is a union by category, so TypeScript enforces the extra
   fields; narrow with `itemDef(id).category`.
+- **Catalogue size:** 15 weapons of each type (melee, ranged, firearm),
+  10 vehicles, 10 medicines and 30 foods (15 for hunger, 7 for thirst, 8
+  for both) (a content test checks the counts, and that
+  every item name is unique). **Weapon prices** follow their total damage
+  over their life: value ≈ damage × durability ×
+  `WEAPON_TYPES[type].valuePerPoint` (melee 0.025, ranged 0.06, firearm
+  0.1; a test allows 10% either way). Damage tops out around 45 so that
+  skill (up to 80) still matters in a fight score. **Vehicles are all
+  cars** from fictional brands, differing only by body type (hatchback,
+  sedans, station wagon, minivan, muscle car, crossover, SUV, pickup,
+  jeep), which sets durability (90–200) and value; the type is in the
+  name in brackets.
 - **Starting items:** every generated human (survivors, candidates and
   NPCs) carries a kit (`startingKit()` in `generate.ts`, drawn last): one
   weapon for their best weapon skill (Melee/Ranged/Firearms, not Unarmed;
@@ -48,9 +60,13 @@ changes.
   is never equipped where it lands. `equipWeapon()` (instant; clicking a
   weapon's name in a survivor's inventory) switches; the equipped one shows
   a green (E), and survivor inventories show weapon damage as base + skill.
-- **Repairing weapons** (`src/sim/repair.ts`, instant): consumables with
-  `repairs: { weaponType, amount }` (Whetstone: melee, Projectiles:
-  ranged, Ammo: firearms; 25 each). Clicking one in a survivor's inventory
+- **Repairing weapons and refuelling vehicles** (`src/sim/repair.ts`,
+  instant): consumables with `repairs: { target, amount }`, where `target`
+  is a weapon type or `'vehicle'` (Whetstone: melee, Projectiles: ranged,
+  Ammo: firearms, 25 each; Gas Can: vehicle, 40). A Gas Can clicked in a
+  survivor's inventory ("Refuel with Gas Can") tops up their vehicle, even
+  one at 0 durability, up to its max; disabled with no vehicle or a full
+  one. Clicking a weapon supply in a survivor's inventory
   uses one item on their equipped weapon if it's that type and not full,
   else on the first weapon of that type in weapon order that isn't
   (`repairTarget`); with none, nothing happens and nothing is used

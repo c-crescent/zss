@@ -12,8 +12,8 @@ beforeEach(async () => {
   useGameStore.setState({
     game: {
       ...game,
-      baseInventory: addItem([], 'crowbar', 14), // 14 × $18 = $252
-      caravan: { arrivedAtTurn: 0, leavesAtTurn: 12, stock: addItem([], 'pistol', 1) }, // $250
+      baseInventory: addItem([], 'crowbar', 7), // 7 × $38 = $266
+      caravan: { arrivedAtTurn: 0, leavesAtTurn: 12, stock: addItem([], 'pistol', 1) }, // $240
     },
     orders: [],
     tactics: {},
@@ -42,7 +42,7 @@ describe('Trade screen', () => {
     const crowbars = within(panel).getAllByLabelText('Pay with Crowbar from Base storage');
     for (const box of crowbars) fireEvent.change(box, { target: { value: '1' } });
     expect(within(panel).getByTestId('trade-totals')).toHaveTextContent(
-      'You get $250 · you give $252',
+      'You get $240 · you give $266',
     );
     expect(tradeButton).toBeEnabled();
     fireEvent.click(tradeButton);

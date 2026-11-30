@@ -15,7 +15,7 @@ describe('categoryLabel', () => {
     expect(categoryLabel(ITEMS.pistol)).toBe('Firearm');
     expect(categoryLabel(ITEMS.cannedBeans)).toBe('Food');
     expect(categoryLabel(ITEMS.wood)).toBe('Material');
-    expect(categoryLabel(ITEMS.car)).toBe('Vehicle');
+    expect(categoryLabel(ITEMS.familySedan)).toBe('Vehicle');
     expect(categoryLabel(ITEMS.bandages)).toBe('Medicine');
     expect(categoryLabel(ITEMS.rope)).toBe('Consumable');
   });
@@ -32,7 +32,7 @@ describe('formatDollars', () => {
 
 describe('stackKey', () => {
   it('tells apart identical stacks side by side, and stacks that differ', () => {
-    const car = { item: 'car' as const, quantity: 1, durability: 120 };
+    const car = { item: 'familySedan' as const, quantity: 1, durability: 120 };
     expect(stackKey(car, 0)).not.toBe(stackKey(car, 1));
     expect(stackKey(car, 0)).not.toBe(stackKey({ ...car, durability: 119 }, 0));
     const food = { item: 'bread' as const, quantity: 2, expiresAtTurn: 16 };

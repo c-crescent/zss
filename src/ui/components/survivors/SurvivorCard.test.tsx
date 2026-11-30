@@ -232,7 +232,7 @@ describe('SurvivorCard item details', () => {
 
 describe('SurvivorCard vehicles', () => {
   it('does not show a weight for vehicles', () => {
-    renderCard({ ...human, inventory: addItem(addItem([], 'car'), 'rope') });
+    renderCard({ ...human, inventory: addItem(addItem([], 'familySedan'), 'rope') });
     const list = screen.getByRole('list', { name: 'Inventory' });
     expect(within(list.children[0] as HTMLElement).queryByTestId('item-weight')).toBeNull();
     expect(within(list.children[1] as HTMLElement).getByTestId('item-weight')).toHaveTextContent(

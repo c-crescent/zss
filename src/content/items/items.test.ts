@@ -74,13 +74,74 @@ describe('items', () => {
     expect([...materials].sort()).toEqual([...CONSTRUCTION_MATERIALS].sort());
   });
 
-  it('has a repair supply for every weapon type, each restoring some durability', () => {
+  it('has a repair supply for every weapon type and for vehicles, each restoring some durability', () => {
     const repairs = ITEM_IDS.flatMap((id) => {
       const def = itemDef(id);
       return def.category === 'consumable' && def.repairs ? [def.repairs] : [];
     });
-    expect(new Set(repairs.map((r) => r.weaponType))).toEqual(new Set(WEAPON_TYPE_IDS));
+    expect(new Set(repairs.map((r) => r.target))).toEqual(new Set([...WEAPON_TYPE_IDS, 'vehicle']));
     for (const r of repairs) expect(r.amount).toBeGreaterThan(0);
+  });
+
+  it('has 15 weapons of each type, and 10 vehicles and 10 medicines', () => {
+    for (const t of WEAPON_TYPE_IDS) {
+      const ofType = ITEM_IDS.filter((id) => {
+        const d = itemDef(id);
+        return d.category === 'weapon' && d.weaponType === t;
+      });
+      expect(ofType).toHaveLength(15);
+    }
+    expect(ITEM_IDS.filter((id) => ITEMS[id].category === 'vehicle')).toHaveLength(10);
+    expect(ITEM_IDS.filter((id) => ITEMS[id].category === 'medicine')).toHaveLength(10);
+  });
+
+  it('has 30 foods, with plenty for hunger, for thirst and for both', () => {
+    const foods = ITEM_IDS.flatMap((id) => {
+      const d = itemDef(id);
+      return d.category === 'food' ? [d.restores] : [];
+    });
+    expect(foods).toHaveLength(30);
+    const count = (kind: (r: (typeof foods)[number]) => boolean) => foods.filter(kind).length;
+    expect(count((r) => !!r.hunger && !r.thirst)).toBeGreaterThanOrEqual(5);
+    expect(count((r) => !r.hunger && !!r.thirst)).toBeGreaterThanOrEqual(5);
+    expect(count((r) => !!r.hunger && !!r.thirst)).toBeGreaterThanOrEqual(5);
+  });
+
+  it('gives every item a different name', () => {
+    const names = ITEM_IDS.map((id) => ITEMS[id].name);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it.each(ITEM_IDS.filter((id) => ITEMS[id].category === 'weapon'))(
+    '%s is priced by damage × durability (within 10% of its type’s rate)',
+    (id) => {
+      const def = itemDef(id);
+      if (def.category !== 'weapon') throw new Error('not a weapon');
+      const fair = def.damage * def.durability * WEAPON_TYPES[def.weaponType].valuePerPoint;
+      expect(Math.abs(def.value - fair)).toBeLessThanOrEqual(Math.max(1, fair * 0.1));
+    },
+  );
+
+  it('makes every vehicle a car, naming its body type in brackets', () => {
+    for (const id of ITEM_IDS.filter((i) => ITEMS[i].category === 'vehicle')) {
+      expect(ITEMS[id].name).toMatch(
+        /^\S+ .+ \((hatchback|.*sedan|station wagon|minivan|muscle car|crossover|pickup truck|SUV|jeep)\)$/,
+      );
+    }
+  });
+
+  it('gives each weapon type a starting weapon and some medicine to start with', () => {
+    for (const t of WEAPON_TYPE_IDS) {
+      expect(
+        ITEM_IDS.some((id) => {
+          const d = itemDef(id);
+          return d.category === 'weapon' && d.weaponType === t && d.startingItem;
+        }),
+      ).toBe(true);
+    }
+    expect(ITEM_IDS.some((id) => ITEMS[id].category === 'medicine' && ITEMS[id].startingItem)).toBe(
+      true,
+    );
   });
 
   it('links every weapon type to a real skill', () => {

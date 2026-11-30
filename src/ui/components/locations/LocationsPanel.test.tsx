@@ -235,7 +235,7 @@ describe('Locations', () => {
   it('shows a shorter trip, by vehicle, once a survivor with one is assigned', async () => {
     const withCar = {
       ...human,
-      inventory: [{ item: 'car' as const, quantity: 1, durability: 120 }],
+      inventory: [{ item: 'familySedan' as const, quantity: 1, durability: 120 }],
     };
     const { game } = useGameStore.getState();
     useGameStore.setState({

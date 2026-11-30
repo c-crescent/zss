@@ -209,7 +209,7 @@ describe('formulas', () => {
   it('flee target = average Reflexes + Athletics (a vehicle adds nothing)', () => {
     const runner = withSkills(h, { reflexes: 10, athletics: 10 });
     expect(fleeTarget([runner]).result).toBe(21); // + luck 1
-    const withCar = { ...runner, inventory: addItem([], 'car') };
+    const withCar = { ...runner, inventory: addItem([], 'familySedan') };
     expect(fleeTarget([withCar]).result).toBe(21);
     const slow = withSkills(h, { reflexes: 4, athletics: 4 });
     expect(fleeTarget([runner, slow]).result).toBe(15); // (20 + 8) ÷ 2 + luck 1

@@ -67,7 +67,7 @@ export function ItemRow({ stack, compact = false, action, usableBy }: ItemRowPro
       ) : usableBy && owner && def.category === 'consumable' && def.repairs ? (
         <ClickableName
           name={def.name}
-          label={`Repair with ${def.name}`}
+          label={`${def.repairs.target === 'vehicle' ? 'Refuel' : 'Repair'} with ${def.name}`}
           details={<ItemTip stack={stack} turnsLeft={turnsLeft} />}
           blocked={canRepair(game, usableBy.humanId, usableBy.stackIndex)}
           hint={repairHint(owner, usableBy.stackIndex, def.repairs.amount)}
@@ -161,13 +161,14 @@ export function ItemRow({ stack, compact = false, action, usableBy }: ItemRowPro
   );
 }
 
-/** "Click to repair: +25 durability to their Crowbar." */
+/** "Click to repair: +25 durability to their Crowbar." (or "Click to refuel: …" for a vehicle) */
 function repairHint(owner: Human, stackIndex: number, amount: number): string {
   const target = repairTarget(owner, stackIndex);
-  const weapon = target === null ? undefined : owner.inventory[target];
-  return weapon
-    ? `Click to repair: +${amount} durability to their ${itemDef(weapon.item).name}.`
-    : '';
+  const fixed = target === null ? undefined : owner.inventory[target];
+  if (!fixed) return '';
+  const def = itemDef(fixed.item);
+  const verb = def.category === 'vehicle' ? 'refuel' : 'repair';
+  return `Click to ${verb}: +${amount} durability to their ${def.name}.`;
 }
 
 /** The skill a weapon uses, by name (e.g. "Melee Weapons"). */

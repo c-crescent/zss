@@ -166,7 +166,11 @@ describe('taking items from the base', () => {
   /** A game with a known base: 10 gas cans (5 kg each), 2 cars and 3 bandages. */
   function baseSetup(): GameState {
     const game = setup();
-    const baseInventory = addItem(addItem(addItem([], 'gasCan', 10), 'car', 2), 'bandages', 3);
+    const baseInventory = addItem(
+      addItem(addItem([], 'gasCan', 10), 'familySedan', 2),
+      'bandages',
+      3,
+    );
     return { ...game, baseInventory };
   }
   const index = (game: GameState, item: string) =>
@@ -198,9 +202,9 @@ describe('taking items from the base', () => {
 
   it('refuses a second vehicle', () => {
     let game = baseSetup();
-    game = takeFromBase(game, index(game, 'car'), 'h1', 1);
+    game = takeFromBase(game, index(game, 'familySedan'), 'h1', 1);
     expect(vehicleCount(game.humans[0]?.inventory ?? [])).toBe(1);
-    expect(canTakeFromBase(game, index(game, 'car'), 'h1', 1)).toMatch(/1 vehicle/);
+    expect(canTakeFromBase(game, index(game, 'familySedan'), 'h1', 1)).toMatch(/1 vehicle/);
   });
 
   it('only gives items to survivors who are at the base', () => {

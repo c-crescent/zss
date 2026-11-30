@@ -11,7 +11,15 @@ const inventoryOf = (...items: ItemId[]) =>
 
 describe('sortInventory', () => {
   it('orders by group: firearm, ranged, melee, medicine, food, vehicle, resource', () => {
-    const inv = inventoryOf('rope', 'car', 'bread', 'bandages', 'crowbar', 'huntingBow', 'pistol');
+    const inv = inventoryOf(
+      'rope',
+      'familySedan',
+      'bread',
+      'bandages',
+      'crowbar',
+      'huntingBow',
+      'pistol',
+    );
     // (bread restores hunger only)
     expect(names(inv)).toEqual([
       'Pistol',
@@ -19,7 +27,7 @@ describe('sortInventory', () => {
       'Crowbar',
       'Bandages',
       'Loaf of Bread',
-      'Car',
+      'Hondai Accolade (family sedan)',
       'Rope',
     ]);
   });

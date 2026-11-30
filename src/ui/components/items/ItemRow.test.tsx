@@ -101,9 +101,9 @@ describe('ItemRow display', () => {
 
   it('shows durability for vehicles, but no damage, count or weight', () => {
     setup([]);
-    renderRow({ item: 'car', quantity: 1, durability: 30 });
+    renderRow({ item: 'familySedan', quantity: 1, durability: 30 });
     const row = screen.getByRole('listitem');
-    expect(within(row).getByTestId('durability')).toHaveTextContent('30/120');
+    expect(within(row).getByTestId('durability')).toHaveTextContent('30/130');
     expect(within(row).queryByTestId('damage')).toBeNull();
     expect(within(row).queryByTestId('item-weight')).toBeNull();
     expect(within(row).queryByLabelText(/^Quantity/)).toBeNull();
@@ -225,6 +225,36 @@ describe('ItemRow repair supplies in a survivor’s inventory', () => {
     ).toBeGreaterThan(0);
     fireEvent.click(button);
     expect(me().inventory[1]?.quantity).toBe(1);
+  });
+});
+
+describe('ItemRow gas cans in a survivor’s inventory', () => {
+  it('refuels the survivor’s vehicle when clicked', async () => {
+    const inv: InventoryStack[] = [
+      { item: 'hatchback', quantity: 1, durability: 30 },
+      { item: 'gasCan', quantity: 1 },
+    ];
+    setup(inv);
+    renderRow(inv[1] as InventoryStack, { usable: 1 });
+    const button = screen.getByRole('button', { name: 'Refuel with Gas Can' });
+    fireEvent.focus(button);
+    expect(
+      (
+        await screen.findAllByText(
+          'Click to refuel: +40 durability to their Volkmann Pixel (hatchback).',
+        )
+      ).length,
+    ).toBeGreaterThan(0);
+    fireEvent.click(button);
+    expect(me().inventory[0]?.durability).toBe(70);
+    expect(me().inventory.some((s) => s.item === 'gasCan')).toBe(false);
+  });
+
+  it('is disabled without a vehicle that needs fuel', () => {
+    const inv: InventoryStack[] = [{ item: 'gasCan', quantity: 1 }];
+    setup(inv);
+    renderRow(inv[0] as InventoryStack, { usable: 0 });
+    expect(screen.getByRole('button', { name: 'Refuel with Gas Can' })).toBeDisabled();
   });
 });
 

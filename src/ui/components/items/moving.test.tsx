@@ -7,13 +7,13 @@ import { App } from '../../App';
 
 let human: Human;
 
-/** A known game: h1 carries 6 bandages and a bicycle; the base has 8 gas cans, a car, 4 rope. */
+/** A known game: h1 carries 6 bandages and a hatchback; the base has 8 gas cans, a family sedan, 4 rope. */
 beforeEach(() => {
   const game = newGame('UI-MOVING');
   const [first, ...rest] = game.humans;
   if (!first) throw new Error('no survivor');
-  human = { ...first, inventory: addItem(addItem([], 'bandages', 6), 'bicycle') };
-  const baseInventory = addItem(addItem(addItem([], 'gasCan', 8), 'car'), 'rope', 4);
+  human = { ...first, inventory: addItem(addItem([], 'bandages', 6), 'hatchback') };
+  const baseInventory = addItem(addItem(addItem([], 'gasCan', 8), 'familySedan'), 'rope', 4);
   useGameStore.setState({
     game: { ...game, humans: [human, ...rest], baseInventory },
     orders: [],
@@ -66,17 +66,21 @@ describe('moving items from a survivor', () => {
   it('moves a single item straight away, with no slider', () => {
     render(<App />);
     expand();
-    fireEvent.click(within(survivorPanel()).getByRole('button', { name: 'Move Bicycle to Base' }));
+    fireEvent.click(
+      within(survivorPanel()).getByRole('button', {
+        name: 'Move Volkmann Pixel (hatchback) to Base',
+      }),
+    );
     expect(screen.queryByRole('slider')).toBeNull();
-    expect(countItem(me().inventory, 'bicycle')).toBe(0);
-    expect(countItem(state().baseInventory, 'bicycle')).toBe(1);
+    expect(countItem(me().inventory, 'hatchback')).toBe(0);
+    expect(countItem(state().baseInventory, 'hatchback')).toBe(1);
   });
 });
 
 describe('giving items from the base', () => {
   it('has a move icon on every base item', () => {
     render(<App />);
-    for (const name of ['Gas Can', 'Car', 'Rope']) {
+    for (const name of ['Gas Can', 'Hondai Accolade (family sedan)', 'Rope']) {
       expect(
         within(baseRow(name)).getByRole('button', { name: `Give ${name} to a survivor` }),
       ).toBeInTheDocument();
@@ -106,10 +110,14 @@ describe('giving items from the base', () => {
 
   it('will not give a second vehicle to a survivor who has one', async () => {
     render(<App />);
-    fireEvent.click(within(baseRow('Car')).getByRole('button', { name: /Give Car/ }));
-    const dialog = await popover(/Give Car to/);
+    fireEvent.click(
+      within(baseRow('Hondai Accolade (family sedan)')).getByRole('button', {
+        name: /Give Hondai Accolade/,
+      }),
+    );
+    const dialog = await popover(/Give Hondai Accolade \(family sedan\) to/);
     const radio = within(dialog).getByRole('radio', { name: new RegExp(fullName(human)) });
-    expect(radio).toBeDisabled(); // already has the bicycle
+    expect(radio).toBeDisabled(); // already has the hatchback
     expect(within(dialog).queryByRole('slider')).toBeNull(); // a single vehicle: no slider
   });
 });
@@ -117,10 +125,10 @@ describe('giving items from the base', () => {
 describe('vehicles in lists', () => {
   it('show no count and no weight, but do show durability', () => {
     render(<App />);
-    const car = baseRow('Car');
+    const car = baseRow('Hondai Accolade (family sedan)');
     expect(car.textContent).not.toMatch(/×1/);
     expect(within(car).queryByTestId('item-weight')).toBeNull();
-    expect(within(car).getByTestId('durability')).toHaveTextContent('120/120');
+    expect(within(car).getByTestId('durability')).toHaveTextContent('130/130');
   });
 });
 

@@ -16,13 +16,13 @@ import {
 import { useGameStore } from '@/store/gameStore';
 import { TransferButton } from './TransferButton';
 
-/** h1 carries 6 bandages and a bicycle (stacks 0 and 1). */
+/** h1 carries 6 bandages and a hatchback (stacks 0 and 1). */
 function baseGame(): GameState {
   const game = newGame('UI-TRANSFER');
   return {
     ...game,
     humans: game.humans.map((h) =>
-      h.id === 'h1' ? { ...h, inventory: addItem(addItem([], 'bandages', 6), 'bicycle') } : h,
+      h.id === 'h1' ? { ...h, inventory: addItem(addItem([], 'bandages', 6), 'hatchback') } : h,
     ),
   };
 }
@@ -62,13 +62,17 @@ describe('TransferButton at the base', () => {
 
   it('moves a single item straight away, naming where it goes', async () => {
     renderButton(1);
-    const button = screen.getByRole('button', { name: `Move Bicycle to ${BASE.name}` });
+    const button = screen.getByRole('button', {
+      name: `Move Volkmann Pixel (hatchback) to ${BASE.name}`,
+    });
     fireEvent.focus(button);
-    expect((await screen.findAllByText(`Move Bicycle to ${BASE.name}`)).length).toBeGreaterThan(0);
+    expect(
+      (await screen.findAllByText(`Move Volkmann Pixel (hatchback) to ${BASE.name}`)).length,
+    ).toBeGreaterThan(0);
     fireEvent.click(button);
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(countItem(h1().inventory, 'bicycle')).toBe(0);
-    expect(countItem(useGameStore.getState().game.baseInventory, 'bicycle')).toBe(1);
+    expect(countItem(h1().inventory, 'hatchback')).toBe(0);
+    expect(countItem(useGameStore.getState().game.baseInventory, 'hatchback')).toBe(1);
   });
 
   it('asks how many for a stack, starting in the middle, then moves that many', async () => {
@@ -111,10 +115,12 @@ describe('TransferButton away from the base', () => {
     const location = useGameStore.getState().game.locations[0];
     renderButton(1);
     fireEvent.click(
-      screen.getByRole('button', { name: `Move Bicycle to ${location?.name ?? ''}` }),
+      screen.getByRole('button', {
+        name: `Move Volkmann Pixel (hatchback) to ${location?.name ?? ''}`,
+      }),
     );
     expect(
-      countItem(useGameStore.getState().game.locations[0]?.hidden.items ?? [], 'bicycle'),
+      countItem(useGameStore.getState().game.locations[0]?.hidden.items ?? [], 'hatchback'),
     ).toBe(1);
   });
 

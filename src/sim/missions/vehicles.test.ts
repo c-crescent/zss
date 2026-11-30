@@ -58,24 +58,24 @@ function turnsUntilHome(g: GameState): number {
 describe('driving check', () => {
   it('needs a vehicle, and at least 1 durability per person in total', () => {
     const walker = { inventory: [] };
-    const driver = { inventory: [vehicle('car', 120)] };
+    const driver = { inventory: [vehicle('familySedan', 120)] };
     expect(drivingCheck([walker, walker]).drives).toBe(false);
     expect(drivingCheck([driver, walker, walker, walker]).drives).toBe(true);
-    const worn = { inventory: [vehicle('car', 3)] };
+    const worn = { inventory: [vehicle('familySedan', 3)] };
     expect(drivingCheck([worn, walker, walker, walker])).toMatchObject({
       drives: false,
       durability: 3,
       needed: 4,
     });
-    expect(drivingCheck([{ inventory: [vehicle('car', 0)] }]).drives).toBe(false);
+    expect(drivingCheck([{ inventory: [vehicle('familySedan', 0)] }]).drives).toBe(false);
   });
 });
 
 describe('wear', () => {
   it('costs each vehicle 1, and each person without one 1 more from the highest', () => {
     const humans = [
-      driver([vehicle('bicycle', 60)]),
-      driver([vehicle('car', 120)]),
+      driver([vehicle('hatchback', 60)]),
+      driver([vehicle('familySedan', 120)]),
       driver([]),
       driver([]),
     ];
@@ -86,8 +86,8 @@ describe('wear', () => {
 
   it('spreads passengers over vehicles once the highest catches up', () => {
     const humans = [
-      driver([vehicle('bicycle', 10)]),
-      driver([vehicle('car', 11)]),
+      driver([vehicle('hatchback', 10)]),
+      driver([vehicle('familySedan', 11)]),
       driver([]),
       driver([]),
     ];
@@ -101,7 +101,7 @@ describe('wear', () => {
 
 describe('travelling by vehicle', () => {
   it('halves a visit’s travel each way (rounded up), wearing group-size durability per turn', () => {
-    const on = setup(3, { h1: [vehicle('car', 120)] });
+    const on = setup(3, { h1: [vehicle('familySedan', 120)] });
     let g = send(on, 'visit', ['h1', 'h2']);
     expect(g.missions[0]?.outboundByVehicle).toBe(true);
     expect(durabilityOf(g, 'h1')).toBe(118); // 2 a turn: one per person
@@ -115,7 +115,7 @@ describe('travelling by vehicle', () => {
   });
 
   it('walks, with no wear, when durability is below the group size', () => {
-    const on = setup(3, { h1: [vehicle('car', 2)] });
+    const on = setup(3, { h1: [vehicle('familySedan', 2)] });
     let g = send(on, 'visit', ['h1', 'h2', 'h3']);
     expect(g.missions[0]?.outboundByVehicle).toBe(false);
     expect(durabilityOf(g, 'h1')).toBe(2);
@@ -125,7 +125,7 @@ describe('travelling by vehicle', () => {
 
   it('a scout with a vehicle is quicker too, deciding the trip back when it starts', () => {
     const walking = setup(5, {});
-    const driving = setup(5, { h1: [vehicle('motorbike', 80)] });
+    const driving = setup(5, { h1: [vehicle('muscleCar', 80)] });
     const walkTurns = turnsUntilHome(send(walking, 'scout', ['h1'])) + 1;
     const g = send(driving, 'scout', ['h1']);
     const driveTurns = turnsUntilHome(g) + 1;
@@ -134,13 +134,15 @@ describe('travelling by vehicle', () => {
   });
 
   it('walks home if the vehicles wore out on the way there', () => {
-    const on = setup(3, { h1: [vehicle('car', 20)] });
+    const on = setup(3, { h1: [vehicle('familySedan', 20)] });
     let g = resolveTurn(send(on, 'visit', ['h1', 'h2']));
     expect(progress(g).phase).toBe('onSite');
     // Worn down to less than the group needs (2) before heading home.
     g = {
       ...g,
-      humans: g.humans.map((h) => (h.id === 'h1' ? { ...h, inventory: [vehicle('car', 1)] } : h)),
+      humans: g.humans.map((h) =>
+        h.id === 'h1' ? { ...h, inventory: [vehicle('familySedan', 1)] } : h,
+      ),
     };
     g = leaveLocation(g, locationOf(g));
     expect(g.missions[0]?.returnByVehicle).toBe(false);

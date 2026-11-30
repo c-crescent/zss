@@ -121,11 +121,11 @@ describe('food expiry', () => {
 
 describe('vehicles', () => {
   it('lets a survivor have one vehicle, but not two', () => {
-    expect(canCarry([], 'bicycle')).toBeNull();
-    expect(canCarry([], 'car', 2)).toMatch(/only have 1 vehicle/);
-    const withBike = addItem([], 'bicycle');
+    expect(canCarry([], 'hatchback')).toBeNull();
+    expect(canCarry([], 'familySedan', 2)).toMatch(/only have 1 vehicle/);
+    const withBike = addItem([], 'hatchback');
     expect(vehicleCount(withBike)).toBe(1);
-    expect(canCarry(withBike, 'car')).toMatch(/only have 1 vehicle/);
+    expect(canCarry(withBike, 'familySedan')).toMatch(/only have 1 vehicle/);
     expect(canCarry(withBike, 'rope')).toBeNull();
   });
 
@@ -135,10 +135,10 @@ describe('vehicles', () => {
     expect(
       HumanSchema.safeParse({
         ...h,
-        inventory: [{ item: 'car', quantity: 1, durability: ITEMS.car.durability }],
+        inventory: [{ item: 'familySedan', quantity: 1, durability: ITEMS.familySedan.durability }],
       }).success,
     ).toBe(true);
-    const twoVehicles = { ...h, inventory: addItem(addItem([], 'car'), 'bicycle') };
+    const twoVehicles = { ...h, inventory: addItem(addItem([], 'familySedan'), 'hatchback') };
     expect(HumanSchema.safeParse(twoVehicles).success).toBe(false);
   });
 
@@ -157,7 +157,7 @@ describe('durability and stacking', () => {
     expect(addItem([], 'crowbar')).toEqual([
       { item: 'crowbar', quantity: 1, durability: ITEMS.crowbar.durability },
     ]);
-    expect(addItem([], 'car')[0]?.durability).toBe(ITEMS.car.durability);
+    expect(addItem([], 'familySedan')[0]?.durability).toBe(ITEMS.familySedan.durability);
   });
 
   it('never stacks weapons: each one is its own entry with its own durability', () => {
@@ -172,7 +172,7 @@ describe('durability and stacking', () => {
   });
 
   it('never stacks vehicles: each one is its own entry of 1', () => {
-    const inv = addItem(addItem([], 'bicycle', 2), 'bicycle');
+    const inv = addItem(addItem([], 'hatchback', 2), 'hatchback');
     expect(inv).toHaveLength(3);
     expect(inv.every((s) => s.quantity === 1)).toBe(true);
     expect(vehicleCount(inv)).toBe(3);
@@ -194,14 +194,14 @@ describe('durability and stacking', () => {
   it('knows how much room a stack has left', () => {
     const inv = addItem([], 'rope', 95);
     expect(spaceFor(inv, { item: 'rope', quantity: 1 })).toBe(4);
-    expect(spaceFor(inv, { item: 'car', quantity: 1, durability: 120 })).toBe(Infinity);
+    expect(spaceFor(inv, { item: 'familySedan', quantity: 1, durability: 120 })).toBe(Infinity);
   });
 
   it('rejects saved stacks that break the stacking rules', () => {
-    const ok = InventorySchema.safeParse([{ item: 'car', quantity: 1, durability: 120 }]);
+    const ok = InventorySchema.safeParse([{ item: 'familySedan', quantity: 1, durability: 120 }]);
     expect(ok.success).toBe(true);
     const bad = [
-      [{ item: 'car', quantity: 2, durability: 120 }], // vehicles never stack
+      [{ item: 'familySedan', quantity: 2, durability: 120 }], // vehicles never stack
       [{ item: 'crowbar', quantity: 2, durability: 100 }], // weapons never stack
       [{ item: 'crowbar', quantity: 1 }], // weapon without durability
       [{ item: 'rope', quantity: 1, durability: 5 }], // durability on a non-weapon
