@@ -1,0 +1,50 @@
+# Locations and missions
+
+The weekly map, sending survivors out, vehicles and visits.
+
+Part of the game design notes indexed in [CLAUDE.md](../CLAUDE.md), which holds
+the architecture and coding rules. Keep this file up to date when the system
+changes.
+
+- **Locations:** the base (`BASE` in `src/content/locations/rules.ts`) is
+  permanent; everyone not on a mission is there. There are always
+  `LOCATION_RULES.count` (10) other locations. They last a week (7 days,
+  `getClock().week`); on the first morning of each week the map is rerolled,
+  keeping only locations a mission is still visiting (`refreshLocationsWeekly`
+  in `src/sim/locations/daily.ts`). Each location has public details (name,
+  distance 1–5 turns, item categories) and `hidden` details (zombie tier,
+  items, maybe an NPC, and the "Signs of other survivors" line) that the UI
+  only shows once
+  `scouted`, which happens when the scouts get back to base (not when they
+  finish scouting). Scouted locations show "(Scouted)" in `text-success`, or
+  "(Empty)" in `text-warn` once they have no items left.
+  Item categories are derived from the hidden items.
+- **Missions** (`src/sim/missions/`): the player assigns survivors with a
+  location's + during a turn; these are `MissionOrder`s held in the store
+  (not saved) and passed to `resolveTurn(state, orders)`, which starts them.
+  The turn they're sent counts as their first. Missions store only
+  `startedAtTurn`; the phase (outbound, on site, return) comes from
+  `missionProgress()`, and where a survivor is from `whereabouts()`.
+  Durations are formulas in `MISSION_SCHEDULES` (`schedule.ts`): scouting is
+  (distance − 1) + 1 + (distance − 1).
+  `MISSION_KINDS[kind].maxSurvivors` caps a mission's size (scouting: 1,
+  visiting: 4); `canAssign(..., orders)` and `startMissions` both enforce it.
+  The + is removed when a location is scouted or the slot is full, and only
+  disabled when the mission isn't possible right now; the tooltip explains.
+- **Vehicles** (`src/sim/missions/vehicles.ts`; numbers in `VEHICLE_RULES`,
+  `src/content/missions.ts`): each leg of a trip is decided as it starts
+  (`Mission.outboundByVehicle` in `startMissions`; `returnByVehicle` by
+  `planReturn`, called by `leaveLocation` or the `driveVehicles` phase).
+  A group drives if someone has a vehicle with durability left and the
+  vehicles' total durability is at least the group size (`drivingCheck`).
+  A driven leg's travel turns are halved, rounded up (`travelTurns`, used
+  by `missionSchedule`). Each turn of it (`driveVehicles`, right after
+  `startMissions`) costs each vehicle 1 durability, plus 1 per person without
+  one, from the highest-durability vehicle each time (`wearVehicles`), never
+  below 0, so a group always loses as much as it has people (no skill
+  changes it); a leg already under way finishes at its pace.
+- **Visits** (`kind: 'visit'`): travel the full distance each way and stay on
+  site (`onSite: null` in the schedule) until `leaveLocation()` (instant) or
+  a successful flee sets `Mission.leftSiteAtTurn`. Arriving reveals the
+  location. Nobody can join a visit once it's under way. While on site, the
+  "Open location" button opens `LocationPanel` (a `PopupPanel`).

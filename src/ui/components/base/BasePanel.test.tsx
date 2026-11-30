@@ -1,0 +1,105 @@
+// @vitest-environment jsdom
+import 'fake-indexeddb/auto';
+import * as Tooltip from '@radix-ui/react-tooltip';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { addItem, newGame, totalFortification, type GameState } from '@/sim';
+import { useGameStore } from '@/store/gameStore';
+import { BasePanel } from './BasePanel';
+
+const show = (game: GameState, open = true) => {
+  useGameStore.setState({ game, orders: [], tactics: {} });
+  const onOpenChange = vi.fn();
+  render(
+    <Tooltip.Provider>
+      <BasePanel open={open} onOpenChange={onOpenChange} />
+    </Tooltip.Provider>,
+  );
+  return onOpenChange;
+};
+
+const panel = () => screen.getByRole('dialog', { name: 'Base' });
+
+/** Sends `humanIds` off scouting the first location. */
+const away = (game: GameState, humanIds: string[]): GameState => {
+  const location = game.locations[0];
+  if (!location) throw new Error('no locations');
+  return {
+    ...game,
+    missions: [{ id: 'm1', kind: 'scout', locationId: location.id, humanIds, startedAtTurn: 0 }],
+  };
+};
+
+describe('BasePanel', () => {
+  it('renders nothing while closed', () => {
+    show(newGame('BASE-PANEL'), false);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('sums up the base: survivors, fortification and who is home', () => {
+    const game = newGame('BASE-PANEL');
+    show(game);
+    const subtitle = panel();
+    expect(subtitle).toHaveTextContent(`Survivors ${game.humans.length}/10`);
+    expect(subtitle).toHaveTextContent(`Fortification ${totalFortification(game).result}`);
+    expect(subtitle).toHaveTextContent(
+      `Home: ${game.humans.map((h) => h.info.firstName).join(', ')}`,
+    );
+    expect(within(panel()).getByRole('list', { name: 'Base materials' })).toBeInTheDocument();
+    expect(within(panel()).getByRole('region', { name: 'Facilities' })).toBeInTheDocument();
+    expect(within(panel()).getByRole('region', { name: 'Fortifying' })).toBeInTheDocument();
+  });
+
+  it('leaves survivors away on a mission out of Home', () => {
+    const game = newGame('BASE-PANEL');
+    const [first, ...rest] = game.humans;
+    if (!first) throw new Error('no survivors');
+    show(away(game, [first.id]));
+    expect(panel()).toHaveTextContent(`Home: ${rest.map((h) => h.info.firstName).join(', ')}`);
+    expect(panel()).toHaveTextContent(`Survivors ${game.humans.length}/10`); // still in the group
+  });
+
+  it('says nobody is home when everyone is away', () => {
+    const game = newGame('BASE-PANEL');
+    show(
+      away(
+        game,
+        game.humans.map((h) => h.id),
+      ),
+    );
+    expect(panel()).toHaveTextContent('Home: nobody');
+  });
+
+  it('shows the inventory with its item count, or that nothing is stored', () => {
+    const game = newGame('BASE-PANEL');
+    show({ ...game, baseInventory: addItem(addItem([], 'rope', 2), 'bandages', 3) });
+    const inventory = within(panel()).getByRole('region', { name: 'Base inventory section' });
+    expect(inventory).toHaveTextContent('5 items');
+    const list = within(inventory).getByRole('list', { name: 'Base inventory' });
+    expect(list).toHaveTextContent('Rope');
+    expect(list).toHaveTextContent('Bandages');
+  });
+
+  it('says nothing is stored when the base inventory is empty', () => {
+    show({ ...newGame('BASE-PANEL'), baseInventory: [] });
+    const inventory = within(panel()).getByRole('region', { name: 'Base inventory section' });
+    expect(inventory).toHaveTextContent('0 items');
+    expect(inventory).toHaveTextContent('Nothing stored.');
+    expect(within(inventory).queryByRole('list')).toBeNull();
+  });
+
+  it('explains the fortification total on hover', async () => {
+    const game = newGame('BASE-PANEL');
+    show(game);
+    fireEvent.focus(within(panel()).getByText(/^Fortification/));
+    const total = totalFortification(game);
+    expect(
+      (await screen.findAllByText(`= ${total.working} = ${total.result}`)).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('asks to close from its Close button', () => {
+    const onOpenChange = show(newGame('BASE-PANEL'));
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Close' }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+});

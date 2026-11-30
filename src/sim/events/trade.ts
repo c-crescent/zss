@@ -44,11 +44,15 @@ function paySource(state: GameState, from: PayLine['from']): InventoryStack[] | 
 
 /** What the offer is worth each way ($), counting only lines that make sense. */
 export function tradeTotals(state: GameState, offer: TradeOffer): { buy: number; pay: number } {
+  // Only positive lines count, matching canTrade and trade, which skip the
+  // rest: a negative line must never lower the price.
   const buy = offer.buy.reduce((sum, l) => {
+    if (l.quantity <= 0) return sum;
     const stack = state.caravan?.stock[l.index];
     return sum + (stack ? valueOf(stack, l.quantity) : 0);
   }, 0);
   const pay = offer.pay.reduce((sum, l) => {
+    if (l.quantity <= 0) return sum;
     const stack = paySource(state, l.from)?.[l.index];
     return sum + (stack ? valueOf(stack, l.quantity) : 0);
   }, 0);

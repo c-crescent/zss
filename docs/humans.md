@@ -1,0 +1,69 @@
+# Humans
+
+Survivors' attributes, skills, statistic maximums, experience, recruitment and relationships.
+
+Part of the game design notes indexed in [CLAUDE.md](../CLAUDE.md), which holds
+the architecture and coding rules. Keep this file up to date when the system
+changes.
+
+There are two kinds of character, humans and zombies (zombies not built
+yet). This file covers humans.
+
+- Humans: data in `src/content/humans/` (attributes, skills, names,
+  genders, occupations, and all limits in `rules.ts`). Model in
+  `src/sim/humans/human.ts`, generation in `generate.ts`, calculated values
+  such as max health in `formulas.ts` (all set by the designer).
+- **All statistic maximums are formulas**, each written once in
+  `MAX_FORMULAS` (`src/sim/humans/formulas.ts`) together with its
+  player-facing explanation (`formula`, `working`, `result`). The card's
+  tooltips show these with the survivor's real numbers; a test evaluates
+  each `working` string to make sure it matches `result`. Never hard-code a
+  max; read it with `statMax(human, stat)`.
+- **Experience and levels** (`src/sim/humans/progression.ts`; numbers in
+  `src/content/progression.ts`): every point of stamina spent while busy
+  (fighting costs double: `fightingStaminaMultiplier`) is gained as
+  experience (`gainExperience`, in `applyNeeds`). Every 100 XP is a level
+  (extra carries over) worth 15 skill points (`skillPointsPerLevel`). `spendSkillPoints()` (instant)
+  adds 1 trained point per skill point, up to `roomInSkill()` (max trained
+  points = skill max 80 − attribute max 20 = 60). After any turn where someone levelled up, the
+  store queues them in `survivorPanel` (`levelUp: true`) and the survivor
+  panel opens for each in turn, with skill points at the top. Unspent
+  points are kept and can be spent whenever the survivor's panel is opened.
+- **Attributes** (1–20): Strength, Speed, Intelligence, Perception,
+  Mental, each with exactly 3 skills (a content test checks), and Luck,
+  with none. 15 skills in all (`src/content/humans/skills.ts`).
+- **Skill value = linked attribute + trained points**, capped at 80.
+  `Human.trainedSkills` stores only the points (0–60; every skill starts
+  at 0). New humans get boosts: each number in
+  `HUMAN_RULES.skills.startingSpread` (15, 15, 10, 10, 5, 5) goes to a
+  different random skill. Always read a skill through `skillValue()`,
+  never `trainedSkills` directly, when you need its value.
+- **Occupations** (`src/content/humans/occupations.ts`) change starting
+  attributes by a net **+3** (e.g. +2/+1, or four +1s and a −1). A content
+  test enforces the total. `rollAttributes()` shares out
+  `HUMAN_RULES.attributes.startingSpread` (15, 12, 10, 8, 5), shuffled,
+  between the five attributes other than Luck; Luck is anything from 1 to 20. Then it adds the occupation's changes, keeping each within 1–20.
+- **Current formulas** (`MAX_FORMULAS`): Health = 50 + 2 × Strength,
+  Hunger = 100 − 2 × Strength, Thirst = 100 − Strength, Stamina = 50 +
+  Endurance, Carry = 5 + Strength (kg), Stress = 3 + ⌈Mental ÷ 5⌉,
+  Trauma = 3 + ⌈Endurance ÷ 10⌉.
+- **Starting a run (recruitment):** `recruitCandidates(seed)` rolls 3
+  rounds of 3 candidates (`HUMAN_RULES.recruitment`; ids `r1c1`…, own
+  streams `survivors/r1c1`…, all different names). The player picks one per
+  round in `RecruitPanel` (store `recruit`, `beginRecruitment`,
+  `recruitSurvivor`; it can't be closed). After the last pick,
+  `newGame(seed, picks)` → `startingGroup()` renames them h1–h3 in pick
+  order and only then rolls their relationships. The New game dialog and a
+  first launch with no save both start this flow; `startNewGame(seed)`
+  skips it (default group: first candidate each round), mainly for tests.
+- **Relationships:** 0–100 points, one-way (A → B), each starting at a
+  random 0–29 (own random stream per direction). At the end of each
+  turn, survivors in the same place (`placeOf`: the base, a group
+  travelling together, or the same location) gain +1 towards each other,
+  both ways, up to 100 (`bondTogether`, `src/sim/bonds.ts`). Tiers
+  (Distant, Acquaintance, Friend, Close Friend, Partners) are in
+  `src/content/humans/relationships.ts`; read one with `relationshipTier()`.
+  **Teamwork** (`teamwork()`, `src/sim/encounters/chances.ts`): on a visit,
+  every relationship between group members adds its tier's `teamwork`
+  (Distant 0 … Partners 4; a pair counts both ways) to the group fight score
+  and flee target, and takes it off the alert chance.

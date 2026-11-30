@@ -1,0 +1,132 @@
+import { EVENT_RULES } from '@/content';
+import { TURNS_PER_DAY } from '../time';
+import { eventsBetween, type ScheduledEvent } from './schedule';
+
+const PERIOD = EVENT_RULES.periodDays * TURNS_PER_DAY;
+const STAY = EVENT_RULES.caravan.stayDays * TURNS_PER_DAY;
+const SEEDS = Array.from({ length: 30 }, (_, i) => `SCHEDULE-${i}`);
+const YEAR = 365 * TURNS_PER_DAY;
+const key = (e: ScheduledEvent) => JSON.stringify(e);
+
+describe('eventsBetween', () => {
+  it('returns nothing for an empty or negative range', () => {
+    expect(eventsBetween('S', 10, 9)).toEqual([]);
+    expect(eventsBetween('S', -50, -1)).toEqual([]);
+  });
+
+  it('includes both ends of the range', () => {
+    for (const seed of SEEDS) {
+      for (const e of eventsBetween(seed, 0, PERIOD * 3)) {
+        expect(eventsBetween(seed, e.turn, e.turn)).toContainEqual(e);
+      }
+    }
+  });
+
+  it('gives the same events however the range is split up', () => {
+    for (const seed of SEEDS.slice(0, 10)) {
+      const whole = eventsBetween(seed, 0, PERIOD * 4).map(key);
+      // Turn by turn, as runEvents asks.
+      const turnByTurn: string[] = [];
+      for (let t = 0; t <= PERIOD * 4; t++) turnByTurn.push(...eventsBetween(seed, t, t).map(key));
+      expect(turnByTurn).toEqual(whole);
+      // Odd-sized chunks that cross period and day boundaries.
+      const chunks: string[] = [];
+      for (let t = 0; t <= PERIOD * 4; t += 37) {
+        chunks.push(...eventsBetween(seed, t, Math.min(t + 36, PERIOD * 4)).map(key));
+      }
+      expect(chunks).toEqual(whole);
+    }
+  });
+
+  it('starts from a negative turn without breaking', () => {
+    expect(eventsBetween('S', -20, PERIOD)).toEqual(eventsBetween('S', 0, PERIOD));
+  });
+
+  it('is sorted by turn', () => {
+    for (const seed of SEEDS) {
+      const turns = eventsBetween(seed, 0, YEAR).map((e) => e.turn);
+      expect(turns).toEqual([...turns].sort((a, b) => a - b));
+    }
+  });
+
+  it('differs between seeds', () => {
+    const years = new Set(SEEDS.map((s) => JSON.stringify(eventsBetween(s, 0, YEAR))));
+    expect(years.size).toBe(SEEDS.length);
+  });
+
+  it('gives each caravan a stay of exactly stayDays, and no strength', () => {
+    for (const seed of SEEDS) {
+      for (const c of eventsBetween(seed, 0, YEAR).filter((e) => e.kind === 'caravan')) {
+        expect(c.leavesAtTurn).toBe(c.turn + STAY);
+        expect(c.strength).toBeUndefined();
+      }
+    }
+  });
+
+  it('gives attacks a whole-number strength and no leaving turn', () => {
+    for (const seed of SEEDS) {
+      for (const e of eventsBetween(seed, 0, YEAR).filter((x) => x.kind !== 'caravan')) {
+        expect(Number.isInteger(e.strength)).toBe(true);
+        expect(e.leavesAtTurn).toBeUndefined();
+      }
+    }
+  });
+
+  it('places each period’s caravan and horde inside that period', () => {
+    for (const seed of SEEDS) {
+      for (let p = 0; p < 26; p++) {
+        const events = eventsBetween(seed, p * PERIOD, (p + 1) * PERIOD - 1);
+        for (const e of events) {
+          expect(e.turn).toBeGreaterThanOrEqual(p * PERIOD);
+          expect(e.turn).toBeLessThan((p + 1) * PERIOD);
+        }
+      }
+    }
+  });
+
+  it('has at most one raid a day, and none in the first 14 days for any seed', () => {
+    for (const seed of SEEDS) {
+      const raids = eventsBetween(seed, 0, YEAR).filter((e) => e.kind === 'raid');
+      const days = raids.map((r) => Math.floor(r.turn / TURNS_PER_DAY) + 1);
+      expect(new Set(days).size).toBe(days.length);
+      expect(
+        eventsBetween(seed, 0, (EVENT_RULES.raid.startDay - 1) * TURNS_PER_DAY - 1),
+      ).not.toContainEqual(expect.objectContaining({ kind: 'raid' }));
+    }
+  });
+
+  it('rolls raids on about 10% of eligible days (loosely)', () => {
+    let days = 0;
+    let raids = 0;
+    for (const seed of SEEDS) {
+      const from = (EVENT_RULES.raid.startDay - 1) * TURNS_PER_DAY;
+      raids += eventsBetween(seed, from, YEAR).filter((e) => e.kind === 'raid').length;
+      days += 365 - EVENT_RULES.raid.startDay + 1;
+    }
+    // Some raid days are dropped for being near a caravan or horde, so below 10%.
+    expect(raids / days).toBeGreaterThan(0.02);
+    expect(raids / days).toBeLessThanOrEqual(EVENT_RULES.raid.dailyChance + 0.02);
+  });
+
+  it('never has two events of any kind on the same turn', () => {
+    for (const seed of SEEDS) {
+      const turns = eventsBetween(seed, 0, YEAR).map((e) => e.turn);
+      expect(new Set(turns).size).toBe(turns.length);
+    }
+  });
+
+  // GameState holds one caravan, so a caravan rolled to arrive while the
+  // previous period's is still here must wait until that one leaves.
+  it('caravans never overlap (only one can be at the base at a time)', () => {
+    let overlaps = 0;
+    for (const seed of Array.from({ length: 300 }, (_, i) => `CARAVAN-${i}`)) {
+      const caravans = eventsBetween(seed, 0, YEAR).filter((e) => e.kind === 'caravan');
+      for (let i = 1; i < caravans.length; i++) {
+        const prev = caravans[i - 1];
+        const cur = caravans[i];
+        if (prev && cur && cur.turn < (prev.leavesAtTurn ?? prev.turn)) overlaps++;
+      }
+    }
+    expect(overlaps).toBe(0);
+  });
+});

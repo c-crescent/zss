@@ -28,6 +28,10 @@ jobs:
 
       - run: npm ci
 
+      # Typecheck, lint, format check and unit tests: a failure stops the
+      # deploy, so a broken build never reaches GitHub Pages.
+      - run: npm run check
+
       - run: npm run build
 
       - uses: actions/configure-pages@v5

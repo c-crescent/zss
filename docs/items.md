@@ -1,0 +1,79 @@
+# Items and inventory
+
+Item categories, stacks, weapons, repairs, moving items and carry weight.
+
+Part of the game design notes indexed in [CLAUDE.md](../CLAUDE.md), which holds
+the architecture and coding rules. Keep this file up to date when the system
+changes.
+
+- **Items** (`src/content/items/`): every item is one category: consumable
+  (everyday supplies, including repair supplies), material (what facilities
+  are built from: exactly `CONSTRUCTION_MATERIALS`),
+  weapon (with a weapon type: melee, ranged or firearm, each linked to a
+  skill), food (`restores` hunger, thirst or both: `{ hunger?, thirst? }`,
+  at least one; spoils after `expiresInTurns`),
+  vehicle (weight 0; a survivor can only have one), or medicine. Every item
+  has a weight (kg) and a trade `value` ($). Weapons and vehicles have a
+  max `durability`, weapons also `damage`; medicine has `heals` (trauma
+  stacks per use).
+  `ItemDef` is a union by category, so TypeScript enforces the extra
+  fields; narrow with `itemDef(id).category`.
+- **Starting items:** every generated human (survivors, candidates and
+  NPCs) carries a kit (`startingKit()` in `generate.ts`, drawn last): one
+  weapon for their best weapon skill (Melee/Ranged/Firearms, not Unarmed;
+  ties in weapon order), equipped; one medicine; one food. Each comes from
+  the category's `startingItem` items (any weapon of the type if none is).
+  They keep it: `newGame()` no longer moves items to the base.
+- **Inventory:** `Human.inventory` (and the base's and a location's items)
+  is a list of stacks `{ item, quantity, expiresAtTurn?, durability? }`,
+  quantity 1–99 (`ITEM_RULES`). Only identical items share a stack
+  (`canMerge`): food by expiry turn. Past 99, `addStack` starts a new
+  stack with the rest (fills the non-full one first), so nothing is lost;
+  only the base actually ends up with several (survivors and locations
+  are kept to one per item by the checks below). **Weapons and vehicles never stack**
+  (`neverStacks`): each is its own stack of 1 with its own durability, and
+  the UI shows current/max durability (and damage, for weapons) in place
+  of a count. Change inventories only
+  through the helpers in `src/sim/humans/inventory.ts` (`addItem`,
+  `addStack`, `takeFromStack`, `removeItem`). `spoilFood`
+  (`src/sim/spoilage.ts`) removes expired food every turn.
+- **Equipped weapons** (`src/sim/humans/weapons.ts`, `src/sim/equip.ts`):
+  `InventoryStack.equipped` marks the one weapon a survivor fights with.
+  `ensureEquipped()` keeps it valid (one at most, never broken) and, with
+  none equipped, equips the first usable weapon in weapon order
+  (`compareWeapons`: firearms, ranged, melee; damage high to low; name).
+  It runs whenever a survivor gains or loses items (taking from the base,
+  looting, putting down, an NPC joining, a weapon breaking), so the first
+  weapon received is equipped. `addStack` drops the flag, so a moved weapon
+  is never equipped where it lands. `equipWeapon()` (instant; clicking a
+  weapon's name in a survivor's inventory) switches; the equipped one shows
+  a green (E), and survivor inventories show weapon damage as base + skill.
+- **Repairing weapons** (`src/sim/repair.ts`, instant): consumables with
+  `repairs: { weaponType, amount }` (Whetstone: melee, Projectiles:
+  ranged, Ammo: firearms; 25 each). Clicking one in a survivor's inventory
+  uses one item on their equipped weapon if it's that type and not full,
+  else on the first weapon of that type in weapon order that isn't
+  (`repairTarget`); with none, nothing happens and nothing is used
+  (`canRepair` disables it). A repaired broken weapon is re-equipped if
+  nothing else is.
+- **Moving items** (`src/sim/transfer.ts`, instant actions): a survivor puts
+  down any amount of a stack where they are (`transferStack`; the base, or a
+  location they're visiting; never while travelling, and never as a scout), and a survivor at base
+  takes any amount from the base (`takeFromBase`). A move that would break a
+  rule is refused, never partly done: `canReceive()` checks one vehicle,
+  carry weight and the 99 stack cap; `canDrop()` checks a location's
+  stack cap (the base never refuses: it overflows into a new stack). The UI asks these for the reason it shows. For stacks of more
+  than one, the UI shows a slider + number box starting in the middle.
+  `storeMaterials()` moves every material a survivor carries into the
+  base's storage at once (button under their inventory; only at the
+  base).
+- **Encumbrance:** capacity = 5 + Strength (kg; only Strength counts); load =
+  `carriedWeight()` (weight × quantity). Both are calculated, never stored.
+  Its bar fills as load rises: yellow from 80% full, red only once over
+  capacity (`loadTone` in `src/ui/barTone.ts`).
+  **Over-encumbered** (`isOverEncumbered`: load above capacity, e.g. after
+  a heavy-laden NPC joins): `tooHeavyToTravel()` stops them being sent on
+  a mission (`canAssign`), and `partyTooHeavy()` stops their group leaving
+  a location (`canLeave`) or fleeing (they fight instead). Resting and
+  building at the base still work. The UI shows their name in yellow (roster
+  and the assign list, where it's disabled) and the bar red.

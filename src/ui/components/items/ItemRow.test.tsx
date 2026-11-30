@@ -1,0 +1,293 @@
+// @vitest-environment jsdom
+import 'fake-indexeddb/auto';
+import * as Tooltip from '@radix-ui/react-tooltip';
+import type { ReactNode } from 'react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import type { ItemId } from '@/content';
+import {
+  GAME_OVER_REASON,
+  newGame,
+  skillValue,
+  statMax,
+  type GameState,
+  type Human,
+  type InventoryStack,
+} from '@/sim';
+import { useGameStore } from '@/store/gameStore';
+import { ItemRow } from './ItemRow';
+
+const fresh = newGame('UI-ITEMROW');
+const first = fresh.humans[0] as Human;
+
+/** Puts h1 in the store with exactly this inventory (and any stat changes). */
+function setup(inventory: InventoryStack[], stats: Partial<Human['stats']> = {}): Human {
+  const h: Human = { ...first, inventory, stats: { ...first.stats, ...stats } };
+  useGameStore.setState({
+    game: { ...fresh, humans: [h, ...fresh.humans.slice(1)] },
+    orders: [],
+    tactics: {},
+    survivorPanel: null,
+  });
+  return h;
+}
+
+const me = (): Human => useGameStore.getState().game.humans.find((h) => h.id === first.id) ?? first;
+
+/** Renders one row; `usable` makes it a row of h1's own inventory at `index`. */
+function renderRow(
+  stack: InventoryStack,
+  opts: { usable?: number; action?: ReactNode; compact?: boolean } = {},
+) {
+  return render(
+    <Tooltip.Provider>
+      <ul>
+        <ItemRow
+          stack={stack}
+          compact={opts.compact ?? false}
+          action={opts.action}
+          {...(opts.usable === undefined
+            ? {}
+            : { usableBy: { humanId: first.id, stackIndex: opts.usable } })}
+        />
+      </ul>
+    </Tooltip.Provider>,
+  );
+}
+
+const weapon = (item: ItemId, durability: number, equipped = false): InventoryStack => ({
+  item,
+  quantity: 1,
+  durability,
+  ...(equipped ? { equipped: true } : {}),
+});
+
+describe('ItemRow display', () => {
+  it('shows a count, the category and the total weight for stackable items', () => {
+    setup([]);
+    renderRow({ item: 'rope', quantity: 4 });
+    const row = screen.getByRole('listitem');
+    expect(within(row).getByLabelText('Quantity 4')).toHaveTextContent('×4');
+    expect(row).toHaveTextContent('Consumable');
+    expect(within(row).getByTestId('item-weight')).toHaveTextContent('6 kg'); // 4 × 1.5
+    expect(within(row).queryByTestId('durability')).toBeNull();
+  });
+
+  it('hides the weight column when compact', () => {
+    setup([]);
+    renderRow({ item: 'rope', quantity: 4 }, { compact: true });
+    expect(screen.queryByTestId('item-weight')).toBeNull();
+  });
+
+  it('shows durability and plain damage for a weapon not in a survivor’s inventory', () => {
+    setup([]);
+    renderRow(weapon('crowbar', 100));
+    const row = screen.getByRole('listitem');
+    expect(within(row).getByTestId('durability')).toHaveTextContent('100/100');
+    expect(within(row).getByTestId('durability')).toHaveClass('text-muted');
+    expect(within(row).getByTestId('damage')).toHaveTextContent('15 dmg');
+    expect(within(row).getByTestId('damage')).toHaveAccessibleName('Damage 15');
+    expect(within(row).queryByLabelText(/^Quantity/)).toBeNull();
+    expect(row).toHaveTextContent('Melee');
+    // Not a survivor's own row: the name is not a button.
+    expect(within(row).queryByRole('button')).toBeNull();
+  });
+
+  it('turns durability yellow once it is at half or less', () => {
+    setup([]);
+    renderRow(weapon('crowbar', 50));
+    expect(screen.getByTestId('durability')).toHaveTextContent('50/100');
+    expect(screen.getByTestId('durability')).toHaveClass('text-warn');
+  });
+
+  it('shows durability for vehicles, but no damage, count or weight', () => {
+    setup([]);
+    renderRow({ item: 'car', quantity: 1, durability: 30 });
+    const row = screen.getByRole('listitem');
+    expect(within(row).getByTestId('durability')).toHaveTextContent('30/120');
+    expect(within(row).queryByTestId('damage')).toBeNull();
+    expect(within(row).queryByTestId('item-weight')).toBeNull();
+    expect(within(row).queryByLabelText(/^Quantity/)).toBeNull();
+  });
+
+  it('shows how long food has left, in yellow when it is about to spoil', () => {
+    setup([]);
+    const { unmount } = renderRow({ item: 'bread', quantity: 1, expiresAtTurn: 16 });
+    expect(screen.getByTestId('spoils-in')).toHaveTextContent('spoils in 4 days');
+    expect(screen.getByTestId('spoils-in')).toHaveClass('text-faint');
+    unmount();
+    renderRow({ item: 'bread', quantity: 1, expiresAtTurn: 3 });
+    expect(screen.getByTestId('spoils-in')).toHaveTextContent('spoils in 18 hours');
+    expect(screen.getByTestId('spoils-in')).toHaveClass('text-warn');
+  });
+
+  it('shows item details on hover', async () => {
+    setup([]);
+    renderRow({ item: 'rope', quantity: 2 });
+    fireEvent.focus(screen.getByText('Rope'));
+    expect((await screen.findAllByText(/\$10 each \(\$20\)/)).length).toBeGreaterThan(0);
+  });
+});
+
+describe('ItemRow weapons in a survivor’s inventory', () => {
+  it('marks the equipped weapon with (E), shows base + skill damage, and offers no equip', () => {
+    const inv = [weapon('crowbar', 100, true)];
+    const h = setup(inv);
+    renderRow(inv[0] as InventoryStack, { usable: 0 });
+    const row = screen.getByRole('listitem');
+    expect(within(row).getByTitle('Equipped: fights with this')).toHaveTextContent('(E)');
+    const skill = skillValue(h, 'meleeWeapons');
+    expect(within(row).getByTestId('damage')).toHaveTextContent(`15 + ${skill} dmg`);
+    expect(within(row).getByTestId('damage')).toHaveAccessibleName(
+      `Damage 15 + Melee Weapons ${skill}`,
+    );
+    expect(within(row).queryByRole('button', { name: /Equip/ })).toBeNull();
+  });
+
+  it('equips an unequipped weapon when its name is clicked', () => {
+    const inv = [weapon('crowbar', 100, true), weapon('kitchenKnife', 30)];
+    setup(inv);
+    renderRow(inv[1] as InventoryStack, { usable: 1 });
+    expect(screen.queryByText('(E)')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Equip Kitchen Knife' }));
+    expect(me().inventory[1]?.equipped).toBe(true);
+    expect(me().inventory[0]?.equipped).toBeFalsy();
+  });
+
+  it('cannot equip a broken weapon, and says why', async () => {
+    const inv = [weapon('crowbar', 100, true), weapon('kitchenKnife', 0)];
+    setup(inv);
+    renderRow(inv[1] as InventoryStack, { usable: 1 });
+    const button = screen.getByRole('button', { name: 'Equip Kitchen Knife' });
+    expect(button).toBeDisabled();
+    expect(screen.getByTestId('durability')).toHaveClass('text-warn');
+    fireEvent.focus(button.parentElement as HTMLElement);
+    expect((await screen.findAllByText('It’s broken.')).length).toBeGreaterThan(0);
+  });
+});
+
+describe('ItemRow medicine in a survivor’s inventory', () => {
+  it('is disabled when there is nothing to heal, with the reason', async () => {
+    const inv: InventoryStack[] = [{ item: 'bandages', quantity: 2 }];
+    setup(inv, { trauma: 0, health: statMax(first, 'health') });
+    renderRow(inv[0] as InventoryStack, { usable: 0 });
+    const button = screen.getByRole('button', { name: 'Use Bandages' });
+    expect(button).toBeDisabled();
+    fireEvent.focus(button.parentElement as HTMLElement);
+    expect(
+      (await screen.findAllByText(`${first.info.firstName} has nothing to heal.`)).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('uses one when clicked: −1 trauma, +15 health', async () => {
+    const inv: InventoryStack[] = [{ item: 'bandages', quantity: 2 }];
+    const max = statMax(first, 'health');
+    setup(inv, { trauma: 2, health: max - 30 });
+    renderRow(inv[0] as InventoryStack, { usable: 0 });
+    const button = screen.getByRole('button', { name: 'Use Bandages' });
+    fireEvent.focus(button);
+    expect(
+      (await screen.findAllByText('Click to use one: −1 trauma, +15 health.')).length,
+    ).toBeGreaterThan(0);
+    fireEvent.click(button);
+    expect(me().stats.trauma).toBe(1);
+    expect(me().stats.health).toBe(max - 15);
+    expect(me().inventory[0]?.quantity).toBe(1);
+  });
+});
+
+describe('ItemRow repair supplies in a survivor’s inventory', () => {
+  it('repairs the damaged weapon of its type when clicked', async () => {
+    const inv: InventoryStack[] = [weapon('crowbar', 40, true), { item: 'whetstone', quantity: 2 }];
+    setup(inv);
+    renderRow(inv[1] as InventoryStack, { usable: 1 });
+    const button = screen.getByRole('button', { name: 'Repair with Whetstone' });
+    fireEvent.focus(button);
+    expect(
+      (await screen.findAllByText('Click to repair: +25 durability to their Crowbar.')).length,
+    ).toBeGreaterThan(0);
+    fireEvent.click(button);
+    expect(me().inventory[0]?.durability).toBe(65);
+    expect(me().inventory[1]?.quantity).toBe(1);
+  });
+
+  it('is disabled when no weapon of its type needs repairing', async () => {
+    const inv: InventoryStack[] = [
+      weapon('crowbar', 100, true),
+      { item: 'whetstone', quantity: 1 },
+    ];
+    setup(inv);
+    renderRow(inv[1] as InventoryStack, { usable: 1 });
+    const button = screen.getByRole('button', { name: 'Repair with Whetstone' });
+    expect(button).toBeDisabled();
+    fireEvent.focus(button.parentElement as HTMLElement);
+    expect(
+      (await screen.findAllByText('No melee weapon here needs repairing.')).length,
+    ).toBeGreaterThan(0);
+    fireEvent.click(button);
+    expect(me().inventory[1]?.quantity).toBe(1);
+  });
+});
+
+describe('ItemRow action', () => {
+  it('clicking the weight presses the row’s action button', () => {
+    setup([]);
+    const onClick = vi.fn();
+    renderRow(
+      { item: 'rope', quantity: 1 },
+      {
+        action: (
+          <button type="button" onClick={onClick}>
+            Act
+          </button>
+        ),
+      },
+    );
+    fireEvent.click(screen.getByTestId('item-weight'));
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not press a disabled action button', () => {
+    setup([]);
+    const onClick = vi.fn();
+    renderRow(
+      { item: 'rope', quantity: 1 },
+      {
+        action: (
+          <button type="button" disabled onClick={onClick}>
+            Act
+          </button>
+        ),
+      },
+    );
+    fireEvent.click(screen.getByTestId('item-weight'));
+    expect(onClick).not.toHaveBeenCalled();
+  });
+});
+
+describe('ItemRow once the run is over', () => {
+  it('disables using medicine and equipping weapons with the game-over reason', async () => {
+    const inv: InventoryStack[] = [weapon('kitchenKnife', 30), { item: 'bandages', quantity: 1 }];
+    setup(inv, { trauma: 2 });
+    const over: GameState = { ...useGameStore.getState().game, humans: [] };
+    useGameStore.setState({ game: over });
+    render(
+      <Tooltip.Provider>
+        <ul>
+          <ItemRow
+            stack={inv[0] as InventoryStack}
+            usableBy={{ humanId: first.id, stackIndex: 0 }}
+          />
+          <ItemRow
+            stack={inv[1] as InventoryStack}
+            usableBy={{ humanId: first.id, stackIndex: 1 }}
+          />
+        </ul>
+      </Tooltip.Provider>,
+    );
+    expect(screen.getByRole('button', { name: 'Equip Kitchen Knife' })).toBeDisabled();
+    const use = screen.getByRole('button', { name: 'Use Bandages' });
+    expect(use).toBeDisabled();
+    fireEvent.focus(use.parentElement as HTMLElement);
+    expect((await screen.findAllByText(GAME_OVER_REASON)).length).toBeGreaterThan(0);
+  });
+});

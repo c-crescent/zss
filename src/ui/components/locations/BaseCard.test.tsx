@@ -1,0 +1,121 @@
+// @vitest-environment jsdom
+import 'fake-indexeddb/auto';
+import * as Tooltip from '@radix-ui/react-tooltip';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { addItem, buildTime, fullName, newGame, totalFortification, type GameState } from '@/sim';
+import { useGameStore } from '@/store/gameStore';
+import { duration } from '../../format';
+import { BaseCard } from './BaseCard';
+
+const show = (game: GameState) => {
+  useGameStore.setState({ game, orders: [], tactics: {} });
+  render(
+    <Tooltip.Provider>
+      <BaseCard />
+    </Tooltip.Provider>,
+  );
+  return screen.getByRole('article', { name: 'Base' });
+};
+
+function setup() {
+  const game = newGame('BASE-CARD');
+  const [h1, h2, h3] = game.humans;
+  const location = game.locations[0];
+  if (!h1 || !h2 || !h3 || !location) throw new Error('bad test game');
+  const sendAway = (ids: string[]): GameState => ({
+    ...game,
+    missions: [
+      { id: 'm1', kind: 'scout', locationId: location.id, humanIds: ids, startedAtTurn: 0 },
+    ],
+  });
+  return { game, h1, h2, h3, sendAway };
+}
+
+const homeHeading = (card: HTMLElement) => within(card).getByRole('heading', { name: /^Home/ });
+
+describe('BaseCard', () => {
+  it('lists everyone at home by full name', () => {
+    const { game } = setup();
+    const card = show(game);
+    expect(homeHeading(card)).toHaveTextContent(`Home ${game.humans.length}`);
+    expect(homeHeading(card)).not.toHaveTextContent('away');
+    expect(
+      within(within(card).getByRole('list', { name: 'At base' }))
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual(game.humans.map(fullName));
+  });
+
+  it('counts survivors away, and leaves them out of the home list', () => {
+    const { h1, h2, h3, sendAway } = setup();
+    const card = show(sendAway([h1.id, h2.id]));
+    expect(homeHeading(card)).toHaveTextContent('Home 1 · 2 away');
+    expect(within(card).getByRole('list', { name: 'At base' })).toHaveTextContent(fullName(h3));
+    expect(within(card).getByRole('list', { name: 'At base' })).not.toHaveTextContent(fullName(h1));
+  });
+
+  it('says nobody is home when everyone is away', () => {
+    const { game, sendAway } = setup();
+    const card = show(sendAway(game.humans.map((h) => h.id)));
+    expect(within(card).getByRole('list', { name: 'At base' })).toHaveTextContent(
+      'Nobody is home.',
+    );
+  });
+
+  it('shows each construction with its builder and time left, or that it’s paused', () => {
+    const { game, h1 } = setup();
+    const card = show({
+      ...game,
+      base: {
+        ...game.base,
+        facilities: ['latrine'],
+        construction: [
+          { facility: 'kitchen', builderId: h1.id, workDone: 2, spent: {} },
+          { facility: 'watchtower', builderId: null, workDone: 0, spent: {} },
+        ],
+      },
+    });
+    const summary = within(card).getByRole('region', { name: 'Facilities summary' });
+    expect(summary).toHaveTextContent('Facilities 3/10');
+    const items = within(within(summary).getByRole('list', { name: 'Being built' })).getAllByRole(
+      'listitem',
+    );
+    const left = buildTime('kitchen', h1).result - 2;
+    expect(items[0]).toHaveTextContent(`Kitchen · ${h1.info.firstName}, ${duration(left)} left`);
+    expect(items[1]).toHaveTextContent('Watchtower · paused: needs a builder');
+  });
+
+  it('shows survivor slots, total fortification and the stored item count', () => {
+    const { game } = setup();
+    const state = {
+      ...game,
+      base: { ...game.base, survivorSlots: 12, fortification: 40 },
+      baseInventory: addItem(addItem([], 'rope', 4), 'wood', 3),
+    };
+    const card = show(state);
+    expect(within(card).getByTestId('survivor-slots')).toHaveTextContent(
+      `${game.humans.length}/12`,
+    );
+    expect(within(card).getByTestId('fortification')).toHaveTextContent(
+      String(totalFortification(state).result),
+    );
+    expect(within(card).getByTestId('base-item-count')).toHaveTextContent('7 items stored');
+  });
+
+  it('explains the survivor count on hover', async () => {
+    const card = show(setup().game);
+    fireEvent.focus(within(card).getByText('Survivors'));
+    expect(
+      (await screen.findAllByText('Survivors in your group / how many the base can house.')).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('opens and closes the base panel', () => {
+    const card = show(setup().game);
+    expect(screen.queryByRole('dialog', { name: 'Base' })).toBeNull();
+    fireEvent.click(within(card).getByRole('button', { name: 'Open base' }));
+    const panel = screen.getByRole('dialog', { name: 'Base' });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog', { name: 'Base' })).toBeNull();
+  });
+});

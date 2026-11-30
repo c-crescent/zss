@@ -36,10 +36,21 @@ const STAY = EVENT_RULES.caravan.stayDays * TURNS_PER_DAY;
 const periodRng = (seed: string, period: number) =>
   createRng(deriveSeed(seed, `${STREAMS.events}/block${period}`));
 
-/** The caravan of a period (its first draws). Never on turn 0: the run has only just begun. */
-function caravanOf(seed: string, period: number): ScheduledEvent {
+/** A period's caravan turn as rolled (its first draw). Never on turn 0: the run has only just begun. */
+function rolledCaravanTurn(seed: string, period: number): number {
   const rng = periodRng(seed, period);
-  const turn = period * PERIOD + rng.int(period === 0 ? 1 : 0, PERIOD - 1);
+  return period * PERIOD + rng.int(period === 0 ? 1 : 0, PERIOD - 1);
+}
+
+/**
+ * The caravan of a period. GameState holds one caravan at a time, so one
+ * rolled to arrive while the previous period's is still staying waits until
+ * that one leaves. Only the rolled previous turn matters: a delayed caravan
+ * arrives early in its period, so it never runs into the next one.
+ */
+function caravanOf(seed: string, period: number): ScheduledEvent {
+  let turn = rolledCaravanTurn(seed, period);
+  if (period > 0) turn = Math.max(turn, rolledCaravanTurn(seed, period - 1) + STAY);
   return { kind: 'caravan', turn, leavesAtTurn: turn + STAY };
 }
 
@@ -57,7 +68,7 @@ function nearCaravan(seed: string, turn: number): boolean {
 /** The horde attack of a period: a random turn clear of caravans. */
 function hordeOf(seed: string, period: number): ScheduledEvent | null {
   const rng = periodRng(seed, period);
-  rng.int(0, PERIOD - 1); // the caravan's draw (see caravanOf)
+  rng.int(0, PERIOD - 1); // the caravan's draw (see rolledCaravanTurn)
   const start = period * PERIOD;
   const options = Array.from({ length: PERIOD }, (_, i) => start + i).filter(
     (t) => t > 0 && !nearCaravan(seed, t),
