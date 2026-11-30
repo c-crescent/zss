@@ -9,6 +9,7 @@ import {
   humansAtBase,
   isIngredient,
   mealChances,
+  rollsForExtraMeal,
 } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
 import { SurvivorName } from '../survivors/SurvivorName';
@@ -16,10 +17,18 @@ import { SurvivorName } from '../survivors/SurvivorName';
 const SELECT =
   'rounded border border-line bg-raised px-1.5 py-0.5 text-xs text-ink disabled:cursor-not-allowed disabled:text-faint';
 
+/** What a meal will make: a Simple Meal, and the chances of an extra one (only with 2 ingredients). */
+function mealOutcome(chances: { excellent: number; fine: number }, ingredientCount: number) {
+  return rollsForExtraMeal(ingredientCount)
+    ? `A Simple Meal, plus a Fine Meal (${chances.fine}%) or an Excellent Meal (${chances.excellent}%).`
+    : `Just a Simple Meal. Use ${COOKING_RULES.ingredientsForExtraMeal} ingredients for a chance at a Fine or Excellent Meal.`;
+}
+
 /**
  * In the base panel: cooking, once the Kitchen is built. Pick a cook (one
  * at a time) and 1–2 food ingredients from base storage; at the end of the
- * turn they become a Simple Meal, maybe with a Fine or Excellent one too.
+ * turn they become a Simple Meal, and with 2 ingredients maybe a Fine or
+ * Excellent one too.
  */
 export function CookingSection() {
   const game = useGameStore((s) => s.game);
@@ -73,8 +82,7 @@ export function CookingSection() {
         </div>
         {chances && (
           <p className="mt-1 text-xs text-muted" data-testid="meal-chances">
-            Ready at the end of the turn: a Simple Meal, plus a Fine Meal ({chances.fine}%) or an
-            Excellent Meal ({chances.excellent}%).
+            Ready at the end of the turn. {mealOutcome(chances, job.ingredients.length)}
           </p>
         )}
       </section>
@@ -167,9 +175,7 @@ export function CookingSection() {
       )}
       {options.length > 0 && (reason || chances) && (
         <p className="mt-1 text-xs text-muted" data-testid="cooking-hint">
-          {reason ??
-            (chances &&
-              `A Simple Meal, plus a Fine Meal (${chances.fine}%) or an Excellent Meal (${chances.excellent}%).${ingredients.length > 1 ? ` +${COOKING_RULES.extraIngredientBonus} Cooking for the second ingredient.` : ''}`)}
+          {reason ?? (chances && mealOutcome(chances, ingredients.length))}
         </p>
       )}
       {error && (

@@ -14,10 +14,11 @@ import { constructionBy } from './building';
  * Cooking (numbers and meal items in COOKING_RULES, src/content/cooking.ts).
  * Once the Kitchen is built, one survivor at the base can be set to cook
  * (`startCooking`, instant) with 1–2 food items from base storage. At the
- * end of that turn (`cookMeals` phase) the ingredients are used up, a Simple
- * Meal goes into storage, and a d100 against the cook's cooking score may
- * add a Fine Meal (success) or an Excellent Meal (critical success). Then
- * the cook is free again. Cooking is busy work, like building.
+ * end of that turn (`cookMeals` phase) the ingredients are used up and a
+ * Simple Meal goes into storage. With 2 ingredients, a d100 against the
+ * cook's cooking score may also add a Fine Meal (success) or an Excellent
+ * Meal (critical success). Then the cook is free again. Cooking is busy
+ * work, like building.
  */
 
 /** Whether the base has what it needs to cook at all. */
@@ -35,30 +36,33 @@ export function isIngredient(item: ItemId): boolean {
 }
 
 /**
- * A cook's score for a meal: their Cooking skill + their own Luck (like a
- * dodge, it's a personal roll), plus COOKING_RULES.extraIngredientBonus per
- * ingredient beyond the first.
+ * A cook's score for the extra-meal roll: their Cooking skill + their own
+ * Luck (like a dodge, it's a personal roll).
  */
-export function cookingScore(human: Human, ingredientCount: number): Worked {
+export function cookingScore(human: Human): Worked {
   const skill = skillValue(human, 'cooking');
   const luck = human.attributes[COMBAT_RULES.luckAttribute];
-  const extra = Math.max(0, ingredientCount - 1) * COOKING_RULES.extraIngredientBonus;
-  return extra > 0
-    ? {
-        formula: `Cooking + Luck + ${COOKING_RULES.extraIngredientBonus} for a second ingredient`,
-        working: `${skill} + ${luck} + ${extra}`,
-        result: skill + luck + extra,
-      }
-    : { formula: 'Cooking + Luck', working: `${skill} + ${luck}`, result: skill + luck };
+  return { formula: 'Cooking + Luck', working: `${skill} + ${luck}`, result: skill + luck };
 }
 
-/** Chances (%) of the extra meal: an Excellent one (under half the score), else a Fine one. */
+/** Whether a meal from this many ingredients gets a roll for an extra Fine or Excellent Meal. */
+export const rollsForExtraMeal = (ingredientCount: number) =>
+  ingredientCount >= COOKING_RULES.ingredientsForExtraMeal;
+
+/** The roll a critical success (an Excellent Meal) must come in under: the score ÷ COOKING_RULES.criticalDivisor. */
+const criticalBelow = (score: number) => score / COOKING_RULES.criticalDivisor;
+
+/**
+ * Chances (%) of an extra meal: an Excellent one (a critical success), else a
+ * Fine one. Both 0 for a meal with too few ingredients to roll.
+ */
 export function mealChances(
   human: Human,
   ingredientCount: number,
 ): { excellent: number; fine: number } {
-  const score = cookingScore(human, ingredientCount).result;
-  const excellent = chanceBelow(score / 2);
+  if (!rollsForExtraMeal(ingredientCount)) return { excellent: 0, fine: 0 };
+  const score = cookingScore(human).result;
+  const excellent = chanceBelow(criticalBelow(score));
   return { excellent, fine: chanceBelow(score) - excellent };
 }
 
@@ -121,11 +125,13 @@ export function cancelCooking(state: GameState): GameState {
 const ingredientList = (items: readonly ItemId[]) => items.map((i) => ITEMS[i].name).join(' and ');
 
 /**
- * Turn phase: the cook (if any) makes their meal. Uses the ingredients,
- * always adds a Simple Meal to base storage, then rolls a d100 against the
- * cooking score: under half of it adds an Excellent Meal, otherwise under
- * it a Fine Meal. Logs the result and frees the cook. If the cook or an
- * ingredient is gone, nothing is cooked or used.
+ * Turn phase: the cook (if any) makes their meal. Uses the ingredients and
+ * always adds a Simple Meal to base storage. With 2 ingredients it then
+ * rolls a d100 against the cooking score: under a third of it
+ * (COOKING_RULES.criticalDivisor) adds an Excellent Meal, otherwise under it
+ * a Fine Meal. (One ingredient: no roll, and no turn-stream draw.) Logs the
+ * result and frees the cook. If the cook or an ingredient is gone, nothing
+ * is cooked or used.
  */
 export function cookMeals(draft: GameState, rng: Rng): void {
   const job = draft.base.cooking;
@@ -149,10 +155,14 @@ export function cookMeals(draft: GameState, rng: Rng): void {
   for (const item of job.ingredients) draft.baseInventory = removeItem(draft.baseInventory, item);
   const { meals } = COOKING_RULES;
   const made: ItemId[] = [meals.simple];
-  const score = cookingScore(cook, job.ingredients.length).result;
-  const roll = rng.int(1, COOKING_RULES.dieSides);
-  if (roll < score / 2) made.push(meals.excellent);
-  else if (roll < score) made.push(meals.fine);
+  let rolled = '';
+  if (rollsForExtraMeal(job.ingredients.length)) {
+    const score = cookingScore(cook).result;
+    const roll = rng.int(1, COOKING_RULES.dieSides);
+    if (roll < criticalBelow(score)) made.push(meals.excellent);
+    else if (roll < score) made.push(meals.fine);
+    rolled = ` (rolled ${roll} against ${score})`;
+  }
   for (const meal of made) {
     draft.baseInventory = addItem(draft.baseInventory, meal, 1, draft.turnsElapsed);
   }
@@ -161,6 +171,6 @@ export function cookMeals(draft: GameState, rng: Rng): void {
     tone: 'success',
     message: `${cook.info.firstName} cooked ${ingredientList(job.ingredients)} into ${made
       .map((m) => `a ${ITEMS[m].name}`)
-      .join(' and ')} (rolled ${roll} against ${score}).`,
+      .join(' and ')}${rolled}.`,
   });
 }

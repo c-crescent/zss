@@ -30,6 +30,7 @@ export {
   isCooking,
   isIngredient,
   mealChances,
+  rollsForExtraMeal,
   startCooking,
 } from './cooking';
 export { canRenameBase, renameBase } from './rename';

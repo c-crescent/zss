@@ -63,11 +63,16 @@ changes.
   item twice uses 2; cooked meals can't be ingredients). The cook is busy
   (activity `cooking`) and can't be sent out, build or fortify;
   `cancelCooking` frees them and uses nothing. At the end of the turn
-  (`cookMeals` phase, after `fortifyBase`) the ingredients are used up, a
-  **Simple Meal** (hunger 30, thirst 40) goes into base storage, and the cook
-  rolls a d100 (turns stream) against their cooking score = Cooking skill +
-  their own Luck, +10 with 2 ingredients (`cookingScore`): under half of it adds an
-  **Excellent Meal** (100/100), otherwise under it a **Fine Meal** (60/80).
+  (`cookMeals` phase, after `fortifyBase`) the ingredients are used up and a
+  **Simple Meal** (hunger 30, thirst 40) goes into base storage. Only a meal
+  with 2 ingredients (`ingredientsForExtraMeal`; `rollsForExtraMeal`) can
+  make more: the cook rolls a d100 (turns stream) against their cooking score
+  = Cooking skill + their own Luck (`cookingScore`; no bonus for the second
+  ingredient): under a third of it (`criticalDivisor`) adds an **Excellent
+  Meal** (100/100), otherwise under it a **Fine Meal** (60/80), so an
+  Excellent Meal is about half as likely as a Fine one (score 60: Excellent
+  on 1–19, Fine on 20–59). With 1 ingredient there's no roll (and no draw
+  from the turn stream).
   It's logged and the cook is unassigned. If the cook or an ingredient is
   gone by then, nothing is cooked or used. Meals spoil after 12 turns (3
   days) and are `cookedOnly`: never found (see [items.md](items.md)).

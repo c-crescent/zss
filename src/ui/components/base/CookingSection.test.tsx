@@ -1,7 +1,15 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { addItem, countItem, fullName, newGame, resolveTurn, type GameState } from '@/sim';
+import {
+  addItem,
+  countItem,
+  fullName,
+  mealChances,
+  newGame,
+  resolveTurn,
+  type GameState,
+} from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { CookingSection } from './CookingSection';
 
@@ -41,11 +49,16 @@ describe('CookingSection', () => {
     fireEvent.change(within(section).getByLabelText('Ingredient 1'), {
       target: { value: 'cannedBeans' },
     });
+    // One ingredient: only a Simple Meal.
+    expect(within(section).getByTestId('cooking-hint')).toHaveTextContent(
+      'Just a Simple Meal. Use 2 ingredients for a chance at a Fine or Excellent Meal.',
+    );
     fireEvent.change(within(section).getByLabelText('Ingredient 2'), {
       target: { value: 'waterBottle' },
     });
+    const { excellent, fine } = mealChances(h1, 2);
     expect(within(section).getByTestId('cooking-hint')).toHaveTextContent(
-      /A Simple Meal, plus a Fine Meal \(\d+%\) or an Excellent Meal \(\d+%\)\. \+10 Cooking/,
+      `A Simple Meal, plus a Fine Meal (${fine}%) or an Excellent Meal (${excellent}%).`,
     );
     fireEvent.click(cookButton);
 

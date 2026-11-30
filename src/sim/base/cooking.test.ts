@@ -121,35 +121,52 @@ describe('cooking a meal (end of turn)', () => {
     expect(meals(g)).toEqual({ simple: 1, fine: 0, excellent: 0 });
     expect(g.base.cooking).toBeNull();
     expect(g.log.at(-1)?.message).toMatch(
-      /cooked Canned Beans and Bag of Rice into a Simple Meal \(rolled 100 against 60\)/,
+      /cooked Canned Beans and Bag of Rice into a Simple Meal \(rolled 100 against 50\)/,
     );
   });
 
-  it('adds a Fine Meal on a success and an Excellent Meal on a critical success', () => {
-    // One ingredient: score 50. Critical below 25, success below 50.
-    expect(meals(cook(started(['cannedBeans']), 24))).toEqual({ simple: 1, fine: 0, excellent: 1 });
-    expect(meals(cook(started(['cannedBeans']), 25))).toEqual({ simple: 1, fine: 1, excellent: 0 });
-    expect(meals(cook(started(['cannedBeans']), 49))).toEqual({ simple: 1, fine: 1, excellent: 0 });
-    expect(meals(cook(started(['cannedBeans']), 50))).toEqual({ simple: 1, fine: 0, excellent: 0 });
+  it('with 2 ingredients, adds a Fine Meal on a success and an Excellent Meal on a critical one', () => {
+    // Score 50. Critical below 50 ÷ 3 (rolls 1–16), success below 50.
+    const two = () => started(['cannedBeans', 'riceBag']);
+    expect(meals(cook(two(), 16))).toEqual({ simple: 1, fine: 0, excellent: 1 });
+    expect(meals(cook(two(), 17))).toEqual({ simple: 1, fine: 1, excellent: 0 });
+    expect(meals(cook(two(), 49))).toEqual({ simple: 1, fine: 1, excellent: 0 });
+    expect(meals(cook(two(), 50))).toEqual({ simple: 1, fine: 0, excellent: 0 });
+    // The same item twice counts as 2 ingredients too.
+    expect(meals(cook(started(['cannedBeans', 'cannedBeans']), 1)).excellent).toBe(1);
   });
 
-  it('scores Cooking + the cook’s Luck, and adds 10 for a second ingredient', () => {
+  it('with 1 ingredient, makes only a Simple Meal, without rolling', () => {
+    const one = started(['cannedBeans']);
+    for (const roll of [1, 16, 49]) {
+      expect(meals(cook(one, roll))).toEqual({ simple: 1, fine: 0, excellent: 0 });
+    }
+    const after = resolveTurn(one);
+    expect(after.log.some((l) => /into a Simple Meal\.$/.test(l.message))).toBe(true);
+    // No roll means the turn stream moves exactly as if nobody had cooked.
+    expect(after.rng).toBe(resolveTurn(kitchenGame()).rng);
+    const h1 = one.humans.find((h) => h.id === 'h1') as Human;
+    expect(mealChances(h1, 1)).toEqual({ excellent: 0, fine: 0 });
+  });
+
+  it('scores Cooking + the cook’s Luck, with no bonus for the second ingredient', () => {
     const h1 = kitchenGame().humans.find((h) => h.id === 'h1') as Human;
     expect(skillValue(h1, 'cooking')).toBe(40);
-    expect(cookingScore(h1, 1)).toEqual({
-      formula: 'Cooking + Luck',
-      working: '40 + 10',
-      result: 50,
-    });
-    expect(cookingScore(h1, 2).result).toBe(50 + COOKING_RULES.extraIngredientBonus);
+    expect(cookingScore(h1)).toEqual({ formula: 'Cooking + Luck', working: '40 + 10', result: 50 });
     const luckier = { ...h1, attributes: { ...h1.attributes, luck: 18 } };
-    expect(cookingScore(luckier, 1).result).toBe(58);
-    // 55 fails with one ingredient but succeeds with two (score 60); 29 is critical with two.
-    expect(meals(cook(started(['cannedBeans']), 55)).fine).toBe(0);
-    expect(meals(cook(started(['cannedBeans', 'cannedBeans']), 55)).fine).toBe(1);
-    expect(meals(cook(started(['cannedBeans', 'cannedBeans']), 29)).excellent).toBe(1);
-    expect(mealChances(h1, 1)).toEqual({ excellent: 24, fine: 25 });
-    expect(mealChances(h1, 2)).toEqual({ excellent: 29, fine: 30 });
+    expect(cookingScore(luckier).result).toBe(58);
+    expect(mealChances(h1, 2)).toEqual({ excellent: 16, fine: 33 });
+    expect(COOKING_RULES.ingredientsForExtraMeal).toBe(2);
+  });
+
+  it('makes an Excellent Meal about half as likely as a Fine one, at any score', () => {
+    const h1 = kitchenGame().humans.find((h) => h.id === 'h1') as Human;
+    for (const score of [15, 30, 45, 60, 75, 90]) {
+      const { excellent, fine } = mealChances(withCooking(h1, score), 2);
+      expect(excellent).toBeGreaterThan(0);
+      expect(fine / excellent).toBeGreaterThanOrEqual(1.8);
+      expect(fine / excellent).toBeLessThanOrEqual(2.5);
+    }
   });
 
   it('cooks nothing, and uses nothing, if an ingredient has gone', () => {

@@ -108,6 +108,7 @@ export {
   isCooking,
   isIngredient,
   mealChances,
+  rollsForExtraMeal,
   startCooking,
   type CookingJob,
   rollStartingPackage,
