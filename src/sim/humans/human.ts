@@ -63,6 +63,12 @@ export interface Human {
   colourTag: ColourTagId | null;
 
   /**
+   * A picture (32×32 PNG data URL, see THUMBNAIL_RULES) shown by their name,
+   * or null. Cosmetic only; see setThumbnail().
+   */
+  thumbnail: string | null;
+
+  /**
    * Items carried (see src/content/items), in the order they were picked up.
    * Identical items share a stack (see inventory.ts); vehicles never stack.
    * At most one vehicle. Total weight counts against encumbrance: see

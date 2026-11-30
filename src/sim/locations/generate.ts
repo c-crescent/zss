@@ -17,7 +17,7 @@ import {
   type LocationTypeId,
   type ZombieTierId,
 } from '@/content';
-import { addItem, generateHuman, type InventoryStack } from '../humans';
+import { addItem, fullName, generateHuman, type InventoryStack } from '../humans';
 import { distanceWeight, zombieWeight } from './difficulty';
 import { createRng, type Rng } from '../rng';
 import { deriveSeed, STREAMS } from '../seed';
@@ -64,8 +64,7 @@ export function generateLocations(
     });
     names.add(location.name);
     if (location.hidden.npc) {
-      const { firstName, lastName } = location.hidden.npc.human.info;
-      names.add(`${firstName} ${lastName}`);
+      names.add(fullName(location.hidden.npc.human));
     }
     locations.push(location);
   }

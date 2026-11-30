@@ -40,14 +40,28 @@ changes.
   Cook button, and a hint line with the refusal reason or the Fine and
   Excellent meal chances. While someone cooks it shows who, what, the
   chances and Cancel. Survivor status reads "Cooking".
-- **Colour tags:** each survivor row and the survivor panel's title have a
-  chevron button by the name (`ColourTagPicker`): an empty outline until the
+- **Renaming survivors:** the survivor panel's title has a pencil, directly
+  to the right of the name (`RenameSurvivor`, like the base's), that swaps the name for a form with a
+  character count and the reason a name is refused; the name is free text.
+- **Colour tags:** each survivor row has a chevron button by the name, and
+  the survivor panel's title has it to the LEFT of the name (`titleLead` of
+  `PopupPanel`), with the pencil on the right (`ColourTagPicker`, tooltip
+  "Customise survivor"): an empty outline until the
   player picks one of 20 colours from its popover grid (or **No tag** to
   clear). Once tagged, the filled chevron (`ColourTag`) also leads the name
   in lists where survivors are picked or shown (`SurvivorName`: assign
   menus and chips, builders, move/loot "who carries", the base's
   Home list, a visit's party, relationships). Colours are `--color-tag-*`
   tokens; class lookup in `src/ui/colourTagClass.ts`.
+  The same popover also holds the survivor's **picture** (see
+  [humans.md](humans.md)): the saved pictures to reuse, **Choose picture…**
+  (a local image file, shrunk to 32×32) and **No picture**. A picture
+  replaces the chevron (never both): it is the menu's button in the card and
+  panel title (32px in the panel, 16px on cards: `THUMBNAIL_RULES.size` and
+  `smallSize`), and leads the name (16px) in `SurvivorName` lists instead of the
+  colour tag (the tag is kept, and shows again once the picture is cleared).
+  Hovering a saved picture shows a × that deletes it from the library, for
+  every survivor using it.
 - Bars turn yellow at 50% or less and red at 20% or less (`src/ui/barTone.ts`).
 - Inventories are **displayed** (not stored) in this order
   (`src/ui/sortItems.ts`): firearms, ranged, melee (each by damage, highest

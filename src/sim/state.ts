@@ -42,6 +42,8 @@ export interface GameState {
   caravan: Caravan | null;
   /** A survivor who answered the radio tower's call, waiting at the base for an answer, or null (see base/radio.ts). */
   radioRecruit: Human | null;
+  /** The pictures survivors can show by their name (see thumbnail.ts), oldest first. */
+  thumbnails: string[];
   /** The weather now, and when the last one ended (see weather.ts). */
   weather: WeatherState;
   /**

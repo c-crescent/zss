@@ -1,4 +1,5 @@
 import { LOCATION_RULES } from '@/content';
+import { fullName } from '../humans';
 import type { GameState } from '../state';
 import { getClock } from '../time';
 import { generateLocations } from './generate';
@@ -33,11 +34,10 @@ export function startingLocations(
 /** Every human and location name in use, so new ones can avoid them. */
 export function takenNames(state: Pick<GameState, 'humans' | 'locations'>): Set<string> {
   const names = new Set<string>();
-  for (const h of state.humans) names.add(`${h.info.firstName} ${h.info.lastName}`);
+  for (const h of state.humans) names.add(fullName(h));
   for (const l of state.locations) {
     names.add(l.name);
-    const npc = l.hidden.npc?.human.info;
-    if (npc) names.add(`${npc.firstName} ${npc.lastName}`);
+    if (l.hidden.npc) names.add(fullName(l.hidden.npc.human));
   }
   return names;
 }

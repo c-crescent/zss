@@ -1,5 +1,12 @@
 import { EVENT_KINDS, EVENT_RULES, FINDABLE_ITEM_IDS, ITEMS, type FacilityId } from '@/content';
-import { addItem, ensureEquipped, equippedWeapon, maxTrauma, type InventoryStack } from '../humans';
+import {
+  addItem,
+  ensureEquipped,
+  equippedWeapon,
+  fullName,
+  maxTrauma,
+  type InventoryStack,
+} from '../humans';
 import { staticDefenceMax } from '../base';
 import { removeDead } from '../deaths';
 import { fightScore } from '../encounters';
@@ -220,7 +227,7 @@ function baseFalls(draft: GameState, event: ScheduledEvent, message: string): vo
   for (const human of draft.humans) {
     const where = whereabouts(draft, [], human.id);
     draft.fallen.push({
-      name: `${human.info.firstName} ${human.info.lastName}`,
+      name: fullName(human),
       turn: draft.turnsElapsed,
       cause: event.kind === 'horde' ? 'Consumed when the base fell' : 'Killed when the base fell',
       place: where.type === 'mission' ? where.location.name : draft.base.name,

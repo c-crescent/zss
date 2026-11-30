@@ -75,8 +75,24 @@ yet). This file covers humans.
   every relationship between group members adds its tier's `teamwork`
   (Distant 0 … Partners 4; a pair counts both ways) to the group fight score
   and flee target, and takes it off the alert chance.
+- **Renaming** (cosmetic): `renameHuman()` (instant, `src/sim/rename.ts`) gives
+  a survivor any free-text name (trimmed, 1–`HUMAN_RULES.maxNameLength` (30)
+  characters, not another survivor's, ignoring capitals). It's stored as the
+  whole `info.firstName` with an empty `lastName`, and `fullName()` trims, so
+  always build a display name with `fullName()`, never `first + last`. Refused
+  once the game is over. The survivor panel's pencil (`RenameSurvivor`) opens
+  the form, like the base's.
 - **Colour tags** (opt-in, cosmetic): `Human.colourTag` is one of the 20
   `COLOUR_TAGS` (`src/content/humans/colourTags.ts`) or null; every survivor
   starts untagged. `setColourTag()` (instant, `src/sim/colourTag.ts`) sets or
   clears it; several survivors may share a colour, and it is refused once
   the game is over. See [ui-layout.md](ui-layout.md) for where it shows.
+- **Thumbnails** (opt-in, cosmetic): `Human.thumbnail` is a small picture (an
+  32×32 PNG data URL, `THUMBNAIL_RULES` in `src/content/humans/thumbnails.ts`)
+  or null. The UI shrinks a picture file the player chooses (`src/ui/thumbnail.ts`:
+  middle square, scaled) and `setThumbnail()` (instant, `src/sim/thumbnail.ts`)
+  gives it to a survivor and adds it to the game's shared library,
+  `GameState.thumbnails` (saved with the game; up to 24, a full library drops the
+  oldest picture nobody uses). Any survivor can reuse a library picture;
+  clearing a survivor's picture keeps it in the library; `removeThumbnail()`
+  deletes it from the library and from every survivor using it.

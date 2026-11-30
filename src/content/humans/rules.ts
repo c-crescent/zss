@@ -6,6 +6,9 @@
  * src/sim/humans/formulas.ts.
  */
 export const HUMAN_RULES = {
+  /** Longest name the player can give a survivor, in characters. */
+  maxNameLength: 30,
+
   /**
    * Starting a run: the player recruits survivors over `rounds` rounds,
    * picking 1 of `choicesPerRound` generated candidates each round. So a run

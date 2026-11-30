@@ -5,6 +5,8 @@ interface PopupPanelProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: ReactNode;
+  /** Shown before the title, outside it (so it isn't part of the dialog's name), e.g. a customise menu. */
+  titleLead?: ReactNode;
   /** Shown beside the title, outside it (so it isn't part of the dialog's name), e.g. an edit button. */
   titleAction?: ReactNode;
   /** Short line under the title. */
@@ -24,6 +26,7 @@ export function PopupPanel({
   open,
   onOpenChange,
   title,
+  titleLead,
   titleAction,
   subtitle,
   footer,
@@ -44,6 +47,7 @@ export function PopupPanel({
         >
           <div className="border-b border-line px-5 py-4">
             <div className="flex flex-wrap items-center gap-2">
+              {titleLead}
               <Dialog.Title className="text-lg font-semibold">{title}</Dialog.Title>
               {titleAction}
             </div>

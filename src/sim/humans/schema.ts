@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   ATTRIBUTE_IDS,
   COLOUR_TAG_IDS,
+  THUMBNAIL_RULES,
   GENDER_IDS,
   HUMAN_RULES,
   ITEM_IDS,
@@ -104,6 +105,7 @@ export const HumanSchema: z.ZodType<Human> = z
     }),
     trainedSkills: scores(SKILL_IDS, 0, MAX_TRAINED_RANKS),
     colourTag: z.enum(COLOUR_TAG_IDS as unknown as [ColourTagId, ...ColourTagId[]]).nullable(),
+    thumbnail: z.string().max(THUMBNAIL_RULES.maxLength).nullable(),
     inventory: InventorySchema.refine(
       (stacks) => vehicleCount(stacks) <= ITEM_RULES.maxVehiclesPerSurvivor,
       { message: 'A survivor can only have one vehicle' },

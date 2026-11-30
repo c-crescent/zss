@@ -58,6 +58,7 @@ export function newGame(
     fallen: [],
     caravan: null,
     radioRecruit: null,
+    thumbnails: [],
     weather: noWeather(),
     warnedUntilTurn: 0,
   };

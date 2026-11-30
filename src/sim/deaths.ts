@@ -1,4 +1,4 @@
-import { addStack, maxStress, maxTrauma, type Human } from './humans';
+import { addStack, fullName, maxStress, maxTrauma, type Human } from './humans';
 import { addLog } from './log';
 import { whereabouts } from './missions';
 import type { GameState } from './state';
@@ -51,7 +51,7 @@ export function removeDead(draft: GameState): void {
       else draft.baseInventory = addStack(draft.baseInventory, stack);
     }
 
-    const name = `${human.info.firstName} ${human.info.lastName}`;
+    const name = fullName(human);
     const place = location?.name ?? draft.base.name;
     draft.fallen.push({ name, turn: draft.turnsElapsed, cause, place });
     addLog(draft, {

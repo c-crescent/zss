@@ -139,12 +139,14 @@ export function generateHuman(
     },
     trainedSkills,
     colourTag: null,
+    thumbnail: null,
     inventory,
   };
 }
 
 export function fullName(human: Pick<Human, 'info'>): string {
-  return `${human.info.firstName} ${human.info.lastName}`;
+  // A renamed survivor has only a first name (see renameHuman), so no stray space.
+  return `${human.info.firstName} ${human.info.lastName}`.trim();
 }
 
 /**

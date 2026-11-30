@@ -11,8 +11,14 @@ import {
   repairWeapon,
   storeAllMaterials,
   canRenameBase,
+  canRenameHuman,
   renameBase,
+  renameHuman,
   canSetColourTag,
+  canRemoveThumbnail,
+  canSetThumbnail,
+  removeThumbnail,
+  setThumbnail,
   setColourTag,
   canStartCooking,
   startCooking,
@@ -124,8 +130,14 @@ interface GameStore {
   setTrainee: (humanId: HumanId | null) => string | null;
   /** Tags a survivor with a colour, or clears it (null). Instant, cosmetic. */
   setColourTag: (humanId: HumanId, tag: ColourTagId | null) => void;
+  /** Gives a survivor a picture (a PNG data URL), or clears it with null. Returns a refusal reason, or null. */
+  setThumbnail: (humanId: HumanId, url: string | null) => string | null;
+  /** Deletes a picture from the library; survivors using it lose it. Returns a refusal reason, or null. */
+  removeThumbnail: (url: string) => string | null;
   /** Gives the base a new name. Returns why not, or null. Instant. */
   renameBase: (name: string) => string | null;
+  /** Gives a survivor a new, free-text name. Returns a refusal reason, or null. */
+  renameHuman: (humanId: HumanId, name: string) => string | null;
   /** Trades with the caravan at the base. Returns why not, or null. Instant. */
   tradeWithCaravan: (offer: TradeOffer) => string | null;
   /** Every survivor at the base puts all the materials they carry into storage. Instant. */
@@ -355,6 +367,33 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     const game = setColourTag(get().game, humanId, tag);
     set({ game });
     void saveGame(AUTOSAVE_SLOT, game);
+  },
+
+  setThumbnail: (humanId, url) => {
+    const error = canSetThumbnail(get().game, humanId, url);
+    if (error) return error;
+    const game = setThumbnail(get().game, humanId, url);
+    set({ game });
+    void saveGame(AUTOSAVE_SLOT, game);
+    return null;
+  },
+
+  removeThumbnail: (url) => {
+    const error = canRemoveThumbnail(get().game, url);
+    if (error) return error;
+    const game = removeThumbnail(get().game, url);
+    set({ game });
+    void saveGame(AUTOSAVE_SLOT, game);
+    return null;
+  },
+
+  renameHuman: (humanId, name) => {
+    const error = canRenameHuman(get().game, humanId, name);
+    if (error) return error;
+    const game = renameHuman(get().game, humanId, name);
+    set({ game });
+    void saveGame(AUTOSAVE_SLOT, game);
+    return null;
   },
 
   renameBase: (name) => {

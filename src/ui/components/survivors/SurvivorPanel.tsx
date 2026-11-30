@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { GENDERS } from '@/content';
 import { experienceToNextLevel, fullName } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
@@ -5,6 +6,7 @@ import { STAT_LABEL } from '../../labels';
 import { PopupPanel } from '../PopupPanel';
 import { ColourTagPicker } from './ColourTagPicker';
 import { OccupationTag } from './OccupationTag';
+import { RenameSurvivor } from './RenameSurvivor';
 import { SkillAllocator } from './SkillAllocator';
 import { SurvivorDetails } from './SurvivorDetails';
 import { SurvivorStatus } from './SurvivorStatus';
@@ -20,7 +22,10 @@ export function SurvivorPanel() {
   const humans = useGameStore((s) => s.game.humans);
   const closeSurvivor = useGameStore((s) => s.closeSurvivor);
   const human = humans.find((h) => h.id === panel?.queue[0]);
+  // Which survivor's name form is open, if any (so a queued survivor starts closed).
+  const [renamingId, setRenamingId] = useState<string | null>(null);
   if (!panel || !human) return null;
+  const renaming = renamingId === human.id;
 
   const { info, stats } = human;
   const levelUp = panel.levelUp;
@@ -32,8 +37,24 @@ export function SurvivorPanel() {
       key={human.id}
       open
       onOpenChange={(open) => !open && closeSurvivor()}
-      title={levelUp ? `${fullName(human)}: Level up!` : fullName(human)}
-      titleAction={<ColourTagPicker human={human} />}
+      // While renaming, the form stands in for the name; the title stays for screen readers.
+      title={
+        renaming ? (
+          <span className="sr-only">{fullName(human)}</span>
+        ) : levelUp ? (
+          `${fullName(human)}: Level up!`
+        ) : (
+          fullName(human)
+        )
+      }
+      titleLead={<ColourTagPicker human={human} large />}
+      titleAction={
+        <RenameSurvivor
+          human={human}
+          editing={renaming}
+          onEditingChange={(editing) => setRenamingId(editing ? human.id : null)}
+        />
+      }
       subtitle={
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span>

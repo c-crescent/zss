@@ -215,6 +215,14 @@ export {
 export { storageCapacity, storageRoom, storageWeight, storedWeight } from './storage';
 export { canEatFood, consumedVerb, eatFood, foodGain, isDrink } from './eat';
 export { canSetColourTag, setColourTag } from './colourTag';
+export { canRenameHuman, renameHuman } from './rename';
+export {
+  canRemoveThumbnail,
+  canSetThumbnail,
+  isThumbnail,
+  removeThumbnail,
+  setThumbnail,
+} from './thumbnail';
 export { canEquipWeapon, equipWeapon } from './equip';
 export {
   barterDiscount,
