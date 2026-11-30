@@ -60,7 +60,7 @@ describe('eating and drinking by hand', () => {
   it('drinks a drink, and eats a meal (never "drank" a meal)', () => {
     const water = carrying(addItem([], 'waterBottle', 1, 0), { thirst: 10 });
     expect(eatFood(water, 'h1', 0).log.at(-1)?.message).toMatch(
-      /drank Water Bottle \(\+30 thirst\)/,
+      /drank Water Bottle \(\+40 thirst\)/,
     );
     const meal = carrying(addItem([], 'simpleMeal', 1, 0), { hunger: 10, thirst: 10 });
     expect(eatFood(meal, 'h1', 0).log.at(-1)?.message).toMatch(

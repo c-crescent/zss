@@ -81,10 +81,10 @@ describe('Build dialog', () => {
     expect(layer(build)).toBeGreaterThan(layer(panel));
   });
 
-  it('lists all twelve facilities with their cost and build time', () => {
+  it('lists all thirteen facilities with their cost and build time', () => {
     render(<App />);
     const dialog = openBuild();
-    expect(within(dialog).getByRole('list', { name: 'Facilities' }).children).toHaveLength(12);
+    expect(within(dialog).getByRole('list', { name: 'Facilities' }).children).toHaveLength(13);
     const latrine = option(dialog, 'Latrine');
     expect(latrine).toHaveTextContent('Wood 6');
     expect(latrine).toHaveTextContent('Components 2');

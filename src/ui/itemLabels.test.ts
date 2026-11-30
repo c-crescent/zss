@@ -63,6 +63,6 @@ describe('foodKind and restoresLabel', () => {
     expect(foodKind(ITEMS.waterBottle)).toBe('thirst');
     expect(restoresLabel(ITEMS.cannedSoup)).toBe('+15 hunger, +10 thirst');
     expect(restoresLabel(ITEMS.cannedBeans)).toBe('+25 hunger');
-    expect(restoresLabel(ITEMS.waterBottle)).toBe('+30 thirst');
+    expect(restoresLabel(ITEMS.waterBottle)).toBe('+40 thirst');
   });
 });

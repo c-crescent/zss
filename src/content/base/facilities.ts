@@ -86,6 +86,12 @@ export const FACILITIES = {
     cost: { wood: 6, components: 2 },
     buildTurns: 6,
   },
+  well: {
+    name: 'Well',
+    description: 'Clean water on tap: a Water Bottle every turn.',
+    cost: { wood: 8, components: 4, machineParts: 2 },
+    buildTurns: 6,
+  },
   trainingArea: {
     name: 'Training Area',
     description: 'Practise fighting and fitness.',
@@ -121,6 +127,8 @@ export const FACILITY_IDS = Object.keys(FACILITIES) as FacilityId[];
  * src/sim/base/facilityEffects.ts).
  */
 export const FACILITY_EFFECTS = {
+  /** Adds `perTurn` of `item` to base storage every turn once it's built. */
+  well: { item: 'waterBottle', perTurn: 1 },
   /** Survivors resting at the base gain this many times the usual stamina. */
   sleepingArea: { restStaminaMultiplier: 2 },
   /** Food eaten at the base restores this many times its hunger and thirst (rounded). */
@@ -146,6 +154,7 @@ export const FACILITY_EFFECTS = {
     ],
   },
 } as const satisfies {
+  well: { item: ItemId; perTurn: number };
   sleepingArea: { restStaminaMultiplier: number };
   diningArea: { foodRestoresMultiplier: number };
   garden: { firstHarvestAfterDays: number; cropsPerTurn: number; crops: readonly ItemId[] };

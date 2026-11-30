@@ -183,7 +183,7 @@ describe('ItemRow food in a survivor’s inventory', () => {
     setup(inv, { thirst: 10 });
     renderRow(inv[0] as InventoryStack, { usable: 0 });
     fireEvent.click(screen.getByRole('button', { name: 'Drink Water Bottle' }));
-    expect(me().stats.thirst).toBe(40);
+    expect(me().stats.thirst).toBe(Math.min(statMax(first, 'thirst'), 50));
   });
 
   it('is disabled when they are too full', () => {

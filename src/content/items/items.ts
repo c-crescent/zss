@@ -760,7 +760,7 @@ export const ITEMS = {
   waterBottle: {
     name: 'Water Bottle',
     category: 'food',
-    restores: { thirst: 30 },
+    restores: { thirst: 40 },
     expiresInTurns: 224,
     description: 'One litre of clean water.',
     weight: 1,

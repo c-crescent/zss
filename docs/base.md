@@ -16,7 +16,7 @@ changes.
   building, in `base.fortifierIds`; the base panel's Fortifying section):
   each adds `BASE_RULES.fortifyPerTurn` (30) to the base's own score every
   turn at home (`fortifyBase` phase). Fortifying is busy work, and
-  fortifiers can't be sent out or build. 12 facilities (`src/content/base/facilities.ts`),
+  fortifiers can't be sent out or build. 13 facilities (`src/content/base/facilities.ts`),
   each buildable once, into 10 facility slots (in-progress builds count).
   Building needs the facility's materials (Wood, Components, Machine Parts,
   Electronic Parts: resource items) at the base, from the base inventory and
@@ -86,5 +86,7 @@ changes.
   (`gardenFirstHarvestTurn`), the `growGarden` phase (after `cookMeals`)
   adds a random vegetable (one of 10, `FACILITY_EFFECTS.garden.crops`;
   turn stream) to base storage every turn; only the first harvest is
-  logged. The Garden's tooltip in the base panel shows the time to the
+  logged. **Well:** the `drawWater` phase (after `growGarden`) adds a Water
+  Bottle (40 thirst) to base storage every turn from the turn it's finished
+  (not logged). The Garden's tooltip in the base panel shows the time to the
   first harvest, then "Harvesting".

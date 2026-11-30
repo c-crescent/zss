@@ -34,6 +34,7 @@ export {
   startCooking,
 } from './cooking';
 export {
+  drawWater,
   foodRestores,
   gardenFirstHarvestTurn,
   growGarden,

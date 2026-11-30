@@ -11,6 +11,7 @@ import { TURNS_PER_DAY } from '../time';
  *   - Sleeping Area: resting at the base restores more stamina (see applyNeeds)
  *   - Dining Area: food eaten at the base restores more (see lookAfterThemselves)
  *   - Garden: from a few days after it's finished, a vegetable every turn
+ *   - Well: a Water Bottle every turn
  */
 
 /** Whether the base has finished building `facility`. */
@@ -38,6 +39,16 @@ export function foodRestores(
     hunger: Math.round((restores.hunger ?? 0) * m),
     thirst: Math.round((restores.thirst ?? 0) * m),
   };
+}
+
+/**
+ * Turn phase: a finished Well adds FACILITY_EFFECTS.well.perTurn Water
+ * Bottles to base storage every turn (not logged: it would flood the log).
+ */
+export function drawWater(draft: GameState): void {
+  if (!hasFacility(draft, 'well')) return;
+  const { item, perTurn } = FACILITY_EFFECTS.well;
+  draft.baseInventory = addItem(draft.baseInventory, item, perTurn, draft.turnsElapsed);
 }
 
 /** The turn the garden starts giving vegetables, or null without a garden. */

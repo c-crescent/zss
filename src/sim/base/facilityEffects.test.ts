@@ -1,4 +1,4 @@
-import { FACILITY_EFFECTS, type FacilityId } from '@/content';
+import { FACILITY_EFFECTS, ITEMS, type FacilityId } from '@/content';
 import { addItem, countItem, type Human } from '../humans';
 import { newGame } from '../newGame';
 import { deserialize, serialize } from '../save';
@@ -131,6 +131,35 @@ describe('Garden', () => {
     expect(gardenFirstHarvestTurn(withFacilities([]))).toBeNull();
     const g = withFacilities(['garden', 'sleepingArea']);
     expect(deserialize(serialize(g))).toEqual(g);
+  });
+});
+
+describe('Well', () => {
+  it('adds a Water Bottle (40 thirst) to base storage every turn once built', () => {
+    const start = (facilities: FacilityId[]): GameState => {
+      const g = withFacilities(facilities);
+      return {
+        ...g,
+        baseInventory: [],
+        // Plenty of their own food and drink, so nobody takes from storage.
+        humans: g.humans.map((h) => ({
+          ...h,
+          inventory: addItem(addItem([], 'militaryRation', 30), 'waterJug', 30),
+        })),
+      };
+    };
+    let g = start(['well']);
+    for (let t = 0; t < 6; t++) g = resolveTurn(g);
+    expect(countItem(g.baseInventory, 'waterBottle')).toBe(6);
+    expect(ITEMS.waterBottle.restores).toEqual({ thirst: 40 });
+    // Fresh bottles keep from the turn they were drawn.
+    expect(
+      g.baseInventory.every((s) => (s.expiresAtTurn ?? 0) >= ITEMS.waterBottle.expiresInTurns),
+    ).toBe(true);
+
+    let none = start([]);
+    for (let t = 0; t < 6; t++) none = resolveTurn(none);
+    expect(countItem(none.baseInventory, 'waterBottle')).toBe(0);
   });
 });
 

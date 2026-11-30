@@ -1,0 +1,3 @@
+- [ ] Add more pre-built facilities as base packages for game creation.
+- [ ] Add weighting to item types for location types. Farms should give more food etc.
+- [ ] Fix too many weapons spawning at locations.
