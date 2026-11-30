@@ -24,6 +24,17 @@
   --color-success: #7fc8a0; /* calm green: scouted, done, safe */
   --color-warn: #e0b46a;
   --color-danger: #e07a7a;
+  /* Deeper, drier red for threat surfaces (an alerted horde): backgrounds, borders and glows. Text stays `danger`, which reads better. */
+  --color-blood: #a3303a;
+
+  /*
+   * Display face for headings: a condensed, DIN-like system stack (no web
+   * font is downloaded, so it also works offline). Bahnschrift on Windows 10+,
+   * Arial Narrow / Roboto Condensed elsewhere, then plain sans. To use a real
+   * stencil or typewriter face later, add it with @font-face and put it first.
+   */
+  --font-display:
+    'Bahnschrift', 'Arial Narrow', 'Roboto Condensed', 'Oswald', 'Helvetica Neue', Arial, sans-serif;
 
   /* Time of day */
   --color-slot-morning: #9cc9ec;
@@ -75,6 +86,84 @@ body {
 
 body {
   @apply bg-surface text-ink antialiased;
+}
+
+/* Headings (page, cards, panels) use the condensed display face. */
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-stretch: 75%;
+    letter-spacing: 0.02em;
+  }
+}
+
+/*
+ * The atmosphere: a fine film grain and a dark vignette over the whole page,
+ * fixed to the screen and never in the way of clicks. Both are faint, so text
+ * contrast stays as designed; they switch off for people who ask for more
+ * contrast.
+ */
+body::before,
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+}
+
+body::before {
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+body::after {
+  background: radial-gradient(ellipse at center, transparent 55%, rgb(0 0 0 / 0.4) 100%);
+}
+
+@media (prefers-contrast: more) {
+  body::before,
+  body::after {
+    display: none;
+  }
+}
+
+/*
+ * `worn`: panel edges that look handled and dim at the border (an inset
+ * shadow on a pseudo-element, so it never fights a card's own shadow). The
+ * element must be positioned (relative, fixed or sticky).
+ */
+@utility worn {
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow:
+      inset 0 0 14px rgb(0 0 0 / 0.4),
+      inset 0 1px 0 rgb(255 255 255 / 0.04);
+  }
+}
+
+/* `taped`: a strip of tape across the top edge, like a note stuck to the wall. Positioned element only. */
+@utility taped {
+  &::before {
+    content: '';
+    position: absolute;
+    top: -7px;
+    left: 50%;
+    width: 3.5rem;
+    height: 14px;
+    translate: -50%;
+    rotate: -2deg;
+    pointer-events: none;
+    background: color-mix(in srgb, var(--color-warn) 24%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-warn) 14%, transparent);
+  }
 }
 
 /*

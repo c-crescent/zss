@@ -47,7 +47,7 @@ export function PopupPanel({
         <Dialog.Content
           onEscapeKeyDown={block}
           onInteractOutside={block}
-          className="fixed inset-2 z-40 m-auto flex h-fit max-h-[calc(100dvh-1rem)] w-auto max-w-4xl flex-col rounded-lg border border-line bg-panel shadow-xl"
+          className="worn fixed inset-2 z-40 m-auto flex h-fit max-h-[calc(100dvh-1rem)] w-auto max-w-4xl flex-col rounded-lg border border-line bg-panel shadow-xl"
         >
           <div className="border-b border-line px-3 py-3 sm:px-5 sm:py-4">
             <div className="flex flex-wrap items-center gap-2">

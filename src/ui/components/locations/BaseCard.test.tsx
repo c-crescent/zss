@@ -64,6 +64,11 @@ describe('BaseCard', () => {
     ]);
   });
 
+  it('looks like a worn note taped to the wall', () => {
+    const card = show(setup().game);
+    expect(card).toHaveClass('worn', 'taped', 'relative');
+  });
+
   it('lists everyone at home by full name', () => {
     const { game } = setup();
     const card = show(game);

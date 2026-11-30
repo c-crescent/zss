@@ -54,7 +54,7 @@ export function SurvivorCard({ human }: SurvivorCardProps) {
 
   return (
     <article
-      className={`relative rounded-lg border border-line bg-panel ${away ? 'opacity-80' : ''}`}
+      className={`worn relative rounded-lg border border-line bg-panel ${away ? 'opacity-80' : ''}`}
       aria-label={fullName(human)}
     >
       {/* Beside the name, but outside the card's button (buttons can't nest). */}

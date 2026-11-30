@@ -42,7 +42,7 @@ export function BaseCard() {
 
   return (
     <article
-      className="rounded-lg border border-accent/40 bg-panel p-3"
+      className="worn taped relative rounded-lg border border-accent/40 bg-panel p-3"
       aria-label={game.base.name}
       data-testid="location-base"
     >

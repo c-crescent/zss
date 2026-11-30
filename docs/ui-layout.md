@@ -86,6 +86,29 @@ changes.
 - Skills are displayed grouped by attribute order, then value (high to low),
   then name, filling each column top to bottom (`src/ui/sortSkills.ts`).
 
+## Look and feel (post-apocalyptic)
+
+All of it is in `src/index.css`, in tokens and a few small rules, so it can be
+re-tuned in one place (`src/ui/theme.test.ts` guards that the pieces exist):
+
+- **Heading face:** `--font-display`, a condensed DIN-like system stack
+  (Bahnschrift, Arial Narrow, Roboto Condensed…; nothing is downloaded, so it
+  works offline), applied to every `h1`–`h4` (page, card and panel titles). To
+  use a real stencil or typewriter font later, add an `@font-face` and put it
+  first in the stack.
+- **Grain and vignette:** `body::before` (fine film grain, 7% opacity) and
+  `body::after` (dark vignette) are fixed over the page, never catch clicks, and
+  switch off under `prefers-contrast: more`.
+- **Worn edges:** the `worn` utility (an inset shadow on a pseudo-element, so it
+  never fights a card's own shadow; the element must be positioned) is on the
+  header, popup panels, survivor cards, location cards and the base card.
+- **Taped note:** the `taped` utility adds a strip of tape across the top
+  edge; only the base card has it.
+- **Threat red:** the `blood` token is a deeper red for threat surfaces: an
+  alerted horde's box (`EncounterSection`), a location card with a horde (blood
+  border and glow, and a blood "Horde alerted!" button), and an incoming horde
+  or raid in the base's events. Text stays `danger`, which reads better.
+
 ## Mobile
 
 Phones are a target (the viewport meta is set; `theme-color` matches the page).

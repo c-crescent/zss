@@ -41,7 +41,7 @@ export function BaseEvents() {
           {coming.map((e) => (
             <li
               key={`${e.kind}-${e.turn}`}
-              className={`rounded px-2 py-1 ${e.kind === 'caravan' ? 'bg-raised text-ink' : 'bg-danger/10 text-danger'}`}
+              className={`rounded px-2 py-1 ${e.kind === 'caravan' ? 'bg-raised text-ink' : 'bg-blood/20 text-danger'}`}
             >
               {EVENT_KINDS[e.kind].icon} {EVENT_KINDS[e.kind].name} in{' '}
               {duration(e.turn - game.turnsElapsed)}{' '}

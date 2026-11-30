@@ -107,6 +107,12 @@ describe('Location panel with an alerted horde', () => {
     const panel = openPanel();
     const horde = within(panel).getByTestId('encounter');
     expect(within(horde).getByTestId('threat')).toHaveTextContent('150');
+    // Threat surfaces use the blood-red token; the location card glows red too.
+    expect(horde).toHaveClass('border-blood', 'bg-blood/20');
+    // (The open panel hides the page behind it from the accessibility tree.)
+    expect(screen.getByRole('article', { name: location.name, hidden: true })).toHaveClass(
+      'border-blood',
+    );
     expect(within(horde).getByRole('radio', { name: /Fight/ })).toBeChecked();
     expect(within(panel).getAllByRole('button', { name: /^Take / })[0]).toBeDisabled();
     expect(within(panel).getByRole('button', { name: 'Return home' })).toBeDisabled();

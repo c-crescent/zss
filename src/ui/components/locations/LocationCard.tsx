@@ -40,6 +40,8 @@ const BORDER = {
   scouted: 'border-success',
   empty: 'border-warn',
   visiting: 'border-accent',
+  // A horde is alerted here.
+  alert: 'border-blood shadow-[0_0_14px] shadow-blood/40',
 } as const;
 const HEADING_TONE = { unscouted: '', scouted: 'text-success', empty: 'text-warn' } as const;
 
@@ -51,11 +53,15 @@ export function LocationCard({ location }: { location: Location }) {
   const visit = activeVisitAt(game, location.id);
   const status = !location.scouted ? 'unscouted' : items.length === 0 ? 'empty' : 'scouted';
   const [panelOpen, setPanelOpen] = useState(false);
-  const border = missions.some((m) => m.kind === 'visit') ? 'visiting' : status;
+  const border = visit?.mission.encounter
+    ? 'alert'
+    : missions.some((m) => m.kind === 'visit')
+      ? 'visiting'
+      : status;
 
   return (
     <article
-      className={`rounded-lg border bg-panel p-3 ${BORDER[border]}`}
+      className={`worn relative rounded-lg border bg-panel p-3 ${BORDER[border]}`}
       aria-label={location.name}
       data-testid={`location-${location.id}`}
     >
@@ -78,7 +84,7 @@ export function LocationCard({ location }: { location: Location }) {
           <button
             type="button"
             onClick={() => setPanelOpen(true)}
-            className={`mt-2 w-full rounded px-2 py-1 text-sm font-medium ${visit.mission.encounter ? 'bg-danger text-accent-ink' : 'bg-accent text-accent-ink'} hover:opacity-90`}
+            className={`mt-2 w-full rounded px-2 py-1 text-sm font-medium ${visit.mission.encounter ? 'bg-blood text-ink' : 'bg-accent text-accent-ink'} hover:opacity-90`}
           >
             {visit.mission.encounter ? 'Horde alerted! Open location' : 'Open location'}
           </button>

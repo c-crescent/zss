@@ -148,7 +148,7 @@ old save.
 - **Dark mode only**, with a calm, blueish palette. All colours are tokens in
   `@theme` in `src/index.css` (`bg-surface`, `bg-panel`, `bg-raised`,
   `border-line`, `text-ink`, `text-muted`, `text-faint`, `text-accent`,
-  `text-success`, `text-warn`, `text-danger`, `bg-slot-*`, `bg-scrim`). Never use raw colours or Tailwind's
+  `text-success`, `text-warn`, `text-danger`, `bg-blood`, `bg-slot-*`, `bg-scrim`). Never use raw colours or Tailwind's
   stock palette (`blue-500`, `white`) in components; add a token instead. Text on
   an accent background uses `text-accent-ink`.
 - Tailwind only finds complete class names in the source. Never build them by

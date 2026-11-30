@@ -44,7 +44,7 @@ export function EncounterSection({ visit }: { visit: ActiveVisit }) {
   return (
     <section
       aria-label="Horde"
-      className="rounded-lg border border-danger/60 bg-danger/10 p-3"
+      className="rounded-lg border border-blood bg-blood/20 p-3"
       data-testid="encounter"
     >
       <h3 className="font-semibold text-danger">The horde is alerted! Looting has stopped.</h3>

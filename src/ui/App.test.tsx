@@ -33,6 +33,7 @@ describe('App', () => {
     // The header stays at the top while the page scrolls (below `lg`), edge to edge like the footer.
     expect(header).toHaveClass('max-lg:sticky', 'max-lg:top-0');
     expect(header).toHaveClass('max-lg:-mx-2', 'max-lg:-mt-2', 'max-lg:rounded-none');
+    expect(header).toHaveClass('worn'); // worn edges
   });
 
   it('shortens End turn to "End ⏳" on a phone, keeping its full name for screen readers', () => {
