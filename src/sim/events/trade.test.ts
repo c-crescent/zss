@@ -324,7 +324,7 @@ describe('trade', () => {
     let g: GameState = {
       ...start,
       turnsElapsed: arrival.turn - 1,
-      base: { ...start.base, fortification: 100_000 },
+      base: { ...start.base, staticDefence: 100_000 },
       baseInventory: addItem([], 'firstAidKit', 99),
     };
     g = resolveTurn(g);

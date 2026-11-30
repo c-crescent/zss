@@ -8,7 +8,6 @@ import {
   equipWeapon,
   repairWeapon,
   storeAllMaterials,
-  setFortifying,
   canRenameBase,
   renameBase,
   canSetColourTag,
@@ -17,7 +16,8 @@ import {
   startCooking,
   cancelCooking,
   canTrade,
-  canFortify,
+  canRepairDefence,
+  startDefenceRepair,
   canRest,
   setRestOrder,
   withAutoRest,
@@ -106,8 +106,6 @@ interface GameStore {
   persuadeNpc: (locationId: string) => boolean;
   /** Scares off a hostile survivor. Returns false if it went wrong (horde alerted). Instant. */
   intimidateNpc: (locationId: string) => boolean;
-  /** Assigns (true) or takes off (false) a survivor fortifying the base. Returns why not, or null. */
-  setFortifying: (humanId: HumanId, on: boolean) => string | null;
   /** Sets a survivor to cook a meal from 1–2 base-stored ingredients this turn. Returns why not, or null. */
   startCooking: (humanId: HumanId, ingredients: ItemId[]) => string | null;
   /** Takes the cook off cooking (nothing is used). Instant. */
@@ -142,6 +140,8 @@ interface GameStore {
   build: (facility: FacilityId) => void;
   /** Starts upgrading a built facility to its next level (half the materials and time). Returns why not, or null. */
   upgrade: (facility: FacilityId) => string | null;
+  /** Starts repairing the damaged Static Defence (it then needs a builder). Returns why not, or null. */
+  repairDefence: () => string | null;
   /** Sets (or, with null, removes) a construction's one builder. Returns why not, or null. */
   setBuilder: (facility: FacilityId, humanId: HumanId | null) => string | null;
   /** Cancels a construction; its materials go back to the base. */
@@ -294,20 +294,6 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     return quietly;
   },
 
-  setFortifying: (humanId, on) => {
-    const error = on ? canFortify(get().game, humanId) : null;
-    if (error) return error;
-    const game = setFortifying(get().game, humanId, on);
-    // A fortifier stays at the base, so drop any mission they were set up for.
-    set({
-      game,
-      orders: on ? unassignFromOrders(get().orders, humanId) : get().orders,
-      rests: on ? setRestOrder(get().rests, humanId, false) : get().rests,
-    });
-    void saveGame(AUTOSAVE_SLOT, game);
-    return null;
-  },
-
   startCooking: (humanId, ingredients) => {
     const error = canStartCooking(get().game, humanId, ingredients);
     if (error) return error;
@@ -405,6 +391,15 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     const error = canUpgrade(get().game, facility);
     if (error) return error;
     const game = startUpgrade(get().game, facility);
+    set({ game });
+    void saveGame(AUTOSAVE_SLOT, game);
+    return null;
+  },
+
+  repairDefence: () => {
+    const error = canRepairDefence(get().game);
+    if (error) return error;
+    const game = startDefenceRepair(get().game);
     set({ game });
     void saveGame(AUTOSAVE_SLOT, game);
     return null;

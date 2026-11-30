@@ -1,5 +1,5 @@
 import { addItem } from './humans';
-import { assignBuilder, setFortifying, startBuilding } from './base';
+import { assignBuilder, startBuilding } from './base';
 import { newGame } from './newGame';
 import { canRest, idleThisTurn, setRestOrder, withAutoRest, withRest } from './rest';
 import { activitiesNow } from './needs';
@@ -11,7 +11,7 @@ function visiting(hidden: Partial<GameState['locations'][number]['hidden']>): Ga
   const start = newGame('REST');
   const game: GameState = {
     ...start,
-    base: { ...start.base, fortification: 100000 },
+    base: { ...start.base, staticDefence: 100000 },
     locations: start.locations.map((l, i) =>
       i === 0 ? { ...l, distance: 1, hidden: { ...l.hidden, ...hidden } } : l,
     ),
@@ -31,7 +31,11 @@ describe('canRest', () => {
     expect(canRest(assignBuilder(startBuilding(g, 'latrine'), 'latrine', 'h1'), 'h1')).toMatch(
       /building/,
     );
-    expect(canRest(setFortifying(g, 'h1', true), 'h1')).toMatch(/fortifying/);
+    const cooking: GameState = {
+      ...g,
+      base: { ...g.base, cooking: { cookId: 'h1', ingredients: ['cannedBeans'] } },
+    };
+    expect(canRest(cooking, 'h1')).toMatch(/cooking/);
   });
 
   it('refuses survivors travelling', () => {
@@ -78,7 +82,7 @@ describe('rest orders', () => {
     let rested = newGame('REST');
     rested = {
       ...rested,
-      base: { ...rested.base, fortification: 100000 },
+      base: { ...rested.base, staticDefence: 100000 },
       humans: rested.humans.map((h) => ({ ...h, stats: { ...h.stats, stamina: 0 } })),
     };
     let idle = rested;
@@ -99,7 +103,7 @@ describe('idleThisTurn', () => {
     const [first, second, ...others] = ids;
     if (!first || !second) throw new Error('need two survivors');
     const locationId = g.locations[0]?.id ?? '';
-    g = setFortifying(g, second, true);
+    g = { ...g, base: { ...g.base, cooking: { cookId: second, ingredients: ['cannedBeans'] } } };
     const orders = [{ kind: 'visit' as const, locationId, humanIds: [first] }];
     expect(idleThisTurn(g, orders, others)).toEqual([]);
     expect(idleThisTurn(g, orders, [])).toEqual(others);

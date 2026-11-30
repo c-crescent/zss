@@ -21,7 +21,7 @@ test('a full day passes in four turns', async ({ page }) => {
   await page.goto('/');
   await recruitFirstEachRound(page); // a first launch opens recruitment
   // A known seed whose first horde attack comes well after day 1 (base
-  // events can end a run early while fortification is 0).
+  // events can end a run early with no Static Defence).
   await page.getByRole('button', { name: 'Game menu' }).click();
   await page.getByRole('menuitem', { name: /new game/i }).click();
   await page.getByLabel(/seed/i).fill('E2E-DAY');

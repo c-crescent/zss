@@ -16,7 +16,6 @@ import { BaseEvents } from './BaseEvents';
 import { FacilitiesSection } from './FacilitiesSection';
 import { FortificationTip } from './FortificationTip';
 import { CookingSection } from './CookingSection';
-import { FortifySection } from './FortifySection';
 import { Tip } from '../Tip';
 import { MaterialCounts } from './MaterialCounts';
 import { RenameBase } from './RenameBase';
@@ -82,7 +81,6 @@ export function BasePanel({ open, onOpenChange }: BasePanelProps) {
       <div className="grid gap-5 md:grid-cols-2">
         <div className="space-y-4">
           <FacilitiesSection />
-          <FortifySection />
           <CookingSection />
         </div>
 

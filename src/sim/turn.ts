@@ -3,9 +3,9 @@ import {
   advanceConstruction,
   cookMeals,
   drawWater,
-  fortifyBase,
   growGarden,
   parkReturningVehicles,
+  repairStaticDefence,
 } from './base';
 import { bondTogether } from './bonds';
 import { removeDead } from './deaths';
@@ -49,7 +49,7 @@ export function resolveTurn(
     resolveEncounters(draft, rng, tactics);
     parkReturningVehicles(draft, advanceMissions(draft)); // vehicles that won't fit are left behind
     advanceConstruction(draft);
-    fortifyBase(draft); // fortifiers at home strengthen the walls
+    repairStaticDefence(draft); // a builder at home patches up the Static Defence
     cookMeals(draft, rng); // the cook turns ingredients into meals
     growGarden(draft, rng); // a ready garden gives a vegetable
     drawWater(draft); // a well gives a water bottle

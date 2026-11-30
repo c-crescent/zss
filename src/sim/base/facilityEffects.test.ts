@@ -15,10 +15,10 @@ function withFacilities(facilities: FacilityId[], stats: Partial<Human['stats']>
   const game = newGame('FACILITIES');
   return {
     ...game,
-    // High fortification so no attack interrupts the many-turn tests.
+    // A huge Static Defence so no attack interrupts the many-turn tests.
     base: {
       ...game.base,
-      fortification: 100000,
+      staticDefence: 100000,
       facilities,
       builtAtTurn: Object.fromEntries(facilities.map((f) => [f, 0])),
     },

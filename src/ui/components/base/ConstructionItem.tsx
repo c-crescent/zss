@@ -27,7 +27,9 @@ export function ConstructionItem({ construction }: { construction: Construction 
   const [error, setError] = useState<string | null>(null);
 
   const def = FACILITIES[construction.facility];
-  const upgrade = construction.toLevel > 1;
+  const repair = construction.repair === true;
+  const upgrade = !repair && construction.toLevel > 1;
+  const verb = repair ? 'repairing' : 'building';
   const builder = builderOf(game, construction);
   const left = constructionTurnsLeft(game, construction);
   const time = buildTime(construction.facility, builder, construction.toLevel);
@@ -43,18 +45,27 @@ export function ConstructionItem({ construction }: { construction: Construction 
       className="rounded border border-dashed border-accent/60 px-2 py-1 text-xs"
       data-testid="under-construction"
       aria-label={
-        upgrade ? `Upgrading ${def.name} to level ${construction.toLevel}` : `Building ${def.name}`
+        repair
+          ? `Repairing ${def.name}`
+          : upgrade
+            ? `Upgrading ${def.name} to level ${construction.toLevel}`
+            : `Building ${def.name}`
       }
     >
       <div className="flex items-center gap-2">
         <span className="font-medium text-accent">
           {def.name}
           {upgrade && <span className="font-normal"> → level {construction.toLevel}</span>}
+          {repair && <span className="font-normal"> · repairing</span>}
         </span>
 
         {/* Time left (with the Engineering formula on hover) */}
         {left === null ? (
           <span className="text-warn">Paused: needs a builder</span>
+        ) : repair ? (
+          <span className="text-muted" data-testid="time-left">
+            {duration(left)} left at full pace
+          </span>
         ) : (
           <Tip
             content={
@@ -80,7 +91,7 @@ export function ConstructionItem({ construction }: { construction: Construction 
           <Dialog.Trigger asChild>
             <button
               type="button"
-              aria-label={`Cancel building ${def.name}`}
+              aria-label={`Cancel ${verb} ${def.name}`}
               disabled={over}
               className="ml-auto rounded px-1 text-danger hover:bg-danger/15 disabled:cursor-not-allowed disabled:text-faint disabled:hover:bg-transparent"
             >
@@ -91,16 +102,17 @@ export function ConstructionItem({ construction }: { construction: Construction 
             <Dialog.Overlay className="fixed inset-0 z-50 bg-scrim/70" />
             <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-96 max-w-[95vw] -translate-1/2 rounded-lg border border-line bg-panel p-5 shadow-xl">
               <Dialog.Title className="text-lg font-semibold">
-                Cancel building the {def.name}?
+                Cancel {verb} the {def.name}?
               </Dialog.Title>
               <Dialog.Description className="mt-2 text-sm text-muted">
-                All its materials ({refund}) go back to the base inventory. Any work done so far is
-                lost.
+                {repair
+                  ? 'What’s been repaired stays repaired; materials already used are gone.'
+                  : `All its materials (${refund}) go back to the base inventory. Any work done so far is lost.`}
               </Dialog.Description>
               <div className="mt-5 flex justify-end gap-3">
                 <Dialog.Close asChild>
                   <button type="button" className="px-3 py-1 text-sm text-muted hover:text-ink">
-                    Keep building
+                    Keep {verb}
                   </button>
                 </Dialog.Close>
                 <Dialog.Close asChild>
@@ -109,7 +121,7 @@ export function ConstructionItem({ construction }: { construction: Construction 
                     onClick={() => cancelBuild(construction.facility)}
                     className="rounded bg-danger px-3 py-1 text-sm font-medium text-accent-ink hover:opacity-90"
                   >
-                    Cancel construction
+                    {repair ? 'Stop repairing' : 'Cancel construction'}
                   </button>
                 </Dialog.Close>
               </div>
@@ -162,9 +174,13 @@ export function ConstructionItem({ construction }: { construction: Construction 
                       className="flex cursor-pointer justify-between gap-3 rounded px-2 py-1 outline-none data-highlighted:bg-accent data-highlighted:text-accent-ink"
                     >
                       <SurvivorName human={h} />
-                      <span className="opacity-70">
-                        {duration(buildTime(construction.facility, h, construction.toLevel).result)}
-                      </span>
+                      {!repair && (
+                        <span className="opacity-70">
+                          {duration(
+                            buildTime(construction.facility, h, construction.toLevel).result,
+                          )}
+                        </span>
+                      )}
                     </DropdownMenu.Item>
                   ))
                 )}

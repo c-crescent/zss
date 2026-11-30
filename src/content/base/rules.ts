@@ -13,16 +13,6 @@ export const BASE_RULES = {
   startingSurvivorSlots: 10,
 
   /**
-   * The base's own fortification at the start of a run. The total the base
-   * defends with also adds the fight scores of everyone at the base (see
-   * src/sim/base/fortify.ts).
-   */
-  startingFortification: 0,
-
-  /** Fortification each survivor assigned to fortify adds per turn at the base. */
-  fortifyPerTurn: 30,
-
-  /**
    * Vehicles the base has room for without a Parking Area (each of its
    * levels adds FACILITY_EFFECTS.parkingArea.spacesPerLevel). Counts vehicles
    * in base storage and carried by survivors at the base. With no room left,

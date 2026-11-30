@@ -3,6 +3,7 @@ import {
   BASE_RULES,
   CONSTRUCTION_MATERIALS,
   FACILITIES,
+  FACILITY_EFFECTS,
   ITEMS,
   SKILLS,
   type ConstructionMaterial,
@@ -63,11 +64,48 @@ export function materialsAtBase(state: GameState): Record<ConstructionMaterial, 
   return totals;
 }
 
-/** Facility slots in use: finished facilities plus new ones being built (upgrades don't take a slot). */
+/** True for a construction that builds a new facility (not an upgrade or a repair). */
+export const isNewBuild = (c: Construction) => c.toLevel === 1 && !c.repair;
+
+/** Facility slots in use: finished facilities plus new ones being built (upgrades and repairs don't take a slot). */
 export function facilitySlotsUsed(state: Pick<GameState, 'base'>): number {
-  return (
-    state.base.facilities.length + state.base.construction.filter((c) => c.toLevel === 1).length
-  );
+  return state.base.facilities.length + state.base.construction.filter(isNewBuild).length;
+}
+
+/**
+ * Uses up materials at the base (mutates the draft): from the base
+ * inventory first, then survivors at the base in roster order. Call only
+ * when the base has them.
+ */
+export function spendMaterials(
+  draft: GameState,
+  cost: Partial<Record<ConstructionMaterial, number>>,
+): void {
+  const atBase = new Set(humansAtBase(draft).map((h) => h.id));
+  for (const [material, needed] of Object.entries(cost) as [ConstructionMaterial, number][]) {
+    let left = needed;
+    const fromBase = Math.min(left, countItem(draft.baseInventory, material));
+    draft.baseInventory = removeItem(draft.baseInventory, material, fromBase);
+    left -= fromBase;
+    for (const human of draft.humans) {
+      if (left <= 0) break;
+      if (!atBase.has(human.id)) continue;
+      const fromHuman = Math.min(left, countItem(human.inventory, material));
+      human.inventory = removeItem(human.inventory, material, fromHuman);
+      left -= fromHuman;
+    }
+  }
+}
+
+/** The Static Defence's full strength: FACILITY_EFFECTS.staticDefence.pointsPerLevel per level. */
+export function staticDefenceMax(state: Pick<GameState, 'base'>): number {
+  return facilityLevel(state, 'staticDefence') * FACILITY_EFFECTS.staticDefence.pointsPerLevel;
+}
+
+/** Turns a repair still needs at full pace (it may go slower if materials run short). */
+export function repairTurnsLeft(state: Pick<GameState, 'base'>): number {
+  const missing = Math.max(0, staticDefenceMax(state) - state.base.staticDefence);
+  return Math.ceil(missing / FACILITY_EFFECTS.staticDefence.repairPerTurn);
 }
 
 // ── Levels and upgrades ─────────────────────────────────────
@@ -134,14 +172,16 @@ export function builderOf(state: Pick<GameState, 'humans'>, c: Construction): Hu
 
 /**
  * Turns of work left on a construction with its current builder, or null
- * if nobody is assigned (it isn't progressing).
+ * if nobody is assigned (it isn't progressing). For a repair, the turns to
+ * full strength at full pace.
  */
 export function constructionTurnsLeft(
-  state: Pick<GameState, 'humans'>,
+  state: Pick<GameState, 'humans' | 'base'>,
   c: Construction,
 ): number | null {
   const builder = builderOf(state, c);
   if (!builder) return null;
+  if (c.repair) return repairTurnsLeft(state);
   return Math.max(0, buildTime(c.facility, builder, c.toLevel).result - c.workDone);
 }
 
@@ -171,7 +211,7 @@ export function canBuild(state: GameState, facility: FacilityId): string | null 
 }
 
 /** "Needs 1 Wood, 2 Components more at the base.", or null if the base has the materials. */
-function missingMaterials(
+export function missingMaterials(
   state: GameState,
   cost: Partial<Record<ConstructionMaterial, number>>,
 ): string | null {
@@ -190,8 +230,11 @@ export function canUpgrade(state: GameState, facility: FacilityId): string | nul
   const level = facilityLevel(state, facility);
   if (level === 0) return `${def.name} isn't built.`;
   if (level >= maxLevel(facility)) return `${def.name} is at its highest level.`;
-  if (state.base.construction.some((c) => c.facility === facility)) {
-    return `${def.name} is already being upgraded.`;
+  const busy = state.base.construction.find((c) => c.facility === facility);
+  if (busy) return `${def.name} is already being ${busy.repair ? 'repaired' : 'upgraded'}.`;
+  // A damaged Static Defence is repaired instead (see staticDefence.ts).
+  if (facility === 'staticDefence' && state.base.staticDefence < staticDefenceMax(state)) {
+    return `Repair the ${def.name} first.`;
   }
   return missingMaterials(state, constructionCost(facility, level + 1));
 }
@@ -218,35 +261,10 @@ export function startUpgrade(state: GameState, facility: FacilityId): GameState 
 
 /** Uses up the materials for `facility` at `toLevel` and adds the construction (call only when allowed). */
 function startConstruction(state: GameState, facility: FacilityId, toLevel: number): GameState {
-  const atBase = new Set(humansAtBase(state).map((h) => h.id));
-  const cost = Object.entries(constructionCost(facility, toLevel)) as [
-    ConstructionMaterial,
-    number,
-  ][];
-
+  const cost = constructionCost(facility, toLevel);
   return produce(state, (draft) => {
-    for (const [material, needed] of cost) {
-      let left = needed;
-      // Base inventory first...
-      const fromBase = Math.min(left, countItem(draft.baseInventory, material));
-      draft.baseInventory = removeItem(draft.baseInventory, material, fromBase);
-      left -= fromBase;
-      // ...then survivors at the base, in roster order.
-      for (const human of draft.humans) {
-        if (left <= 0) break;
-        if (!atBase.has(human.id)) continue;
-        const fromHuman = Math.min(left, countItem(human.inventory, material));
-        human.inventory = removeItem(human.inventory, material, fromHuman);
-        left -= fromHuman;
-      }
-    }
-    draft.base.construction.push({
-      facility,
-      toLevel,
-      builderId: null,
-      workDone: 0,
-      spent: Object.fromEntries(cost),
-    });
+    spendMaterials(draft, cost);
+    draft.base.construction.push({ facility, toLevel, builderId: null, workDone: 0, spent: cost });
   });
 }
 
@@ -265,9 +283,6 @@ export function canAssignBuilder(
   const human = state.humans.find((h) => h.id === humanId);
   if (!human) return 'Unknown survivor.';
   if (humansOnMissions(state).has(humanId)) return `${human.info.firstName} is away on a mission.`;
-  if (state.base.fortifierIds.includes(humanId)) {
-    return `${human.info.firstName} is fortifying the base.`;
-  }
   if (state.base.cooking?.cookId === humanId) return `${human.info.firstName} is cooking.`;
   const other = constructionBy(state, humanId);
   if (other && other.facility !== facility) {
@@ -311,20 +326,26 @@ export function cancelConstruction(state: GameState, facility: FacilityId): Game
 /**
  * Turn phase: every construction whose builder is at the base gets a turn
  * of work; finished ones move to the base's facilities. Constructions with
- * no builder (or whose builder is away) don't progress.
+ * no builder (or whose builder is away) don't progress. (Repairs are done by
+ * repairStaticDefence, staticDefence.ts.) A Static Defence level, new or
+ * upgraded, adds its points at full strength.
  */
 export function advanceConstruction(draft: GameState): void {
   const away = humansOnMissions(draft);
-  for (const c of draft.base.construction) {
+  const builds = draft.base.construction.filter((c) => !c.repair);
+  for (const c of builds) {
     const builder = builderOf(draft, c);
     if (!builder || away.has(builder.id)) continue;
     c.workDone += 1;
   }
-  const finished = draft.base.construction.filter((c) => {
+  const finished = builds.filter((c) => {
     const builder = builderOf(draft, c);
     return builder !== null && c.workDone >= buildTime(c.facility, builder, c.toLevel).result;
   });
   for (const c of finished) {
+    if (c.facility === 'staticDefence') {
+      draft.base.staticDefence += FACILITY_EFFECTS.staticDefence.pointsPerLevel;
+    }
     if (c.toLevel > 1) {
       // An upgrade: the facility is already built; it just goes up a level.
       draft.base.levels[c.facility] = c.toLevel;

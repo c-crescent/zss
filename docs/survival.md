@@ -42,7 +42,7 @@ changes.
   `rests` (not saved, cleared at End turn) and passes them to
   `resolveTurn(state, orders, tactics, rests)`; `withRest` turns each one's
   `idle` activity into `resting` if `canRest` still allows it, and drops the
-  rest. `canRest`: idle (not building, fortifying, cooking, travelling,
+  rest. `canRest`: idle (not building or repairing, cooking, travelling,
   scouting or fighting), and, on a visit, the location has no zombies left
   (`zombies: 'none'`) and no hostile survivor. Ordering a rest takes them off
   any mission order; assigning a mission or a base job takes them off resting.

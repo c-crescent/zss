@@ -1,0 +1,159 @@
+import { CONSTRUCTION_MATERIALS, FACILITIES, FACILITY_EFFECTS } from '@/content';
+import { addItem, countItem, type InventoryStack } from '../humans';
+import { newGame } from '../newGame';
+import { deserialize, serialize } from '../save';
+import type { GameState } from '../state';
+import { resolveTurn } from '../turn';
+import {
+  assignBuilder,
+  canUpgrade,
+  facilityLevel,
+  facilitySlotsUsed,
+  staticDefenceMax,
+  startBuilding,
+  startUpgrade,
+} from './building';
+import {
+  canRepairDefence,
+  repairablePoints,
+  repairCost,
+  startDefenceRepair,
+} from './staticDefence';
+
+const FX = FACILITY_EFFECTS.staticDefence;
+
+/** `n` of every construction material. */
+const materials = (n: number): InventoryStack[] =>
+  CONSTRUCTION_MATERIALS.reduce<InventoryStack[]>((items, m) => addItem(items, m, n), []);
+
+/**
+ * A run with no events able to end it before `turnsElapsed` 0..a few days in,
+ * a Static Defence at `level` with `points` left, and `stock` of each material
+ * in base storage (nobody carries any).
+ */
+function built(level: number, points: number, stock = 200): GameState {
+  const game = newGame('DEFENCE');
+  return {
+    ...game,
+    humans: game.humans.map((h) => ({
+      ...h,
+      inventory: h.inventory.filter(
+        (s) => !(CONSTRUCTION_MATERIALS as readonly string[]).includes(s.item),
+      ),
+    })),
+    baseInventory: materials(stock),
+    base: {
+      ...game.base,
+      facilities: ['staticDefence'],
+      builtAtTurn: { staticDefence: 0 },
+      levels: { staticDefence: level },
+      staticDefence: points,
+    },
+  };
+}
+
+const total = (g: GameState, m: (typeof CONSTRUCTION_MATERIALS)[number]) =>
+  countItem(g.baseInventory, m);
+
+describe('Static Defence content', () => {
+  it('has 10 levels of 100 points, repaired 100 a turn for 10 of each material', () => {
+    expect(FACILITIES.staticDefence.maxLevel).toBe(10);
+    expect(FX.pointsPerLevel).toBe(100);
+    expect(FX.repairPerTurn).toBe(100);
+    expect(FX.repairPerTurn / FX.repairPointsPerMaterial).toBe(10);
+  });
+});
+
+describe('building and upgrading', () => {
+  it('starts at 0, and each level built adds 100 at full strength', () => {
+    let g = newGame('DEFENCE');
+    g = { ...g, baseInventory: materials(100), base: { ...g.base } };
+    expect(staticDefenceMax(g)).toBe(0);
+    g = assignBuilder(startBuilding(g, 'staticDefence'), 'staticDefence', 'h1');
+    for (let i = 0; i < 20 && g.base.construction.length > 0; i++) g = resolveTurn(g);
+    expect(facilityLevel(g, 'staticDefence')).toBe(1);
+    expect(g.base.staticDefence).toBe(100);
+    g = assignBuilder(startUpgrade(g, 'staticDefence'), 'staticDefence', 'h1');
+    for (let i = 0; i < 20 && g.base.construction.length > 0; i++) g = resolveTurn(g);
+    expect(facilityLevel(g, 'staticDefence')).toBe(2);
+    expect(g.base.staticDefence).toBe(200);
+    expect(staticDefenceMax(g)).toBe(200);
+  });
+
+  it('can’t be upgraded while damaged: repair it first', () => {
+    expect(canUpgrade(built(1, 100), 'staticDefence')).toBeNull();
+    expect(canUpgrade(built(1, 60), 'staticDefence')).toBe('Repair the Static Defence first.');
+    expect(canUpgrade(built(10, 1000), 'staticDefence')).toMatch(/highest level/);
+  });
+});
+
+describe('canRepairDefence', () => {
+  it('needs it built, damaged, not already busy, and at least 1 of each material', () => {
+    expect(canRepairDefence(newGame('DEFENCE'))).toMatch(/isn't built/);
+    expect(canRepairDefence(built(1, 100))).toMatch(/isn't damaged/);
+    expect(canRepairDefence(built(1, 50))).toBeNull();
+    expect(canRepairDefence(built(1, 50, 0))).toMatch(/^Needs 1 Wood/);
+    const repairing = startDefenceRepair(built(1, 50));
+    expect(canRepairDefence(repairing)).toMatch(/already being repaired/);
+    expect(canUpgrade(repairing, 'staticDefence')).toMatch(/already being repaired/);
+  });
+
+  it('adds a repair job with no builder that takes no facility slot', () => {
+    const g = startDefenceRepair(built(1, 50));
+    expect(g.base.construction).toEqual([
+      {
+        facility: 'staticDefence',
+        toLevel: 1,
+        builderId: null,
+        workDone: 0,
+        spent: {},
+        repair: true,
+      },
+    ]);
+    expect(facilitySlotsUsed(g)).toBe(1);
+    expect(deserialize(serialize(g))).toEqual(g);
+  });
+});
+
+describe('repairing', () => {
+  it('costs 1 of each material per 10 points, rounded up', () => {
+    expect(repairCost(100)).toEqual({
+      wood: 10,
+      components: 10,
+      machineParts: 10,
+      electronicParts: 10,
+    });
+    expect(repairCost(25).wood).toBe(3);
+  });
+
+  it('restores 100 a turn with a builder at the base, using materials, then ends', () => {
+    let g = assignBuilder(startDefenceRepair(built(3, 50)), 'staticDefence', 'h1');
+    g = resolveTurn(g);
+    expect(g.base.staticDefence).toBe(150);
+    expect(total(g, 'wood')).toBe(190);
+    g = resolveTurn(resolveTurn(g));
+    expect(g.base.staticDefence).toBe(300);
+    expect(total(g, 'electronicParts')).toBe(175); // 10 + 10 + 5
+    expect(g.base.construction).toEqual([]);
+    expect(g.log.some((e) => /finished repairing the Static Defence \(300\)/.test(e.message))).toBe(
+      true,
+    );
+  });
+
+  it('does nothing without a builder', () => {
+    const g = resolveTurn(startDefenceRepair(built(1, 50)));
+    expect(g.base.staticDefence).toBe(50);
+    expect(total(g, 'wood')).toBe(200);
+  });
+
+  it('goes only as far as the materials allow, then waits', () => {
+    let g = assignBuilder(startDefenceRepair(built(2, 0, 3)), 'staticDefence', 'h1');
+    expect(repairablePoints(g)).toBe(30);
+    g = resolveTurn(g);
+    expect(g.base.staticDefence).toBe(30);
+    expect(total(g, 'wood')).toBe(0);
+    g = resolveTurn(g);
+    expect(g.base.staticDefence).toBe(30);
+    expect(g.base.construction).toHaveLength(1); // still waiting for materials
+  });
+});

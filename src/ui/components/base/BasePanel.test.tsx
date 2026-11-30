@@ -46,7 +46,7 @@ describe('BasePanel', () => {
     );
     expect(within(panel()).getByRole('list', { name: 'Base materials' })).toBeInTheDocument();
     expect(within(panel()).getByRole('region', { name: 'Facilities' })).toBeInTheDocument();
-    expect(within(panel()).getByRole('region', { name: 'Fortifying' })).toBeInTheDocument();
+    expect(within(panel()).queryByRole('region', { name: 'Fortifying' })).not.toBeInTheDocument();
   });
 
   it('leaves survivors away on a mission out of Home', () => {

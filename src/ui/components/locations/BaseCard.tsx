@@ -114,7 +114,7 @@ export function BaseCard() {
                 return (
                   <li key={c.facility} className="text-accent">
                     {FACILITIES[c.facility].name}
-                    {c.toLevel > 1 && ` → level ${c.toLevel}`} ·{' '}
+                    {c.repair ? ' (repairing)' : c.toLevel > 1 && ` → level ${c.toLevel}`} ·{' '}
                     {builder && left !== null ? (
                       <span className="text-muted">
                         {builder.info.firstName}, {duration(left)} left

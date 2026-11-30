@@ -86,7 +86,6 @@ export function canStartCooking(
   if (humansOnMissions(state).has(humanId)) return `${first} is away on a mission.`;
   const building = constructionBy(state, humanId);
   if (building) return `${first} is building.`;
-  if (state.base.fortifierIds.includes(humanId)) return `${first} is fortifying the base.`;
   if (ingredients.length === 0) return 'Pick at least one ingredient.';
   if (ingredients.length > COOKING_RULES.maxIngredients) {
     return `A meal takes at most ${COOKING_RULES.maxIngredients} ingredients.`;

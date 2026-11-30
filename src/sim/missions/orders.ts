@@ -87,9 +87,6 @@ export function canAssign(
   if (building) {
     return `${human.info.firstName} is building the ${FACILITIES[building.facility].name}.`;
   }
-  if (state.base.fortifierIds.includes(humanId)) {
-    return `${human.info.firstName} is fortifying the base.`;
-  }
   if (state.base.cooking?.cookId === humanId) return `${human.info.firstName} is cooking.`;
   const heavy = tooHeavyToTravel(human);
   if (heavy) return heavy;

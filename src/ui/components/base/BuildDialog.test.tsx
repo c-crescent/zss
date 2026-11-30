@@ -83,10 +83,10 @@ describe('Build dialog', () => {
     expect(layer(build)).toBeGreaterThan(layer(panel));
   });
 
-  it('lists all thirteen facilities with their cost and build time', () => {
+  it('lists all fourteen facilities with their cost and build time', () => {
     render(<App />);
     const dialog = openBuild();
-    expect(within(dialog).getByRole('list', { name: 'Facilities' }).children).toHaveLength(13);
+    expect(within(dialog).getByRole('list', { name: 'Facilities' }).children).toHaveLength(14);
     const latrine = option(dialog, 'Latrine');
     expect(latrine).toHaveTextContent('Wood 6');
     expect(latrine).toHaveTextContent('Components 2');
@@ -173,26 +173,41 @@ describe('Build dialog', () => {
   });
 });
 
-describe('Fortifying', () => {
-  it('assigns and removes fortifiers from the base panel', async () => {
+describe('Static Defence', () => {
+  it('shows its points, and offers Repair instead of an upgrade while damaged', () => {
+    const { game } = useGameStore.getState();
+    useGameStore.setState({
+      game: {
+        ...game,
+        base: {
+          ...game.base,
+          facilities: ['staticDefence'],
+          builtAtTurn: { staticDefence: 0 },
+          levels: { staticDefence: 1 },
+          staticDefence: 40,
+        },
+        baseInventory: addItem(
+          addItem(addItem(addItem([], 'wood', 5), 'components', 5), 'machineParts', 5),
+          'electronicParts',
+          5,
+        ),
+      },
+    });
     render(<App />);
     const panel = basePanel();
-    const section = within(panel).getByRole('region', { name: 'Fortifying' });
-    expect(section).toHaveTextContent('Nobody.');
-    fireEvent.keyDown(
-      within(section).getByRole('button', { name: 'Assign a survivor to fortify' }),
-      {
-        key: 'Enter',
-      },
-    );
-    const first = useGameStore.getState().game.humans[0];
-    if (!first) throw new Error('no survivor');
-    fireEvent.click(await screen.findByRole('menuitem', { name: fullName(first) }));
-    expect(useGameStore.getState().game.base.fortifierIds).toEqual([first.id]);
-    expect(section).toHaveTextContent(fullName(first));
-    fireEvent.click(
-      within(section).getByRole('button', { name: `Stop ${fullName(first)} fortifying` }),
-    );
-    expect(useGameStore.getState().game.base.fortifierIds).toEqual([]);
+    expect(within(panel).getByTestId('static-defence')).toHaveTextContent('40/100');
+    expect(
+      within(panel).queryByRole('button', { name: /Upgrade Static Defence/ }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(within(panel).getByRole('button', { name: 'Repair Static Defence' }));
+    expect(useGameStore.getState().game.base.construction).toEqual([
+      expect.objectContaining({ facility: 'staticDefence', repair: true, builderId: null }),
+    ]);
+    expect(
+      within(panel).getByRole('listitem', { name: 'Repairing Static Defence' }),
+    ).toHaveTextContent(/Paused: needs a builder/);
+    expect(
+      within(panel).queryByRole('button', { name: 'Repair Static Defence' }),
+    ).not.toBeInTheDocument();
   });
 });

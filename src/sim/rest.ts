@@ -18,7 +18,6 @@ type RestState = Pick<GameState, 'humans' | 'missions' | 'locations' | 'turnsEla
 /** Why a survivor busy with `activity` can't rest. */
 const BUSY: Record<Exclude<Activity, 'idle' | 'resting'>, string> = {
   building: 'is building',
-  fortifying: 'is fortifying the base',
   cooking: 'is cooking',
   travelling: 'is travelling',
   driving: 'is travelling',

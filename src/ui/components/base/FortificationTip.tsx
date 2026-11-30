@@ -1,4 +1,3 @@
-import { BASE_RULES } from '@/content';
 import { totalFortification } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 
@@ -13,8 +12,8 @@ export function FortificationTip() {
         = {total.working} = {total.result}
       </p>
       <p className="text-muted">
-        Attacks hit the base’s own fortification first (that loss stays), then the defenders, then
-        their weapons. Each survivor fortifying adds {BASE_RULES.fortifyPerTurn} a turn.
+        Attacks hit the Static Defence first (that loss stays until it’s repaired), then the
+        defenders, then their weapons. Build or upgrade a Static Defence for 100 a level.
       </p>
     </div>
   );

@@ -90,7 +90,7 @@ describe('ConstructionItem', () => {
     if (!location) throw new Error('no locations');
     show({
       ...state,
-      base: { ...state.base, fortifierIds: [first.id] },
+      base: { ...state.base, cooking: { cookId: first.id, ingredients: ['cannedBeans'] } },
       missions: [
         {
           id: 'm1',
@@ -115,7 +115,20 @@ describe('ConstructionItem', () => {
 
   it('says nobody is available when everyone is busy elsewhere', async () => {
     const { state } = setup();
-    show({ ...state, base: { ...state.base, fortifierIds: state.humans.map((h) => h.id) } });
+    const location = state.locations[0];
+    if (!location) throw new Error('no locations');
+    show({
+      ...state,
+      missions: [
+        {
+          id: 'm1',
+          kind: 'visit',
+          locationId: location.id,
+          humanIds: state.humans.map((h) => h.id),
+          startedAtTurn: 0,
+        },
+      ],
+    });
     fireEvent.keyDown(within(item()).getByRole('button', { name: 'Assign a builder to Kitchen' }), {
       key: 'Enter',
     });

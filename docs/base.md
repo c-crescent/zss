@@ -7,16 +7,13 @@ the architecture and coding rules. Keep this file up to date when the system
 changes.
 
 - **Base** (`GameState.base`, `src/sim/base/`; numbers in
-  `src/content/base/rules.ts`): a `name`, survivor slots (start 10), fortification
-  (start 0), finished `facilities`, and `construction` in progress.
+  `src/content/base/rules.ts`): a `name`, survivor slots (start 10), the
+  Static Defence's points (`staticDefence`, start 0), finished `facilities`,
+  and `construction` in progress.
   **Fortification** (`src/sim/base/fortify.ts`): the base defends with
-  `totalFortification()` = its own score (`base.fortification`) + the fight
-  score of everyone at the base. Any number of survivors at the base can be
-  assigned to fortify (`setFortifying`, instant; a standing job like
-  building, in `base.fortifierIds`; the base panel's Fortifying section):
-  each adds `BASE_RULES.fortifyPerTurn` (30) to the base's own score every
-  turn at home (`fortifyBase` phase). Fortifying is busy work, and
-  fortifiers can't be sent out or build. 13 facilities (`src/content/base/facilities.ts`),
+  `totalFortification()` = its Static Defence (`base.staticDefence`) + the
+  fight score of everyone at the base; nothing else adds to it (there is no
+  Fortify job any more). 14 facilities (`src/content/base/facilities.ts`),
   each buildable once, into 10 facility slots (in-progress builds count).
   Building needs the facility's materials (Wood, Components, Machine Parts,
   Electronic Parts: resource items) at the base, from the base inventory and
@@ -30,7 +27,7 @@ changes.
   (`canAssign` refuses). `cancelConstruction()` (instant; the UI asks first)
   returns everything in `spent` to the base inventory.
 - **Facility levels and upgrades** (the Clinic has `maxLevel` 2, the
-  Parking Area 3; the rest 1). `FacilityDef.maxLevel`
+  Parking Area 3, the Static Defence 10; the rest 1). `FacilityDef.maxLevel`
   (default 1); `base.levels` holds each finished facility's level (1 when
   built, or from a starting package); `facilityLevel()` is 0 if not built.
   `startUpgrade()` (instant; `canUpgrade` refuses if not built, at max level,
@@ -44,6 +41,30 @@ changes.
   Cancelling refunds what it used. New builds are constructions with
   `toLevel` 1. In the base panel, `UpgradeButton` shows "Lv n/max" and an ↑
   button beside facilities with more than one level.
+- **Static Defence** (`src/sim/base/staticDefence.ts`; numbers in
+  `FACILITY_EFFECTS.staticDefence`): the base's own fortification. Cost 20
+  Wood + 10 Components, 8 turns (upgrades half, like any facility), max
+  level 10. Each level built or upgraded adds 100 points
+  (`pointsPerLevel`) to `base.staticDefence`, at full strength; full
+  strength is `staticDefenceMax()` = level × 100. Attacks take their
+  strength off it first (see [events.md](events.md)) and the loss stays.
+  **Repair** stands in for upgrading while it's damaged (`canUpgrade`
+  refuses: "Repair the Static Defence first."): `startDefenceRepair()`
+  (instant; `canRepairDefence` needs it built, damaged, not already being
+  upgraded or repaired, and 1 of each construction material) adds a
+  construction with `repair: true` (`toLevel` = current level, `spent`
+  empty, no facility slot). It needs one builder at the base like any
+  construction; each turn the `repairStaticDefence` phase (right after
+  `advanceConstruction`) restores `repairablePoints()` = up to 100
+  (`repairPerTurn`), what's missing, and what the materials allow, using
+  1 Wood, Components, Machine Parts and Electronic Parts per 10 points,
+  rounded up (`repairCost`; base storage first, then survivors at the
+  base). With no materials it waits. Back at full it ends (logged).
+  Cancelling keeps what was repaired; materials used are gone. In the
+  base panel the facility shows "Lv n/10 · points/max" and, while
+  damaged, a **Repair** button instead of ↑; the repair job shows as
+  "Static Defence · repairing" with time left at full pace. A builder's
+  status reads "Repairing Static Defence".
 - **Parking** (`src/sim/base/parking.ts`): the base has room for
   `parkingCapacity()` = `BASE_RULES.startingParkingSpaces` (3) + 3
   (`FACILITY_EFFECTS.parkingArea.spacesPerLevel`) per **Parking Area** level

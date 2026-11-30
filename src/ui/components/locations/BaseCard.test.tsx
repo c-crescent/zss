@@ -116,7 +116,7 @@ describe('BaseCard', () => {
     const { game } = setup();
     const state = {
       ...game,
-      base: { ...game.base, survivorSlots: 12, fortification: 40 },
+      base: { ...game.base, survivorSlots: 12, staticDefence: 40 },
       baseInventory: addItem(addItem([], 'rope', 4), 'wood', 3),
     };
     const card = show(state);

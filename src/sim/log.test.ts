@@ -39,7 +39,7 @@ describe('addLog', () => {
 
   it('never grows past the limit over many turns of play, and stays in turn order', () => {
     const game = newGame('LOG-MANY');
-    let state = { ...game, base: { ...game.base, fortification: 100_000 } };
+    let state = { ...game, base: { ...game.base, staticDefence: 100_000 } };
     for (let i = 0; i < 400; i++) {
       state = resolveTurn(state);
       expect(state.log.length).toBeLessThanOrEqual(LOG_LIMIT);

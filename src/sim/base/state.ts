@@ -17,13 +17,12 @@ export interface BaseState {
   /** How many survivors can live here at once. */
   survivorSlots: number;
   /**
-   * The base's own fortification (walls, barricades), built up by
-   * fortifying and worn down by attacks. The total it defends with also
-   * counts survivors at the base: see totalFortification().
+   * The Static Defence's points left: the base's own fortification, up to
+   * 100 per Static Defence level (staticDefenceMax), worn down by attacks and
+   * restored by repairing. The total the base defends with also counts
+   * survivors at the base: see totalFortification().
    */
-  fortification: number;
-  /** Survivors assigned to fortify (a standing job, like building), in order. */
-  fortifierIds: HumanId[];
+  staticDefence: number;
   /** Facilities that are finished, in the order they were completed. */
   facilities: FacilityId[];
   /** When each finished facility was completed (GameState.turnsElapsed; 0 for ones a run starts with). */
@@ -53,6 +52,12 @@ export interface Construction {
   workDone: number;
   /** Materials used to start it: given back to the base if it's cancelled. */
   spent: Partial<Record<ConstructionMaterial, number>>;
+  /**
+   * True for repairing the Static Defence instead of building or upgrading
+   * (then `toLevel` is its current level, `workDone` stays 0 and `spent` is
+   * empty: materials are used turn by turn). Missing otherwise.
+   */
+  repair?: true;
 }
 
 /** The base at the start of a new run. */
@@ -60,8 +65,7 @@ export function newBase(): BaseState {
   return {
     name: BASE.name,
     survivorSlots: BASE_RULES.startingSurvivorSlots,
-    fortification: BASE_RULES.startingFortification,
-    fortifierIds: [],
+    staticDefence: 0,
     facilities: [],
     builtAtTurn: {},
     levels: {},

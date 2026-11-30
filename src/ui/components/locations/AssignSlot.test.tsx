@@ -156,16 +156,17 @@ describe('AssignSlot', () => {
     expect(within(menu).queryByRole('menuitem')).toBeNull();
   });
 
-  it('shows why a pick was refused, e.g. a survivor who is fortifying', async () => {
+  it('shows why a pick was refused, e.g. a survivor who is cooking', async () => {
     const { game, location, h1 } = setup();
-    const slot = show({ ...game, base: { ...game.base, fortifierIds: [h1.id] } }, 'scout');
+    const slot = show(
+      { ...game, base: { ...game.base, cooking: { cookId: h1.id, ingredients: ['cannedBeans'] } } },
+      'scout',
+    );
     const plus = plusFor('scout', location);
     if (!plus) throw new Error('no +');
     await open(plus);
     fireEvent.click(screen.getByRole('menuitem', { name: fullName(h1) }));
-    expect(within(slot).getByRole('alert')).toHaveTextContent(
-      `${h1.info.firstName} is fortifying the base.`,
-    );
+    expect(within(slot).getByRole('alert')).toHaveTextContent(`${h1.info.firstName} is cooking.`);
     expect(useGameStore.getState().orders).toEqual([]);
   });
 

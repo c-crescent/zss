@@ -368,7 +368,13 @@ describe('SurvivorCard rest button', () => {
   it('is hidden while the survivor is busy', () => {
     renderRow();
     act(() => {
-      useGameStore.getState().setFortifying(human.id, true);
+      const { game } = useGameStore.getState();
+      useGameStore.setState({
+        game: {
+          ...game,
+          base: { ...game.base, cooking: { cookId: human.id, ingredients: ['cannedBeans'] } },
+        },
+      });
     });
     const card = screen.getByRole('article', { name: fullName(human) });
     expect(within(card).queryByRole('button', { name: /^Rest/ })).toBeNull();

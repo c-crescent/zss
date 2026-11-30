@@ -8,7 +8,7 @@ import { resolveTurn } from './turn';
 
 function start(): GameState {
   const g = newGame('DEATHS');
-  return { ...g, base: { ...g.base, fortification: 100_000 } };
+  return { ...g, base: { ...g.base, staticDefence: 100_000 } };
 }
 
 const byId = (g: GameState, id: string) => g.humans.find((h) => h.id === id);

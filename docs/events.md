@@ -18,7 +18,8 @@ changes.
   clock moves on) handles arrivals: a caravan sets `GameState.caravan`
   (goods from `caravanStock()`, stream `events/caravan/<turn>`) and leaves
   after its stay; a horde (50–150) or raid (10–50, before growth) hits the base: its
-  strength comes off the base's own fortification first (that loss stays),
+  strength comes off the base's Static Defence first (that loss stays until
+  it's repaired; see [base.md](base.md)),
   then the defenders' fight scores take the rest (no lasting harm), then
   what's left wears their equipped weapons, spread evenly one point at a
   time. If what's left is more than those weapons can take (or nobody home
@@ -26,7 +27,7 @@ changes.
   over. The player only learns of an event when it
   arrives, unless a Watchtower is built: then `upcomingEvents()` lists the
   next 6 turns (shown on the Base card and panel) and each is logged 6
-  turns ahead. (Tests that play many turns give the base high fortification
+  turns ahead. (Tests that play many turns give the base a huge `staticDefence`
   so an attack can't end the run mid-test.)
   **Escalating difficulty** (`attackStrengthRange`, `schedule.ts`): both
   ends of a horde's strength range grow by `EVENT_RULES.horde.growthPerWeek`
@@ -40,7 +41,7 @@ changes.
   paid (by item `value`) ≥ what the caravan asks, and room to park any
   vehicles bought (see Parking in [base.md](base.md)). Goods go to base storage,
   payment to the caravan. **Bartering** (`barterDiscount`): the survivor at
-  the base with the best Barter skill (busy building, cooking or fortifying
+  the base with the best Barter skill (busy building or cooking
   or not; first in the roster on a tie; nobody if everyone is away) takes
   `EVENT_RULES.caravan.barterDiscountPerPoint` (0.5%) per point off the
   asking price (up to 50% at Barter 100, which takes Mental 20 and all 80

@@ -10,6 +10,9 @@ export {
   constructionCost,
   facilityLevel,
   maxLevel,
+  isNewBuild,
+  repairTurnsLeft,
+  staticDefenceMax,
   startUpgrade,
   cancelConstruction,
   constructionBy,
@@ -20,13 +23,14 @@ export {
   type MaterialCount,
   startBuilding,
 } from './building';
+export { totalFortification } from './fortify';
 export {
-  canFortify,
-  fortifyBase,
-  isFortifying,
-  setFortifying,
-  totalFortification,
-} from './fortify';
+  canRepairDefence,
+  repairablePoints,
+  repairCost,
+  repairStaticDefence,
+  startDefenceRepair,
+} from './staticDefence';
 export {
   cancelCooking,
   canStartCooking,

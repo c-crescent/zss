@@ -21,10 +21,10 @@ const first = (seed: string, kind: ScheduledEvent['kind']) => {
   return e;
 };
 
-/** A new game just before `turn` (the next resolveTurn arrives at it), with these walls. */
-function justBefore(seed: string, turn: number, fortification = 0): GameState {
+/** A new game just before `turn` (the next resolveTurn arrives at it), with this Static Defence. */
+function justBefore(seed: string, turn: number, staticDefence = 0): GameState {
   const game = newGame(seed);
-  return { ...game, turnsElapsed: turn - 1, base: { ...game.base, fortification } };
+  return { ...game, turnsElapsed: turn - 1, base: { ...game.base, staticDefence } };
 }
 
 describe('event schedule', () => {
@@ -134,11 +134,11 @@ describe('horde attacks and raids', () => {
   const durabilities = (game: GameState, ids: string[]) =>
     ids.map((id) => game.humans.find((h) => h.id === id)?.inventory[0]?.durability);
 
-  it('hit the base’s own fortification first, and that loss stays', () => {
+  it('hit the Static Defence first, and that loss stays', () => {
     const h = first('ATTACK', 'horde');
     const before = crowbars(justBefore('ATTACK', h.turn, 1000), ['h1', 'h2', 'h3']);
     const game = resolveTurn(before);
-    expect(game.base.fortification).toBe(1000 - (h.strength ?? 0));
+    expect(game.base.staticDefence).toBe(1000 - (h.strength ?? 0));
     expect(durabilities(game, ['h1', 'h2', 'h3'])).toEqual([100, 100, 100]);
   });
 
@@ -147,7 +147,7 @@ describe('horde attacks and raids', () => {
     // Walls just short of the attack: the defenders cover the last few points.
     const before = crowbars(justBefore('ATTACK', h.turn, (h.strength ?? 0) - 5), ['h1']);
     const game = resolveTurn(onlyHome(before, ['h1']));
-    expect(game.base.fortification).toBe(0);
+    expect(game.base.staticDefence).toBe(0);
     expect(durabilities(game, ['h1'])).toEqual([100]);
     expect(game.humans).toHaveLength(3);
   });
@@ -160,8 +160,8 @@ describe('horde attacks and raids', () => {
       const base = onlyHome(crowbars(justBefore(seed, h.turn, 0), ['h1', 'h2']), ['h1', 'h2']);
       const spare = (h.strength ?? 0) - defence(base);
       if (spare < 6) continue;
-      const game = resolveTurn({ ...base, base: { ...base.base, fortification: spare - 6 } });
-      expect(game.base.fortification).toBe(0);
+      const game = resolveTurn({ ...base, base: { ...base.base, staticDefence: spare - 6 } });
+      expect(game.base.staticDefence).toBe(0);
       expect(durabilities(game, ['h1', 'h2'])).toEqual([97, 97]); // 6 wear, 3 each
       return;
     }

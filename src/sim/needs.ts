@@ -38,15 +38,7 @@ import type { GameState } from './state';
  * Everything else is busy.
  */
 export type Activity =
-  | 'idle'
-  | 'resting'
-  | 'building'
-  | 'fortifying'
-  | 'cooking'
-  | 'travelling'
-  | 'driving'
-  | 'scouting'
-  | 'fighting';
+  'idle' | 'resting' | 'building' | 'cooking' | 'travelling' | 'driving' | 'scouting' | 'fighting';
 
 /**
  * What a survivor is doing at the start of turn `state.turnsElapsed`, before
@@ -68,7 +60,6 @@ export function activityOf(
     return mission.encounter ? 'fighting' : 'idle';
   }
   if (state.base.construction.some((c) => c.builderId === humanId)) return 'building';
-  if (state.base.fortifierIds.includes(humanId)) return 'fortifying';
   if (state.base.cooking?.cookId === humanId) return 'cooking';
   return 'idle';
 }

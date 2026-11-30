@@ -39,7 +39,7 @@ function withKitchen(): GameState {
     ...game,
     base: {
       ...game.base,
-      fortification: 100000,
+      staticDefence: 100000,
       facilities: ['kitchen'],
       builtAtTurn: { kitchen: 0 },
       levels: { kitchen: 1 },
@@ -53,7 +53,9 @@ describe('facility levels', () => {
     delete kitchenDef.maxLevel;
     for (const id of Object.keys(FACILITIES) as FacilityId[])
       expect(maxLevel(id)).toBe(
-        ({ clinic: 2, parkingArea: 3 } as Partial<Record<FacilityId, number>>)[id] ?? 1,
+        ({ clinic: 2, parkingArea: 3, staticDefence: 10 } as Partial<Record<FacilityId, number>>)[
+          id
+        ] ?? 1,
       );
   });
 

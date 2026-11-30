@@ -33,7 +33,7 @@ changes.
   Rule of thumb: long lists go in a panel, not on the main board. There is
   **no drag and drop**: survivors are assigned by clicking a location's + and
   picking from a list.
-- **Base panel sections:** Facilities, Fortifying and Cooking (left),
+- **Base panel sections:** Facilities and Cooking (left),
   Inventory (right). Cooking (`CookingSection`) asks for a Kitchen until
   one is built; then a Cook select (survivors at the base), Ingredient 1
   and Ingredient 2 (optional) selects of base-stored food with counts, a
@@ -45,7 +45,7 @@ changes.
   player picks one of 20 colours from its popover grid (or **No tag** to
   clear). Once tagged, the filled chevron (`ColourTag`) also leads the name
   in lists where survivors are picked or shown (`SurvivorName`: assign
-  menus and chips, fortify, builders, move/loot "who carries", the base's
+  menus and chips, builders, move/loot "who carries", the base's
   Home list, a visit's party, relationships). Colours are `--color-tag-*`
   tokens; class lookup in `src/ui/colourTagClass.ts`.
 - Bars turn yellow at 50% or less and red at 20% or less (`src/ui/barTone.ts`).

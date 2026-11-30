@@ -9,8 +9,8 @@ import {
 } from './starting';
 
 describe('base content', () => {
-  it('has the thirteen facilities', () => {
-    expect(FACILITY_IDS).toHaveLength(13);
+  it('has the fourteen facilities', () => {
+    expect(FACILITY_IDS).toHaveLength(14);
   });
 
   it.each(FACILITY_IDS)('%s costs some materials and takes some time', (id) => {
@@ -27,7 +27,7 @@ describe('base content', () => {
 
   it('has sensible base rules', () => {
     expect(BASE_RULES.startingSurvivorSlots).toBe(10);
-    expect(BASE_RULES.startingFortification).toBe(0);
+    expect(BASE_RULES.startingParkingSpaces).toBe(3);
     expect(BASE_RULES.facilitySlots).toBe(10);
   });
 

@@ -30,7 +30,7 @@ export const EVENT_RULES = {
   },
 
   horde: {
-    /** Taken off the base's fortification when it arrives (in the first week). */
+    /** Taken off the base's fortification (Static Defence, then defenders) when it arrives (in the first week). */
     strength: { min: 50, max: 150 },
     /** Both ends of the strength grow by this much for every full week since the run began. */
     growthPerWeek: 75,
@@ -43,7 +43,7 @@ export const EVENT_RULES = {
     minGapDays: 3,
     /** Chance of a raid on any given day (unless it's too close to another event). */
     dailyChance: 0.1,
-    /** Taken off the base's fortification when it arrives (in the first week of raids). */
+    /** Taken off the base's fortification (Static Defence, then defenders) when it arrives (in the first week of raids). */
     strength: { min: 10, max: 50 },
     /** Both ends of the strength grow by this much for every full week since raids started (`startDay`). */
     growthPerWeek: 25,

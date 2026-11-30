@@ -19,7 +19,7 @@ function lot(base = 0): GameState {
     items.filter((s) => ITEMS[s.item].category !== 'vehicle');
   return {
     ...game,
-    base: { ...game.base, fortification: 100000 },
+    base: { ...game.base, staticDefence: 100000 },
     baseInventory: [...noVehicles(game.baseInventory), ...sedans(base)],
     humans: game.humans.map((h) => ({ ...h, inventory: noVehicles(h.inventory) })),
   };

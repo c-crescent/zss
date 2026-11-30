@@ -22,7 +22,7 @@ function gameWithLocationAt(distance: number): { game: GameState; location: Loca
   if (!first) throw new Error('no locations');
   const location = { ...first, distance };
   // Strong walls, so a base event can't end the run mid-test.
-  const base = { ...game.base, fortification: 10_000 };
+  const base = { ...game.base, staticDefence: 10_000 };
   return { game: { ...game, base, locations: [location, ...game.locations.slice(1)] }, location };
 }
 

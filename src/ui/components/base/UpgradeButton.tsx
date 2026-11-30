@@ -1,17 +1,29 @@
 import { useState } from 'react';
 import { FACILITIES, ITEMS, type ConstructionMaterial, type FacilityId } from '@/content';
-import { baseBuildTurns, canUpgrade, constructionCost, facilityLevel, maxLevel } from '@/sim';
+import { FACILITY_EFFECTS } from '@/content';
+import {
+  baseBuildTurns,
+  canRepairDefence,
+  canUpgrade,
+  constructionCost,
+  facilityLevel,
+  maxLevel,
+  staticDefenceMax,
+} from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
 import { duration } from '../../format';
 
 /**
  * Next to a built facility that can go up a level: its level, and a button
  * that starts the upgrade (half the materials and build time, rounded up).
- * Nothing is shown for facilities with only one level.
+ * Nothing is shown for facilities with only one level. The Static Defence
+ * also shows its points; while it's damaged, a Repair button stands in for
+ * the upgrade.
  */
 export function UpgradeButton({ facility }: { facility: FacilityId }) {
   const game = useGameStore((s) => s.game);
   const upgrade = useGameStore((s) => s.upgrade);
+  const repairDefence = useGameStore((s) => s.repairDefence);
   const over = useGameOver();
   const [error, setError] = useState<string | null>(null);
   const max = maxLevel(facility);
@@ -26,6 +38,12 @@ export function UpgradeButton({ facility }: { facility: FacilityId }) {
   )
     .map(([m, n]) => `${n} ${ITEMS[m].name}`)
     .join(', ');
+  const defence = facility === 'staticDefence';
+  const damaged = defence && game.base.staticDefence < staticDefenceMax(game);
+  const repairReason = damaged ? canRepairDefence(game) : null;
+  const repairing = game.base.construction.some((c) => c.facility === facility && c.repair);
+  const fx = FACILITY_EFFECTS.staticDefence;
+  const repairDetails = `Repair: a builder restores up to ${fx.repairPerTurn} a turn, using 1 of each material per ${fx.repairPointsPerMaterial} points.${repairReason ? ` ${repairReason}` : ''}`;
   const details = atMax
     ? `${name} is at its highest level.`
     : `Upgrade to level ${level + 1}: ${cost}, ${duration(baseBuildTurns(facility, level + 1))} of work.${reason ? ` ${reason}` : ''}`;
@@ -35,7 +53,24 @@ export function UpgradeButton({ facility }: { facility: FacilityId }) {
       <span className="text-muted tabular-nums" data-testid={`level-${facility}`}>
         Lv {level}/{max}
       </span>
-      {!atMax && (
+      {defence && (
+        <span className="text-muted tabular-nums" data-testid="static-defence">
+          · {game.base.staticDefence}/{staticDefenceMax(game)}
+        </span>
+      )}
+      {damaged && !repairing && (
+        <button
+          type="button"
+          disabled={over || repairReason !== null}
+          title={repairDetails}
+          aria-label={`Repair ${name}`}
+          onClick={() => setError(repairDefence())}
+          className="rounded border border-accent/60 px-1 text-accent hover:bg-accent/15 disabled:cursor-not-allowed disabled:border-line disabled:text-faint disabled:hover:bg-transparent"
+        >
+          Repair
+        </button>
+      )}
+      {!atMax && !damaged && (
         <button
           type="button"
           disabled={over || reason !== null}

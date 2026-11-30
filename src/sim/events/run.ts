@@ -1,5 +1,6 @@
 import { EVENT_KINDS, EVENT_RULES, FINDABLE_ITEM_IDS, ITEMS, type FacilityId } from '@/content';
 import { addItem, ensureEquipped, equippedWeapon, type InventoryStack } from '../humans';
+import { staticDefenceMax } from '../base';
 import { fightScore } from '../encounters';
 import { humansAtBase } from '../transfer';
 import { addLog } from '../log';
@@ -16,7 +17,7 @@ import { eventsBetween, type ScheduledEvent } from './schedule';
  *
  *   - A caravan arrives with goods for sale (GameState.caravan) and leaves
  *     after its stay. Trading: trade.ts.
- *   - A horde attack or raid hits the base's fortification, then its
+ *   - A horde attack or raid hits the base's Static Defence, then its
  *     defenders and their weapons (see attack()). If it gets through, the
  *     base falls: everyone is lost and the run is over.
  *   - With a Watchtower built, each event is logged as a warning
@@ -98,7 +99,7 @@ export function runEvents(draft: GameState): void {
 
 /**
  * A horde attack or raid hits the base. Its strength is taken, in order:
- *   1. off the base's own fortification (that loss stays);
+ *   1. off the Static Defence (that loss stays until it's repaired);
  *   2. by the fight scores of everyone at the base (for this attack only);
  *   3. anything left wears down the equipped weapons of those at the base,
  *      spread evenly, one point at a time across weapons with durability
@@ -113,8 +114,8 @@ function attack(draft: GameState, event: ScheduledEvent): void {
   const log = (message: string, tone: 'warn' | 'danger') =>
     addLog(draft, { turn: draft.turnsElapsed, tone, message });
 
-  const own = Math.min(draft.base.fortification, strength);
-  draft.base.fortification -= own;
+  const own = Math.min(draft.base.staticDefence, strength);
+  draft.base.staticDefence -= own;
   const defenders = humansAtBase(draft);
   const fought = Math.min(
     defenders.reduce((sum, h) => sum + fightScore(h).result, 0),
@@ -137,9 +138,9 @@ function attack(draft: GameState, event: ScheduledEvent): void {
     for (const h of armed) h.inventory = ensureEquipped(h.inventory);
     const worn = strength - own - fought;
     log(
-      `${who} attacked the base (strength ${strength}). The walls took ${own}, the defenders ${fought}` +
+      `${who} attacked the base (strength ${strength}). The Static Defence took ${own}, the defenders ${fought}` +
         (worn > 0 ? `, and their weapons ${worn} wear.` : '.') +
-        ` ${draft.base.fortification} fortification left.`,
+        ` Static Defence ${draft.base.staticDefence}/${staticDefenceMax(draft)} left.`,
       'warn',
     );
     return;

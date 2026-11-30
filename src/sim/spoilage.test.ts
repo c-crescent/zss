@@ -83,7 +83,7 @@ describe('spoilFood', () => {
     const water = ITEMS.waterBottle.expiresInTurns;
     let g: GameState = {
       ...start,
-      base: { ...start.base, fortification: 100_000 },
+      base: { ...start.base, staticDefence: 100_000 },
       // Water spoils fastest of the starting food; store some that spoils mid-test.
       baseInventory: addItem(start.baseInventory, 'waterBottle', 5, -water + 20),
     };

@@ -83,7 +83,7 @@ describe('refreshLocationsWeekly', () => {
   });
 
   it('over several weeks of play, always has 10 locations with unique ids, rerolled weekly', () => {
-    let g: GameState = { ...game, base: { ...game.base, fortification: 100_000 } };
+    let g: GameState = { ...game, base: { ...game.base, staticDefence: 100_000 } };
     let lastIds = g.locations.map((l) => l.id).join();
     for (let i = 0; i < 5 * WEEK; i++) {
       g = resolveTurn(g);

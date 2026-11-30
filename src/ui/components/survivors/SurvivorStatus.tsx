@@ -31,12 +31,8 @@ export function SurvivorStatus({ humanId }: { humanId: HumanId }) {
   if (building) {
     const left = constructionTurnsLeft(game, building);
     tone = 'building';
-    title = `Building ${FACILITIES[building.facility].name}`;
+    title = `${building.repair ? 'Repairing' : 'Building'} ${FACILITIES[building.facility].name}`;
     detail = left === null ? undefined : `${duration(left)} left`;
-  } else if (where.type === 'base' && game.base.fortifierIds.includes(humanId)) {
-    tone = 'building';
-    title = 'Fortifying the base';
-    detail = undefined;
   } else if (where.type === 'base' && game.base.cooking?.cookId === humanId) {
     tone = 'building';
     title = 'Cooking';

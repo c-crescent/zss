@@ -48,12 +48,11 @@ function withEngineering(h: Human, value: number): Human {
 const latrine = (game: GameState) => game.base.construction.find((c) => c.facility === 'latrine');
 
 describe('a new base', () => {
-  it('starts named Base, with 10 survivor slots, no fortification and no facilities', () => {
+  it('starts named Base, with 10 survivor slots, no Static Defence and no facilities', () => {
     expect(newGame('BUILD').base).toEqual({
       name: 'Base',
       survivorSlots: 10,
-      fortification: 0,
-      fortifierIds: [],
+      staticDefence: 0,
       facilities: [],
       builtAtTurn: {},
       levels: {},

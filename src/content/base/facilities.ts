@@ -15,7 +15,8 @@ import type { ItemId } from '../items';
  *
  * `description` says what each is for. Facilities with gameplay effects so
  * far: Kitchen (cooking, src/content/cooking.ts), Watchtower (sees events
- * coming), and the ones in FACILITY_EFFECTS below. To add one, copy an
+ * coming), and the ones in FACILITY_EFFECTS below (Static Defence: the
+ * base's own fortification, src/sim/base/staticDefence.ts). To add one, copy an
  * entry below.
  */
 
@@ -45,6 +46,14 @@ export interface FacilityDef {
 }
 
 export const FACILITIES = {
+  staticDefence: {
+    name: 'Static Defence',
+    description:
+      'Walls and barricades: 100 fortification per level (up to level 10). Attacks wear it down first; a builder can repair it.',
+    cost: { wood: 20, components: 10 },
+    buildTurns: 8,
+    maxLevel: 10,
+  },
   parkingArea: {
     name: 'Parking Area',
     description: 'Room for 3 more vehicles at the base with each level.',
@@ -146,6 +155,14 @@ export const FACILITY_EFFECTS = {
    * `extraTrauma` more trauma.
    */
   clinic: { healthMultiplier: 1.25, extraTraumaLevel: 2, extraTrauma: 1 },
+  /**
+   * Static Defence: the base's own fortification. Each level adds
+   * `pointsPerLevel` (the new level comes at full strength). Attacks take it
+   * off first. Repairing is a job for one builder at the base: up to
+   * `repairPerTurn` points a turn, using 1 of each construction material for
+   * every `repairPointsPerMaterial` points (rounded up).
+   */
+  staticDefence: { pointsPerLevel: 100, repairPerTurn: 100, repairPointsPerMaterial: 10 },
   /** Each level adds this many parking spaces to BASE_RULES.startingParkingSpaces. */
   parkingArea: { spacesPerLevel: 3 },
   /** Survivors resting at the base gain this many times the usual stamina. */
@@ -175,6 +192,7 @@ export const FACILITY_EFFECTS = {
 } as const satisfies {
   well: { item: ItemId; perTurn: number };
   clinic: { healthMultiplier: number; extraTraumaLevel: number; extraTrauma: number };
+  staticDefence: { pointsPerLevel: number; repairPerTurn: number; repairPointsPerMaterial: number };
   parkingArea: { spacesPerLevel: number };
   sleepingArea: { restStaminaMultiplier: number };
   diningArea: { foodRestoresMultiplier: number };

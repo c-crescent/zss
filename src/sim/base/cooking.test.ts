@@ -8,7 +8,6 @@ import type { Rng } from '../rng';
 import { deserialize, serialize } from '../save';
 import type { GameState } from '../state';
 import { resolveTurn } from '../turn';
-import { canFortify } from './fortify';
 import {
   cancelCooking,
   canStartCooking,
@@ -87,7 +86,7 @@ describe('starting to cook', () => {
     expect(canStartCooking(withMeal, 'h1', ['simpleMeal'])).toBe('Simple Meal can’t be cooked.');
   });
 
-  it('allows only one cook, who is busy and can’t be sent out, build or fortify', () => {
+  it('allows only one cook, who is busy and can’t be sent out or build', () => {
     const g = startCooking(kitchenGame(), 'h1', ['cannedBeans']);
     expect(g.base.cooking).toEqual({ cookId: 'h1', ingredients: ['cannedBeans'] });
     expect(canStartCooking(g, 'h2', ['riceBag'])).toBe('Someone is already cooking.');
@@ -95,7 +94,6 @@ describe('starting to cook', () => {
     const location = g.locations[0];
     if (!location) throw new Error('no locations');
     expect(canAssign(g, 'h1', location.id, 'scout')).toMatch(/is cooking/);
-    expect(canFortify(g, 'h1')).toMatch(/is cooking/);
   });
 
   it('can be cancelled without using anything', () => {
