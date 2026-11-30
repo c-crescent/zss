@@ -7,9 +7,9 @@ import { ZOMBIE_TIERS } from './zombies';
 
 describe('location content', () => {
   it('has ranges where min <= max', () => {
-    const { distance, categories, itemStacks, itemQuantity } = LOCATION_RULES;
+    const { distance, categories } = LOCATION_RULES;
     expect(LOCATION_RULES.count).toBeGreaterThan(0);
-    for (const r of [distance, categories, itemStacks, itemQuantity]) {
+    for (const r of [distance, categories]) {
       expect(r.min).toBeLessThanOrEqual(r.max);
     }
     expect(LOCATION_RULES.distance.min).toBeGreaterThanOrEqual(1);

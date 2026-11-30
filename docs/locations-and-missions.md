@@ -34,8 +34,13 @@ changes.
   has a `categories` table of weights (item category → number; only the
   ratios within a type matter; leave a category out for never). A location
   picks `LOCATION_RULES.categories` of them without replacement, weighted,
-  gets one stack of each, and fills the other stacks by the same weights
-  (`generateLocation` / `rollItems`, `src/sim/locations/generate.ts`).
+  then for each rolls a total of 1 up to `categoryMax()` items, each a
+  random item of that category (so spread over item types and stacks;
+  `rollItems`, `src/sim/locations/generate.ts`). The maximum is the
+  category's `maxPerLocation` (`src/content/items/categories.ts`: food 5,
+  material 10, medicine 4, weapon 2, consumable 2, vehicle 1) plus the type's
+  weight for it, so a Supermarket has up to 5 + 11 = 16 food and a Pharmacy
+  up to 5 + 2 = 7; vehicles have `weightRaisesMax: false` and stay at 1.
   Edit the numbers by hand to rebalance; changing them changes what every
   existing seed generates.
 - **Missions** (`src/sim/missions/`): the player assigns survivors with a

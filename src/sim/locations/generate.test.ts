@@ -1,4 +1,12 @@
-import { ITEMS, LOCATION_RULES, typeCategories, ZOMBIE_TIER_IDS, ZOMBIE_TIERS } from '@/content';
+import {
+  ITEMS,
+  LOCATION_RULES,
+  categoryMax,
+  LOCATION_TYPE_IDS,
+  typeCategories,
+  ZOMBIE_TIER_IDS,
+  ZOMBIE_TIERS,
+} from '@/content';
 import { distanceWeight, zombieWeight } from './difficulty';
 import { generateLocations, hasSignsOfSurvivors, itemCategories } from './generate';
 import { LocationSchema } from './schema';
@@ -171,5 +179,43 @@ describe('distance and horde guarantees and weights', () => {
     expect(share(late, (l) => l.distance === 5)).toBeGreaterThan(
       share(early, (l) => l.distance === 5),
     );
+  });
+});
+
+describe('item totals per category', () => {
+  const total = (l: ReturnType<typeof allLocations>[number], c: string) =>
+    l.hidden.items
+      .filter((s) => ITEMS[s.item].category === c)
+      .reduce((sum, s) => sum + s.quantity, 0);
+
+  it('never exceeds the maximum for the category and location type', () => {
+    for (const l of allLocations()) {
+      for (const c of [
+        'food',
+        'weapon',
+        'medicine',
+        'consumable',
+        'vehicle',
+        'material',
+      ] as const) {
+        expect(total(l, c)).toBeLessThanOrEqual(categoryMax(l.type, c));
+      }
+    }
+  });
+
+  it('has the agreed maximums', () => {
+    expect(categoryMax('supermarket', 'food')).toBe(16);
+    expect(categoryMax('pharmacy', 'food')).toBe(7);
+    expect(categoryMax('policeStation', 'food')).toBe(0);
+    for (const t of LOCATION_TYPE_IDS) expect(categoryMax(t, 'vehicle')).toBeLessThanOrEqual(1);
+    expect(categoryMax('policeStation', 'weapon')).toBeGreaterThanOrEqual(2);
+  });
+
+  it('reaches the maximum sometimes, and never gives a police station food', () => {
+    const locs = allLocations();
+    const supermarkets = locs.filter((l) => l.type === 'supermarket');
+    expect(Math.max(...supermarkets.map((l) => total(l, 'food')))).toBeGreaterThan(10);
+    for (const l of locs.filter((l) => l.type === 'policeStation'))
+      expect(total(l, 'food')).toBe(0);
   });
 });

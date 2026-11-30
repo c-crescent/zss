@@ -15,15 +15,24 @@
 
 export interface ItemCategoryDef {
   name: string;
+  /**
+   * The most items (all stacks together) of this category a location can
+   * start with, before its type's bonus. A location type's weight for the
+   * category (src/content/locations/locationTypes.ts) is added on top, so
+   * e.g. food 5 + Supermarket weight 11 = up to 16 food there.
+   */
+  maxPerLocation: number;
+  /** Set to false so the type's weight doesn't raise the maximum (vehicles stay at 1). */
+  weightRaisesMax?: boolean;
 }
 
 export const ITEM_CATEGORIES = {
-  consumable: { name: 'Consumable' },
-  material: { name: 'Material' },
-  weapon: { name: 'Weapon' },
-  food: { name: 'Food' },
-  vehicle: { name: 'Vehicle' },
-  medicine: { name: 'Medicine' },
+  consumable: { name: 'Consumable', maxPerLocation: 2 },
+  material: { name: 'Material', maxPerLocation: 10 },
+  weapon: { name: 'Weapon', maxPerLocation: 2 },
+  food: { name: 'Food', maxPerLocation: 5 },
+  vehicle: { name: 'Vehicle', maxPerLocation: 1, weightRaisesMax: false },
+  medicine: { name: 'Medicine', maxPerLocation: 4 },
 } as const satisfies Record<string, ItemCategoryDef>;
 
 export type ItemCategoryId = keyof typeof ITEM_CATEGORIES;

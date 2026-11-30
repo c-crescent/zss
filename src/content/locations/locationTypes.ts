@@ -1,4 +1,4 @@
-import type { ItemCategoryId } from '../items';
+import { ITEM_CATEGORIES, type ItemCategoryId } from '../items';
 
 /**
  * LOCATION TYPES
@@ -13,6 +13,10 @@ import type { ItemCategoryId } from '../items';
  * A bigger weight makes the category:
  *   - more likely to be one of the few categories a location has, and
  *   - more likely to get the extra item stacks beyond one per category.
+ * The weight is also added to the category's `maxPerLocation` (see
+ * src/content/items/categories.ts) to give the most items of it a location of
+ * this type can start with: Supermarket food 11 + 5 = up to 16, Pharmacy food
+ * 2 + 5 = up to 7. Weight-less categories (left out or 0) never appear.
  * A category that is left out (or 0) is never found there. Every location
  * has at least one stack of each category it was given, whatever the weights.
  *
@@ -28,37 +32,37 @@ export interface LocationTypeDef {
 export const LOCATION_TYPES = {
   gasStation: {
     name: 'Gas Station',
-    categories: { consumable: 5, material: 3, food: 4, vehicle: 2 },
+    categories: { consumable: 3, material: 3, food: 4, vehicle: 2 },
   },
-  pharmacy: { name: 'Pharmacy', categories: { medicine: 10, food: 2 } },
+  pharmacy: { name: 'Pharmacy', categories: { medicine: 8, food: 2 } },
   supermarket: {
     name: 'Supermarket',
-    categories: { food: 10, medicine: 2, consumable: 4, material: 1 },
+    categories: { food: 11, medicine: 2, consumable: 3, material: 1 },
   },
   hardwareStore: {
     name: 'Hardware Store',
-    categories: { material: 10, consumable: 5, weapon: 2 },
+    categories: { material: 10, consumable: 4, weapon: 1 },
   },
   policeStation: {
     name: 'Police Station',
-    categories: { weapon: 8, medicine: 3, vehicle: 2 },
+    categories: { weapon: 4, medicine: 3, vehicle: 2 },
   },
   school: {
     name: 'School',
-    categories: { food: 6, medicine: 3, consumable: 4, material: 2 },
+    categories: { food: 6, medicine: 2, consumable: 2, material: 2 },
   },
   hospital: { name: 'Hospital', categories: { medicine: 10, food: 2 } },
   house: {
     name: 'House',
-    categories: { food: 6, medicine: 3, consumable: 4, material: 2, weapon: 1 },
+    categories: { food: 6, medicine: 2, consumable: 3, material: 2, weapon: 1 },
   },
   farm: {
     name: 'Farm',
-    categories: { food: 10, consumable: 3, material: 3, vehicle: 1 },
+    categories: { food: 10, consumable: 2, material: 3, vehicle: 1 },
   },
   campsite: {
     name: 'Campsite',
-    categories: { food: 6, consumable: 5, material: 3, weapon: 1 },
+    categories: { food: 6, consumable: 3, material: 3, weapon: 1 },
   },
 } as const satisfies Record<string, LocationTypeDef>;
 
@@ -76,4 +80,16 @@ export function typeCategories(type: LocationTypeId): ItemCategoryId[] {
 export function categoryWeight(type: LocationTypeId, category: ItemCategoryId): number {
   const table: LocationTypeDef['categories'] = LOCATION_TYPES[type].categories;
   return table[category] ?? 0;
+}
+
+/**
+ * The most items (all stacks together) of `category` a location of `type`
+ * can start with: the category's own maximum plus the type's weight for it
+ * (unless the category's `weightRaisesMax` is false). 0 if not found there.
+ */
+export function categoryMax(type: LocationTypeId, category: ItemCategoryId): number {
+  const weight = categoryWeight(type, category);
+  if (weight <= 0) return 0;
+  const def: { maxPerLocation: number; weightRaisesMax?: boolean } = ITEM_CATEGORIES[category];
+  return def.maxPerLocation + (def.weightRaisesMax === false ? 0 : weight);
 }

@@ -36,11 +36,7 @@ export const LOCATION_RULES = {
   /** How many of the location type's item categories a location has, inclusive. */
   categories: { min: 1, max: 3 },
 
-  /** Number of different items (stacks) found at a location, inclusive. */
-  itemStacks: { min: 2, max: 5 },
-
-  /** How many of each item, inclusive. */
-  itemQuantity: { min: 1, max: 4 },
+  // How many items of each category a location has: see categoryMax() in locationTypes.ts.
 
   /**
    * Chance (0–1) that another survivor is present, at locations whose zombie

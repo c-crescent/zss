@@ -1,5 +1,4 @@
 - [ ] Add more pre-built facilities as base packages for game creation.
-- [ ] Fix item stack spawn at locations. Fewer weapons, more foods etc.
 - [ ] Implement Watchtower upgrade to get a warning even futher ahead.
 - [ ] Sleeping Area upgrade to also heals more stress.
 - [ ] Implement Workshop. Workshop allows crating of weapons using materials over time. Requires generator.

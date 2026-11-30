@@ -10,9 +10,11 @@ import {
   PLACE_NAMES,
   ZOMBIE_TIER_IDS,
   ZOMBIE_TIERS,
+  categoryMax,
   categoryWeight,
   typeCategories,
   type ItemCategoryId,
+  type LocationTypeId,
   type ZombieTierId,
 } from '@/content';
 import { addItem, generateHuman, type InventoryStack } from '../humans';
@@ -102,7 +104,7 @@ export function generateLocation(
     rng.int(LOCATION_RULES.categories.min, LOCATION_RULES.categories.max),
     weight,
   );
-  const items = rollItems(rng, categories, weight, weekStartTurn(week));
+  const items = rollItems(rng, type, categories, weekStartTurn(week));
 
   // Hidden: zombies, then maybe another survivor.
   const rolledZombies = rng.pickWeighted(ZOMBIE_TIER_IDS, (z) => zombieWeight(z, week));
@@ -120,29 +122,25 @@ export function generateLocation(
 }
 
 /**
- * Rolls item stacks so that every chosen category is represented at least
- * once, then fills the remaining stacks from the chosen categories, the
- * more likely ones (by the location type's weights) more often.
+ * Rolls the items: for each chosen category, a total of 1 up to its maximum
+ * at this location type (categoryMax: the category's own maximum plus the
+ * type's weight), each item a random one of the category, so the total is
+ * spread over item types and stacks.
  */
 function rollItems(
   rng: Rng,
+  type: LocationTypeId,
   categories: readonly ItemCategoryId[],
-  weight: (category: ItemCategoryId) => number,
   turn: number,
 ): InventoryStack[] {
-  const inCategory = (c: ItemCategoryId) =>
-    FINDABLE_ITEM_IDS.filter((i) => ITEMS[i].category === c);
-  const { itemStacks, itemQuantity } = LOCATION_RULES;
-  const stackCount = Math.max(categories.length, rng.int(itemStacks.min, itemStacks.max));
-
   let items: InventoryStack[] = [];
-  for (let i = 0; i < stackCount; i++) {
-    const category = i < categories.length ? categories[i] : rng.pickWeighted(categories, weight);
-    if (!category) continue;
-    const item = rng.pick(inCategory(category));
-    const quantity = rng.int(itemQuantity.min, itemQuantity.max);
-    // Vehicles come one at a time; food starts its shelf life when the week begins.
-    items = addItem(items, item, ITEMS[item].category === 'vehicle' ? 1 : quantity, turn);
+  for (const category of categories) {
+    const options = FINDABLE_ITEM_IDS.filter((i) => ITEMS[i].category === category);
+    const total = rng.int(1, Math.max(1, categoryMax(type, category)));
+    for (let n = 0; n < total; n++) {
+      // Food starts its shelf life when the week begins.
+      items = addItem(items, rng.pick(options), 1, turn);
+    }
   }
   return items;
 }
