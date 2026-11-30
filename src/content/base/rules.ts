@@ -3,10 +3,13 @@ import type { ConstructionMaterial } from './facilities';
 /**
  * BASE RULES
  *
- * The numbers that shape the base. (The base's name and its random starting
- * supplies are in src/content/locations/rules.ts, under BASE.)
+ * The numbers that shape the base. (The base's starting name and its random
+ * starting supplies are in src/content/locations/rules.ts, under BASE.)
  */
 export const BASE_RULES = {
+  /** Longest name the player can give the base, in characters. */
+  maxNameLength: 30,
+
   /** How many survivors can live at the base at once, at the start of a run. */
   startingSurvivorSlots: 10,
 

@@ -1,4 +1,4 @@
-import { BASE } from '@/content';
+import { useState } from 'react';
 import { humansOnMissions, totalFortification, totalItems } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { stackKey } from '../../itemLabels';
@@ -12,6 +12,7 @@ import { FortificationTip } from './FortificationTip';
 import { FortifySection } from './FortifySection';
 import { Tip } from '../Tip';
 import { MaterialCounts } from './MaterialCounts';
+import { RenameBase } from './RenameBase';
 
 interface BasePanelProps {
   open: boolean;
@@ -28,12 +29,18 @@ export function BasePanel({ open, onOpenChange }: BasePanelProps) {
   const away = humansOnMissions(game);
   const home = game.humans.filter((h) => !away.has(h.id));
   const items = game.baseInventory;
+  const [renaming, setRenaming] = useState(false);
 
   return (
     <PopupPanel
       open={open}
-      onOpenChange={onOpenChange}
-      title={BASE.name}
+      onOpenChange={(next) => {
+        if (!next) setRenaming(false);
+        onOpenChange(next);
+      }}
+      // While renaming, the form stands in for the name; the title stays for screen readers.
+      title={renaming ? <span className="sr-only">{game.base.name}</span> : game.base.name}
+      titleAction={<RenameBase editing={renaming} onEditingChange={setRenaming} />}
       subtitle={
         <span className="flex flex-wrap gap-x-4">
           <span>

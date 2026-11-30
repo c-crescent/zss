@@ -3,7 +3,6 @@ import { itemDef } from '@/content';
 import {
   canTakeFromBase,
   GAME_OVER_REASON,
-  fullName,
   humansAtBase,
   maxReceivable,
   type InventoryStack,
@@ -13,6 +12,7 @@ import { middleAmount } from '../../itemLabels';
 import { AmountPicker } from './AmountPicker';
 import { MoveFooter, MovePopover } from './MovePopover';
 import { TransferIcon } from './TransferIcon';
+import { SurvivorName } from '../survivors/SurvivorName';
 
 interface BaseMoveButtonProps {
   stack: InventoryStack;
@@ -85,7 +85,9 @@ export function BaseMoveButton({ stack, stackIndex }: BaseMoveButtonProps) {
                 onChange={() => setHumanId(h.id)}
                 className="accent-accent"
               />
-              <span className="flex-1">{fullName(h)}</span>
+              <span className="flex-1">
+                <SurvivorName human={h} />
+              </span>
               <span className="text-xs text-muted tabular-nums">
                 {most === 0 ? "can't carry" : stack.quantity > 1 ? `up to ${most}` : ''}
               </span>

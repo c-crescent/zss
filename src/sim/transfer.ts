@@ -1,5 +1,5 @@
 import { produce } from 'immer';
-import { BASE, ITEM_RULES, itemDef } from '@/content';
+import { ITEM_RULES, itemDef } from '@/content';
 import {
   ensureEquipped,
   addStack,
@@ -33,11 +33,11 @@ export type ItemDestination =
  * mission this turn hasn't left yet, so they're still at the base.
  */
 export function itemDestination(
-  state: Pick<GameState, 'missions' | 'locations' | 'turnsElapsed'>,
+  state: Pick<GameState, 'missions' | 'locations' | 'turnsElapsed' | 'base'>,
   humanId: HumanId,
 ): ItemDestination | null {
   const where = whereabouts(state, [], humanId);
-  if (where.type === 'base') return { type: 'base', name: BASE.name };
+  if (where.type === 'base') return { type: 'base', name: state.base.name };
   if (where.type === 'mission' && where.phase === 'onSite' && where.mission.kind === 'visit') {
     return { type: 'location', name: where.location.name, location: where.location };
   }
@@ -46,7 +46,7 @@ export function itemDestination(
 
 /** Why a survivor can't put items down right now, or null if they can. */
 export function canTransfer(
-  state: Pick<GameState, 'missions' | 'locations' | 'turnsElapsed'>,
+  state: Pick<GameState, 'missions' | 'locations' | 'turnsElapsed' | 'base'>,
   humanId: HumanId,
 ): string | null {
   if (itemDestination(state, humanId)) return null;

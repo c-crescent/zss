@@ -43,14 +43,14 @@ const renderRow = (h: Human = human) => {
 /** Renders a survivor's card and opens their panel (full details). */
 const renderCard = (h: Human = human) => {
   const result = renderRow(h);
-  fireEvent.click(screen.getByRole('button', { name: new RegExp(fullName(h)) }));
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${fullName(h)}`) }));
   return result;
 };
 
 describe('SurvivorCard condensed view', () => {
   it('starts condensed: name, level and status, but no full details', () => {
     renderRow();
-    const row = screen.getByRole('button', { name: new RegExp(fullName(human)) });
+    const row = screen.getByRole('button', { name: new RegExp(`^${fullName(human)}`) });
     expect(row).toHaveAttribute('aria-haspopup', 'dialog');
     expect(screen.getByTestId('survivor-status')).toHaveTextContent('At Base');
     expect(screen.queryByRole('list', { name: 'Skills' })).not.toBeInTheDocument();

@@ -1,18 +1,12 @@
 import { useState } from 'react';
 import { itemDef } from '@/content';
-import {
-  alertChance,
-  canLoot,
-  fullName,
-  maxReceivable,
-  type ActiveVisit,
-  type InventoryStack,
-} from '@/sim';
+import { alertChance, canLoot, maxReceivable, type ActiveVisit, type InventoryStack } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
 import { middleAmount } from '../../itemLabels';
 import { AmountPicker } from '../items/AmountPicker';
 import { MoveFooter, MovePopover } from '../items/MovePopover';
 import { Tip } from '../Tip';
+import { SurvivorName } from '../survivors/SurvivorName';
 
 interface LootButtonProps {
   visit: ActiveVisit;
@@ -100,7 +94,9 @@ export function LootButton({ visit, stack, stackIndex }: LootButtonProps) {
                 onChange={() => setHumanId(h.id)}
                 className="accent-accent"
               />
-              <span className="flex-1">{fullName(h)}</span>
+              <span className="flex-1">
+                <SurvivorName human={h} />
+              </span>
               <span className="text-xs text-muted tabular-nums">
                 {most === 0 ? "can't carry" : stack.quantity > 1 ? `up to ${most}` : ''}
               </span>

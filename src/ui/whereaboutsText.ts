@@ -1,12 +1,18 @@
-import { BASE, MISSION_KINDS } from '@/content';
+import { MISSION_KINDS } from '@/content';
 import type { Whereabouts } from '@/sim';
 import { duration } from './format';
 
-/** One-line description of where a survivor is, e.g. "Travelling to Riverside Pharmacy". */
-export function whereaboutsText(where: Whereabouts): { title: string; detail?: string } {
+/**
+ * One-line description of where a survivor is, e.g. "Travelling to Riverside
+ * Pharmacy". `baseName` is the base's current name (GameState.base.name).
+ */
+export function whereaboutsText(
+  where: Whereabouts,
+  baseName: string,
+): { title: string; detail?: string } {
   switch (where.type) {
     case 'base':
-      return { title: `At ${BASE.name}` };
+      return { title: `At ${baseName}` };
     case 'assigned':
       return {
         title: `${MISSION_KINDS[where.order.kind].name}: ${where.location.name}`,

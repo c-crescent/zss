@@ -28,7 +28,7 @@ const survivorCard = () => screen.getByRole('article', { name: fullName(human) }
 const survivorPanel = () => screen.getByRole('dialog', { name: fullName(human) });
 const expand = () =>
   fireEvent.click(
-    within(survivorCard()).getByRole('button', { name: new RegExp(fullName(human)) }),
+    within(survivorCard()).getByRole('button', { name: new RegExp(`^${fullName(human)}`) }),
   );
 /** Opens the base panel (if it isn't open) and returns its inventory list. */
 const baseList = () => {

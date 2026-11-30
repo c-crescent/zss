@@ -33,6 +33,7 @@ export const LOCATION_RULES = {
 /** The player's base: a permanent location where every survivor starts. */
 export const BASE = {
   id: 'base',
+  /** The base's name at the start of a run; the player can rename it. */
   name: 'Base',
   /**
    * Supplies the base starts a new run with: this many different items

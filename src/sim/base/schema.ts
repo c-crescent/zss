@@ -7,6 +7,7 @@ const facilityId = z.enum(FACILITY_IDS as unknown as [FacilityId, ...FacilityId[
 /** Validates the base's properties loaded from a save. */
 export const BaseStateSchema: z.ZodType<BaseState> = z
   .object({
+    name: z.string().trim().min(1).max(BASE_RULES.maxNameLength),
     survivorSlots: z.number().int().min(0),
     fortification: z.number().min(0),
     fortifierIds: z.array(z.string()),

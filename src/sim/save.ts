@@ -20,7 +20,7 @@ import type { GameState } from './state';
  * After release: also add a migration from the previous version to
  * MIGRATIONS, and a test that loads an old-version save.
  */
-export const SAVE_VERSION = 26; // 26: caravans never overlap
+export const SAVE_VERSION = 28; // 28: survivors have a colour tag
 
 export const GameStateSchema = z.object({
   seed: z.string().min(1),

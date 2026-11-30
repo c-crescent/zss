@@ -138,6 +138,7 @@ export function generateHuman(
       trauma: 0,
     },
     trainedSkills,
+    colourTag: null,
     inventory,
   };
 }

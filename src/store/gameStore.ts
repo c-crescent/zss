@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { FacilityId, MissionKindId } from '@/content';
+import type { ColourTagId, FacilityId, MissionKindId } from '@/content';
 import { AUTOSAVE_SLOT, loadGame, saveGame } from '@/persistence/db';
 import {
   acceptNpc,
@@ -8,6 +8,10 @@ import {
   repairWeapon,
   storeMaterials,
   setFortifying,
+  canRenameBase,
+  renameBase,
+  canSetColourTag,
+  setColourTag,
   canTrade,
   canFortify,
   trade,
@@ -83,6 +87,10 @@ interface GameStore {
   intimidateNpc: (locationId: string) => boolean;
   /** Assigns (true) or takes off (false) a survivor fortifying the base. Returns why not, or null. */
   setFortifying: (humanId: HumanId, on: boolean) => string | null;
+  /** Tags a survivor with a colour, or clears it (null). Instant, cosmetic. */
+  setColourTag: (humanId: HumanId, tag: ColourTagId | null) => void;
+  /** Gives the base a new name. Returns why not, or null. Instant. */
+  renameBase: (name: string) => string | null;
   /** Trades with the caravan at the base. Returns why not, or null. Instant. */
   tradeWithCaravan: (offer: TradeOffer) => string | null;
   /** A survivor at base puts every material they carry into storage. Instant. */
@@ -211,6 +219,22 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     const game = setFortifying(get().game, humanId, on);
     // A fortifier stays at the base, so drop any mission they were set up for.
     set({ game, orders: on ? unassignFromOrders(get().orders, humanId) : get().orders });
+    void saveGame(AUTOSAVE_SLOT, game);
+    return null;
+  },
+
+  setColourTag: (humanId, tag) => {
+    if (canSetColourTag(get().game, humanId, tag)) return;
+    const game = setColourTag(get().game, humanId, tag);
+    set({ game });
+    void saveGame(AUTOSAVE_SLOT, game);
+  },
+
+  renameBase: (name) => {
+    const error = canRenameBase(get().game, name);
+    if (error) return error;
+    const game = renameBase(get().game, name);
+    set({ game });
     void saveGame(AUTOSAVE_SLOT, game);
     return null;
   },

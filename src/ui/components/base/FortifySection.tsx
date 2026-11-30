@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { BASE_RULES } from '@/content';
 import { canFortify, fullName, humansAtBase } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
+import { SurvivorName } from '../survivors/SurvivorName';
 
 /**
  * In the base panel: who's fortifying the base (each adds
@@ -32,7 +33,7 @@ export function FortifySection() {
             key={h.id}
             className="flex items-center gap-1 rounded-full bg-accent/20 py-0.5 pr-1 pl-2 text-ink"
           >
-            {fullName(h)}
+            <SurvivorName human={h} />
             <button
               type="button"
               disabled={over}
@@ -68,7 +69,7 @@ export function FortifySection() {
                   onSelect={() => setError(setFortifying(h.id, true))}
                   className="cursor-pointer rounded px-2 py-1 outline-none data-highlighted:bg-accent data-highlighted:text-accent-ink"
                 >
-                  {fullName(h)}
+                  <SurvivorName human={h} />
                 </DropdownMenu.Item>
               ))}
             </DropdownMenu.Content>

@@ -1,4 +1,5 @@
 export * from './attributes';
+export * from './colourTags';
 export * from './genders';
 export * from './names';
 export * from './occupations';

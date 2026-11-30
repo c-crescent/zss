@@ -26,7 +26,7 @@ export function SurvivorStatus({ humanId }: { humanId: HumanId }) {
   const building = where.type === 'base' ? constructionBy(game, humanId) : undefined;
 
   let tone: keyof typeof TONE = where.type;
-  let { title, detail } = whereaboutsText(where);
+  let { title, detail } = whereaboutsText(where, game.base.name);
   if (building) {
     const left = constructionTurnsLeft(game, building);
     tone = 'building';

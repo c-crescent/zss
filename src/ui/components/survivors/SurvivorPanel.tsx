@@ -3,6 +3,7 @@ import { experienceToNextLevel, fullName } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { STAT_LABEL } from '../../labels';
 import { PopupPanel } from '../PopupPanel';
+import { ColourTagPicker } from './ColourTagPicker';
 import { OccupationTag } from './OccupationTag';
 import { SkillAllocator } from './SkillAllocator';
 import { SurvivorDetails } from './SurvivorDetails';
@@ -32,6 +33,7 @@ export function SurvivorPanel() {
       open
       onOpenChange={(open) => !open && closeSurvivor()}
       title={levelUp ? `${fullName(human)}: Level up!` : fullName(human)}
+      titleAction={<ColourTagPicker human={human} />}
       subtitle={
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span>

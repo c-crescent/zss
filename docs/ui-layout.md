@@ -21,12 +21,24 @@ changes.
   built, item count);
   **Open base** opens the base panel (`BasePanel`) with the facilities
   (built, under construction, Build) and the inventory, each scrollable.
+  The card and panel are titled with the base's name. In both, a pencil
+  button beside the name (`RenameBase`; in the panel via `PopupPanel`'s
+  `titleAction`) swaps the name for an inline form (input capped at 30
+  characters, a character count, the refusal reason, Save/Cancel).
   Both show each material's count at a glance (`MaterialCounts`: icon from
   `MATERIAL_ICON` in `labels.ts`, total from `materialBreakdown()` = storage
   plus carried by survivors at the base; the tooltip shows the split).
   Rule of thumb: long lists go in a panel, not on the main board. There is
   **no drag and drop**: survivors are assigned by clicking a location's + and
   picking from a list.
+- **Colour tags:** each survivor row and the survivor panel's title have a
+  chevron button by the name (`ColourTagPicker`): an empty outline until the
+  player picks one of 20 colours from its popover grid (or **No tag** to
+  clear). Once tagged, the filled chevron (`ColourTag`) also leads the name
+  in lists where survivors are picked or shown (`SurvivorName`: assign
+  menus and chips, fortify, builders, move/loot "who carries", the base's
+  Home list, a visit's party, relationships). Colours are `--color-tag-*`
+  tokens; class lookup in `src/ui/colourTagClass.ts`.
 - Bars turn yellow at 50% or less and red at 20% or less (`src/ui/barTone.ts`).
 - Inventories are **displayed** (not stored) in this order
   (`src/ui/sortItems.ts`): firearms, ranged, melee (each by damage, highest

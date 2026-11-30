@@ -1,6 +1,7 @@
 import { fullName, humansOnMissions, statMax, tooHeavyToTravel, type Human } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { STAT_LABEL } from '../../labels';
+import { ColourTagPicker } from './ColourTagPicker';
 import { QuickStats } from './QuickStats';
 import { SurvivorStatus } from './SurvivorStatus';
 
@@ -51,9 +52,13 @@ export function SurvivorCard({ human }: SurvivorCardProps) {
 
   return (
     <article
-      className={`rounded-lg border border-line bg-panel ${away ? 'opacity-80' : ''}`}
+      className={`relative rounded-lg border border-line bg-panel ${away ? 'opacity-80' : ''}`}
       aria-label={fullName(human)}
     >
+      {/* Beside the name, but outside the card's button (buttons can't nest). */}
+      <div className="absolute top-2.5 left-2">
+        <ColourTagPicker human={human} />
+      </div>
       <button
         type="button"
         aria-haspopup="dialog"
@@ -62,7 +67,7 @@ export function SurvivorCard({ human }: SurvivorCardProps) {
       >
         <div className="flex items-center gap-2">
           <h3
-            className={`flex-1 truncate font-semibold ${heavy ? 'text-warn' : ''}`}
+            className={`flex-1 truncate pl-5 font-semibold ${heavy ? 'text-warn' : ''}`}
             title={heavy ?? undefined}
           >
             {fullName(human)}

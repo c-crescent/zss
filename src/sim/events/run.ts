@@ -1,4 +1,4 @@
-import { EVENT_KINDS, EVENT_RULES, ITEM_IDS, ITEMS, BASE, type FacilityId } from '@/content';
+import { EVENT_KINDS, EVENT_RULES, ITEM_IDS, ITEMS, type FacilityId } from '@/content';
 import { addItem, ensureEquipped, equippedWeapon, type InventoryStack } from '../humans';
 import { fightScore } from '../encounters';
 import { humansAtBase } from '../transfer';
@@ -156,7 +156,7 @@ function attack(draft: GameState, event: ScheduledEvent): void {
       name: `${human.info.firstName} ${human.info.lastName}`,
       turn: draft.turnsElapsed,
       cause: event.kind === 'horde' ? 'Consumed when the base fell' : 'Killed when the base fell',
-      place: where.type === 'mission' ? where.location.name : BASE.name,
+      place: where.type === 'mission' ? where.location.name : draft.base.name,
     });
   }
   draft.humans = [];

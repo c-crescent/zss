@@ -67,3 +67,8 @@ yet). This file covers humans.
   every relationship between group members adds its tier's `teamwork`
   (Distant 0 … Partners 4; a pair counts both ways) to the group fight score
   and flee target, and takes it off the alert chance.
+- **Colour tags** (opt-in, cosmetic): `Human.colourTag` is one of the 20
+  `COLOUR_TAGS` (`src/content/humans/colourTags.ts`) or null; every survivor
+  starts untagged. `setColourTag()` (instant, `src/sim/colourTag.ts`) sets or
+  clears it; several survivors may share a colour, and it is refused once
+  the game is over. See [ui-layout.md](ui-layout.md) for where it shows.

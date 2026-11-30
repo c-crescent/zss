@@ -16,6 +16,7 @@ import {
 import { useGameStore } from '@/store/gameStore';
 import { duration } from '../../format';
 import { Tip } from '../Tip';
+import { SurvivorName } from '../survivors/SurvivorName';
 
 interface AssignSlotProps {
   location: Location;
@@ -136,7 +137,7 @@ export function AssignSlot({ location, kind }: AssignSlotProps) {
                         onSelect={() => tryAssign(h.id)}
                         className={`rounded px-2 py-1 outline-none data-highlighted:bg-accent data-highlighted:text-accent-ink ${heavy ? 'text-warn' : 'cursor-pointer'}`}
                       >
-                        {fullName(h)}
+                        <SurvivorName human={h} />
                         {heavy && <span className="ml-1 text-xs">(too heavy)</span>}
                       </DropdownMenu.Item>
                     );
@@ -161,7 +162,7 @@ export function AssignSlot({ location, kind }: AssignSlotProps) {
                 key={id}
                 className="flex items-center gap-1 rounded-full bg-accent/20 py-0.5 pr-1 pl-2 text-xs text-ink"
               >
-                {fullName(human)}
+                <SurvivorName human={human} />
                 <button
                   type="button"
                   onClick={() => unassign(id)}

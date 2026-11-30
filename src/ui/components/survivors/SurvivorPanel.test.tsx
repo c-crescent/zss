@@ -85,7 +85,7 @@ describe('Survivor panel as the level-up panel', () => {
     const name = fullName(survivor('h1'));
     const card = screen.getByRole('article', { name });
     expect(card).toHaveTextContent('+15');
-    fireEvent.click(within(card).getByRole('button', { name: new RegExp(name) }));
+    fireEvent.click(within(card).getByRole('button', { name: new RegExp(`^${name}`) }));
     const panel = screen.getByRole('dialog', { name });
     expect(within(panel).getByTestId('points-left')).toHaveTextContent('15');
   });

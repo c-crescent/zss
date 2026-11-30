@@ -1,4 +1,5 @@
-import { fullName, relationshipTier, type Human } from '@/sim';
+import { relationshipTier, type Human } from '@/sim';
+import { SurvivorName } from './SurvivorName';
 
 interface RelationshipListProps {
   human: Human;
@@ -19,7 +20,9 @@ export function RelationshipList({ human, group }: RelationshipListProps) {
         return (
           <li key={other.id} className="flex justify-between gap-2">
             <span>
-              <span className="text-ink">{fullName(other)}</span>{' '}
+              <span className="text-ink">
+                <SurvivorName human={other} />
+              </span>{' '}
               <span className="text-muted">({relationshipTier(points).name})</span>
             </span>
             <span className="tabular-nums">{points}</span>

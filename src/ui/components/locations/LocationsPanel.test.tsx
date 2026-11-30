@@ -330,7 +330,7 @@ describe('Base inventory and transfers', () => {
   };
   const expand = () =>
     fireEvent.click(
-      within(survivorCard()).getByRole('button', { name: new RegExp(fullName(human)) }),
+      within(survivorCard()).getByRole('button', { name: new RegExp(`^${fullName(human)}`) }),
     );
 
   it('shows the base starting supplies in a scrolling list', () => {

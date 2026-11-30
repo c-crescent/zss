@@ -11,6 +11,7 @@ import { Tip } from '../Tip';
 import { EncounterSection } from './EncounterSection';
 import { LootButton } from './LootButton';
 import { NpcSection } from './NpcSection';
+import { SurvivorName } from '../survivors/SurvivorName';
 
 interface LocationPanelProps {
   visit: ActiveVisit;
@@ -145,7 +146,9 @@ export function LocationPanel({ visit, open, onOpenChange }: LocationPanelProps)
               {party.map((h) => (
                 <li key={h.id} aria-label={fullName(h)} className="rounded border border-line p-2">
                   <div className="flex justify-between text-sm">
-                    <span className="font-medium">{fullName(h)}</span>
+                    <span className="font-medium">
+                      <SurvivorName human={h} />
+                    </span>
                     <span className="text-xs text-muted tabular-nums">
                       HP {h.stats.health}/{statMax(h, 'health')} · Trauma {h.stats.trauma}/
                       {statMax(h, 'trauma')}

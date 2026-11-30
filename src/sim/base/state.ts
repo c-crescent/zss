@@ -1,4 +1,4 @@
-import { BASE_RULES, type ConstructionMaterial, type FacilityId } from '@/content';
+import { BASE, BASE_RULES, type ConstructionMaterial, type FacilityId } from '@/content';
 import type { HumanId } from '../humans';
 
 /**
@@ -6,6 +6,8 @@ import type { HumanId } from '../humans';
  * in GameState.baseInventory.)
  */
 export interface BaseState {
+  /** The base's name, chosen by the player (see renameBase()). */
+  name: string;
   /** How many survivors can live here at once. */
   survivorSlots: number;
   /**
@@ -35,6 +37,7 @@ export interface Construction {
 /** The base at the start of a new run. */
 export function newBase(): BaseState {
   return {
+    name: BASE.name,
     survivorSlots: BASE_RULES.startingSurvivorSlots,
     fortification: BASE_RULES.startingFortification,
     fortifierIds: [],

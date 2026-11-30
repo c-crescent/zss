@@ -22,14 +22,17 @@ const onMission = (
   turnsLeft: number | null,
 ): Whereabouts => ({ type: 'mission', mission: m, location, phase, turnsLeftInPhase, turnsLeft });
 
+/** The text for somewhere away from the base, where the base's name doesn't matter. */
+const text = (where: Whereabouts) => whereaboutsText(where, 'Base');
+
 describe('whereaboutsText', () => {
   it('says when a survivor is at the base', () => {
-    expect(whereaboutsText({ type: 'base' })).toEqual({ title: 'At Base' });
+    expect(whereaboutsText({ type: 'base' }, 'Fort Hope')).toEqual({ title: 'At Fort Hope' });
   });
 
   it('names the mission and place for someone assigned this turn', () => {
     expect(
-      whereaboutsText({
+      text({
         type: 'assigned',
         order: { kind: 'visit', locationId: location.id, humanIds: ['h1'] },
         location,
@@ -38,17 +41,18 @@ describe('whereaboutsText', () => {
   });
 
   it('says travelling or driving on the way there, with time in hours', () => {
-    expect(whereaboutsText(onMission(mission(), 'outbound', 2, 5))).toEqual({
+    expect(text(onMission(mission(), 'outbound', 2, 5))).toEqual({
       title: 'Travelling to Riverside Pharmacy',
       detail: 'Arrives in 12 hours',
     });
-    expect(
-      whereaboutsText(onMission(mission({ outboundByVehicle: true }), 'outbound', 4, 9)),
-    ).toEqual({ title: 'Driving to Riverside Pharmacy', detail: 'Arrives in 1 day' });
+    expect(text(onMission(mission({ outboundByVehicle: true }), 'outbound', 4, 9))).toEqual({
+      title: 'Driving to Riverside Pharmacy',
+      detail: 'Arrives in 1 day',
+    });
   });
 
   it('shows time left while scouting', () => {
-    expect(whereaboutsText(onMission(mission(), 'onSite', 1, 3))).toEqual({
+    expect(text(onMission(mission(), 'onSite', 1, 3))).toEqual({
       title: 'Scouting Riverside Pharmacy',
       detail: '6 hours left',
     });
@@ -56,20 +60,21 @@ describe('whereaboutsText', () => {
 
   it('shows a visit, and a horde fight during one', () => {
     const visit = mission({ kind: 'visit' });
-    expect(whereaboutsText(onMission(visit, 'onSite', null, null))).toEqual({
+    expect(text(onMission(visit, 'onSite', null, null))).toEqual({
       title: 'Visiting Riverside Pharmacy',
     });
-    expect(
-      whereaboutsText(onMission({ ...visit, encounter: { threat: 50 } }, 'onSite', null, null)),
-    ).toEqual({ title: 'Fighting at Riverside Pharmacy', detail: 'The horde is alerted!' });
+    expect(text(onMission({ ...visit, encounter: { threat: 50 } }, 'onSite', null, null))).toEqual({
+      title: 'Fighting at Riverside Pharmacy',
+      detail: 'The horde is alerted!',
+    });
   });
 
   it('says returning or driving back, with time until home', () => {
-    expect(whereaboutsText(onMission(mission(), 'return', 1, 1))).toEqual({
+    expect(text(onMission(mission(), 'return', 1, 1))).toEqual({
       title: 'Returning from Riverside Pharmacy',
       detail: 'Back in 6 hours',
     });
-    expect(whereaboutsText(onMission(mission({ returnByVehicle: true }), 'return', 5, 5))).toEqual({
+    expect(text(onMission(mission({ returnByVehicle: true }), 'return', 5, 5))).toEqual({
       title: 'Driving back from Riverside Pharmacy',
       detail: 'Back in 1 day 6 hours',
     });

@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { BASE, BASE_RULES, FACILITIES } from '@/content';
+import { BASE_RULES, FACILITIES } from '@/content';
 import {
   builderOf,
   constructionTurnsLeft,
   facilitySlotsUsed,
-  fullName,
   humansOnMissions,
   totalItems,
   totalFortification,
@@ -15,7 +14,9 @@ import { BasePanel } from '../base/BasePanel';
 import { BaseEvents } from '../base/BaseEvents';
 import { FortificationTip } from '../base/FortificationTip';
 import { MaterialCounts } from '../base/MaterialCounts';
+import { RenameBase } from '../base/RenameBase';
 import { Tip } from '../Tip';
+import { SurvivorName } from '../survivors/SurvivorName';
 
 /**
  * The base on the main board, kept short: its stats, who is home, how many
@@ -25,6 +26,7 @@ import { Tip } from '../Tip';
 export function BaseCard() {
   const game = useGameStore((s) => s.game);
   const [panelOpen, setPanelOpen] = useState(false);
+  const [renaming, setRenaming] = useState(false);
   const away = humansOnMissions(game);
   const home = game.humans.filter((h) => !away.has(h.id));
   const { survivorSlots, construction } = game.base;
@@ -32,11 +34,15 @@ export function BaseCard() {
   return (
     <article
       className="rounded-lg border border-accent/40 bg-panel p-3"
-      aria-label={BASE.name}
+      aria-label={game.base.name}
       data-testid="location-base"
     >
       <header className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="font-semibold">{BASE.name}</h3>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {/* While renaming, the form stands in for the name; the heading stays for screen readers. */}
+          <h3 className={renaming ? 'sr-only' : 'font-semibold'}>{game.base.name}</h3>
+          <RenameBase editing={renaming} onEditingChange={setRenaming} />
+        </div>
         <MaterialCounts />
         <dl className="flex gap-3 text-xs" aria-label="Base stats">
           <Tip content="Survivors in your group / how many the base can house.">
@@ -74,7 +80,7 @@ export function BaseCard() {
           <ul className="flex flex-wrap gap-1" aria-label="At base">
             {home.map((h) => (
               <li key={h.id} className="rounded bg-raised px-1.5 py-0.5 text-xs">
-                {fullName(h)}
+                <SurvivorName human={h} />
               </li>
             ))}
             {home.length === 0 && <li className="text-xs text-faint">Nobody is home.</li>}

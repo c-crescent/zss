@@ -30,6 +30,28 @@
   --color-slot-afternoon: #6aa7e0;
   --color-slot-evening: #8190d8;
   --color-slot-night: #4a5f93;
+
+  /* Survivor colour tags (src/content/humans/colourTags.ts): distinct on dark panels */
+  --color-tag-red: #e06464;
+  --color-tag-coral: #f08a6c;
+  --color-tag-orange: #f0a050;
+  --color-tag-amber: #e8c050;
+  --color-tag-yellow: #f2e46a;
+  --color-tag-lime: #b8e05a;
+  --color-tag-green: #6cc870;
+  --color-tag-emerald: #3cb88a;
+  --color-tag-teal: #3ab4b0;
+  --color-tag-cyan: #5ad4e8;
+  --color-tag-sky: #78b8f0;
+  --color-tag-blue: #4a80e8;
+  --color-tag-indigo: #7078e0;
+  --color-tag-violet: #9a7ae8;
+  --color-tag-purple: #b864d8;
+  --color-tag-magenta: #e05ad0;
+  --color-tag-pink: #f08ab8;
+  --color-tag-rose: #e05a84;
+  --color-tag-brown: #b08458;
+  --color-tag-silver: #c4ccd8;
 }
 
 :root {

@@ -1,4 +1,4 @@
-import type { AttributeId, GenderId, ItemId, OccupationId, SkillId } from '@/content';
+import type { AttributeId, ColourTagId, GenderId, ItemId, OccupationId, SkillId } from '@/content';
 
 /** Stable id of a human within a run, e.g. "h1". Never reused. */
 export type HumanId = string;
@@ -55,6 +55,12 @@ export interface Human {
    * adds the linked attribute: use skillValue(human, skill) from formulas.ts.
    */
   trainedSkills: Record<SkillId, number>;
+
+  /**
+   * Colour the player tagged this survivor with (a chevron by their name),
+   * or null: untagged. Cosmetic only; see setColourTag().
+   */
+  colourTag: ColourTagId | null;
 
   /**
    * Items carried (see src/content/items), in the order they were picked up.

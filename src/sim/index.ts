@@ -99,6 +99,8 @@ export {
   materialBreakdown,
   materialsAtBase,
   canFortify,
+  canRenameBase,
+  renameBase,
   isFortifying,
   setFortifying,
   totalFortification,
@@ -147,6 +149,7 @@ export {
 export { LOG_LIMIT, type LogEntry } from './log';
 export { activityOf, medicineHealth, type Activity } from './needs';
 export { canApplyMedicine, applyMedicine } from './medicine';
+export { canSetColourTag, setColourTag } from './colourTag';
 export { canEquipWeapon, equipWeapon } from './equip';
 export {
   canSeeEventsComing,

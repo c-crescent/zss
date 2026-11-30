@@ -13,6 +13,7 @@ import {
 import { useGameOver, useGameStore } from '@/store/gameStore';
 import { duration } from '../../format';
 import { Tip } from '../Tip';
+import { SurvivorName } from '../survivors/SurvivorName';
 
 /**
  * One facility being built: its builder (pick one with +; only one at a
@@ -116,7 +117,7 @@ export function ConstructionItem({ construction }: { construction: Construction 
         <span className="text-muted">Builder:</span>
         {builder ? (
           <span className="flex items-center gap-1 rounded-full bg-accent/20 py-0.5 pr-1 pl-2 text-ink">
-            {fullName(builder)}
+            <SurvivorName human={builder} />
             <button
               type="button"
               disabled={over}
@@ -154,7 +155,7 @@ export function ConstructionItem({ construction }: { construction: Construction 
                       onSelect={() => setError(setBuilder(construction.facility, h.id))}
                       className="flex cursor-pointer justify-between gap-3 rounded px-2 py-1 outline-none data-highlighted:bg-accent data-highlighted:text-accent-ink"
                     >
-                      <span>{fullName(h)}</span>
+                      <SurvivorName human={h} />
                       <span className="opacity-70">
                         {duration(buildTime(construction.facility, h).result)}
                       </span>

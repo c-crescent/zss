@@ -7,7 +7,7 @@ the architecture and coding rules. Keep this file up to date when the system
 changes.
 
 - **Base** (`GameState.base`, `src/sim/base/`; numbers in
-  `src/content/base/rules.ts`): survivor slots (start 10), fortification
+  `src/content/base/rules.ts`): a `name`, survivor slots (start 10), fortification
   (start 0), finished `facilities`, and `construction` in progress.
   **Fortification** (`src/sim/base/fortify.ts`): the base defends with
   `totalFortification()` = its own score (`base.fortification`) + the fight
@@ -29,6 +29,13 @@ changes.
   builds one thing at a time and can't be sent on missions while building
   (`canAssign` refuses). `cancelConstruction()` (instant; the UI asks first)
   returns everything in `spent` to the base inventory.
+- **Name:** `base.name` starts as `BASE.name` ("Base",
+  `src/content/locations/rules.ts`). `renameBase()` (instant,
+  `src/sim/base/rename.ts`) trims it; `canRenameBase()` refuses an empty name,
+  one over `BASE_RULES.maxNameLength` (30) characters after trimming, or any
+  rename once the game is over. The name is used wherever the base is named:
+  the Base card and panel titles, "At …" whereabouts, the place in death
+  records and log lines, and item destinations.
 - **Base inventory:** `GameState.baseInventory`, rolled for a new run by
   `startingBaseInventory()` (`src/sim/base/supplies.ts`): random supplies
   (`BASE.startingItems`; no vehicles or materials; each item at most once)

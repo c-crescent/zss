@@ -21,6 +21,7 @@ export {
   setFortifying,
   totalFortification,
 } from './fortify';
+export { canRenameBase, renameBase } from './rename';
 export { BaseStateSchema } from './schema';
 export { newBase, type BaseState, type Construction } from './state';
 export { startingBaseInventory } from './supplies';

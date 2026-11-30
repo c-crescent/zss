@@ -1,4 +1,3 @@
-import { BASE } from '@/content';
 import { addStack, maxStress, maxTrauma, type Human } from './humans';
 import { addLog } from './log';
 import { whereabouts } from './missions';
@@ -53,7 +52,7 @@ export function removeDead(draft: GameState): void {
     }
 
     const name = `${human.info.firstName} ${human.info.lastName}`;
-    const place = location?.name ?? BASE.name;
+    const place = location?.name ?? draft.base.name;
     draft.fallen.push({ name, turn: draft.turnsElapsed, cause, place });
     addLog(draft, {
       turn: draft.turnsElapsed,

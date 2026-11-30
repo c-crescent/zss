@@ -5,6 +5,8 @@ interface PopupPanelProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: ReactNode;
+  /** Shown beside the title, outside it (so it isn't part of the dialog's name), e.g. an edit button. */
+  titleAction?: ReactNode;
   /** Short line under the title. */
   subtitle?: ReactNode;
   /** Buttons along the bottom (a Close button is added unless `closable` is false). */
@@ -22,6 +24,7 @@ export function PopupPanel({
   open,
   onOpenChange,
   title,
+  titleAction,
   subtitle,
   footer,
   closable = true,
@@ -40,7 +43,10 @@ export function PopupPanel({
           className="fixed top-1/2 left-1/2 z-40 flex max-h-[90vh] w-[56rem] max-w-[95vw] -translate-1/2 flex-col rounded-lg border border-line bg-panel shadow-xl"
         >
           <div className="border-b border-line px-5 py-4">
-            <Dialog.Title className="text-lg font-semibold">{title}</Dialog.Title>
+            <div className="flex flex-wrap items-center gap-2">
+              <Dialog.Title className="text-lg font-semibold">{title}</Dialog.Title>
+              {titleAction}
+            </div>
             {subtitle && (
               <Dialog.Description asChild>
                 <div className="mt-1 text-sm text-muted">{subtitle}</div>
