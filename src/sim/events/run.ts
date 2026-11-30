@@ -10,6 +10,7 @@ import { createRng } from '../rng';
 import { deriveSeed, STREAMS } from '../seed';
 import type { GameState } from '../state';
 import { HOURS_PER_TURN } from '../time';
+import { warningTurns } from '../weather';
 import { eventsBetween, type ScheduledEvent } from './schedule';
 
 /**
@@ -41,11 +42,16 @@ export function canSeeEventsComing(state: Pick<GameState, 'base'>): boolean {
 
 /** Events the base can see coming: those in the next few turns, with a watchtower. */
 export function upcomingEvents(
-  state: Pick<GameState, 'seed' | 'turnsElapsed' | 'base'>,
+  state: Pick<GameState, 'seed' | 'turnsElapsed' | 'base' | 'weather'>,
 ): ScheduledEvent[] {
   if (!canSeeEventsComing(state)) return [];
   const now = state.turnsElapsed;
-  return eventsBetween(state.seed, now + 1, now + EVENT_RULES.warning.turnsAhead);
+  return eventsBetween(state.seed, now + 1, now + watchtowerRange(state));
+}
+
+/** How many turns ahead the watchtower sees now (EVENT_RULES.warning.turnsAhead; half in rain). */
+export function watchtowerRange(state: Pick<GameState, 'weather' | 'turnsElapsed'>): number {
+  return warningTurns(state, EVENT_RULES.warning.turnsAhead);
 }
 
 /** A caravan's goods: a few different items, rolled from its own stream. */
@@ -89,13 +95,17 @@ export function runEvents(draft: GameState): void {
     }
   }
 
-  // The watchtower sees what's coming.
+  // The watchtower sees what's coming: each event is warned of once, as soon
+  // as it comes into sight (its range shrinks in rain and grows back after).
   if (canSeeEventsComing(draft)) {
-    const ahead = EVENT_RULES.warning.turnsAhead;
-    for (const event of eventsBetween(draft.seed, now + ahead, now + ahead)) {
+    const horizon = now + watchtowerRange(draft);
+    const from = Math.max(now, draft.warnedUntilTurn) + 1;
+    for (const event of eventsBetween(draft.seed, from, horizon)) {
       const { name } = EVENT_KINDS[event.kind];
-      log(`From the watchtower: ${name.toLowerCase()} in ${ahead * HOURS_PER_TURN} hours.`, 'warn');
+      const hours = (event.turn - now) * HOURS_PER_TURN;
+      log(`From the watchtower: ${name.toLowerCase()} in ${hours} hours.`, 'warn');
     }
+    draft.warnedUntilTurn = Math.max(draft.warnedUntilTurn, horizon);
   }
 }
 

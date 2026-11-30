@@ -4,6 +4,7 @@ import { addStack, fullName, recruitCandidates, startingGroup, type Human } from
 import { startingLocations } from './locations';
 import { deriveSeed, normalizeSeed, STREAMS } from './seed';
 import type { GameState } from './state';
+import { noWeather } from './weather';
 
 /**
  * Starts a new run with the survivors the player recruited (`picks`, from
@@ -54,5 +55,7 @@ export function newGame(
     fallen: [],
     caravan: null,
     radioRecruit: null,
+    weather: noWeather(),
+    warnedUntilTurn: 0,
   };
 }

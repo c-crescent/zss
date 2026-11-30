@@ -34,8 +34,11 @@ changes.
   and took it."), while a horde only wears down the Static Defence and moves
   on, harming nobody ("A horde hit the empty base…"). The player only learns of an event when it
   arrives, unless a Watchtower is built: then `upcomingEvents()` lists the
-  next 6 turns (shown on the Base card and panel) and each is logged 6
-  turns ahead. (Tests that play many turns give the base a huge `staticDefence`
+  next 6 turns (`watchtowerRange`; 3 in rain, see [weather.md](weather.md))
+  on the Base card and panel, and each event is logged once as soon as it
+  comes into range ("in N hours"; `GameState.warnedUntilTurn` remembers how
+  far it has warned, so a range that shrinks and grows back neither repeats
+  nor skips a warning). (Tests that play many turns give the base a huge `staticDefence`
   so an attack can't end the run mid-test.)
   **Escalating difficulty** (`attackStrengthRange`, `schedule.ts`): both
   ends of a horde's strength range grow by `EVENT_RULES.horde.growthPerWeek`

@@ -19,6 +19,7 @@ import { advanceMissions, driveVehicles, startMissions, type MissionOrder } from
 import { withRest } from './rest';
 import { createRng } from './rng';
 import { spoilFood } from './spoilage';
+import { runWeather } from './weather';
 import type { HumanId } from './humans';
 import type { GameState } from './state';
 
@@ -71,6 +72,7 @@ export function resolveTurn(
     // 3. Start of the next turn
     spoilFood(draft);
     refreshLocationsWeekly(draft);
+    runWeather(draft); // weather ends or begins (before the watchtower looks out)
     runEvents(draft); // caravans, horde attacks and raids arriving now
   });
 }

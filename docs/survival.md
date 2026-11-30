@@ -9,7 +9,9 @@ changes.
 - Health, stamina, hunger and thirst count **down** (max = fine; everyone
   starts full). Stress and trauma count **up** (0 = fine).
 - **Survival** (`src/sim/needs.ts`; numbers in `src/content/survival.ts`).
-  Turn phases, in order: `applyNeeds` (every turn −1 hunger, −7 thirst;
+  Turn phases, in order: `applyNeeds` (every turn −1 hunger, −7 thirst (9 in
+  a heat wave; rain adds 1 to travelling's stamina cost: see
+  [weather.md](weather.md));
   busy survivors per `activityOf` — travelling, scouting, fighting,
   building — lose 5 stamina (double when fighting, only 1 when travelling by
   vehicle: `drivingStaminaCost`, activity `driving`, and the experience earned

@@ -5,6 +5,7 @@ import type { FallenSurvivor } from './deaths';
 import type { Caravan } from './events';
 import type { LogEntry } from './log';
 import type { Mission } from './missions';
+import type { WeatherState } from './weather';
 
 /**
  * The complete game state. Rules for anything stored here:
@@ -41,4 +42,11 @@ export interface GameState {
   caravan: Caravan | null;
   /** A survivor who answered the radio tower's call, waiting at the base for an answer, or null (see base/radio.ts). */
   radioRecruit: Human | null;
+  /** The weather now, and when the last one ended (see weather.ts). */
+  weather: WeatherState;
+  /**
+   * The latest turn whose base events the watchtower has already warned of
+   * (so each is warned of once, however far it sees; see events/run.ts).
+   */
+  warnedUntilTurn: number;
 }

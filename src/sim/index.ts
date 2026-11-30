@@ -199,6 +199,14 @@ export {
 } from './needs';
 export { canApplyMedicine, applyMedicine } from './medicine';
 export { canRest, idleThisTurn, setRestOrder, withAutoRest } from './rest';
+export {
+  isWeather,
+  warningTurns,
+  weatherNow,
+  weatherTurnsLeft,
+  type Weather,
+  type WeatherState,
+} from './weather';
 export { storageCapacity, storageRoom, storageWeight, storedWeight } from './storage';
 export { canEatFood, consumedVerb, eatFood, foodGain, isDrink } from './eat';
 export { canSetColourTag, setColourTag } from './colourTag';

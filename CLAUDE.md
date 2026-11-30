@@ -20,6 +20,7 @@ line here, for a new system).
 - [locations-and-missions.md](docs/locations-and-missions.md): The weekly map, scouting, missions, vehicles, visits.
 - [encounters.md](docs/encounters.md): Looting, alerts, horde fights, teamwork and Luck, other survivors (NPCs).
 - [events.md](docs/events.md): Caravans, horde attacks, raids, the Watchtower, trading.
+- [weather.md](docs/weather.md): Random weather (rain, heat waves): when it comes, what it does, the badge by the clock.
 - [ui-layout.md](docs/ui-layout.md): Board layout, survivor list and panels, bar colours, inventory and skill display order.
 
 The order of the turn phases across all systems is set in `runPhases`

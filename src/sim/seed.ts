@@ -88,4 +88,6 @@ export const STREAMS = {
   packages: 'packages',
   /** Survivors answering the radio tower's call: one sub-stream per turn, `radio/turn12`. */
   radio: 'radio',
+  /** Weather: one sub-stream per turn, `weather/turn12` (the chance, then kind and length). */
+  weather: 'weather',
 } as const;

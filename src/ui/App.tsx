@@ -12,6 +12,7 @@ import { SurvivorRoster } from './components/survivors/SurvivorRoster';
 import { Tip } from './components/Tip';
 import { EndTurnButton } from './components/EndTurnButton';
 import { TimeCounter } from './components/TimeCounter';
+import { WeatherBadge } from './components/WeatherBadge';
 
 export function App() {
   const loadAutosave = useGameStore((s) => s.loadAutosave);
@@ -30,6 +31,7 @@ export function App() {
         <header className="flex items-center justify-between gap-6 rounded-lg border border-line bg-panel px-5 py-4">
           <div className="flex items-center gap-4">
             <TimeCounter />
+            <WeatherBadge />
             <GameMenu />
           </div>
           <div className="flex min-w-0 items-center gap-5">
