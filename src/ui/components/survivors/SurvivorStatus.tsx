@@ -33,6 +33,10 @@ export function SurvivorStatus({ humanId }: { humanId: HumanId }) {
     tone = 'building';
     title = `${building.repair ? 'Repairing' : 'Building'} ${FACILITIES[building.facility].name}`;
     detail = left === null ? undefined : `${duration(left)} left`;
+  } else if (where.type === 'base' && game.base.traineeId === humanId) {
+    tone = 'building';
+    title = 'Training';
+    detail = undefined;
   } else if (where.type === 'base' && game.base.cooking?.cookId === humanId) {
     tone = 'building';
     title = 'Cooking';

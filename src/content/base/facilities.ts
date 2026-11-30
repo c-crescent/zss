@@ -119,9 +119,11 @@ export const FACILITIES = {
   },
   trainingArea: {
     name: 'Training Area',
-    description: 'Practise fighting and fitness.',
+    description:
+      'One survivor at the base can train: 3× the stamina a turn, for twice the experience per point. Level 2: after each turn of training, a small chance (better with Luck) to raise a random attribute.',
     cost: { wood: 8, components: 4 },
     buildTurns: 6,
+    maxLevel: 2,
   },
   generator: {
     name: 'Generator',
@@ -197,6 +199,21 @@ export const FACILITY_EFFECTS = {
    * gain `relationshipBonus` towards each other.
    */
   watchtower: { radioLevel: 2, recruitChance: 0.05, relationshipBonus: 5 },
+  /**
+   * Training Area: one survivor at the base trains, spending
+   * `staminaMultiplier` × the usual busy stamina a turn and earning
+   * `experienceMultiplier` × the usual experience per point spent. From
+   * `attributeLevel`, after each turn of training there's
+   * `attributeChancePercent` % (plus `luckEffectiveness` × their Luck) that a
+   * random attribute (one not at its maximum) goes up by 1.
+   */
+  trainingArea: {
+    staminaMultiplier: 3,
+    experienceMultiplier: 2,
+    attributeLevel: 2,
+    attributeChancePercent: 5,
+    luckEffectiveness: 0.5,
+  },
   /** Storage Area (id `logistics`): each level adds this many kg to BASE_RULES.storageCapacityKg. */
   logistics: { storageKgPerLevel: 200 },
   /** Each level adds this many parking spaces to BASE_RULES.startingParkingSpaces. */
@@ -239,6 +256,13 @@ export const FACILITY_EFFECTS = {
   staticDefence: { pointsPerLevel: number; repairPerTurn: number; repairPointsPerMaterial: number };
   generator: { fuelItem: ItemId; daysPerFuel: number };
   kitchen: { refrigerationLevel: number };
+  trainingArea: {
+    staminaMultiplier: number;
+    experienceMultiplier: number;
+    attributeLevel: number;
+    attributeChancePercent: number;
+    luckEffectiveness: number;
+  };
   watchtower: { radioLevel: number; recruitChance: number; relationshipBonus: number };
   logistics: { storageKgPerLevel: number };
   parkingArea: { spacesPerLevel: number };

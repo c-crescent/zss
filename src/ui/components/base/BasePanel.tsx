@@ -25,6 +25,7 @@ import { Tip } from '../Tip';
 import { MaterialCounts } from './MaterialCounts';
 import { RenameBase } from './RenameBase';
 import { StoreMaterialsButton } from './StoreMaterialsButton';
+import { TrainingSection } from './TrainingSection';
 
 interface BasePanelProps {
   open: boolean;
@@ -106,6 +107,7 @@ export function BasePanel({ open, onOpenChange }: BasePanelProps) {
         <div className="space-y-4">
           <FacilitiesSection />
           <CookingSection />
+          <TrainingSection />
         </div>
 
         <section aria-label="Base inventory section">

@@ -8,6 +8,7 @@ import {
   repairStaticDefence,
   radioCall,
   runGenerator,
+  finishTraining,
 } from './base';
 import { bondTogether } from './bonds';
 import { removeDead } from './deaths';
@@ -60,6 +61,8 @@ export function resolveTurn(
     radioCall(draft, attackAt(draft.seed, draft.turnsElapsed));
     runGenerator(draft); // a running generator burns a turn of fuel
     applyNeeds(draft, activities);
+    const trainee = draft.base.traineeId;
+    finishTraining(draft, rng, trainee !== null && activities[trainee] === 'training'); // maybe +1 attribute
     lookAfterThemselves(draft); // eat, drink, use medicine before it's too late
     stressFromLowNeeds(draft);
     removeDead(draft);

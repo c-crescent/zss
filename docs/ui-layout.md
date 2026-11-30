@@ -33,7 +33,7 @@ changes.
   Rule of thumb: long lists go in a panel, not on the main board. There is
   **no drag and drop**: survivors are assigned by clicking a location's + and
   picking from a list.
-- **Base panel sections:** Facilities and Cooking (left),
+- **Base panel sections:** Facilities, Cooking and Training (left),
   Inventory (right). Cooking (`CookingSection`) asks for a Kitchen until
   one is built; then a Cook select (survivors at the base), Ingredient 1
   and Ingredient 2 (optional) selects of base-stored food with counts, a

@@ -73,6 +73,14 @@ export {
   radioCall,
   radioWorking,
 } from './radio';
+export {
+  attributeChance,
+  canTrain,
+  finishTraining,
+  isTraining,
+  setTrainee,
+  trainsAttributes,
+} from './training';
 export { canRenameBase, renameBase } from './rename';
 export { BaseStateSchema } from './schema';
 export {

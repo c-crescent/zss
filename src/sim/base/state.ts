@@ -33,6 +33,8 @@ export interface BaseState {
   construction: Construction[];
   /** The meal being cooked this turn, or null (see cooking.ts). */
   cooking: CookingJob | null;
+  /** The one survivor training at the Training Area (a standing job), or null (see training.ts). */
+  traineeId: HumanId | null;
   /** The Generator's switch and fuel (see generator.ts); kept even before it's built. */
   generator: GeneratorState;
 }
@@ -80,6 +82,7 @@ export function newBase(): BaseState {
     levels: {},
     construction: [],
     cooking: null,
+    traineeId: null,
     generator: { on: true, fuelTurns: 0 },
   };
 }

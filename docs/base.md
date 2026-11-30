@@ -27,7 +27,7 @@ changes.
   (`canAssign` refuses). `cancelConstruction()` (instant; the UI asks first)
   returns everything in `spent` to the base inventory.
 - **Facility levels and upgrades** (the Clinic, the Kitchen,
-  the Sleeping Area and the Watchtower have `maxLevel` 2, the Parking Area 3, the Storage Area 5, the Static Defence 10;
+  the Sleeping Area, the Training Area and the Watchtower have `maxLevel` 2, the Parking Area 3, the Storage Area 5, the Static Defence 10;
   the rest 1). Some upgrades need another facility built first
   (`FACILITY_UPGRADE_NEEDS`: the Kitchen and the Watchtower need a
   Generator; `canUpgrade` refuses "Upgrading the Kitchen needs a Generator
@@ -69,6 +69,25 @@ changes.
   damaged, a **Repair** button instead of ↑; the repair job shows as
   "Static Defence · repairing" with time left at full pace. A builder's
   status reads "Repairing Static Defence".
+- **Training Area** (`src/sim/base/training.ts`; numbers in
+  `FACILITY_EFFECTS.trainingArea`; max level 2). One survivor at the base
+  at a time can train (`setTrainee`, instant; a standing job in
+  `base.traineeId`; `canTrain` needs the facility built and refuses anyone
+  away, building or cooking, and a second trainee). The trainee can't be
+  sent out, build, cook or rest (those checks say "is training"); a dead
+  trainee is taken off. Activity `training`: busy work at 3×
+  (`staminaMultiplier`) the busy stamina a turn (15), earning 2×
+  (`experienceMultiplier`) the experience per point spent: 6× a normal busy
+  turn's experience (`applyNeeds`; only the stamina they have left counts).
+  **Level 2:** the `finishTraining` phase (right after `applyNeeds`), for a
+  trainee who trained this turn, rolls a d100 on the turn stream against
+  `attributeChance()` = 5% + 0.5 × Luck (`luckEffectiveness`); under it, a
+  random attribute not at its maximum (20) goes up by 1, logged ("…'s
+  training paid off: +1 Strength (now 13)."). The base panel's Training
+  section (`TrainingSection`) asks for a Training Area until one is built,
+  then a Trainee select (survivors at the base free to train), or who's
+  training, the attribute chance at level 2, and Stop. Survivor status
+  reads "Training".
 - **Radio tower** (`src/sim/base/radio.ts`; numbers in
   `FACILITY_EFFECTS.watchtower`): Watchtower level 2 (the upgrade needs a
   Generator). It works only while the base has electricity

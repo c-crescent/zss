@@ -44,7 +44,15 @@ import { thirstExtra, travelStaminaExtra } from './weather';
  * Everything else is busy.
  */
 export type Activity =
-  'idle' | 'resting' | 'building' | 'cooking' | 'travelling' | 'driving' | 'scouting' | 'fighting';
+  | 'idle'
+  | 'resting'
+  | 'building'
+  | 'cooking'
+  | 'training'
+  | 'travelling'
+  | 'driving'
+  | 'scouting'
+  | 'fighting';
 
 /**
  * What a survivor is doing at the start of turn `state.turnsElapsed`, before
@@ -67,6 +75,7 @@ export function activityOf(
   }
   if (state.base.construction.some((c) => c.builderId === humanId)) return 'building';
   if (state.base.cooking?.cookId === humanId) return 'cooking';
+  if (state.base.traineeId === humanId) return 'training';
   return 'idle';
 }
 
@@ -83,7 +92,8 @@ const WATCHED = ['health', 'stamina', 'hunger', 'thirst'] as const;
 /**
  * Turn phase: applies the turn's survival costs to everyone still alive.
  *   - everyone: −hunger, −thirst (more thirst in a heat wave, see weather.ts)
- *   - busy (travelling, scouting, fighting, building): −stamina (double when
+ *   - busy (travelling, scouting, fighting, building, training): −stamina
+ *     (3× when training, earning 2× the experience per point; double when
  *     fighting; only SURVIVAL_RULES.drivingStaminaCost when travelling by vehicle); every point spent is gained as experience, which can level
  *     them up
  *   - resting (ordered, see rest.ts): +stamina (up to max; going over eases
@@ -111,15 +121,24 @@ export function applyNeeds(
     } else {
       // Effort: stamina spent becomes experience. Fighting costs (and earns) double;
       // rain makes travelling (on foot or driving) cost more.
+      // Training costs 3× and earns twice the experience per point (6× in all).
       const travel = activity === 'travelling' || activity === 'driving';
+      const training = FACILITY_EFFECTS.trainingArea;
+      const multiplier =
+        activity === 'fighting'
+          ? r.fightingStaminaMultiplier
+          : activity === 'training'
+            ? training.staminaMultiplier
+            : 1;
       const cost =
-        (activity === 'driving'
-          ? r.drivingStaminaCost
-          : r.busyStaminaCost * (activity === 'fighting' ? r.fightingStaminaMultiplier : 1)) +
+        (activity === 'driving' ? r.drivingStaminaCost : r.busyStaminaCost * multiplier) +
         (travel ? travelStaminaExtra(draft) : 0);
       const spent = Math.min(s.stamina, cost);
       s.stamina -= spent;
-      const levels = gainExperience(human, spent * PROGRESSION_RULES.experiencePerStamina);
+      const perPoint =
+        PROGRESSION_RULES.experiencePerStamina *
+        (activity === 'training' ? training.experienceMultiplier : 1);
+      const levels = gainExperience(human, spent * perPoint);
       if (levels > 0) {
         addLog(draft, {
           turn: draft.turnsElapsed,

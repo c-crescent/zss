@@ -63,6 +63,7 @@ describe('facility levels', () => {
             kitchen: 2,
             watchtower: 2,
             sleepingArea: 2,
+            trainingArea: 2,
           } as Partial<Record<FacilityId, number>>
         )[id] ?? 1,
       );

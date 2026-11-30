@@ -183,3 +183,39 @@ describe('Generator controls', () => {
     expect(within(panel()).queryByTestId('generator-fuel')).not.toBeInTheDocument();
   });
 });
+
+describe('Training section', () => {
+  const withGym = (level = 1): GameState => {
+    const game = newGame('BASE-PANEL');
+    return {
+      ...game,
+      base: {
+        ...game.base,
+        facilities: ['trainingArea'],
+        builtAtTurn: { trainingArea: 0 },
+        levels: { trainingArea: level },
+      },
+    };
+  };
+  const section = () => within(panel()).getByRole('region', { name: 'Training' });
+
+  it('asks for a Training Area until one is built', () => {
+    show(newGame('BASE-PANEL'));
+    expect(section()).toHaveTextContent('Build a Training Area to train.');
+  });
+
+  it('assigns a trainee, shows them training, and stops them', () => {
+    const game = withGym(2);
+    show(game);
+    const first = game.humans[0];
+    if (!first) throw new Error('no survivor');
+    fireEvent.change(within(section()).getByRole('combobox', { name: 'Trainee' }), {
+      target: { value: first.id },
+    });
+    expect(useGameStore.getState().game.base.traineeId).toBe(first.id);
+    expect(section()).toHaveTextContent('is training');
+    expect(section()).toHaveTextContent('chance of +1 attribute a turn');
+    fireEvent.click(within(section()).getByRole('button', { name: /^Stop .* training$/ }));
+    expect(useGameStore.getState().game.base.traineeId).toBeNull();
+  });
+});

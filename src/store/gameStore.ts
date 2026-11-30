@@ -19,6 +19,8 @@ import {
   cancelCooking,
   canTrade,
   canRepairDefence,
+  canTrain,
+  setTrainee,
   canFuelGenerator,
   fuelGenerator,
   canSwitchGenerator,
@@ -118,6 +120,8 @@ interface GameStore {
   startCooking: (humanId: HumanId, ingredients: ItemId[]) => string | null;
   /** Takes the cook off cooking (nothing is used). Instant. */
   cancelCooking: () => void;
+  /** Assigns a survivor to train at the Training Area, or (null) takes the trainee off. Returns why not, or null. */
+  setTrainee: (humanId: HumanId | null) => string | null;
   /** Tags a survivor with a colour, or clears it (null). Instant, cosmetic. */
   setColourTag: (humanId: HumanId, tag: ColourTagId | null) => void;
   /** Gives the base a new name. Returns why not, or null. Instant. */
@@ -322,6 +326,20 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       orders: unassignFromOrders(get().orders, humanId),
       rests: setRestOrder(get().rests, humanId, false),
     });
+    void saveGame(AUTOSAVE_SLOT, game);
+    return null;
+  },
+
+  setTrainee: (humanId) => {
+    const error = humanId === null ? null : canTrain(get().game, humanId);
+    if (error) return error;
+    const game = setTrainee(get().game, humanId);
+    // A trainee stays at the base: drop any mission or rest they were set up for.
+    set((s) => ({
+      game,
+      orders: humanId ? unassignFromOrders(s.orders, humanId) : s.orders,
+      rests: humanId ? setRestOrder(s.rests, humanId, false) : s.rests,
+    }));
     void saveGame(AUTOSAVE_SLOT, game);
     return null;
   },

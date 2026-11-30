@@ -289,6 +289,7 @@ export function canAssignBuilder(
   if (!human) return 'Unknown survivor.';
   if (humansOnMissions(state).has(humanId)) return `${human.info.firstName} is away on a mission.`;
   if (state.base.cooking?.cookId === humanId) return `${human.info.firstName} is cooking.`;
+  if (state.base.traineeId === humanId) return `${human.info.firstName} is training.`;
   const other = constructionBy(state, humanId);
   if (other && other.facility !== facility) {
     return `${human.info.firstName} is already building the ${FACILITIES[other.facility].name}.`;

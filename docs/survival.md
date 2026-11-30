@@ -13,7 +13,8 @@ changes.
   a heat wave; rain adds 1 to travelling's stamina cost: see
   [weather.md](weather.md));
   busy survivors per `activityOf` — travelling, scouting, fighting,
-  building — lose 5 stamina (double when fighting, only 1 when travelling by
+  building, training — lose 5 stamina (15 training, for 6× the experience: see
+  Training Area in [base.md](base.md)) (double when fighting, only 1 when travelling by
   vehicle: `drivingStaminaCost`, activity `driving`, and the experience earned
   from it shrinks to match); **idle** ones (nothing to do: at the base with
   no job, or on a visit with no horde alerted) recover nothing; **resting**

@@ -58,6 +58,7 @@ describe('a new base', () => {
       levels: {},
       construction: [],
       cooking: null,
+      traineeId: null,
       generator: { on: true, fuelTurns: 0 },
     });
   });
