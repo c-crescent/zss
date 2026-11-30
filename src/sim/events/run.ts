@@ -1,6 +1,7 @@
 import { EVENT_KINDS, EVENT_RULES, FINDABLE_ITEM_IDS, ITEMS, type FacilityId } from '@/content';
-import { addItem, ensureEquipped, equippedWeapon, type InventoryStack } from '../humans';
+import { addItem, ensureEquipped, equippedWeapon, maxTrauma, type InventoryStack } from '../humans';
 import { staticDefenceMax } from '../base';
+import { removeDead } from '../deaths';
 import { fightScore } from '../encounters';
 import { humansAtBase } from '../transfer';
 import { addLog } from '../log';
@@ -19,7 +20,8 @@ import { eventsBetween, type ScheduledEvent } from './schedule';
  *     after its stay. Trading: trade.ts.
  *   - A horde attack or raid hits the base's Static Defence, then its
  *     defenders and their weapons (see attack()). If it gets through, the
- *     base falls: everyone is lost and the run is over.
+ *     base falls: everyone is lost and the run is over. With nobody home, a
+ *     raid always takes the base; a horde only wears the Static Defence.
  *   - With a Watchtower built, each event is logged as a warning
  *     EVENT_RULES.warning.turnsAhead turns before it arrives; otherwise the
  *     player only learns of it when it comes.
@@ -101,12 +103,17 @@ export function runEvents(draft: GameState): void {
  * A horde attack or raid hits the base. Its strength is taken, in order:
  *   1. off the Static Defence (that loss stays until it's repaired);
  *   2. by the fight scores of everyone at the base (for this attack only);
- *   3. anything left wears down the equipped weapons of those at the base,
- *      spread evenly, one point at a time across weapons with durability
- *      left (a weapon that breaks is swapped for the next, see
- *      ensureEquipped).
- * If what's left after 2 is more than those weapons can take (or nobody at
- * the base has one), the base falls.
+ *   3. anything left is spread evenly, one point at a time, over the
+ *      defenders: an armed one's equipped weapon loses durability (one that
+ *      breaks is swapped for the next, see ensureEquipped); an unarmed one
+ *      (whose fight score is Unarmed + Strength) loses health instead, never
+ *      below 1 unless already at 1 (then it kills them), and gains 1 trauma.
+ * If what's left after 2 is more than those weapons and the unarmed
+ * defenders' health can take, the base falls.
+ *
+ * With nobody at the base, raids and hordes differ: raiders take the
+ * undefended base (it falls, whatever the Static Defence), while a horde
+ * only wears down the Static Defence and moves on, harming nobody.
  */
 function attack(draft: GameState, event: ScheduledEvent): void {
   const strength = event.strength ?? 0;
@@ -114,43 +121,92 @@ function attack(draft: GameState, event: ScheduledEvent): void {
   const log = (message: string, tone: 'warn' | 'danger') =>
     addLog(draft, { turn: draft.turnsElapsed, tone, message });
 
+  const defenders = humansAtBase(draft);
+  if (defenders.length === 0 && event.kind === 'raid') {
+    baseFalls(draft, event, `${who} found the base undefended and took it. The base has fallen.`);
+    return;
+  }
   const own = Math.min(draft.base.staticDefence, strength);
   draft.base.staticDefence -= own;
-  const defenders = humansAtBase(draft);
+  if (defenders.length === 0) {
+    log(
+      `${who} hit the empty base (strength ${strength}). The Static Defence took ${own}; finding nobody home, it moved on.` +
+        ` Static Defence ${draft.base.staticDefence}/${staticDefenceMax(draft)} left.`,
+      'warn',
+    );
+    return;
+  }
   const fought = Math.min(
     defenders.reduce((sum, h) => sum + fightScore(h).result, 0),
     strength - own,
   );
   let left = strength - own - fought;
 
+  // What gets past the fight scores lands on each defender: an armed one's
+  // weapon takes it as wear, an unarmed one's own health takes it.
   const armed = defenders.filter((h) => equippedWeapon(h));
-  const durability = armed.reduce((sum, h) => sum + (equippedWeapon(h)?.durability ?? 0), 0);
-  if (left === 0 || left <= durability) {
-    // Spread what's left over the defenders' weapons, one point at a time.
-    while (left > 0) {
-      for (const h of armed) {
+  const unarmed = defenders.filter((h) => !equippedWeapon(h));
+  const takers = [
+    ...armed.map((h) => ({
+      left: () => equippedWeapon(h)?.durability ?? 0,
+      hit: () => {
         const weapon = equippedWeapon(h);
-        if (!weapon || left === 0) continue;
-        weapon.durability = (weapon.durability ?? 0) - 1;
+        if (weapon) weapon.durability = (weapon.durability ?? 0) - 1;
+      },
+    })),
+    // Bare hands never take them below 1 health, unless they're already at
+    // 1: then their one point is their life.
+    ...unarmed.map((h) => {
+      const floor = h.stats.health > 1 ? 1 : 0;
+      return {
+        left: () => h.stats.health - floor,
+        hit: () => (h.stats.health -= 1),
+      };
+    }),
+  ];
+  const healthBefore = new Map(unarmed.map((h) => [h.id, h.stats.health]));
+  const capacity = takers.reduce((sum, t) => sum + t.left(), 0);
+  if (left <= capacity) {
+    // Spread it evenly, one point at a time, over whatever can still take some.
+    let wear = 0;
+    let wounds = 0;
+    while (left > 0) {
+      for (const [i, t] of takers.entries()) {
+        if (left === 0 || t.left() <= 0) continue;
+        t.hit();
         left -= 1;
+        if (i < armed.length) wear += 1;
+        else wounds += 1;
       }
     }
     for (const h of armed) h.inventory = ensureEquipped(h.inventory);
-    const worn = strength - own - fought;
+    // Any wound adds 1 trauma, as in a fight away from the base.
+    const hurt = unarmed.filter((h) => h.stats.health < (healthBefore.get(h.id) ?? 0));
+    for (const h of hurt) h.stats.trauma = Math.min(maxTrauma(h), h.stats.trauma + 1);
+    const harm = [
+      ...(wear > 0 ? [`their weapons ${wear} wear`] : []),
+      ...(wounds > 0 ? [`the unarmed ${wounds} health (+1 trauma each)`] : []),
+    ];
     log(
       `${who} attacked the base (strength ${strength}). The Static Defence took ${own}, the defenders ${fought}` +
-        (worn > 0 ? `, and their weapons ${worn} wear.` : '.') +
+        (harm.length > 0 ? `, and ${harm.join(' and ')}.` : '.') +
         ` Static Defence ${draft.base.staticDefence}/${staticDefenceMax(draft)} left.`,
       'warn',
     );
+    removeDead(draft); // anyone unarmed who was already at 1 health, or overcome by trauma
     return;
   }
 
-  // The base falls: everyone is lost, wherever they are.
-  log(
+  baseFalls(
+    draft,
+    event,
     `${who} attacked the base (strength ${strength}) and broke through. The base has fallen.`,
-    'danger',
   );
+}
+
+/** The base falls: everyone is lost, wherever they are, and the run is over. */
+function baseFalls(draft: GameState, event: ScheduledEvent, message: string): void {
+  addLog(draft, { turn: draft.turnsElapsed, tone: 'danger', message });
   for (const human of draft.humans) {
     const where = whereabouts(draft, [], human.id);
     draft.fallen.push({

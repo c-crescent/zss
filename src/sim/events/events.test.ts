@@ -168,15 +168,142 @@ describe('horde attacks and raids', () => {
     throw new Error('no suitable seed');
   });
 
-  it('end the run when what gets through is more than the weapons can take', () => {
+  /** Takes `ids`' items away (so they fight bare-handed), and sets their health. */
+  const unarmedWith = (game: GameState, ids: string[], health: number): GameState => ({
+    ...game,
+    humans: game.humans.map((x) =>
+      ids.includes(x.id) ? { ...x, inventory: [], stats: { ...x.stats, health } } : x,
+    ),
+  });
+  const healthOf = (game: GameState, id: string) =>
+    game.humans.find((x) => x.id === id)?.stats.health;
+
+  it('take what’s left out of an unarmed defender’s health instead of a weapon', () => {
     const h = first('ATTACK', 'horde');
-    const before = onlyHome(justBefore('ATTACK', h.turn, 0), []); // nobody home to defend
+    const start = onlyHome(unarmedWith(justBefore('ATTACK', h.turn, 0), ['h1'], 100), ['h1']);
+    const spare = (h.strength ?? 0) - defence(start); // their Unarmed + Strength counts first
+    expect(spare).toBeGreaterThan(0);
+    expect(spare).toBeLessThan(99);
+    const traumaBefore = start.humans.find((x) => x.id === 'h1')?.stats.trauma ?? 0;
+    const game = resolveTurn(start);
+    expect(game.fallen).toEqual([]);
+    expect(healthOf(game, 'h1')).toBeLessThanOrEqual(100 - spare); // (needs may take more)
+    expect(game.humans.find((x) => x.id === 'h1')?.stats.trauma).toBe(traumaBefore + 1);
+    expect(game.log.some((e) => new RegExp(`the unarmed ${spare} health`).test(e.message))).toBe(
+      true,
+    );
+  });
+
+  it('spread what’s left evenly over weapons and unarmed defenders’ health', () => {
+    for (let i = 0; i < 50; i++) {
+      const seed = `MIXED-${i}`;
+      const h = first(seed, 'horde');
+      const start = onlyHome(
+        unarmedWith(crowbars(justBefore(seed, h.turn, 0), ['h1']), ['h2'], 100),
+        ['h1', 'h2'],
+      );
+      const spare = (h.strength ?? 0) - defence(start);
+      if (spare < 6) continue;
+      const game = resolveTurn({ ...start, base: { ...start.base, staticDefence: spare - 6 } });
+      expect(durabilities(game, ['h1'])).toEqual([97]);
+      expect(game.log.some((e) => /weapons 3 wear and the unarmed 3 health/.test(e.message))).toBe(
+        true,
+      );
+      return;
+    }
+    throw new Error('no suitable seed');
+  });
+
+  it('never take an unarmed defender below 1 health: the rest goes elsewhere', () => {
+    for (let i = 0; i < 50; i++) {
+      const seed = `MIXED-${i}`;
+      const h = first(seed, 'horde');
+      const bare = { ...justBefore(seed, h.turn, 0), baseInventory: [] };
+      const start = onlyHome(unarmedWith(crowbars(bare, ['h1']), ['h2'], 5), ['h1', 'h2']);
+      const spare = (h.strength ?? 0) - defence(start);
+      if (spare < 10 || spare > 100) continue;
+      const game = resolveTurn(start);
+      expect(healthOf(game, 'h2')).toBe(1); // gave 4, kept 1
+      expect(durabilities(game, ['h1'])).toEqual([100 - (spare - 4)]);
+      expect(game.fallen).toEqual([]);
+      return;
+    }
+    throw new Error('no suitable seed');
+  });
+
+  it('let the base fall when unarmed defenders can only give down to 1 health', () => {
+    const h = first('ATTACK', 'horde');
+    const bare = { ...justBefore('ATTACK', h.turn, 0), baseInventory: [] };
+    const before = onlyHome(unarmedWith(bare, ['h1'], 10), ['h1']);
+    const spare = (h.strength ?? 0) - defence(before);
+    expect(spare).toBeGreaterThan(9); // more than their 9 to give
+    const game = resolveTurn(before);
+    expect(game.humans).toHaveLength(0);
+    expect(game.log.some((e) => /The base has fallen/.test(e.message))).toBe(true);
+  });
+
+  it('let an unarmed defender already at 1 health die holding the base, which stands', () => {
+    for (let i = 0; i < 50; i++) {
+      const seed = `MIXED-${i}`;
+      const h = first(seed, 'horde');
+      // h1's crowbar can take it all; h2 (bare hands, 1 health) dies on their first point.
+      // (No medicine at the base, so h2 can't patch themselves up first.)
+      const bare = { ...justBefore(seed, h.turn, 0), baseInventory: [] };
+      const start = onlyHome(unarmedWith(crowbars(bare, ['h1']), ['h2'], 1), ['h1', 'h2']);
+      const spare = (h.strength ?? 0) - defence(start);
+      if (spare < 2 || spare > 100) continue;
+      const game = resolveTurn(start);
+      expect(game.humans.map((x) => x.id)).not.toContain('h2');
+      expect(game.fallen.map((f) => f.cause)).toEqual(['Died of their wounds']);
+      expect(game.humans.map((x) => x.id)).toContain('h1');
+      return;
+    }
+    throw new Error('no suitable seed');
+  });
+
+  it('end the run when what gets through is more than the weapons and health can take', () => {
+    const h = first('ATTACK', 'horde');
+    // One unarmed defender with 1 health (no medicine to hand), no Static Defence: the horde gets through.
+    const bare = { ...justBefore('ATTACK', h.turn, 0), baseInventory: [] };
+    const before = onlyHome(unarmedWith(bare, ['h1'], 1), ['h1']);
+    expect(defence(before) + 1).toBeLessThan(h.strength ?? 0);
     const game = resolveTurn(before);
     expect(game.humans).toHaveLength(0);
     expect(game.fallen.filter((f) => f.cause === 'Consumed when the base fell')).toHaveLength(
       before.humans.length,
     );
     expect(game.log.some((e) => /The base has fallen/.test(e.message))).toBe(true);
+  });
+
+  it('a horde finding nobody home wears the Static Defence and moves on, harming nobody', () => {
+    const h = first('ATTACK', 'horde');
+    for (const walls of [0, 30]) {
+      const before = onlyHome(justBefore('ATTACK', h.turn, walls), []);
+      const game = resolveTurn(before);
+      expect(game.humans).toHaveLength(before.humans.length);
+      expect(game.fallen).toEqual([]);
+      expect(game.base.staticDefence).toBe(Math.max(0, walls - (h.strength ?? 0)));
+      expect(game.log.some((e) => /hit the empty base.*moved on/.test(e.message))).toBe(true);
+    }
+  });
+
+  it('raiders finding nobody home take the base, whatever the Static Defence', () => {
+    const r = first('ATTACK', 'raid');
+    const before = onlyHome(justBefore('ATTACK', r.turn, 100_000), []);
+    const game = resolveTurn(before);
+    expect(game.humans).toHaveLength(0);
+    expect(game.fallen.filter((f) => f.cause === 'Killed when the base fell')).toHaveLength(
+      before.humans.length,
+    );
+    expect(game.log.some((e) => /found the base undefended/.test(e.message))).toBe(true);
+  });
+
+  it('raiders are held off like a horde when someone is home', () => {
+    const r = first('ATTACK', 'raid');
+    const before = onlyHome(justBefore('ATTACK', r.turn, 100_000), ['h1']);
+    const game = resolveTurn(before);
+    expect(game.humans).toHaveLength(before.humans.length);
+    expect(game.base.staticDefence).toBe(100_000 - (r.strength ?? 0));
   });
 });
 

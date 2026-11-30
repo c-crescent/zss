@@ -21,10 +21,18 @@ changes.
   strength comes off the base's Static Defence first (that loss stays until
   it's repaired; see [base.md](base.md)),
   then the defenders' fight scores take the rest (no lasting harm), then
-  what's left wears their equipped weapons, spread evenly one point at a
-  time. If what's left is more than those weapons can take (or nobody home
-  has one), the base falls: every survivor joins `fallen` and the run is
-  over. The player only learns of an event when it
+  what's left is spread evenly one point at a time over the defenders: an
+  armed one's equipped weapon loses durability, an unarmed one (fight score
+  Unarmed + Strength) loses health instead, never below 1 unless already at
+  1 (then that point kills them, removed straight away; the base can still
+  hold), and gains 1 trauma if hurt at all (as in fights away from the
+  base). If what's left is more than those weapons and what the unarmed
+  defenders can give (health − 1, or 1 for anyone at 1) can take, the base
+  falls: every survivor joins `fallen` and the run is
+  over. **Nobody home** (nobody at the base): a raid takes the base outright
+  (it falls, whatever the Static Defence: "Raiders found the base undefended
+  and took it."), while a horde only wears down the Static Defence and moves
+  on, harming nobody ("A horde hit the empty base…"). The player only learns of an event when it
   arrives, unless a Watchtower is built: then `upcomingEvents()` lists the
   next 6 turns (shown on the Base card and panel) and each is logged 6
   turns ahead. (Tests that play many turns give the base a huge `staticDefence`
