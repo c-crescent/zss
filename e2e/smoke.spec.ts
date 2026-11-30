@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-/** Recruits the first candidate each round, until the run starts. */
+/** Recruits the first candidate each round, then takes the first starting package. */
 async function recruitFirstEachRound(page: Page) {
   const recruit = page.getByRole('dialog', { name: 'Recruit your survivors' });
   for (let i = 0; i < 3; i++) {
@@ -9,7 +9,12 @@ async function recruitFirstEachRound(page: Page) {
       .first()
       .click();
   }
-  await expect(recruit).toBeHidden();
+  const supplies = page.getByRole('dialog', { name: 'Choose your supplies' });
+  await supplies
+    .getByRole('button', { name: /^Choose / })
+    .first()
+    .click();
+  await expect(supplies).toBeHidden();
 }
 
 test('a full day passes in four turns', async ({ page }) => {

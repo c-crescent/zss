@@ -1,12 +1,15 @@
-import { ATTRIBUTE_IDS, ATTRIBUTES, GENDERS, ITEMS, SKILL_IDS, SKILLS } from '@/content';
+import { ATTRIBUTE_IDS, ATTRIBUTES, GENDERS, SKILL_IDS, SKILLS } from '@/content';
 import { fullName, skillValue, statMax, type Human } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { PopupPanel } from '../PopupPanel';
 import { OccupationTag } from '../survivors/OccupationTag';
+import { itemList } from '../../itemLabels';
+import { PackageChoice } from './PackageChoice';
 
 /**
- * Starting a run: pick one of three candidates, three times. Can't be
- * closed until the group is complete; the run starts with the last pick.
+ * Starting a run: pick one of three candidates, three times, then one of
+ * three starting packages for the base. Can't be closed until it's done;
+ * the run starts with the package.
  */
 export function RecruitPanel() {
   const recruit = useGameStore((s) => s.recruit);
@@ -16,17 +19,20 @@ export function RecruitPanel() {
   const roundIndex = recruit.picked.length;
   const round = recruit.rounds[roundIndex] ?? [];
   const total = recruit.rounds.length;
+  const choosingPackage = roundIndex >= total;
 
   return (
     <PopupPanel
       open
       onOpenChange={() => {}}
       closable={false}
-      title="Recruit your survivors"
+      title={choosingPackage ? 'Choose your supplies' : 'Recruit your survivors'}
       subtitle={
         <span className="flex flex-wrap gap-x-4">
           <span>
-            Pick {roundIndex + 1} of {total}: choose one survivor to join your group.
+            {choosingPackage
+              ? `Pick ${total + 1} of ${total + 1}: choose one package for your base.`
+              : `Pick ${roundIndex + 1} of ${total + 1}: choose one survivor to join your group.`}
           </span>
           <span>
             Seed <code className="font-mono text-ink">{recruit.seed}</code>
@@ -41,11 +47,15 @@ export function RecruitPanel() {
         )
       }
     >
-      <ul className="grid gap-3 md:grid-cols-3" aria-label="Candidates">
-        {round.map((h) => (
-          <CandidateCard key={h.id} human={h} onPick={() => recruitSurvivor(h.id)} />
-        ))}
-      </ul>
+      {choosingPackage ? (
+        <PackageChoice seed={recruit.seed} picked={recruit.picked} packages={recruit.packages} />
+      ) : (
+        <ul className="grid gap-3 md:grid-cols-3" aria-label="Candidates">
+          {round.map((h) => (
+            <CandidateCard key={h.id} human={h} onPick={() => recruitSurvivor(h.id)} />
+          ))}
+        </ul>
+      )}
     </PopupPanel>
   );
 }
@@ -96,14 +106,7 @@ function CandidateCard({ human, onPick }: { human: Human; onPick: () => void }) 
 
       {human.inventory.length > 0 && (
         <p className="mt-2 text-xs text-muted">
-          Carries:{' '}
-          <span className="text-ink">
-            {human.inventory
-              .map((s) =>
-                s.quantity > 1 ? `${ITEMS[s.item].name} ×${s.quantity}` : ITEMS[s.item].name,
-              )
-              .join(', ')}
-          </span>
+          Carries: <span className="text-ink">{itemList(human.inventory)}</span>
         </p>
       )}
 

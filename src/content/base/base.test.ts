@@ -1,6 +1,12 @@
-import { ITEMS } from '../items';
+import { FINDABLE_ITEM_IDS, ITEMS, type ItemId } from '../items';
 import { CONSTRUCTION_MATERIALS, FACILITIES, FACILITY_IDS } from './facilities';
 import { BASE_RULES } from './rules';
+import {
+  BASE_STARTING_SUPPLIES,
+  STARTING_PACKAGE_IDS,
+  STARTING_PACKAGE_RULES,
+  STARTING_PACKAGES,
+} from './starting';
 
 describe('base content', () => {
   it('has the twelve facilities', () => {
@@ -23,19 +29,39 @@ describe('base content', () => {
     expect(BASE_RULES.startingSurvivorSlots).toBe(10);
     expect(BASE_RULES.startingFortification).toBe(0);
     expect(BASE_RULES.facilitySlots).toBe(10);
-    for (const r of Object.values(BASE_RULES.startingMaterials)) {
-      expect(r.min).toBeGreaterThanOrEqual(0);
-      expect(r.min).toBeLessThanOrEqual(r.max);
-    }
+  });
+
+  it('starts with 60 materials, at least 10 of each, which always fits', () => {
+    const { total, minEach } = BASE_STARTING_SUPPLIES.materials;
+    expect(total).toBe(60);
+    expect(minEach).toBe(10);
+    expect(minEach * CONSTRUCTION_MATERIALS.length).toBeLessThanOrEqual(total);
   });
 
   it('starts every run able to build at least one facility', () => {
-    const min = BASE_RULES.startingMaterials;
+    const { minEach } = BASE_STARTING_SUPPLIES.materials;
     const affordable = FACILITY_IDS.filter((id) =>
-      Object.entries(FACILITIES[id].cost).every(
-        ([m, n]) => min[m as keyof typeof min].min >= (n ?? 0),
-      ),
+      Object.values(FACILITIES[id].cost).every((n) => minEach >= (n ?? 0)),
     );
     expect(affordable.length).toBeGreaterThan(0);
+  });
+
+  it('offers 3 of the 5 starting packages', () => {
+    expect(STARTING_PACKAGE_IDS).toHaveLength(5);
+    expect(STARTING_PACKAGE_RULES.offered).toBe(3);
+  });
+
+  it.each(STARTING_PACKAGE_IDS)('the %s package gives something real', (id) => {
+    const def: (typeof STARTING_PACKAGES)[typeof id] & {
+      items?: Partial<Record<ItemId, number>>;
+    } = STARTING_PACKAGES[id];
+    for (const [item, n] of Object.entries(def.items ?? {})) {
+      expect(ITEMS[item as ItemId]).toBeDefined();
+      expect(Number.isInteger(n) && (n ?? 0) > 0).toBe(true);
+    }
+    for (const f of 'facilities' in def ? def.facilities : []) expect(FACILITIES[f]).toBeDefined();
+    expect(Object.keys(def).length).toBeGreaterThan(2);
+    // Random picks only come from findable items, so there must be enough of them.
+    expect(FINDABLE_ITEM_IDS.length).toBeGreaterThan(0);
   });
 });

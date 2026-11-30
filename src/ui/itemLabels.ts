@@ -1,4 +1,4 @@
-import { ITEM_CATEGORIES, WEAPON_TYPES, type FoodItemDef, type ItemDef } from '@/content';
+import { ITEM_CATEGORIES, ITEMS, WEAPON_TYPES, type FoodItemDef, type ItemDef } from '@/content';
 import type { InventoryStack } from '@/sim';
 
 /** Category tag text, e.g. "Food". Weapons show just their type: "Melee", "Ranged", "Firearm". */
@@ -42,4 +42,13 @@ export function restoresLabel(def: FoodItemDef): string {
   if (def.restores.hunger) parts.push(`+${def.restores.hunger} hunger`);
   if (def.restores.thirst) parts.push(`+${def.restores.thirst} thirst`);
   return parts.join(', ');
+}
+
+/** "Crowbar, Bandages ×2": each item once, with a count when there's more than one. */
+export function itemList(stacks: readonly InventoryStack[]): string {
+  const counts = new Map<InventoryStack['item'], number>();
+  for (const s of stacks) counts.set(s.item, (counts.get(s.item) ?? 0) + s.quantity);
+  return [...counts]
+    .map(([item, n]) => (n > 1 ? `${ITEMS[item].name} ×${n}` : ITEMS[item].name))
+    .join(', ');
 }

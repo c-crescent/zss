@@ -37,9 +37,25 @@ changes.
   the Base card and panel titles, "At …" whereabouts, the place in death
   records and log lines, and item destinations.
 - **Base inventory:** `GameState.baseInventory`, rolled for a new run by
-  `startingBaseInventory()` (`src/sim/base/supplies.ts`): random supplies
-  (`BASE.startingItems`; no vehicles or materials; each item at most once)
-  plus construction materials (`BASE_RULES.startingMaterials`).
+  `startingBaseInventory()` (`src/sim/base/supplies.ts`; numbers in
+  `BASE_STARTING_SUPPLIES`, `src/content/base/starting.ts`): 3 different
+  weapons, 3 medicines, 3 foods that mainly restore hunger (hunger ≥ thirst)
+  and 3 that mainly restore thirst, 1 of each, all findable items (never
+  meals); then 60 units of construction materials, at least 10 of each and
+  the rest spread one unit at a time at random (`base/materials` stream).
+- **Starting packages** (`STARTING_PACKAGES`, same file): after recruiting
+  the group the player picks one package (see [humans.md](humans.md)).
+  `startingPackageOffer(seed)` picks 3 of the 5 for each seed (`packages`
+  stream); `rollStartingPackage(seed, id, baseItems, takenNames)` rolls its
+  contents from `packages/<id>`, picking random items the base doesn't
+  already have where it can, so the recruit screen shows exactly what each
+  one holds. Scout: a random car, a Gas Can, 4 different foods, 1 weapon.
+  Builder: 30 more materials spread at random, Watchtower already built.
+  Wilderness: 3 different weapons, 3 medicines, 3 foods. Helping hand: one
+  more random survivor (stream `survivors/extra1`; joins as h4, with
+  relationships). Chef: Kitchen already built, 3 Simple, 2 Fine and 1
+  Excellent Meal, 5 different foods. `newGame(seed, picks, package)` applies
+  it; without a package the base has only its own supplies.
 - **Cooking** (`src/sim/base/cooking.ts`; rules in `src/content/cooking.ts`):
   needs the Kitchen. One survivor at the base at a time can cook
   (`startCooking`, instant; `base.cooking = { cookId, ingredients }`; the base

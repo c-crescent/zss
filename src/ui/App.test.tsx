@@ -71,6 +71,11 @@ describe('App', () => {
         within(panel).getAllByRole('button', { name: /^Recruit / })[0] as HTMLElement,
       );
     }
+    // Then the first starting package.
+    const supplies = screen.getByRole('dialog', { name: 'Choose your supplies' });
+    fireEvent.click(
+      within(supplies).getAllByRole('button', { name: /^Choose / })[0] as HTMLElement,
+    );
     const first = newGame('ZOMBIES').humans[0];
     expect(first && screen.getByRole('article', { name: fullName(first) })).toBeInTheDocument();
     openMenu(); // last: the open menu hides the rest of the page

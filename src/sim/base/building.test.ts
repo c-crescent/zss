@@ -1,4 +1,4 @@
-import { BASE_RULES, FACILITIES, FACILITY_IDS, SKILL_IDS } from '@/content';
+import { BASE_STARTING_SUPPLIES, FACILITIES, FACILITY_IDS, SKILL_IDS } from '@/content';
 import { addItem, countItem, type Human } from '../humans';
 import { canAssign } from '../missions';
 import { newGame } from '../newGame';
@@ -59,8 +59,9 @@ describe('a new base', () => {
 
   it('starts with construction materials', () => {
     const have = materialsAtBase(newGame('BUILD'));
-    expect(have.wood).toBeGreaterThanOrEqual(BASE_RULES.startingMaterials.wood.min);
-    expect(have.components).toBeGreaterThanOrEqual(BASE_RULES.startingMaterials.components.min);
+    const { minEach } = BASE_STARTING_SUPPLIES.materials;
+    expect(have.wood).toBeGreaterThanOrEqual(minEach);
+    expect(have.components).toBeGreaterThanOrEqual(minEach);
   });
 });
 

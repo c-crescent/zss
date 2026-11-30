@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { ColourTagId, FacilityId, ItemId, MissionKindId } from '@/content';
+import type { ColourTagId, FacilityId, ItemId, MissionKindId, StartingPackageId } from '@/content';
 import { AUTOSAVE_SLOT, loadGame, saveGame } from '@/persistence/db';
 import {
   acceptNpc,
@@ -31,6 +31,7 @@ import {
   isGameOver,
   normalizeSeed,
   recruitCandidates,
+  startingPackageOffer,
   leaveLocation,
   lootStack,
   newGame,
@@ -128,19 +129,28 @@ interface GameStore {
   takeFromBase: (stackIndex: number, humanId: HumanId, quantity: number) => void;
   endTurn: () => void;
   /**
-   * Starts a new run straight away, with a default group (no picking). With
-   * no seed (or a blank one), a random seed is used. Mostly for tests.
+   * Starts a new run straight away, with a default group and the first
+   * package on offer (no picking). With no seed (or a blank one), a random
+   * seed is used. Mostly for tests.
    */
   startNewGame: (seed?: string) => void;
   /**
    * Recruitment for a new run in progress, or null: candidates by round
-   * (from the seed) and who has been picked so far. Not saved.
+   * (from the seed), who has been picked so far, and the starting packages
+   * on offer (chosen once every round is picked). Not saved.
    */
-  recruit: { seed: string; rounds: Human[][]; picked: Human[] } | null;
-  /** Starts the new-run flow: pick a survivor from each round of candidates. */
+  recruit: {
+    seed: string;
+    rounds: Human[][];
+    picked: Human[];
+    packages: StartingPackageId[];
+  } | null;
+  /** Starts the new-run flow: pick a survivor from each round, then a starting package. */
   beginRecruitment: (seed?: string) => void;
-  /** Picks a candidate for the current round; after the last round, the run starts. */
+  /** Picks a candidate for the current round; after the last round, packages are offered. */
   recruitSurvivor: (candidateId: HumanId) => void;
+  /** Picks one of the starting packages on offer, once the group is complete; the run starts. */
+  chooseStartingPackage: (id: StartingPackageId) => void;
   loadAutosave: () => Promise<void>;
 }
 
@@ -354,14 +364,22 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   },
 
   startNewGame: (seed) => {
-    const game = newGame(seed?.trim() ? seed : randomSeed());
+    const chosen = normalizeSeed(seed?.trim() ? seed : randomSeed());
+    const game = newGame(chosen, undefined, startingPackageOffer(chosen)[0]);
     set({ game, orders: [], tactics: {}, survivorPanel: null, gameOverOpen: true });
     void saveGame(AUTOSAVE_SLOT, game);
   },
 
   beginRecruitment: (seed) => {
     const chosen = normalizeSeed(seed?.trim() ? seed : randomSeed());
-    set({ recruit: { seed: chosen, rounds: recruitCandidates(chosen), picked: [] } });
+    set({
+      recruit: {
+        seed: chosen,
+        rounds: recruitCandidates(chosen),
+        picked: [],
+        packages: startingPackageOffer(chosen),
+      },
+    });
   },
 
   recruitSurvivor: (candidateId) => {
@@ -370,13 +388,16 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     const round = recruit.rounds[recruit.picked.length];
     const pick = round?.find((h) => h.id === candidateId);
     if (!pick) return;
-    const picked = [...recruit.picked, pick];
-    if (picked.length < recruit.rounds.length) {
-      set({ recruit: { ...recruit, picked } });
-      return;
-    }
-    // Everyone's chosen: start the run.
-    const game = newGame(recruit.seed, picked);
+    // Once the last round is picked, the panel offers the starting packages.
+    set({ recruit: { ...recruit, picked: [...recruit.picked, pick] } });
+  },
+
+  chooseStartingPackage: (id) => {
+    const { recruit } = get();
+    if (!recruit || recruit.picked.length < recruit.rounds.length) return;
+    if (!recruit.packages.includes(id)) return;
+    // The group and supplies are chosen: start the run.
+    const game = newGame(recruit.seed, recruit.picked, id);
     set({
       game,
       recruit: null,

@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto';
-import { HUMAN_RULES } from '@/content';
+import { HUMAN_RULES, STARTING_PACKAGE_IDS } from '@/content';
+import { newGame, startingPackageOffer } from '@/sim';
 import { AUTOSAVE_SLOT, deleteSave } from '@/persistence/db';
 import { useGameStore } from './gameStore';
 
@@ -16,7 +17,7 @@ describe('starting the game', () => {
     expect(recruit?.picked).toEqual([]);
   });
 
-  it('starts the run once a survivor has been picked from every round', () => {
+  it('offers starting packages once every round is picked, and starts with the one chosen', () => {
     useGameStore.getState().beginRecruitment('STORE');
     for (let i = 0; i < HUMAN_RULES.recruitment.rounds; i++) {
       const { recruit } = useGameStore.getState();
@@ -24,10 +25,27 @@ describe('starting the game', () => {
       if (!candidate) throw new Error('no candidate');
       useGameStore.getState().recruitSurvivor(candidate.id);
     }
+    const waiting = useGameStore.getState().recruit;
+    expect(waiting?.picked).toHaveLength(HUMAN_RULES.recruitment.rounds);
+    expect(waiting?.packages).toEqual(startingPackageOffer('STORE'));
+    const notOffered = STARTING_PACKAGE_IDS.find((id) => !waiting?.packages.includes(id));
+    if (notOffered) useGameStore.getState().chooseStartingPackage(notOffered);
+    expect(useGameStore.getState().recruit).not.toBeNull(); // only offered ones count
+
+    const pkg = waiting?.packages[0];
+    if (!pkg) throw new Error('no package');
+    useGameStore.getState().chooseStartingPackage(pkg);
     const { game, recruit } = useGameStore.getState();
     expect(recruit).toBeNull();
     expect(game.seed).toBe('STORE');
-    expect(game.humans).toHaveLength(HUMAN_RULES.recruitment.rounds);
+    expect(game).toEqual(newGame('STORE', waiting?.picked, pkg));
+  });
+
+  it('starts a quick run with the first package on offer', () => {
+    useGameStore.getState().startNewGame('QUICK');
+    expect(useGameStore.getState().game).toEqual(
+      newGame('QUICK', undefined, startingPackageOffer('QUICK')[0]),
+    );
   });
 
   it('ignores picks that are not in the current round', () => {

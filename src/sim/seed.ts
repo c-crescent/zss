@@ -80,8 +80,10 @@ export const STREAMS = {
   relationships: 'relationships',
   /** Locations, one sub-stream per weekly slot: `locations/week2/3`. */
   locations: 'locations',
-  /** The base's starting supplies. */
+  /** The base's starting supplies (`base`; materials from `base/materials`). */
   base: 'base',
   /** Base events: `events/block3` (caravan and horde), `events/raid/day20`, `events/caravan/3` (its goods). */
   events: 'events',
+  /** Starting packages: which are offered (`packages`), and each one's contents (`packages/chef`). */
+  packages: 'packages',
 } as const;

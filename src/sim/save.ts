@@ -20,7 +20,7 @@ import type { GameState } from './state';
  * After release: also add a migration from the previous version to
  * MIGRATIONS, and a test that loads an old-version save.
  */
-export const SAVE_VERSION = 31; // 31: cooking, and the Cooking skill replaces Electronics
+export const SAVE_VERSION = 32; // 32: new base supplies and starting packages
 
 export const GameStateSchema = z.object({
   seed: z.string().min(1),

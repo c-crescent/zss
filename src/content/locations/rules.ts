@@ -35,13 +35,4 @@ export const BASE = {
   id: 'base',
   /** The base's name at the start of a run; the player can rename it. */
   name: 'Base',
-  /**
-   * Supplies the base starts a new run with: this many different items
-   * (stacks), each with this many of the item, all inclusive. Any item can
-   * appear except vehicles.
-   */
-  startingItems: {
-    stacks: { min: 4, max: 8 },
-    quantity: { min: 1, max: 5 },
-  },
 } as const;

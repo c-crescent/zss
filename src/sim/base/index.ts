@@ -35,4 +35,9 @@ export {
 export { canRenameBase, renameBase } from './rename';
 export { BaseStateSchema } from './schema';
 export { newBase, type BaseState, type Construction, type CookingJob } from './state';
-export { startingBaseInventory } from './supplies';
+export {
+  rollStartingPackage,
+  startingBaseInventory,
+  startingPackageOffer,
+  type StartingPackage,
+} from './supplies';

@@ -53,11 +53,15 @@ yet). This file covers humans.
   rounds of 3 candidates (`HUMAN_RULES.recruitment`; ids `r1c1`…, own
   streams `survivors/r1c1`…, all different names). The player picks one per
   round in `RecruitPanel` (store `recruit`, `beginRecruitment`,
-  `recruitSurvivor`; it can't be closed). After the last pick,
-  `newGame(seed, picks)` → `startingGroup()` renames them h1–h3 in pick
-  order and only then rolls their relationships. The New game dialog and a
-  first launch with no save both start this flow; `startNewGame(seed)`
-  skips it (default group: first candidate each round), mainly for tests.
+  `recruitSurvivor`; it can't be closed). After the last pick comes a
+  fourth step, "Choose your supplies" (`PackageChoice`): one of 3 starting
+  packages for the base, each card showing its exact contents (see
+  [base.md](base.md)); `chooseStartingPackage` starts the run with
+  `newGame(seed, picks, package)` → `startingGroup()` renames them h1–h3 in
+  pick order (a Helping hand survivor becomes h4) and only then rolls their
+  relationships. The New game dialog and a first launch with no save both
+  start this flow; `startNewGame(seed)` skips it (default group: first
+  candidate each round; the first package on offer), mainly for tests.
 - **Relationships:** 0–100 points, one-way (A → B), each starting at a
   random 0–29 (own random stream per direction). At the end of each
   turn, survivors in the same place (`placeOf`: the base, a group

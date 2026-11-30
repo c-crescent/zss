@@ -1,4 +1,4 @@
-import { BASE, CONSTRUCTION_MATERIALS, ITEMS } from '@/content';
+import { ITEMS } from '@/content';
 import { startingBaseInventory } from './base';
 import {
   addItem,
@@ -46,25 +46,6 @@ describe('base inventory', () => {
     expect(a).toEqual(startingBaseInventory('BASE-A'));
     expect(a).not.toEqual(startingBaseInventory('BASE-B'));
     expect(InventorySchema.safeParse(a).success).toBe(true);
-  });
-
-  it('has the configured number of different items, and never vehicles', () => {
-    const { stacks, quantity } = BASE.startingItems;
-    for (let i = 0; i < 100; i++) {
-      // Construction materials are added on top; see the building tests.
-      const inv = startingBaseInventory(`BASE-${i}`).filter(
-        (s) => !(CONSTRUCTION_MATERIALS as readonly string[]).includes(s.item),
-      );
-      // Weapons never stack, so one weapon item can be several entries.
-      const items = [...new Set(inv.map((s) => s.item))];
-      expect(items.length).toBeGreaterThanOrEqual(stacks.min);
-      expect(items.length).toBeLessThanOrEqual(stacks.max);
-      for (const item of items) {
-        expect(ITEMS[item].category).not.toBe('vehicle');
-        expect(countItem(inv, item)).toBeGreaterThanOrEqual(quantity.min);
-        expect(countItem(inv, item)).toBeLessThanOrEqual(quantity.max);
-      }
-    }
   });
 
   it('is the base inventory of a new game; survivors keep their own items', () => {

@@ -2,9 +2,10 @@
 import 'fake-indexeddb/auto';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { rollStartingPackage, startingPackageOffer } from '@/sim';
 import { SEED_ALPHABET } from '@/sim/seed';
 import { useGameStore } from '@/store/gameStore';
-import { HUMAN_RULES } from '@/content';
+import { HUMAN_RULES, STARTING_PACKAGES } from '@/content';
 import { GameMenu } from './GameMenu';
 import { RecruitPanel } from './recruit/RecruitPanel';
 
@@ -43,12 +44,19 @@ const confirmAbandon = () =>
     }),
   );
 
-/** Picks the first candidate in every round of recruitment. */
+/** Picks the first candidate in every round of recruitment, then the first package. */
 function recruitAll() {
   for (let i = 0; i < HUMAN_RULES.recruitment.rounds; i++) {
     const panel = screen.getByRole('dialog', { name: 'Recruit your survivors' });
     fireEvent.click(within(panel).getAllByRole('button', { name: /^Recruit / })[0] as HTMLElement);
   }
+  choosePackage(0);
+}
+
+/** Picks the `index`th starting package on offer. */
+function choosePackage(index: number) {
+  const panel = screen.getByRole('dialog', { name: 'Choose your supplies' });
+  fireEvent.click(within(panel).getAllByRole('button', { name: /^Choose / })[index] as HTMLElement);
 }
 
 describe('NewGameDialog', () => {
@@ -87,7 +95,7 @@ describe('NewGameDialog', () => {
     expect(seed()).toBe('MY RUN');
   });
 
-  it('has the player pick one of 3 candidates, 3 times, before the run starts', () => {
+  it('has the player pick one of 3 candidates, 3 times, then a package, before the run starts', () => {
     const dialog = openDialog();
     fireEvent.change(within(dialog).getByLabelText(/seed/i), { target: { value: 'pick me' } });
     fireEvent.click(within(dialog).getByRole('button', { name: /start run/i }));
@@ -96,7 +104,7 @@ describe('NewGameDialog', () => {
     const chosen: string[] = [];
     for (let round = 1; round <= 3; round++) {
       const panel = screen.getByRole('dialog', { name: 'Recruit your survivors' });
-      expect(panel).toHaveTextContent(`Pick ${round} of 3`);
+      expect(panel).toHaveTextContent(`Pick ${round} of 4`);
       const candidates = within(panel).getByRole('list', { name: 'Candidates' });
       expect(candidates.children).toHaveLength(3);
       // Pick the second candidate this time.
@@ -107,7 +115,25 @@ describe('NewGameDialog', () => {
       fireEvent.click(within(pick).getByRole('button', { name: /^Recruit / }));
     }
 
+    // Last: one of 3 starting packages, each showing what it holds.
+    const panel = screen.getByRole('dialog', { name: 'Choose your supplies' });
+    expect(panel).toHaveTextContent('Pick 4 of 4');
+    expect(within(panel).getByTestId('base-supplies')).toHaveTextContent('Your base already has');
+    const offer = startingPackageOffer('PICK ME');
+    const cards = within(panel).getByRole('list', { name: 'Starting packages' });
+    expect(cards.children).toHaveLength(3);
+    offer.forEach((id, i) => {
+      expect(cards.children[i]).toHaveAccessibleName(STARTING_PACKAGES[id].name);
+    });
+    expect(seed()).toBe('TEST-1');
+    // A package that adds no survivor, so the group is exactly the three picked.
+    const index = offer.findIndex((id) => id !== 'helpingHand');
+    const pkg = offer[index];
+    if (!pkg) throw new Error('no package');
+    choosePackage(index);
+
     const game = useGameStore.getState().game;
+    expect(game.base.facilities).toEqual(rollStartingPackage('PICK ME', pkg).facilities);
     expect(game.seed).toBe('PICK ME');
     expect(game.humans.map((h) => `${h.info.firstName} ${h.info.lastName}`)).toEqual(chosen);
     expect(game.humans.map((h) => h.id)).toEqual(['h1', 'h2', 'h3']);
