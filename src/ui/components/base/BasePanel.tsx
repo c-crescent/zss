@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { itemDef } from '@/content';
 import {
   hasElectricity,
   humansOnMissions,
@@ -17,6 +18,8 @@ import { ItemRow } from '../items/ItemRow';
 import { PopupPanel } from '../PopupPanel';
 import { BaseEvents } from './BaseEvents';
 import { FacilitiesSection } from './FacilitiesSection';
+import { effectiveView, type InventoryView } from '../../inventoryView';
+import { InventoryFilter } from './InventoryFilter';
 import { FortificationTip } from './FortificationTip';
 import { LightBulbIcon } from './LightBulbIcon';
 import { RadioRecruitOffer } from './RadioRecruitOffer';
@@ -24,7 +27,7 @@ import { CookingSection } from './CookingSection';
 import { Tip } from '../Tip';
 import { MaterialCounts } from './MaterialCounts';
 import { RenameBase } from './RenameBase';
-import { StoreMaterialsButton } from './StoreMaterialsButton';
+import { StoreItemsButton } from './StoreItemsButton';
 import { TrainingSection } from './TrainingSection';
 
 interface BasePanelProps {
@@ -43,9 +46,12 @@ export function BasePanel({ open, onOpenChange }: BasePanelProps) {
   const home = game.humans.filter((h) => !away.has(h.id));
   const items = game.baseInventory;
   const [renaming, setRenaming] = useState(false);
+  const [view, setView] = useState<InventoryView>('all');
+  const shown = effectiveView(view, items);
 
   return (
     <PopupPanel
+      minHeight
       open={open}
       onOpenChange={(next) => {
         if (!next) setRenaming(false);
@@ -114,24 +120,31 @@ export function BasePanel({ open, onOpenChange }: BasePanelProps) {
           <h4 className="mb-1 flex items-center justify-between gap-2 text-xs tracking-wide text-muted uppercase">
             Inventory
             <span className="flex items-center gap-2">
-              <StoreMaterialsButton />
+              <StoreItemsButton />
               <span className="normal-case">{totalItems(items)} items</span>
             </span>
           </h4>
           {items.length === 0 ? (
             <p className="text-xs text-faint">Nothing stored.</p>
           ) : (
-            <div data-scroll className="max-h-[60dvh] overflow-y-auto pr-1">
-              <ul className="space-y-0.5" aria-label="Base inventory">
-                {sortInventory(items).map(({ stack, index: i }) => (
-                  <ItemRow
-                    key={stackKey(stack, i)}
-                    stack={stack}
-                    action={<BaseMoveButton stack={stack} stackIndex={i} />}
-                  />
-                ))}
-              </ul>
-            </div>
+            <>
+              <InventoryFilter items={items} view={view} onChange={setView} />
+              <div data-scroll className="max-h-[60dvh] overflow-y-auto pr-1">
+                <ul className="space-y-0.5" aria-label="Base inventory">
+                  {sortInventory(items)
+                    .filter(
+                      ({ stack }) => shown === 'all' || itemDef(stack.item).category === shown,
+                    )
+                    .map(({ stack, index: i }) => (
+                      <ItemRow
+                        key={stackKey(stack, i)}
+                        stack={stack}
+                        action={<BaseMoveButton stack={stack} stackIndex={i} />}
+                      />
+                    ))}
+                </ul>
+              </div>
+            </>
           )}
         </section>
       </div>

@@ -9,7 +9,7 @@ import {
   eatFood,
   equipWeapon,
   repairWeapon,
-  storeAllMaterials,
+  storeAll,
   canRenameBase,
   canRenameHuman,
   renameBase,
@@ -70,6 +70,7 @@ import {
   type SkillAllocation,
   type Tactic,
   type TradeOffer,
+  type StoreFilter,
 } from '@/sim';
 
 /**
@@ -141,8 +142,8 @@ interface GameStore {
   renameHuman: (humanId: HumanId, name: string) => string | null;
   /** Trades with the caravan at the base. Returns why not, or null. Instant. */
   tradeWithCaravan: (offer: TradeOffer) => string | null;
-  /** Every survivor at the base puts all the materials they carry into storage. Instant. */
-  storeAllMaterials: () => void;
+  /** Every survivor at the base puts what they carry of one category (or everything) into storage. Instant. */
+  storeAllItems: (filter: StoreFilter) => void;
   /** A survivor uses one repair item (Whetstone, Ammo…) on a weapon of theirs. Instant. */
   repairWith: (humanId: HumanId, stackIndex: number) => void;
   /** A survivor equips the weapon at `stackIndex` of their inventory. Instant. */
@@ -424,8 +425,8 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     return null;
   },
 
-  storeAllMaterials: () => {
-    const game = storeAllMaterials(get().game);
+  storeAllItems: (filter) => {
+    const game = storeAll(get().game, filter);
     set({ game });
     void saveGame(AUTOSAVE_SLOT, game);
   },

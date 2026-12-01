@@ -6,7 +6,7 @@ import { newGame } from './newGame';
 import { createRng } from './rng';
 import type { GameState } from './state';
 import { storageCapacity, storageRoom, storageWeight, storedWeight } from './storage';
-import { canDrop, canStoreAllMaterials, canStoreMaterials, transferStack } from './transfer';
+import { canDrop, canStoreAll, canStoreItems, transferStack } from './transfer';
 import { canTrade } from './events';
 
 /** A new game whose base storage holds exactly `items`, with a Storage Area at `level` (0: none). */
@@ -75,9 +75,9 @@ describe('moving items in', () => {
 
   it('refuses storing materials that don’t all fit', () => {
     const g = give(store(heavy(995)), 'h1', wood(10));
-    expect(canStoreMaterials(g, 'h1')).toMatch(/Base storage is full/);
-    expect(canStoreAllMaterials(g)).toMatch(/Base storage is full/);
-    expect(canStoreMaterials(give(store(heavy(990)), 'h1', wood(10)), 'h1')).toBeNull();
+    expect(canStoreItems(g, 'h1', 'material')).toMatch(/Base storage is full/);
+    expect(canStoreAll(g, 'material')).toMatch(/Base storage is full/);
+    expect(canStoreItems(give(store(heavy(990)), 'h1', wood(10)), 'h1', 'material')).toBeNull();
   });
 });
 

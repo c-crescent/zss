@@ -1,5 +1,5 @@
 import { produce } from 'immer';
-import { ITEM_RULES, itemDef } from '@/content';
+import { ITEM_RULES, itemDef, type ItemCategoryId } from '@/content';
 import {
   ensureEquipped,
   addStack,
@@ -175,55 +175,81 @@ export function takeFromBase(
   });
 }
 
-const isMaterial = (stack: InventoryStack) => itemDef(stack.item).category === 'material';
+/** What to put into the base's storage: the items of one category, or `'all'` of them. */
+export type StoreFilter = ItemCategoryId | 'all';
+
+const matches = (filter: StoreFilter) => (stack: InventoryStack) =>
+  filter === 'all' || itemDef(stack.item).category === filter;
+
+/** Player-facing plural for the refusals ("has no materials", "Nobody … is carrying food"). */
+const STORE_NOUN: Record<StoreFilter, string> = {
+  all: 'anything',
+  material: 'materials',
+  weapon: 'weapons',
+  food: 'food',
+  medicine: 'medicine',
+  consumable: 'consumables',
+  vehicle: 'vehicles',
+};
 
 /**
- * Why a survivor can't put all their construction materials into the base's
- * storage, or null if they can. Only at the base.
+ * Why a survivor can't put everything they carry that matches `filter` (a
+ * category, or all of it) into the base's storage, or null if they can. Only
+ * at the base, and all or nothing: it must all fit the storage weight.
  */
-export function canStoreMaterials(state: GameState, humanId: HumanId): string | null {
+export function canStoreItems(
+  state: GameState,
+  humanId: HumanId,
+  filter: StoreFilter,
+): string | null {
   const over = gameOverBlock(state);
   if (over) return over;
   const human = state.humans.find((h) => h.id === humanId);
   if (!human) return 'Unknown survivor.';
   if (itemDestination(state, humanId)?.type !== 'base') return 'Only at the base.';
-  if (!human.inventory.some(isMaterial)) return `${human.info.firstName} has no materials.`;
-  if (storageWeight(human.inventory.filter(isMaterial)) > storageRoom(state)) {
-    return storageFullReason(state);
-  }
+  const carried = human.inventory.filter(matches(filter));
+  if (carried.length === 0) return `${human.info.firstName} has no ${STORE_NOUN[filter]}.`;
+  if (storageWeight(carried) > storageRoom(state)) return storageFullReason(state);
   return null;
 }
 
-/** Moves every construction material a survivor carries into the base's storage (instant). */
-export function storeMaterials(state: GameState, humanId: HumanId): GameState {
-  if (canStoreMaterials(state, humanId)) return state;
+/** Moves everything a survivor carries that matches `filter` into the base's storage (instant). */
+export function storeItems(state: GameState, humanId: HumanId, filter: StoreFilter): GameState {
+  if (canStoreItems(state, humanId, filter)) return state;
   return produce(state, (draft) => {
     const human = draft.humans.find((h) => h.id === humanId);
     if (!human) return;
-    for (const stack of human.inventory.filter(isMaterial)) {
+    for (const stack of human.inventory.filter(matches(filter))) {
       draft.baseInventory = addStack(draft.baseInventory, stack);
     }
-    human.inventory = human.inventory.filter((s) => !isMaterial(s));
+    human.inventory = ensureEquipped(human.inventory.filter((s) => !matches(filter)(s)));
   });
 }
 
-/**
- * Why the base can't collect everyone's construction materials, or null if
- * it can: nobody at the base carries any.
- */
-export function canStoreAllMaterials(state: GameState): string | null {
-  const over = gameOverBlock(state);
-  if (over) return over;
-  const carriers = humansAtBase(state).filter((h) => h.inventory.some(isMaterial));
-  if (carriers.length === 0) return 'Nobody at the base is carrying materials.';
-  const weight = storageWeight(carriers.flatMap((h) => h.inventory.filter(isMaterial)));
-  return weight > storageRoom(state) ? storageFullReason(state) : null;
+/** How many items (counting quantities) the survivors at the base carry that match `filter`. */
+export function carriedAtBase(state: GameState, filter: StoreFilter): number {
+  return humansAtBase(state)
+    .flatMap((h) => h.inventory.filter(matches(filter)))
+    .reduce((sum, s) => sum + s.quantity, 0);
 }
 
-/** Every survivor at the base puts all the materials they carry into storage (instant). */
-export function storeAllMaterials(state: GameState): GameState {
-  if (canStoreAllMaterials(state)) return state;
+/**
+ * Why the base can't collect everyone's items that match `filter`, or null if
+ * it can: nobody at the base carries any, or they won't all fit the storage.
+ */
+export function canStoreAll(state: GameState, filter: StoreFilter): string | null {
+  const over = gameOverBlock(state);
+  if (over) return over;
+  const carried = humansAtBase(state).flatMap((h) => h.inventory.filter(matches(filter)));
+  if (carried.length === 0) return `Nobody at the base is carrying ${STORE_NOUN[filter]}.`;
+  return storageWeight(carried) > storageRoom(state) ? storageFullReason(state) : null;
+}
+
+/** Every survivor at the base puts everything they carry that matches `filter` into storage (instant). */
+export function storeAll(state: GameState, filter: StoreFilter): GameState {
+  if (canStoreAll(state, filter)) return state;
   return humansAtBase(state)
+    .filter((h) => h.inventory.some(matches(filter)))
     .map((h) => h.id)
-    .reduce((game, id) => storeMaterials(game, id), state);
+    .reduce((game, id) => storeItems(game, id, filter), state);
 }

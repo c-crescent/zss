@@ -135,6 +135,16 @@ h-fit w-auto max-w-…` keeps them inside the screen whatever the layout
   sticky (below `lg`), edge to edge with no outer margin or rounded corners, like the footer, so End turn is always in reach. On a phone End turn is smaller and reads "End ⏳" (the full "End turn" is its accessible name, and shows from `sm` up). `html` hides sideways
   overflow and `body` uses `overflow-x: clip` (not `hidden`, which would make
   the body its own scroll container and break the sticky header).
+- **Base inventory filter** (`InventoryFilter`, in the base panel above the
+  list): chips for **All** and each item type that is stored (Materials,
+  Weapons, Food, Medicine, Consumables, Vehicles), each with how many items.
+  Pick a type to list only it; pick it again, or All, for everything. A type
+  that runs out falls back to All (`effectiveView`, `src/ui/inventoryView.ts`).
+  The base panel has a minimum height (`PopupPanel`'s `minHeight`: 40rem, or the
+  screen if shorter) so filtering down to a few items doesn't make it jump.
+  Display only: stored stacks and their indexes are untouched, so moving items
+  works as usual. The panel's Store items… menu uses the same names
+  (`CATEGORY_PLURAL`, `labels.ts`).
 - **Horde size colour** (`src/ui/zombieTone.ts`, `ZOMBIE_TONE`): the same colour wherever a zombie density is shown, on the location card and in the location panel's header (none blue, few plain, moderate and many yellow, excessive and overwhelming red).
 - **Location panel footer:** **Return home** (disabled with the reason while something stops it). While a horde is alerted nobody can leave, so it becomes a blood-red **Commit** that simply closes the panel (like Close; the group's fight or flee choice plays out when the turn ends).
 - **Mission slots:** the + in each slot (`AssignSlot`) is top-aligned (`items-start`, 28px) with a label of at least the same height, so the Scout and Visit buttons line up whatever the viewport and however many lines a label wraps to.

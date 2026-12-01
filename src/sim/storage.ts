@@ -6,7 +6,7 @@ import type { GameState } from './state';
  * Base storage space. The base holds BASE_RULES.storageCapacityKg, plus
  * FACILITY_EFFECTS.logistics.storageKgPerLevel per Storage Area level.
  * Vehicles don't count (they need parking instead, see base/parking.ts).
- * The player can't move items in past it (canDrop, canStoreMaterials,
+ * The player can't move items in past it (canDrop, canStoreItems,
  * canTrade) and the Well and Garden produce nothing while there's no room.
  * Things that can't be refused (a survivor's belongings when they die,
  * materials refunded by a cancelled build, a cooked meal) still go in, even

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
 import * as Tooltip from '@radix-ui/react-tooltip';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import type { ItemId } from '@/content';
 import { addItem, fullName, newGame, totalFortification, type GameState } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { BasePanel } from './BasePanel';
@@ -105,33 +106,156 @@ describe('BasePanel', () => {
 });
 
 describe('BasePanel: store all materials', () => {
-  it('moves materials from everyone at the base into storage', () => {
-    const base = newGame('BASE-PANEL-MATERIALS');
-    const game: GameState = {
+  /** Opens the Store items menu. */
+  const openStoreMenu = async () => {
+    fireEvent.keyDown(within(panel()).getByRole('button', { name: 'Store items…' }), {
+      key: 'Enter',
+    });
+    return screen.findByRole('menu');
+  };
+
+  const carrying = (items: [ItemId, number][]): GameState => {
+    const base = newGame('BASE-PANEL-STORE');
+    return {
       ...base,
       baseInventory: [],
       humans: base.humans.map((h, i) => ({
         ...h,
-        inventory: i < 2 ? addItem([], 'wood', 2) : h.inventory.filter((s) => s.item !== 'wood'),
+        inventory:
+          i === 0
+            ? items.reduce(
+                (inv, [item, n]) => addItem(inv, item, n),
+                [] as GameState['baseInventory'],
+              )
+            : [],
       })),
     };
-    show(game);
-    fireEvent.click(within(panel()).getByRole('button', { name: 'Store all materials' }));
+  };
+
+  it('stores everything everyone at the base carries, from the Everything choice', async () => {
+    show(
+      carrying([
+        ['wood', 2],
+        ['cannedBeans', 3],
+        ['bandages', 1],
+      ]),
+    );
+    const menu = await openStoreMenu();
+    fireEvent.click(within(menu).getByRole('menuitem', { name: /^Everything/ }));
     const next = useGameStore.getState().game;
-    expect(next.baseInventory.find((s) => s.item === 'wood')?.quantity).toBe(4);
-    expect(next.humans.slice(0, 2).every((h) => h.inventory.length === 0)).toBe(true);
+    expect(next.humans.every((h) => h.inventory.length === 0)).toBe(true);
+    expect(next.baseInventory.map((s) => s.item).sort()).toEqual([
+      'bandages',
+      'cannedBeans',
+      'wood',
+    ]);
   });
 
-  it('is disabled when nobody at the base carries materials', () => {
-    const game = newGame('BASE-PANEL-MATERIALS');
-    show({
-      ...game,
-      humans: game.humans.map((h) => ({
-        ...h,
-        inventory: h.inventory.filter((s) => s.item !== 'wood'),
-      })),
+  it('stores one category only, and shows how many items each choice would move', async () => {
+    show(
+      carrying([
+        ['wood', 2],
+        ['cannedBeans', 3],
+        ['bandages', 1],
+      ]),
+    );
+    const menu = await openStoreMenu();
+    expect(within(menu).getByRole('menuitem', { name: /^Everything\s*6$/ })).toBeInTheDocument();
+    expect(within(menu).getByRole('menuitem', { name: /^Materials\s*2$/ })).toBeInTheDocument();
+    expect(within(menu).getByRole('menuitem', { name: /^Food\s*3$/ })).toBeInTheDocument();
+    fireEvent.click(within(menu).getByRole('menuitem', { name: /^Food/ }));
+    const next = useGameStore.getState().game;
+    expect(next.baseInventory.map((s) => s.item)).toEqual(['cannedBeans']);
+    expect(next.humans[0]?.inventory.map((s) => s.item).sort()).toEqual(['bandages', 'wood']);
+  });
+
+  it('greys out categories nobody at the base carries, saying why', async () => {
+    show(carrying([['wood', 2]]));
+    const menu = await openStoreMenu();
+    const weapons = within(menu).getByRole('menuitem', { name: /^Weapons/ });
+    expect(weapons).toHaveAttribute('aria-disabled', 'true');
+    expect(weapons).toHaveAttribute('title', 'Nobody at the base is carrying weapons.');
+    expect(within(menu).getByRole('menuitem', { name: /^Materials/ })).not.toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+  });
+
+  it('is disabled when nobody at the base carries anything', () => {
+    show(carrying([]));
+    expect(within(panel()).getByRole('button', { name: 'Store items…' })).toBeDisabled();
+  });
+});
+
+describe('Base inventory filter', () => {
+  const stocked = (): GameState => ({
+    ...newGame('BASE-PANEL-FILTER'),
+    baseInventory: addItem(addItem(addItem([], 'wood', 5), 'cannedBeans', 3), 'bandages', 1),
+  });
+  const list = () => within(panel()).getByRole('list', { name: 'Base inventory' });
+  const chips = () => within(panel()).getByRole('group', { name: 'Filter inventory by type' });
+
+  it('keeps the panel a reasonable height, so filtering a small type does not make it jump', () => {
+    show(stocked());
+    // At least 40rem (or the screen, if shorter), whatever the list holds.
+    expect(screen.getByRole('dialog', { name: 'Base' })).toHaveClass(
+      'min-h-[min(40rem,calc(100dvh-1rem))]',
+    );
+  });
+
+  it('offers All and each type that is stored, with counts', () => {
+    show(stocked());
+    const labels = within(chips())
+      .getAllByRole('button')
+      .map((b) => b.textContent);
+    expect(labels).toEqual(
+      ['All 9', 'Consumables 0'].slice(0, 1).concat(['Materials 5', 'Food 3', 'Medicine 1']),
+    );
+    expect(within(chips()).getByRole('button', { name: /^All/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(within(list()).getAllByRole('listitem')).toHaveLength(3);
+  });
+
+  it('lists only the chosen type, and goes back to everything when picked again', () => {
+    show(stocked());
+    fireEvent.click(within(chips()).getByRole('button', { name: /^Food/ }));
+    expect(within(chips()).getByRole('button', { name: /^Food/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    const rows = within(list()).getAllByRole('listitem');
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toHaveTextContent('Canned Beans');
+    fireEvent.click(within(chips()).getByRole('button', { name: /^Food/ }));
+    expect(within(list()).getAllByRole('listitem')).toHaveLength(3);
+  });
+
+  it('shows everything again if the chosen type runs out', () => {
+    show(stocked());
+    fireEvent.click(within(chips()).getByRole('button', { name: /^Medicine/ }));
+    expect(within(list()).getAllByRole('listitem')).toHaveLength(1);
+    // The last bandage is used up elsewhere.
+    act(() => {
+      useGameStore.setState((s) => ({
+        game: {
+          ...s.game,
+          baseInventory: s.game.baseInventory.filter((x) => x.item !== 'bandages'),
+        },
+      }));
     });
-    expect(within(panel()).getByRole('button', { name: 'Store all materials' })).toBeDisabled();
+    expect(within(list()).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(chips()).getByRole('button', { name: /^All/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('only filters the display: the stored stacks keep their own places', () => {
+    show(stocked());
+    fireEvent.click(within(chips()).getByRole('button', { name: /^Materials/ }));
+    expect(useGameStore.getState().game.baseInventory).toHaveLength(3);
   });
 });
 

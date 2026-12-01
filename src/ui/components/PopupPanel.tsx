@@ -13,6 +13,11 @@ interface PopupPanelProps {
   subtitle?: ReactNode;
   /** Buttons along the bottom (a Close button is added unless `closable` is false). */
   footer?: ReactNode;
+  /**
+   * Keeps the panel at least this tall (up to the screen), so content that grows and
+   * shrinks (a filtered list) doesn't make the whole panel jump. Off by default.
+   */
+  minHeight?: boolean;
   /** False for panels that must be finished first: no Close, Escape or click-outside. */
   closable?: boolean;
   children: ReactNode;
@@ -34,6 +39,7 @@ export function PopupPanel({
   titleAction,
   subtitle,
   footer,
+  minHeight = false,
   closable = true,
   children,
 }: PopupPanelProps) {
@@ -47,7 +53,9 @@ export function PopupPanel({
         <Dialog.Content
           onEscapeKeyDown={block}
           onInteractOutside={block}
-          className="worn fixed inset-2 z-40 m-auto flex h-fit max-h-[calc(100dvh-1rem)] w-auto max-w-4xl flex-col rounded-lg border border-line bg-panel shadow-xl"
+          className={`worn fixed inset-2 z-40 m-auto flex h-fit max-h-[calc(100dvh-1rem)] w-auto max-w-4xl flex-col rounded-lg border border-line bg-panel shadow-xl ${
+            minHeight ? 'min-h-[min(40rem,calc(100dvh-1rem))]' : ''
+          }`}
         >
           <div className="border-b border-line px-3 py-3 sm:px-5 sm:py-4">
             <div className="flex flex-wrap items-center gap-2">
