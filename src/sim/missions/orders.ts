@@ -1,6 +1,6 @@
 import { BASE, FACILITIES, MISSION_KINDS, type MissionKindId } from '@/content';
 import { tooHeavyToTravel, type HumanId } from '../humans';
-import type { LocationId } from '../locations';
+import { isDepleted, type LocationId } from '../locations';
 import type { GameState } from '../state';
 import type { MissionOrder } from './mission';
 import { gameOverBlock } from '../gameOver';
@@ -30,6 +30,8 @@ export function canSendMission(
   if (locationId === BASE.id) return 'Survivors are already at the base.';
   const location = state.locations.find((l) => l.id === locationId);
   if (!location) return 'That location no longer exists.';
+  // Picked clean: nothing to scout or visit for. (A trip already there carries on.)
+  if (isDepleted(location)) return `There is nothing left at ${location.name}.`;
   if (kind === 'scout') {
     if (location.scouted) return `${location.name} has already been scouted.`;
     if (state.missions.some((m) => m.locationId === locationId && m.kind === 'scout')) {

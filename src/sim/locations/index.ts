@@ -3,6 +3,7 @@ export {
   generateLocation,
   generateLocations,
   hasSignsOfSurvivors,
+  isDepleted,
   itemCategories,
 } from './generate';
 export type { Location, LocationId, Npc } from './location';

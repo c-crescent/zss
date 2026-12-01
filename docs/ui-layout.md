@@ -8,8 +8,9 @@ changes.
 
 - **Layout:** the Base card sits at the top of the main area (permanent,
   always present), above the weekly locations list, shown active first
-  (a mission is going to, at or coming back from them), then closest, then
-  by name (display order only). Card borders match the label
+  (a mission is going to, at or coming back from them), then those with
+  something left before those picked clean (scouted, empty, nobody there
+  any more, `isDepleted`), then closest, then by name (display order only). Card borders match the label
   (green scouted, yellow empty), or blue while a group is visiting (`BORDER` in
   `LocationCard.tsx`); survivors are a side list of
   short rows (name, level, status, health/stamina/hunger/thirst as coloured

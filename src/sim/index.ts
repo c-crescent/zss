@@ -57,6 +57,7 @@ export {
 } from './humans';
 export {
   hasSignsOfSurvivors,
+  isDepleted,
   itemCategories,
   type Location,
   type LocationId,

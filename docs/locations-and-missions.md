@@ -55,6 +55,12 @@ changes.
   visiting: 4); `canAssign(..., orders)` and `startMissions` both enforce it.
   The + is removed when a location is scouted or the slot is full, and only
   disabled when the mission isn't possible right now; the tooltip explains.
+- **Picked-clean locations** (`isDepleted(location)`, `src/sim/locations`):
+  scouted with no items left, shown "(Empty)". `canSendMission` refuses new
+  scouting and visits there ("There is nothing left at …": the + is disabled
+  with that tooltip, and `startMissions` skips such an order); a trip already
+  there carries on and can leave. The board lists them last once no mission is
+  going to, at or coming back from them (`sortLocations`).
 - **Sharp-eyed scouts** (`src/sim/missions/awareness.ts`; `SCOUT_RULES`,
   `src/content/missions.ts`; `MISSION_KINDS.scout.skill` is Awareness, so the
   scout picker lists the best first): when a scouting mission finishes

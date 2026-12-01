@@ -183,6 +183,15 @@ export function itemCategories(location: Pick<Location, 'hidden'>): ItemCategory
   return ITEM_CATEGORY_IDS.filter((c) => present.has(c));
 }
 
+/**
+ * Whether a location has been picked clean: scouted (so the player knows) and
+ * nothing left to take. Nobody needs to go there again: the board lists it
+ * last and refuses new scouting or visits (see canSendMission).
+ */
+export function isDepleted(location: Pick<Location, 'scouted' | 'hidden'>): boolean {
+  return location.scouted && location.hidden.items.length === 0;
+}
+
 /** Public: whether there are signs of other survivors at a location. */
 export function hasSignsOfSurvivors(location: Pick<Location, 'hidden'>): boolean {
   return location.hidden.npc !== null;

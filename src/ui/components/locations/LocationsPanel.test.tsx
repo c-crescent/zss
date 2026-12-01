@@ -195,6 +195,47 @@ describe('Locations', () => {
     expect(inDistanceOrder(shown.slice(1))).toBe(true);
   });
 
+  it('lists a location picked clean (empty, nobody there) last, whatever its distance', () => {
+    // Pick the closest location and empty it out after scouting it.
+    const { game } = useGameStore.getState();
+    const nearest = [...game.locations].sort((a, b) => a.distance - b.distance)[0];
+    if (!nearest) throw new Error('no locations');
+    const emptied = { ...nearest, scouted: true, hidden: { ...nearest.hidden, items: [] } };
+    useGameStore.setState({
+      game: { ...game, locations: game.locations.map((l) => (l.id === nearest.id ? emptied : l)) },
+    });
+    render(<App />);
+    const shown = shownLocations();
+    expect(shown.at(-1)?.id).toBe(nearest.id);
+    expect(shown[0]?.id).not.toBe(nearest.id);
+  });
+
+  it('keeps an empty location in place while survivors are still at it', () => {
+    const { game } = useGameStore.getState();
+    const nearest = [...game.locations].sort((a, b) => a.distance - b.distance)[0];
+    const human = game.humans[0];
+    if (!nearest || !human) throw new Error('bad test game');
+    const emptied = { ...nearest, scouted: true, hidden: { ...nearest.hidden, items: [] } };
+    useGameStore.setState({
+      game: {
+        ...game,
+        locations: game.locations.map((l) => (l.id === nearest.id ? emptied : l)),
+        // A group is still there (or on its way back from it).
+        missions: [
+          {
+            id: 'm1',
+            kind: 'visit',
+            locationId: nearest.id,
+            humanIds: [human.id],
+            startedAtTurn: 0,
+          },
+        ],
+      },
+    });
+    render(<App />);
+    expect(shownLocations()[0]?.id).toBe(nearest.id);
+  });
+
   it('shows public details, and hides zombies and items until scouted', () => {
     render(<App />);
     expect(within(card()).getByText('12 hours away')).toBeInTheDocument(); // 2 turns
@@ -413,6 +454,18 @@ describe('Base inventory and transfers', () => {
       render(<App />);
     };
 
+    /** Takes every item from the location on the board (as a visiting group would). */
+    const cleanOut = () => {
+      useGameStore.setState((st) => ({
+        game: {
+          ...st.game,
+          locations: st.game.locations.map((l) =>
+            l.id === location.id ? { ...l, hidden: { ...l.hidden, items: [] } } : l,
+          ),
+        },
+      }));
+    };
+
     it('is plain until scouted, even while scouting', () => {
       show(location, 'scout');
       expect(card()).toHaveClass('border-line');
@@ -429,7 +482,9 @@ describe('Base inventory and transfers', () => {
     });
 
     it('is blue while a group is visiting, whatever the label', () => {
-      show(scouted([]), 'visit');
+      // The group arrives while there are items, then takes everything: now it is "empty" too.
+      show(scouted(), 'visit');
+      cleanOut();
       expect(card()).toHaveClass('border-accent');
     });
   });
