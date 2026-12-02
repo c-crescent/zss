@@ -67,9 +67,9 @@ export const STARTING_PACKAGES = {
   wilderness: {
     name: 'Wilderness Package',
     description: 'Arms, first aid and food to live off the land.',
-    weapons: 3,
-    medicines: 3,
-    foods: 3,
+    weapons: 6,
+    medicines: 6,
+    foods: 6,
   },
   helpingHand: {
     name: 'Helping Hand Package',

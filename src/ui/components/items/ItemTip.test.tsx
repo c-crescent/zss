@@ -53,7 +53,7 @@ describe('ItemTip', () => {
     expect(d.Durability).toBe('130 / 130'); // full when no durability is stored
     expect(d.Limit).toBe('One per survivor');
     expect(d).not.toHaveProperty('Weight');
-    expect(d.Value).toBe('$3,600');
+    expect(d.Value).toBe('$1,800');
   });
 
   it('weapons: notes a daytime damage multiplier', () => {

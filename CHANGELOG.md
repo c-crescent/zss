@@ -12,7 +12,14 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 
 ## Unreleased
 
-Nothing yet.
+### Changes
+
+- **Wilderness Package** now gives 6 weapons, 6 medicines and 6 foods, up
+  from 3 of each.
+- **Vehicles are worth half as much** when trading with caravans, both to buy
+  and to sell.
+- **The Pontique Firebolt (muscle car)** is now the cheapest car, priced for how
+  little it can drive before it needs fuel.
 
 ## 0.2.1 - 2026-12-03
 

@@ -191,7 +191,7 @@ changes.
   one holds. Scout: a random car, a Gas Can, 4 different foods, 1 weapon.
   Visionary (key `builder`): 30 more materials spread at random, Watchtower
   already built.
-  Wilderness: 3 different weapons, 3 medicines, 3 foods. Helping hand: one
+  Wilderness: 6 different weapons, 6 medicines, 6 foods. Helping hand: one
   more random survivor (stream `survivors/extra1`; joins as h4, with
   relationships). Chef: Kitchen already built, 3 Simple, 2 Fine and 1
   Excellent Meal, 5 different foods. Fortress: Static Defence level 2 built

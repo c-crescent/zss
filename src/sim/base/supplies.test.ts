@@ -174,13 +174,13 @@ describe('starting packages', () => {
     }
   });
 
-  it('wilderness: 3 different weapons, medicines and foods, avoiding what the base has', () => {
+  it('wilderness: 6 different weapons, medicines and foods, avoiding what the base has', () => {
     for (const seed of SEEDS.slice(0, 50)) {
       const baseItems = startingBaseInventory(seed).map((s) => s.item);
       const { items } = rollStartingPackage(seed, 'wilderness', baseItems);
       for (const c of ['weapon', 'medicine', 'food']) {
         const ofC = items.filter((s) => ITEMS[s.item].category === c).map((s) => s.item);
-        expect(new Set(ofC).size).toBe(3);
+        expect(new Set(ofC).size).toBe(6);
         for (const item of ofC) expect(baseItems).not.toContain(item);
       }
     }
