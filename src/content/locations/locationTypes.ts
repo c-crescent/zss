@@ -15,8 +15,8 @@ import { ITEM_CATEGORIES, type ItemCategoryId } from '../items';
  *   - more likely to get the extra item stacks beyond one per category.
  * The weight is also added to the category's `maxPerLocation` (see
  * src/content/items/categories.ts) to give the most items of it a location of
- * this type can start with: Supermarket food 11 + 5 = up to 16, Pharmacy food
- * 2 + 5 = up to 7. Weight-less categories (left out or 0) never appear.
+ * this type can start with: Supermarket food 11 + 4 = up to 15, Pharmacy food
+ * 2 + 4 = up to 6. Weight-less categories (left out or 0) never appear.
  * A category that is left out (or 0) is never found there. Every location
  * has at least one stack of each category it was given, whatever the weights.
  *
@@ -30,47 +30,51 @@ export interface LocationTypeDef {
 }
 
 export const LOCATION_TYPES = {
+  // Consumables are fuel, weapon supplies and skill items (books and manuals):
+  // heaviest where people kept fuel, ammo or books. Materials are in short
+  // supply (facilities, upgrades, repairs and the Workshop all use them), so
+  // the places that store them weigh them heavily.
   gasStation: {
     name: 'Gas Station',
-    categories: { consumable: 3, material: 3, food: 4, vehicle: 2 },
+    categories: { consumable: 5, food: 4, material: 2, vehicle: 2 },
   },
-  pharmacy: { name: 'Pharmacy', categories: { medicine: 8, food: 2 } },
+  pharmacy: { name: 'Pharmacy', categories: { medicine: 8, consumable: 2, food: 2 } },
   supermarket: {
     name: 'Supermarket',
-    categories: { food: 11, medicine: 2, consumable: 3, material: 1 },
+    categories: { food: 11, consumable: 3, medicine: 2, material: 1 },
   },
   hardwareStore: {
     name: 'Hardware Store',
-    categories: { material: 10, consumable: 4, weapon: 1 },
+    categories: { material: 12, consumable: 4, weapon: 2 },
   },
   policeStation: {
     name: 'Police Station',
-    categories: { weapon: 4, medicine: 3, vehicle: 2 },
+    categories: { weapon: 4, consumable: 4, medicine: 2, vehicle: 2 },
   },
   school: {
     name: 'School',
-    categories: { food: 6, medicine: 2, consumable: 2, material: 2 },
+    categories: { consumable: 6, food: 4, material: 2, medicine: 2 },
   },
-  hospital: { name: 'Hospital', categories: { medicine: 10, food: 2 } },
+  hospital: { name: 'Hospital', categories: { medicine: 10, consumable: 2, food: 2 } },
   house: {
     name: 'House',
-    categories: { food: 6, medicine: 2, consumable: 3, material: 2, weapon: 1 },
+    categories: { food: 6, consumable: 3, material: 2, medicine: 2, weapon: 1 },
   },
   farm: {
     name: 'Farm',
-    categories: { food: 10, consumable: 2, material: 3, vehicle: 1 },
+    categories: { food: 10, material: 5, consumable: 2, vehicle: 1 },
   },
   campsite: {
     name: 'Campsite',
-    categories: { food: 6, consumable: 3, material: 3, weapon: 1 },
+    categories: { food: 5, consumable: 3, material: 3, weapon: 2 },
   },
   warehouse: {
     name: 'Warehouse',
-    categories: { material: 8, consumable: 4, food: 3, vehicle: 2 },
+    categories: { material: 10, consumable: 4, food: 3, vehicle: 2 },
   },
   garage: {
     name: 'Garage',
-    categories: { vehicle: 4, material: 6, consumable: 5 },
+    categories: { material: 6, consumable: 5, vehicle: 4 },
   },
   restaurant: {
     name: 'Restaurant',
@@ -78,11 +82,11 @@ export const LOCATION_TYPES = {
   },
   militaryOutpost: {
     name: 'Military Outpost',
-    categories: { weapon: 8, medicine: 4, consumable: 3, vehicle: 3, food: 2 },
+    categories: { weapon: 8, consumable: 6, medicine: 3, vehicle: 3, food: 2 },
   },
   sportingGoodsStore: {
     name: 'Sporting Goods Store',
-    categories: { weapon: 5, consumable: 4, material: 2, medicine: 2 },
+    categories: { weapon: 5, consumable: 5, medicine: 2, material: 1 },
   },
 } as const satisfies Record<string, LocationTypeDef>;
 

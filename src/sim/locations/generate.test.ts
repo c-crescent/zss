@@ -115,11 +115,13 @@ describe('generateLocations', () => {
 
 describe('item weighting by location type', () => {
   it('gives farms mostly food and pharmacies mostly medicine', () => {
+    // By item count: consumables come in many different kinds, so they make many small stacks.
     const share = (type: 'farm' | 'pharmacy', category: string) => {
       const stacks = allLocations()
         .filter((l) => l.type === type)
         .flatMap((l) => l.hidden.items);
-      return stacks.filter((s) => ITEMS[s.item].category === category).length / stacks.length;
+      const count = (list: typeof stacks) => list.reduce((sum, s) => sum + s.quantity, 0);
+      return count(stacks.filter((s) => ITEMS[s.item].category === category)) / count(stacks);
     };
     expect(share('farm', 'food')).toBeGreaterThan(0.4);
     expect(share('pharmacy', 'medicine')).toBeGreaterThan(0.6);
@@ -236,8 +238,8 @@ describe('item totals per category', () => {
   });
 
   it('has the agreed maximums', () => {
-    expect(categoryMax('supermarket', 'food')).toBe(16);
-    expect(categoryMax('pharmacy', 'food')).toBe(7);
+    expect(categoryMax('supermarket', 'food')).toBe(15);
+    expect(categoryMax('pharmacy', 'food')).toBe(6);
     expect(categoryMax('policeStation', 'food')).toBe(0);
     for (const t of LOCATION_TYPE_IDS) expect(categoryMax(t, 'vehicle')).toBeLessThanOrEqual(1);
     expect(categoryMax('policeStation', 'weapon')).toBeGreaterThanOrEqual(2);

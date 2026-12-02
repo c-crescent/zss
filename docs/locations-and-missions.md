@@ -32,7 +32,15 @@ changes.
   count towards it.
   **Item weighting:** each of the 15 location types in `src/content/locations/locationTypes.ts`
   has a `categories` table of weights (item category → number; only the
-  ratios within a type matter; leave a category out for never). A location
+  ratios within a type matter; leave a category out for never). Consumables
+  (fuel, weapon supplies, skill items) are weighted up where they belong
+  (Military Outpost and School 6, Gas Station, Garage and Sporting Goods
+  Store 5, Police Station 4), and every type has some;
+  materials are heaviest at the Hardware Store (12), Warehouse (10), Garage
+  (6) and Farm (5). Per week across the 10 locations that's about 45
+  materials, 25 food, 15 medicine, 7 weapons, 19 consumables (9 skill
+  items, 2.5 each of Gas Cans, Whetstones, Projectiles, Ammo) and 1.4
+  vehicles. A location
   picks `LOCATION_RULES.categories` of them without replacement, weighted,
   then for each rolls a total of 1 up to `categoryMax()` items, each a
   random item of that category (so spread over item types and stacks;
@@ -43,10 +51,10 @@ changes.
   Ammo have `findWeight` 4 and each skill item the default 1, so supplies
   are about half (16/31) of the consumables found. Every other category's
   items are equally likely (and caravans pick their goods unweighted). The maximum is the
-  category's `maxPerLocation` (`src/content/items/categories.ts`: food 5,
-  material 10, medicine 4, weapon 2, consumable 2, vehicle 1) plus the type's
-  weight for it, so a Supermarket has up to 5 + 11 = 16 food and a Pharmacy
-  up to 5 + 2 = 7; vehicles have `weightRaisesMax: false` and stay at 1.
+  category's `maxPerLocation` (`src/content/items/categories.ts`: food 4,
+  material 20, medicine 4, weapon 2, consumable 2, vehicle 1) plus the type's
+  weight for it, so a Supermarket has up to 4 + 11 = 15 food and a Pharmacy
+  up to 4 + 2 = 6; vehicles have `weightRaisesMax: false` and stay at 1.
   Edit the numbers by hand to rebalance; changing them changes what every
   existing seed generates.
 - **Missions** (`src/sim/missions/`): the player assigns survivors with a
