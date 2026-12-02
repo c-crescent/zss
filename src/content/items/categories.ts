@@ -29,7 +29,7 @@ export interface ItemCategoryDef {
 export const ITEM_CATEGORIES = {
   consumable: { name: 'Consumable', maxPerLocation: 2 },
   material: { name: 'Material', maxPerLocation: 20 },
-  weapon: { name: 'Weapon', maxPerLocation: 2 },
+  weapon: { name: 'Weapon', maxPerLocation: 4 },
   food: { name: 'Food', maxPerLocation: 4 },
   vehicle: { name: 'Vehicle', maxPerLocation: 1, weightRaisesMax: false },
   medicine: { name: 'Medicine', maxPerLocation: 4 },

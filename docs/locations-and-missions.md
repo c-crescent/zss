@@ -38,7 +38,7 @@ changes.
   Store 5, Police Station 4), and every type has some;
   materials are heaviest at the Hardware Store (12), Warehouse (10), Garage
   (6) and Farm (5). Per week across the 10 locations that's about 45
-  materials, 25 food, 15 medicine, 7 weapons, 19 consumables (9 skill
+  materials, 25 food, 15 medicine, 9 weapons, 19 consumables (9 skill
   items, 2.5 each of Gas Cans, Whetstones, Projectiles, Ammo) and 1.4
   vehicles. A location
   picks `LOCATION_RULES.categories` of them without replacement, weighted,
@@ -52,7 +52,7 @@ changes.
   are about half (16/31) of the consumables found. Every other category's
   items are equally likely (caravans weight their goods the same way, see [events.md](events.md)). The maximum is the
   category's `maxPerLocation` (`src/content/items/categories.ts`: food 4,
-  material 20, medicine 4, weapon 2, consumable 2, vehicle 1) plus the type's
+  material 20, medicine 4, weapon 4, consumable 2, vehicle 1) plus the type's
   weight for it, so a Supermarket has up to 4 + 11 = 15 food and a Pharmacy
   up to 4 + 2 = 6; vehicles have `weightRaisesMax: false` and stay at 1.
   Edit the numbers by hand to rebalance; changing them changes what every

@@ -1,5 +1,5 @@
 - [ ] Implement Latrine. Implement sickness that raises gradually for each survivor and will decrease health and causes stress after a certain treshold. Requires resting a turn at base to clean up. Level 2 is showers which reduce more sickness.
-- [ ] Events at locations
+- [ ] Now locations can also contain events. They give tuned rewards.
 - [ ] Victory state
 - [ ] Factions
 - [ ] What's changed? in Base

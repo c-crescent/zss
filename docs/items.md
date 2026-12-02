@@ -72,7 +72,8 @@ changes.
   by tier (`weaponFindWeight`, `src/sim/humans/weapons.ts`): 4 : 3 : 2 : 1
   for Tiers 1–4 however many each has, scaled so weapons as a whole are as
   likely as before.
-  About 7 weapons a week across the 10 locations: 2.8 / 2.1 / 1.5 / 0.7 by
+  About 9 weapons a week across the 10 locations (weapon cap 4 a location,
+  plus the type's weight): 3.5 / 2.7 / 1.9 / 0.9 by
   tier, averaging 19.8 damage (firearms 27.8). The tier shows in the item
   tooltip and sets the Workshop's crafting cost ([base.md](base.md)).
   **Vehicles are all
