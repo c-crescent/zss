@@ -57,13 +57,13 @@ describe('ItemTip', () => {
   });
 
   it('a stack: value each with the total, and weight as quantity × each', () => {
-    const d = details({ item: 'rope', quantity: 3 });
-    expect(d.Value).toBe('$10 each ($30)');
-    expect(d.Weight).toBe('3 × 1.5 kg = 4.5 kg');
+    const d = details({ item: 'cookbook', quantity: 3 });
+    expect(d.Value).toBe('$15 each ($45)');
+    expect(d.Weight).toBe('3 × 0.8 kg = 2.4 kg');
   });
 
   it('shows the description', () => {
-    render(<ItemTip stack={{ item: 'rope', quantity: 1 }} />);
-    expect(screen.getByText(ITEMS.rope.description)).toBeInTheDocument();
+    render(<ItemTip stack={{ item: 'cookbook', quantity: 1 }} />);
+    expect(screen.getByText(ITEMS.cookbook.description)).toBeInTheDocument();
   });
 });

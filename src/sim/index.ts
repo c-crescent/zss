@@ -261,6 +261,7 @@ export {
   type TradeOffer,
 } from './events';
 export { canRepair, repairTarget, repairWeapon } from './repair';
+export { applySkillItem, canApplySkillItem, skillTaught } from './consumables';
 export { newGame } from './newGame';
 export { deserialize, serialize, SAVE_VERSION } from './save';
 export { generateSeed, normalizeSeed } from './seed';

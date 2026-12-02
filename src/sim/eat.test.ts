@@ -29,7 +29,7 @@ describe('drinks and food', () => {
       'simpleMeal',
       'excellentMeal',
       'watermelon',
-      'rope',
+      'cookbook',
     ] as const) {
       expect(isDrink(id)).toBe(false);
     }
@@ -87,7 +87,7 @@ describe('eating and drinking by hand', () => {
     };
     expect(canEatFood(fed, 'h1', 0)).toMatch(/too full to eat/);
     expect(eatFood(fed, 'h1', 0)).toBe(fed);
-    expect(canEatFood(carrying(addItem([], 'rope')), 'h1', 0)).toBe('That isn’t food.');
+    expect(canEatFood(carrying(addItem([], 'cookbook')), 'h1', 0)).toBe('That isn’t food.');
     const over = { ...full, humans: [] };
     expect(canEatFood(over, 'h1', 0)).toBe(GAME_OVER_REASON);
   });

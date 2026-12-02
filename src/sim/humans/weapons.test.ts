@@ -10,7 +10,7 @@ const equippedItem = (inv: InventoryStack[]) => equippedWeapon({ inventory: inv 
 describe('equipping weapons', () => {
   it('equips the first usable weapon in weapon order when none is', () => {
     // Melee and a firearm: firearms come first.
-    const inv = ensureEquipped(addItem(addItem(addItem([], 'rope'), 'crowbar'), 'pistol'));
+    const inv = ensureEquipped(addItem(addItem(addItem([], 'cookbook'), 'crowbar'), 'pistol'));
     expect(equippedItem(inv)).toBe('pistol');
     expect(inv.filter((s) => s.equipped)).toHaveLength(1);
   });
@@ -56,8 +56,8 @@ describe('equipping weapons', () => {
     expect(InventorySchema.safeParse(two.map((s) => ({ ...s, equipped: true }))).success).toBe(
       false,
     );
-    expect(InventorySchema.safeParse([{ item: 'rope', quantity: 1, equipped: true }]).success).toBe(
-      false,
-    );
+    expect(
+      InventorySchema.safeParse([{ item: 'cookbook', quantity: 1, equipped: true }]).success,
+    ).toBe(false);
   });
 });

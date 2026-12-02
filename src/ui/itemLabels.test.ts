@@ -17,7 +17,7 @@ describe('categoryLabel', () => {
     expect(categoryLabel(ITEMS.wood)).toBe('Material');
     expect(categoryLabel(ITEMS.familySedan)).toBe('Vehicle');
     expect(categoryLabel(ITEMS.bandages)).toBe('Medicine');
-    expect(categoryLabel(ITEMS.rope)).toBe('Consumable');
+    expect(categoryLabel(ITEMS.cookbook)).toBe('Consumable');
   });
 });
 
@@ -40,7 +40,7 @@ describe('stackKey', () => {
   });
 
   it('is stable for the same stack in the same place', () => {
-    const rope = { item: 'rope' as const, quantity: 3 };
+    const rope = { item: 'cookbook' as const, quantity: 3 };
     expect(stackKey(rope, 2)).toBe(stackKey({ ...rope }, 2));
   });
 });

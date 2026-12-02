@@ -1,4 +1,4 @@
-import { itemDef } from '@/content';
+import { itemDef, SKILLS } from '@/content';
 import { medicineBaseHealth, type InventoryStack } from '@/sim';
 import { duration, formatKg } from '../../format';
 import { categoryLabel, formatDollars, restoresLabel } from '../../itemLabels';
@@ -40,6 +40,12 @@ export function ItemTip({ stack, turnsLeft }: ItemTipProps) {
               {def.heals} trauma, +{medicineBaseHealth(def.heals)} health per use, plus the user’s
               Medicine skill
             </dd>
+          </>
+        )}
+        {def.category === 'consumable' && def.teaches && (
+          <>
+            <dt>Teaches</dt>
+            <dd className="text-ink">+1 {SKILLS[def.teaches].name} per use</dd>
           </>
         )}
         {(def.category === 'weapon' || def.category === 'vehicle') && (

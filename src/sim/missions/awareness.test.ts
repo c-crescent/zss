@@ -46,10 +46,10 @@ const total = (items: Location['hidden']['items']) => items.reduce((n, s) => n +
 
 describe('a scout’s Awareness', () => {
   it('adds up to 10 to ONE stack with a perfect score, and says so', () => {
-    const items = addItem(addItem([], 'rope', 5), 'bandages', 3);
+    const items = addItem(addItem([], 'cookbook', 5), 'bandages', 3);
     const { game, location } = scouted(100, items);
     expect(total(location.hidden.items)).toBe(5 + 3 + SCOUT_RULES.maxSuccesses);
-    const grown = location.hidden.items.filter((s) => s.quantity > (s.item === 'rope' ? 5 : 3));
+    const grown = location.hidden.items.filter((s) => s.quantity > (s.item === 'cookbook' ? 5 : 3));
     expect(grown).toHaveLength(1); // all the extras went to one stack
     expect(game.log.some((e) => /sharp eyes spotted more than expected/.test(e.message))).toBe(
       true,
@@ -58,10 +58,10 @@ describe('a scout’s Awareness', () => {
 
   it('never adds to a vehicle', () => {
     for (let i = 0; i < 20; i++) {
-      const items = addItem(addItem([], 'familySedan', 1), 'rope', 2);
+      const items = addItem(addItem([], 'familySedan', 1), 'cookbook', 2);
       const { location } = scouted(100, items, `AWARE-V${i}`);
       expect(countItem(location.hidden.items, 'familySedan')).toBe(1);
-      expect(countItem(location.hidden.items, 'rope')).toBe(2 + SCOUT_RULES.maxSuccesses);
+      expect(countItem(location.hidden.items, 'cookbook')).toBe(2 + SCOUT_RULES.maxSuccesses);
     }
   });
 
@@ -72,7 +72,7 @@ describe('a scout’s Awareness', () => {
   });
 
   it('never takes a stack over 99', () => {
-    const { location } = scouted(100, addItem([], 'rope', 97));
+    const { location } = scouted(100, addItem([], 'cookbook', 97));
     expect(total(location.hidden.items)).toBe(99);
   });
 
@@ -81,7 +81,7 @@ describe('a scout’s Awareness', () => {
     let sum = 0;
     const runs = 300;
     for (let i = 0; i < runs; i++) {
-      const { location } = scouted(50, addItem([], 'rope', 5), `AWARE-M${i}`);
+      const { location } = scouted(50, addItem([], 'cookbook', 5), `AWARE-M${i}`);
       sum += total(location.hidden.items) - 5;
     }
     expect(sum / runs).toBeGreaterThan(0.8);
@@ -91,14 +91,14 @@ describe('a scout’s Awareness', () => {
   it('almost never helps a scout with a tiny score', () => {
     let sum = 0;
     for (let i = 0; i < 100; i++) {
-      const { location } = scouted(1, addItem([], 'rope', 5), `AWARE-L${i}`);
+      const { location } = scouted(1, addItem([], 'cookbook', 5), `AWARE-L${i}`);
       sum += total(location.hidden.items) - 5;
     }
     expect(sum).toBeLessThan(6); // 1% a roll
   });
 
   it('is repeatable for the same seed', () => {
-    const items = addItem([], 'rope', 5);
+    const items = addItem([], 'cookbook', 5);
     expect(scouted(40, items, 'AWARE-S').location).toEqual(scouted(40, items, 'AWARE-S').location);
   });
 });

@@ -9,6 +9,7 @@ import {
   eatFood,
   equipWeapon,
   repairWeapon,
+  applySkillItem,
   storeAll,
   canRenameBase,
   canRenameHuman,
@@ -157,6 +158,8 @@ interface GameStore {
   storeAllItems: (filter: StoreFilter) => void;
   /** A survivor uses one repair item (Whetstone, Ammo…) on a weapon of theirs. Instant. */
   repairWith: (humanId: HumanId, stackIndex: number) => void;
+  /** A survivor uses one skill item (Cookbook, First Aid Manual…): +1 to its skill. Instant. */
+  study: (humanId: HumanId, stackIndex: number) => void;
   /** A survivor equips the weapon at `stackIndex` of their inventory. Instant. */
   equipWeapon: (humanId: HumanId, stackIndex: number) => void;
   /** A survivor uses one of a medicine stack in their inventory. Instant. */
@@ -480,6 +483,12 @@ export const useGameStore = create<GameStore>()((set, get) => ({
 
   repairWith: (humanId, stackIndex) => {
     const game = repairWeapon(get().game, humanId, stackIndex);
+    set({ game });
+    void saveGame(AUTOSAVE_SLOT, game);
+  },
+
+  study: (humanId, stackIndex) => {
+    const game = applySkillItem(get().game, humanId, stackIndex);
     set({ game });
     void saveGame(AUTOSAVE_SLOT, game);
   },

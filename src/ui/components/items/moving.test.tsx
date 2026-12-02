@@ -13,7 +13,7 @@ beforeEach(() => {
   const [first, ...rest] = game.humans;
   if (!first) throw new Error('no survivor');
   human = { ...first, inventory: addItem(addItem([], 'bandages', 6), 'hatchback') };
-  const baseInventory = addItem(addItem(addItem([], 'gasCan', 8), 'familySedan'), 'rope', 4);
+  const baseInventory = addItem(addItem(addItem([], 'gasCan', 8), 'familySedan'), 'cookbook', 4);
   useGameStore.setState({
     game: { ...game, humans: [human, ...rest], baseInventory },
     orders: [],
@@ -80,7 +80,7 @@ describe('moving items from a survivor', () => {
 describe('giving items from the base', () => {
   it('has a move icon on every base item', () => {
     render(<App />);
-    for (const name of ['Gas Can', 'Hondai Accolade (family sedan)', 'Rope']) {
+    for (const name of ['Gas Can', 'Hondai Accolade (family sedan)', 'Cookbook']) {
       expect(
         within(baseRow(name)).getByRole('button', { name: `Give ${name} to a survivor` }),
       ).toBeInTheDocument();
@@ -89,13 +89,13 @@ describe('giving items from the base', () => {
 
   it('gives a chosen amount to the chosen survivor', async () => {
     render(<App />);
-    fireEvent.click(within(baseRow('Rope')).getByRole('button', { name: /Give Rope/ }));
-    const dialog = await popover(/Give Rope to/);
+    fireEvent.click(within(baseRow('Cookbook')).getByRole('button', { name: /Give Cookbook/ }));
+    const dialog = await popover(/Give Cookbook to/);
     fireEvent.click(within(dialog).getByRole('radio', { name: new RegExp(fullName(human)) }));
     expect(within(dialog).getByRole('slider')).toHaveValue('2'); // middle of 1–4
     fireEvent.click(within(dialog).getByRole('button', { name: 'Give 2' }));
-    expect(countItem(me().inventory, 'rope')).toBe(2);
-    expect(countItem(state().baseInventory, 'rope')).toBe(2);
+    expect(countItem(me().inventory, 'cookbook')).toBe(2);
+    expect(countItem(state().baseInventory, 'cookbook')).toBe(2);
   });
 
   it('blocks a move that would over-encumber the survivor, and says why', async () => {
@@ -139,7 +139,7 @@ describe('moving from a sorted list', () => {
       game: {
         ...s.game,
         humans: s.game.humans.map((h) =>
-          h.id === human.id ? { ...h, inventory: addItem(addItem([], 'rope'), 'pistol') } : h,
+          h.id === human.id ? { ...h, inventory: addItem(addItem([], 'cookbook'), 'pistol') } : h,
         ),
       },
     }));
@@ -149,6 +149,6 @@ describe('moving from a sorted list', () => {
     expect(rows[0]).toHaveTextContent('Pistol');
     fireEvent.click(within(survivorPanel()).getByRole('button', { name: 'Move Pistol to Base' }));
     expect(countItem(me().inventory, 'pistol')).toBe(0);
-    expect(countItem(me().inventory, 'rope')).toBe(1);
+    expect(countItem(me().inventory, 'cookbook')).toBe(1);
   });
 });

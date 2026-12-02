@@ -12,7 +12,7 @@ const inventoryOf = (...items: ItemId[]) =>
 describe('sortInventory', () => {
   it('orders by group: firearm, ranged, melee, medicine, food, vehicle, resource', () => {
     const inv = inventoryOf(
-      'rope',
+      'cookbook',
       'familySedan',
       'bread',
       'bandages',
@@ -28,7 +28,7 @@ describe('sortInventory', () => {
       'Bandages',
       'Loaf of Bread',
       'Hondai Accolade (family sedan)',
-      'Rope',
+      'Cookbook',
     ]);
   });
 
@@ -66,9 +66,9 @@ describe('sortInventory', () => {
       'Painkillers',
     ]);
     // Consumables before materials, each alphabetical.
-    expect(names(inventoryOf('wood', 'batteries', 'rope', 'components'))).toEqual([
-      'Batteries',
-      'Rope',
+    expect(names(inventoryOf('wood', 'reactionDrillCards', 'cookbook', 'components'))).toEqual([
+      'Cookbook',
+      'Reaction Drill Cards',
       'Components',
       'Wood',
     ]);
@@ -81,7 +81,7 @@ describe('sortInventory', () => {
   });
 
   it('remembers where each stack is stored, for actions like moving items', () => {
-    const inv = inventoryOf('rope', 'pistol');
+    const inv = inventoryOf('cookbook', 'pistol');
     expect(sortInventory(inv)).toEqual([
       { stack: inv[1], index: 1 },
       { stack: inv[0], index: 0 },

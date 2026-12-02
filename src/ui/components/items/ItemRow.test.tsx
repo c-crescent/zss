@@ -64,17 +64,17 @@ const weapon = (item: ItemId, durability: number, equipped = false): InventorySt
 describe('ItemRow display', () => {
   it('shows a count, the category and the total weight for stackable items', () => {
     setup([]);
-    renderRow({ item: 'rope', quantity: 4 });
+    renderRow({ item: 'cookbook', quantity: 4 });
     const row = screen.getByRole('listitem');
     expect(within(row).getByLabelText('Quantity 4')).toHaveTextContent('×4');
     expect(row).toHaveTextContent('Consumable');
-    expect(within(row).getByTestId('item-weight')).toHaveTextContent('6 kg'); // 4 × 1.5
+    expect(within(row).getByTestId('item-weight')).toHaveTextContent('3.2 kg'); // 4 × 0.8
     expect(within(row).queryByTestId('durability')).toBeNull();
   });
 
   it('hides the weight column when compact', () => {
     setup([]);
-    renderRow({ item: 'rope', quantity: 4 }, { compact: true });
+    renderRow({ item: 'cookbook', quantity: 4 }, { compact: true });
     expect(screen.queryByTestId('item-weight')).toBeNull();
   });
 
@@ -122,9 +122,9 @@ describe('ItemRow display', () => {
 
   it('shows item details on hover', async () => {
     setup([]);
-    renderRow({ item: 'rope', quantity: 2 });
-    fireEvent.focus(screen.getByText('Rope'));
-    expect((await screen.findAllByText(/\$10 each \(\$20\)/)).length).toBeGreaterThan(0);
+    renderRow({ item: 'cookbook', quantity: 2 });
+    fireEvent.focus(screen.getByText('Cookbook'));
+    expect((await screen.findAllByText(/\$15 each \(\$30\)/)).length).toBeGreaterThan(0);
   });
 });
 
@@ -303,7 +303,7 @@ describe('ItemRow action', () => {
     setup([]);
     const onClick = vi.fn();
     renderRow(
-      { item: 'rope', quantity: 1 },
+      { item: 'cookbook', quantity: 1 },
       {
         action: (
           <button type="button" onClick={onClick}>
@@ -320,7 +320,7 @@ describe('ItemRow action', () => {
     setup([]);
     const onClick = vi.fn();
     renderRow(
-      { item: 'rope', quantity: 1 },
+      { item: 'cookbook', quantity: 1 },
       {
         action: (
           <button type="button" disabled onClick={onClick}>
@@ -359,5 +359,32 @@ describe('ItemRow once the run is over', () => {
     expect(use).toBeDisabled();
     fireEvent.focus(use.parentElement as HTMLElement);
     expect((await screen.findAllByText(GAME_OVER_REASON)).length).toBeGreaterThan(0);
+  });
+});
+
+describe('skill items in a survivor’s inventory', () => {
+  it('studies one on click: +1 to its skill, and one used up', () => {
+    const inv: InventoryStack[] = [{ item: 'cookbook', quantity: 2 }];
+    const before = skillValue(setup(inv), 'cooking');
+    renderRow(inv[0] as InventoryStack, { usable: 0 });
+    fireEvent.click(screen.getByRole('button', { name: 'Study Cookbook' }));
+    expect(skillValue(me(), 'cooking')).toBe(before + 1);
+    expect(me().inventory).toEqual([{ item: 'cookbook', quantity: 1 }]);
+  });
+
+  it('is disabled once the skill can’t go higher', () => {
+    const inv: InventoryStack[] = [{ item: 'cookbook', quantity: 1 }];
+    const h = setup(inv);
+    useGameStore.setState({
+      game: {
+        ...fresh,
+        humans: [
+          { ...h, trainedSkills: { ...h.trainedSkills, cooking: 80 } },
+          ...fresh.humans.slice(1),
+        ],
+      },
+    });
+    renderRow(inv[0] as InventoryStack, { usable: 0 });
+    expect(screen.getByRole('button', { name: 'Study Cookbook' })).toBeDisabled();
   });
 });

@@ -81,7 +81,7 @@ describe('starting to cook', () => {
     );
     expect(canStartCooking(g, 'h1', ['riceBag', 'riceBag'])).toMatch(/Not enough Bag of Rice/);
     expect(canStartCooking(g, 'h1', ['cannedTuna'])).toMatch(/Not enough Canned Tuna/);
-    expect(canStartCooking(g, 'h1', ['rope'])).toBe('Rope can’t be cooked.');
+    expect(canStartCooking(g, 'h1', ['cookbook'])).toBe('Cookbook can’t be cooked.');
     const withMeal = { ...g, baseInventory: addItem(g.baseInventory, 'simpleMeal') };
     expect(canStartCooking(withMeal, 'h1', ['simpleMeal'])).toBe('Simple Meal can’t be cooked.');
   });

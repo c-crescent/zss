@@ -1,5 +1,6 @@
 import { CONSTRUCTION_MATERIALS, FACILITY_EFFECTS } from '../base';
-import { SKILLS } from '../humans';
+import { SKILL_IDS, SKILLS } from '../humans';
+import type { ConsumableItemDef } from './itemTypes';
 import { ITEM_CATEGORY_IDS } from './categories';
 import { COOKING_RULES } from '../cooking';
 import { CONSUMABLE_ITEMS } from './consumables';
@@ -86,6 +87,17 @@ describe('items', () => {
   it('makes materials exactly what facilities are built from', () => {
     const materials = ITEM_IDS.filter((id) => ITEMS[id].category === 'material');
     expect([...materials].sort()).toEqual([...CONSTRUCTION_MATERIALS].sort());
+  });
+
+  it('has one skill item for each skill, each worth $15; other consumables are fuel or repairs', () => {
+    const consumables = ITEM_IDS.flatMap((id) => {
+      const def = ITEMS[id];
+      return def.category === 'consumable' ? [def as ConsumableItemDef] : [];
+    });
+    const teachers = consumables.filter((d) => d.teaches);
+    expect(teachers.map((d) => d.teaches).sort()).toEqual([...SKILL_IDS].sort());
+    for (const d of teachers) expect(d.value).toBe(15);
+    for (const d of consumables.filter((c) => !c.teaches)) expect(d.repairs).toBeDefined();
   });
 
   it('finds materials Wood : Components : Machine Parts : Electronic Parts at 5:3:1:1', () => {

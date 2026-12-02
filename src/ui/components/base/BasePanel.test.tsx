@@ -72,11 +72,11 @@ describe('BasePanel', () => {
 
   it('shows the inventory with its item count, or that nothing is stored', () => {
     const game = newGame('BASE-PANEL');
-    show({ ...game, baseInventory: addItem(addItem([], 'rope', 2), 'bandages', 3) });
+    show({ ...game, baseInventory: addItem(addItem([], 'cookbook', 2), 'bandages', 3) });
     const inventory = within(panel()).getByRole('region', { name: 'Base inventory section' });
     expect(inventory).toHaveTextContent('5 items');
     const list = within(inventory).getByRole('list', { name: 'Base inventory' });
-    expect(list).toHaveTextContent('Rope');
+    expect(list).toHaveTextContent('Cookbook');
     expect(list).toHaveTextContent('Bandages');
   });
 

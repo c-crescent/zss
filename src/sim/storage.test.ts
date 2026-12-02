@@ -47,8 +47,8 @@ describe('storage capacity', () => {
   });
 
   it('weighs everything stored but vehicles', () => {
-    const items = addItem(addItem(wood(10), 'familySedan', 1), 'rope', 2);
-    expect(storageWeight(items)).toBe(10 + 2 * ITEMS.rope.weight);
+    const items = addItem(addItem(wood(10), 'familySedan', 1), 'cookbook', 2);
+    expect(storageWeight(items)).toBe(10 + 2 * ITEMS.cookbook.weight);
     expect(storedWeight(store(items))).toBe(storageWeight(items));
   });
 

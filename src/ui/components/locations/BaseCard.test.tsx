@@ -207,7 +207,7 @@ describe('BaseCard', () => {
     const state = {
       ...game,
       base: { ...game.base, survivorSlots: 12, staticDefence: 40 },
-      baseInventory: addItem(addItem([], 'rope', 4), 'wood', 3),
+      baseInventory: addItem(addItem([], 'cookbook', 4), 'wood', 3),
     };
     const card = show(state);
     expect(within(card).getByTestId('survivor-slots')).toHaveTextContent(

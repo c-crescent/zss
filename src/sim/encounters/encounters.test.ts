@@ -69,7 +69,7 @@ function arrived(
     hidden: {
       ...first.hidden,
       zombies,
-      items: addItem(addItem([], 'rope', 5), 'bandages', 3),
+      items: addItem(addItem([], 'cookbook', 5), 'bandages', 3),
       npc: null,
     },
   };
@@ -114,8 +114,8 @@ describe('looting', () => {
   it('moves items from the location to a survivor who is there', () => {
     const { game, locationId } = arrived('none');
     const { state } = lootStack(game, locationId, 0, 'h1', 2); // 2 rope
-    expect(countItem(state.humans[0]?.inventory ?? [], 'rope')).toBe(2);
-    expect(countItem(state.locations[0]?.hidden.items ?? [], 'rope')).toBe(3);
+    expect(countItem(state.humans[0]?.inventory ?? [], 'cookbook')).toBe(2);
+    expect(countItem(state.locations[0]?.hidden.items ?? [], 'cookbook')).toBe(3);
   });
 
   it('only works for survivors who are on site', () => {
@@ -427,11 +427,17 @@ describe('deaths', () => {
     const game = newGame('DEATH');
     const h1 = game.humans[0];
     if (!h1) throw new Error('no survivor');
-    const broken = { ...h1, stats: { ...h1.stats, trauma: 99 }, inventory: addItem([], 'rope', 2) };
+    const broken = {
+      ...h1,
+      stats: { ...h1.stats, trauma: 99 },
+      inventory: addItem([], 'cookbook', 2),
+    };
     const after = resolveTurn({ ...game, humans: [broken, ...game.humans.slice(1)] });
     expect(after.humans).toHaveLength(game.humans.length - 1);
     expect(after.fallen[0]).toMatchObject({ cause: 'Overcome by trauma', place: 'Base' });
-    expect(countItem(after.baseInventory, 'rope')).toBe(countItem(game.baseInventory, 'rope') + 2);
+    expect(countItem(after.baseInventory, 'cookbook')).toBe(
+      countItem(game.baseInventory, 'cookbook') + 2,
+    );
   });
 
   it('kills at 0 hunger or thirst, or maximum stress', () => {

@@ -80,7 +80,8 @@ describe('startingBaseInventory', () => {
   it('spreads the materials beyond the 10 of each by find weight: most Wood, least Parts', () => {
     const extra = (m: (typeof CONSTRUCTION_MATERIALS)[number]) =>
       SEEDS.reduce((sum, seed) => sum + countItem(startingBaseInventory(seed), m) - 10, 0);
-    const [wood, components, machine, electronic] = CONSTRUCTION_MATERIALS.map(extra);
+    const [wood = 0, components = 0, machine = 0, electronic = 0] =
+      CONSTRUCTION_MATERIALS.map(extra);
     const all = SEEDS.length * 20; // 60 − 4 × 10 spread at random in each run
     // Expected shares 5/10, 3/10, 1/10, 1/10 of the spread, with some slack.
     expect(wood / all).toBeCloseTo(0.5, 1);

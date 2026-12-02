@@ -1,3 +1,4 @@
+import type { SkillId } from '../humans';
 import type { WeaponTypeId } from './weaponTypes';
 
 /**
@@ -35,6 +36,8 @@ import type { WeaponTypeId } from './weaponTypes';
  *   - consumable: repairs { target, amount }: one item restores `amount`
  *               durability to a weapon of that type, or to the survivor's
  *               vehicle with target 'vehicle' (see src/sim/repair.ts)
+ *   - consumable: teaches: a skill id; using one adds 1 to that skill
+ *               (see src/sim/consumables.ts)
  */
 
 /** What a repair supply fixes: weapons of one type, or a vehicle. */
@@ -58,6 +61,11 @@ export interface ConsumableItemDef extends BaseItemDef {
    * of this type, or to the survivor's vehicle ('vehicle', e.g. fuel).
    */
   repairs?: { target: RepairTarget; amount: number };
+  /**
+   * Skill items only: using one adds 1 trained point to this skill of the
+   * survivor who uses it (see src/sim/consumables.ts).
+   */
+  teaches?: SkillId;
 }
 export interface MaterialItemDef extends BaseItemDef {
   category: 'material';

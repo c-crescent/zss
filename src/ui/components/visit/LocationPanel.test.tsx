@@ -28,7 +28,7 @@ function arriveAt(zombies: ZombieTierId, npc: Npc | null = null): GameState {
     hidden: {
       ...first.hidden,
       zombies,
-      items: addItem(addItem([], 'rope', 5), 'bandages', 3),
+      items: addItem(addItem([], 'cookbook', 5), 'bandages', 3),
       npc,
     },
   };
@@ -54,7 +54,9 @@ describe('Location panel', () => {
     useGameStore.setState({ game: arriveAt('none'), orders: [], survivorPanel: null, tactics: {} });
     render(<App />);
     const panel = openPanel();
-    expect(within(panel).getByRole('list', { name: 'Location items' })).toHaveTextContent('Rope');
+    expect(within(panel).getByRole('list', { name: 'Location items' })).toHaveTextContent(
+      'Cookbook',
+    );
     expect(within(panel).getByRole('region', { name: 'Your group' })).toHaveTextContent(
       state().humans[0]?.info.firstName ?? '',
     );
@@ -67,14 +69,14 @@ describe('Location panel', () => {
     const panel = openPanel();
     const rope = within(within(panel).getByRole('list', { name: 'Location items' }))
       .getAllByRole('listitem')
-      .find((li) => li.textContent?.startsWith('Rope')) as HTMLElement;
-    fireEvent.click(within(rope).getByRole('button', { name: 'Take Rope' }));
-    const popover = await screen.findByRole('dialog', { name: 'Take Rope' });
+      .find((li) => li.textContent?.startsWith('Cookbook')) as HTMLElement;
+    fireEvent.click(within(rope).getByRole('button', { name: 'Take Cookbook' }));
+    const popover = await screen.findByRole('dialog', { name: 'Take Cookbook' });
     expect(within(popover).getByRole('slider')).toHaveValue('3'); // middle of 1–5
     expect(popover).toHaveTextContent('0% chance to alert the horde');
     fireEvent.click(within(popover).getByRole('button', { name: 'Take 3' }));
-    expect(countItem(state().humans[0]?.inventory ?? [], 'rope')).toBe(3);
-    expect(countItem(state().locations[0]?.hidden.items ?? [], 'rope')).toBe(2);
+    expect(countItem(state().humans[0]?.inventory ?? [], 'cookbook')).toBe(3);
+    expect(countItem(state().locations[0]?.hidden.items ?? [], 'cookbook')).toBe(2);
   });
 
   it('shows Return home, not Commit, once the horde is dealt with', () => {

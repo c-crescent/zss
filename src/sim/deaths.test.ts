@@ -141,17 +141,19 @@ describe('removeDead', () => {
   it('leaves the items of someone who dies on a mission at that location, and logs the place', () => {
     const base = editH1(start(), (h) => ({
       ...withStats(h, { trauma: maxTrauma(h) }),
-      inventory: addItem([], 'rope', 3),
+      inventory: addItem([], 'cookbook', 3),
     }));
     const { game, mission } = onVisit(base, ['h1', 'h2']);
     const location = game.locations[0];
     if (!location) throw new Error('no location');
-    const ropeThere = countItem(location.hidden.items, 'rope');
+    const ropeThere = countItem(location.hidden.items, 'cookbook');
     const next = afterRemoveDead(game);
 
     const there = next.locations.find((l) => l.id === location.id);
-    expect(countItem(there?.hidden.items ?? [], 'rope')).toBe(ropeThere + 3);
-    expect(countItem(next.baseInventory, 'rope')).toBe(countItem(game.baseInventory, 'rope'));
+    expect(countItem(there?.hidden.items ?? [], 'cookbook')).toBe(ropeThere + 3);
+    expect(countItem(next.baseInventory, 'cookbook')).toBe(
+      countItem(game.baseInventory, 'cookbook'),
+    );
     expect(next.fallen[0]).toMatchObject({ place: location.name, cause: 'Overcome by trauma' });
     expect(next.log.at(-1)?.locationId).toBe(location.id);
     // The rest of the group carries on.

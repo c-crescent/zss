@@ -187,7 +187,8 @@ describe('materials found', () => {
   it('come up by find weight: Wood : Components : Machine Parts : Electronic Parts ≈ 5:3:1:1', () => {
     const found = Object.fromEntries(CONSTRUCTION_MATERIALS.map((m) => [m, 0]));
     for (const l of allLocations()) {
-      for (const s of l.hidden.items) if (s.item in found) found[s.item] += s.quantity;
+      for (const s of l.hidden.items)
+        if (s.item in found) found[s.item] = (found[s.item] ?? 0) + s.quantity;
     }
     const all = Object.values(found).reduce((a, b) => a + b, 0);
     expect((found.wood ?? 0) / all).toBeCloseTo(0.5, 1);

@@ -20,7 +20,7 @@ function baseGame(): GameState {
   const game = newGame('UI-BASEMOVE');
   return {
     ...game,
-    baseInventory: addItem(addItem([], 'rope', 4), 'hammer'),
+    baseInventory: addItem(addItem([], 'cookbook', 4), 'engineeringTextbook'),
     humans: game.humans.map((h) =>
       h.id === 'h1' ? { ...h, inventory: addItem([], 'hatchback') } : h,
     ),
@@ -47,7 +47,7 @@ describe('BaseMoveButton', () => {
 
   it('lists everyone at the base, picking the first who can carry it, with how many each can take', async () => {
     renderFor(0);
-    const dialog = await open('Rope');
+    const dialog = await open('Cookbook');
     const radios = within(dialog).getAllByRole('radio');
     expect(radios).toHaveLength(state().humans.length);
     expect(
@@ -58,12 +58,12 @@ describe('BaseMoveButton', () => {
 
   it('gives a single item with a plain Give button and no slider', async () => {
     renderFor(1);
-    const dialog = await open('Hammer');
+    const dialog = await open('Engineering Textbook');
     expect(within(dialog).queryByRole('slider')).toBeNull();
     fireEvent.click(within(dialog).getByRole('radio', { name: new RegExp(fullName(human('h2'))) }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Give' }));
-    expect(countItem(human('h2').inventory, 'hammer')).toBe(1);
-    expect(countItem(state().baseInventory, 'hammer')).toBe(0);
+    expect(countItem(human('h2').inventory, 'engineeringTextbook')).toBe(1);
+    expect(countItem(state().baseInventory, 'engineeringTextbook')).toBe(0);
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
@@ -93,7 +93,7 @@ describe('BaseMoveButton', () => {
       ]),
     );
     renderFor(0);
-    const dialog = await open('Rope');
+    const dialog = await open('Cookbook');
     expect(within(dialog).queryAllByRole('radio')).toHaveLength(0);
     expect(within(dialog).getByRole('alert')).toHaveTextContent('Nobody is at the base.');
     expect(within(dialog).getByRole('button', { name: /^Give/ })).toBeDisabled();
@@ -101,12 +101,12 @@ describe('BaseMoveButton', () => {
 
   it('resets the amount and choice each time it opens', async () => {
     renderFor(0);
-    let dialog = await open('Rope');
+    let dialog = await open('Cookbook');
     fireEvent.click(within(dialog).getByRole('radio', { name: new RegExp(fullName(human('h2'))) }));
     fireEvent.change(within(dialog).getByRole('spinbutton'), { target: { value: '4' } });
     fireEvent.keyDown(dialog, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
-    dialog = await open('Rope');
+    dialog = await open('Cookbook');
     expect(within(dialog).getByRole('slider')).toHaveValue('2');
     expect(
       within(dialog).getByRole('radio', { name: new RegExp(fullName(human('h1'))) }),
@@ -117,7 +117,7 @@ describe('BaseMoveButton', () => {
     const stack = state().baseInventory[0] as InventoryStack;
     use({ ...state(), humans: [] });
     renderFor(0, stack);
-    const button = screen.getByRole('button', { name: 'Give Rope to a survivor' });
+    const button = screen.getByRole('button', { name: 'Give Cookbook to a survivor' });
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute('title', GAME_OVER_REASON);
   });

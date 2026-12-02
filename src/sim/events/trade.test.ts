@@ -9,7 +9,7 @@ import { eventsBetween } from './schedule';
 import { barterDiscount, canTrade, trade, tradeTotals, type TradeOffer } from './trade';
 
 /**
- * Prices used below: pistol $240, crowbar $38, flashlight $15, rope $10,
+ * Prices used below: pistol $240, crowbar $38, first aid manual $15, painkillers $10,
  * first aid kit $40, canned beans $3.
  */
 
@@ -46,7 +46,10 @@ const withInventory = (g: GameState, id: string, inventory: InventoryStack[]): G
 
 describe('tradeTotals', () => {
   it('values each side by item value × quantity, ignoring lines that point at nothing', () => {
-    const g = market(addItem(addItem([], 'rope', 5), 'flashlight', 2), addItem([], 'crowbar', 3));
+    const g = market(
+      addItem(addItem([], 'painkillers', 5), 'firstAidManual', 2),
+      addItem([], 'crowbar', 3),
+    );
     const offer: TradeOffer = {
       buy: [
         { index: 0, quantity: 2 }, // rope $20
@@ -124,7 +127,7 @@ describe('bartering', () => {
 describe('canTrade', () => {
   it('accepts an exactly even trade, and overpaying', () => {
     // 5 rope ($50) for 5 rope? No: 1 first aid kit ($40) for 4 rope ($40), then 5 ($50).
-    const g = market(addItem([], 'firstAidKit', 1), addItem([], 'rope', 5));
+    const g = market(addItem([], 'firstAidKit', 1), addItem([], 'painkillers', 5));
     const buy = [{ index: 0, quantity: 1 }];
     expect(canTrade(g, { buy, pay: [{ from: 'base', index: 0, quantity: 4 }] })).toBeNull();
     expect(canTrade(g, { buy, pay: [{ from: 'base', index: 0, quantity: 5 }] })).toBeNull();
@@ -134,7 +137,7 @@ describe('canTrade', () => {
   });
 
   it('refuses buying more than the caravan has, or a fraction', () => {
-    const g = market(addItem([], 'rope', 2), addItem([], 'crowbar', 10));
+    const g = market(addItem([], 'painkillers', 2), addItem([], 'crowbar', 10));
     const pay = [{ from: 'base' as const, index: 0, quantity: 10 }];
     expect(canTrade(g, { buy: [{ index: 0, quantity: 3 }], pay })).toMatch(
       /doesn’t have that many/,
@@ -148,7 +151,7 @@ describe('canTrade', () => {
   });
 
   it('refuses paying with more than there is, a fraction, or a stack that isn’t there', () => {
-    const g = market(addItem([], 'rope', 1), addItem([], 'crowbar', 2));
+    const g = market(addItem([], 'painkillers', 1), addItem([], 'crowbar', 2));
     const buy = [{ index: 0, quantity: 1 }];
     for (const pay of [
       [{ from: 'base', index: 0, quantity: 3 }],
@@ -161,7 +164,7 @@ describe('canTrade', () => {
   });
 
   it('refuses listing the same stack twice, on either side', () => {
-    const g = market(addItem([], 'rope', 4), addItem([], 'crowbar', 10));
+    const g = market(addItem([], 'painkillers', 4), addItem([], 'crowbar', 10));
     const pay = [{ from: 'base' as const, index: 0, quantity: 10 }];
     const twiceBuy = {
       buy: [
@@ -182,7 +185,7 @@ describe('canTrade', () => {
   });
 
   it('ignores lines of quantity 0, so buying only zeros is buying nothing', () => {
-    const g = market(addItem([], 'rope', 4), addItem([], 'crowbar', 1));
+    const g = market(addItem([], 'painkillers', 4), addItem([], 'crowbar', 1));
     expect(canTrade(g, { buy: [{ index: 0, quantity: 0 }], pay: [] })).toMatch(/Choose something/);
     const offer = {
       buy: [{ index: 0, quantity: 1 }],
@@ -195,7 +198,7 @@ describe('canTrade', () => {
   });
 
   it('is refused once the run is over', () => {
-    const g = { ...market(addItem([], 'rope', 1), addItem([], 'crowbar', 1)), humans: [] };
+    const g = { ...market(addItem([], 'painkillers', 1), addItem([], 'crowbar', 1)), humans: [] };
     const offer = {
       buy: [{ index: 0, quantity: 1 }],
       pay: [{ from: 'base', index: 0, quantity: 1 }],
@@ -207,7 +210,7 @@ describe('canTrade', () => {
   // canTrade and trade skip lines with quantity 0 or less, so tradeTotals
   // must too: otherwise a negative line would take money off the price.
   it('does not let a negative buy line lower the price', () => {
-    const g = market(addItem(addItem([], 'pistol', 1), 'rope', 99), []);
+    const g = market(addItem(addItem([], 'pistol', 1), 'painkillers', 99), []);
     const offer: TradeOffer = {
       buy: [
         { index: 0, quantity: 1 }, // pistol $250
@@ -221,8 +224,13 @@ describe('canTrade', () => {
 
 describe('trade', () => {
   it('moves several bought lines to the base; the caravan leaves with the payment', () => {
-    const stock = addItem(addItem(addItem([], 'rope', 5), 'flashlight', 3), 'cannedBeans', 10, 0);
-    const base = addItem(addItem([], 'batteries', 4), 'firstAidKit', 2);
+    const stock = addItem(
+      addItem(addItem([], 'painkillers', 5), 'firstAidManual', 3),
+      'cannedBeans',
+      10,
+      0,
+    );
+    const base = addItem(addItem([], 'projectiles', 4), 'firstAidKit', 2);
     const g = market(stock, base);
     const offer: TradeOffer = {
       buy: [
@@ -238,10 +246,10 @@ describe('trade', () => {
     expect(tradeTotals(g, offer)).toEqual({ listed: 95, buy: 95, pay: 98 });
     const next = trade(g, offer);
     expect(next).not.toBe(g);
-    expect(countItem(next.baseInventory, 'rope')).toBe(5);
-    expect(countItem(next.baseInventory, 'flashlight')).toBe(1);
+    expect(countItem(next.baseInventory, 'painkillers')).toBe(5);
+    expect(countItem(next.baseInventory, 'firstAidManual')).toBe(1);
     expect(countItem(next.baseInventory, 'cannedBeans')).toBe(10);
-    expect(countItem(next.baseInventory, 'batteries')).toBe(1);
+    expect(countItem(next.baseInventory, 'projectiles')).toBe(1);
     expect(countItem(next.baseInventory, 'firstAidKit')).toBe(0);
     // One deal per visit: the caravan has gone.
     expect(next.caravan).toBeNull();
@@ -260,15 +268,15 @@ describe('trade', () => {
   });
 
   it('takes exactly what was bought and paid, nothing more', () => {
-    const g = market(addItem([], 'rope', 6), addItem([], 'batteries', 15));
+    const g = market(addItem([], 'painkillers', 6), addItem([], 'projectiles', 15));
     const offer: TradeOffer = {
       buy: [{ index: 0, quantity: 6 }], // $60
       pay: [{ from: 'base', index: 0, quantity: 12 }], // $72
     };
     const next = trade(g, offer);
     expect(next).not.toBe(g);
-    expect(countItem(next.baseInventory, 'rope')).toBe(6);
-    expect(countItem(next.baseInventory, 'batteries')).toBe(3);
+    expect(countItem(next.baseInventory, 'painkillers')).toBe(6);
+    expect(countItem(next.baseInventory, 'projectiles')).toBe(3);
   });
 
   it('allows only one deal per caravan, so goods paid can’t be bought back at a discount', () => {
@@ -288,7 +296,7 @@ describe('trade', () => {
   });
 
   it('lets a survivor pay with their equipped weapon, and equips their next one', () => {
-    let g = market(addItem([], 'rope', 1));
+    let g = market(addItem([], 'painkillers', 1));
     const h1 = human(g, 'h1');
     // Two crowbars: the first equipped.
     const inv = addItem([], 'crowbar', 2).map((s, i) =>
@@ -303,12 +311,12 @@ describe('trade', () => {
     const after = human(next, h1.id);
     expect(after.inventory).toHaveLength(1);
     expect(after.inventory[0]?.equipped).toBe(true);
-    expect(countItem(next.baseInventory, 'rope')).toBe(1);
+    expect(countItem(next.baseInventory, 'painkillers')).toBe(1);
   });
 
   it('takes from the right stacks when paying from several places at once', () => {
     let g = market(addItem([], 'pistol', 1), addItem([], 'firstAidKit', 3)); // $120 at base
-    g = withInventory(g, 'h2', addItem(addItem([], 'rope', 2), 'firstAidKit', 4)); // $160 on h2
+    g = withInventory(g, 'h2', addItem(addItem([], 'painkillers', 2), 'firstAidKit', 4)); // $160 on h2
     const next = trade(g, {
       buy: [{ index: 0, quantity: 1 }],
       pay: [
@@ -318,7 +326,7 @@ describe('trade', () => {
     });
     expect(countItem(next.baseInventory, 'pistol')).toBe(1);
     expect(countItem(next.baseInventory, 'firstAidKit')).toBe(0);
-    expect(human(next, 'h2').inventory).toEqual(addItem([], 'rope', 2));
+    expect(human(next, 'h2').inventory).toEqual(addItem([], 'painkillers', 2));
   });
 
   it('works with a real caravan arriving during play', () => {
@@ -357,10 +365,10 @@ describe('trade', () => {
 
 describe('parking', () => {
   /** Enough rope to pay for a sedan (several stacks of up to 99). */
-  const rope = Math.ceil(ITEMS.familySedan.value / ITEMS.rope.value);
+  const rope = Math.ceil(ITEMS.familySedan.value / ITEMS.painkillers.value);
   /** A caravan selling a sedan, paid for with base rope, and `parked` sedans at the base already. */
   const carMarket = (parked: number): GameState => {
-    let base = addItem([], 'rope', rope);
+    let base = addItem([], 'painkillers', rope);
     for (let i = 0; i < parked; i++) base = addItem(base, 'familySedan', 1);
     const g = market(addItem([], 'familySedan', 1), base);
     return {
@@ -376,7 +384,7 @@ describe('parking', () => {
   const ropeOffer = (g: GameState): TradeOffer => ({
     buy: [{ index: 0, quantity: 1 }],
     pay: g.baseInventory.flatMap((s, index) =>
-      s.item === 'rope' ? [{ from: 'base' as const, index, quantity: s.quantity }] : [],
+      s.item === 'painkillers' ? [{ from: 'base' as const, index, quantity: s.quantity }] : [],
     ),
   });
 

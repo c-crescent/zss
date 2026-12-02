@@ -4,6 +4,7 @@ import {
   canApplyMedicine,
   canEatFood,
   canEquipWeapon,
+  canApplySkillItem,
   canRepair,
   foodGain,
   isDrink,
@@ -11,6 +12,7 @@ import {
   type GameState,
   type Human,
   medicineEffect,
+  skillValue,
   weaponDamage,
   type HumanId,
   type InventoryStack,
@@ -30,8 +32,9 @@ interface ItemRowProps {
   action?: ReactNode;
   /**
    * For a survivor's own inventory: their id and the stack's index there
-   * (the stored index, not the display position). Medicine names then become
-   * buttons that use one, weapon names buttons that equip it; the equipped
+   * (the stored index, not the display position). Medicine, food, repair and
+   * skill item names then become buttons that use one, weapon names buttons
+   * that equip it; the equipped
    * weapon shows a green (E), and weapon damage shows as base + their skill.
    */
   usableBy?: { humanId: HumanId; stackIndex: number };
@@ -51,6 +54,7 @@ export function ItemRow({ stack, compact = false, action, usableBy }: ItemRowPro
   const eat = useGameStore((s) => s.eat);
   const equip = useGameStore((s) => s.equipWeapon);
   const repairWith = useGameStore((s) => s.repairWith);
+  const study = useGameStore((s) => s.study);
   const owner = usableBy && game.humans.find((h) => h.id === usableBy.humanId);
   const damage = owner ? weaponDamage(owner, stack) : null;
   const def = itemDef(stack.item);
@@ -77,6 +81,15 @@ export function ItemRow({ stack, compact = false, action, usableBy }: ItemRowPro
           blocked={canRepair(game, usableBy.humanId, usableBy.stackIndex)}
           hint={repairHint(owner, usableBy.stackIndex, def.repairs.amount)}
           onClick={() => repairWith(usableBy.humanId, usableBy.stackIndex)}
+        />
+      ) : usableBy && owner && def.category === 'consumable' && def.teaches ? (
+        <ClickableName
+          name={def.name}
+          label={`Study ${def.name}`}
+          details={<ItemTip stack={stack} turnsLeft={turnsLeft} />}
+          blocked={canApplySkillItem(game, usableBy.humanId, usableBy.stackIndex)}
+          hint={`Click to study it: +1 ${SKILLS[def.teaches].name} (now ${skillValue(owner, def.teaches)}). Used up.`}
+          onClick={() => study(usableBy.humanId, usableBy.stackIndex)}
         />
       ) : usableBy && def.category === 'food' ? (
         <ClickableName

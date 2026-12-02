@@ -83,7 +83,7 @@ describe('repairing weapons', () => {
   });
 
   it('refuses things that don’t repair', () => {
-    const g = withInventory([{ item: 'rope', quantity: 1 }]);
+    const g = withInventory([{ item: 'cookbook', quantity: 1 }]);
     expect(canRepair(g, 'h1', 0)).toMatch(/doesn’t repair/);
   });
 });

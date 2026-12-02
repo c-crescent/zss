@@ -10,7 +10,7 @@ changes.
   `materials.ts`, `weapons.ts`, `food.ts`, `vehicles.ts`, `medicine.ts`), joined
   into `ITEMS` by `items.ts`; the definition types are in `itemTypes.ts`.
   Every item is one category: consumable
-  (everyday supplies, including repair supplies), material (what facilities
+  (skill items, the Gas Can and weapon repair supplies), material (what facilities
   are built from: exactly `CONSTRUCTION_MATERIALS`; each has a `findWeight`,
   5:3:1:1 for Wood, Components, Machine Parts, Electronic Parts, setting how
   often it comes up wherever materials are rolled),
@@ -33,6 +33,21 @@ changes.
   `cookedOnly: true`) only come from cooking ([base.md](base.md)). Every
   random pool (location loot, caravan stock, base supplies, starting kits)
   draws from `FINDABLE_ITEM_IDS`, which leaves them out.
+- **Skill items** (`src/sim/consumables.ts`, instant): one consumable per
+  skill, each worth $15, with `teaches: <skill>` (Self-Defence Manual:
+  Unarmed, Close Combat Manual: Melee Weapons, Marathon Training Plan:
+  Endurance, Reaction Drill Cards: Reflexes, Birdwatcher’s Field Guide:
+  Awareness, Parkour Guide: Athletics, Cookbook: Cooking, Engineering
+  Textbook: Engineering, First Aid Manual: Medicine, Archery Handbook: Ranged
+  Weapons, Hunter’s Stalking Guide: Stealth, Gun Owner’s Manual: Firearms,
+  Etiquette Guide: Charm, Haggling Handbook: Barter, Interrogation Manual:
+  Intimidate). Clicking one in a survivor's own inventory ("Study …",
+  anywhere, any time) uses it up and adds 1 trained point to that skill,
+  logged ("Ann studied the Cookbook: +1 Cooking (now 23)."). `canApplySkillItem`
+  refuses once the skill is at its limit (80 trained points or 100 in all).
+  The only other consumables are the Gas Can and the three weapon supplies
+  (Whetstone, Projectiles, Ammo); they're found wherever locations list
+  consumables.
 - **Catalogue size:** 15 weapons of each type (melee, ranged, firearm),
   10 vehicles, 10 medicines and 40 foods: 30 (15 for hunger, 7 for thirst,
   8 for both) plus 10 vegetables (10 hunger and 10 thirst each; the

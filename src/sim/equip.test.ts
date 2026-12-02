@@ -28,7 +28,7 @@ describe('equipping by hand', () => {
       ensureEquipped([
         { item: 'crowbar', quantity: 1, durability: 20 },
         { item: 'pistol', quantity: 1, durability: 0 },
-        { item: 'rope', quantity: 1 },
+        { item: 'cookbook', quantity: 1 },
       ]),
     );
     expect(canEquipWeapon(game, 'h1', 0)).toMatch(/Already equipped/);

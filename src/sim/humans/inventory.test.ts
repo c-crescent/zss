@@ -27,48 +27,48 @@ describe('inventory', () => {
   });
 
   it('never goes above 99 in a stack: the rest overflows into new stacks', () => {
-    expect(addItem([{ item: 'rope', quantity: 98 }], 'rope', 5)).toEqual([
-      { item: 'rope', quantity: 99 },
-      { item: 'rope', quantity: 4 },
+    expect(addItem([{ item: 'cookbook', quantity: 98 }], 'cookbook', 5)).toEqual([
+      { item: 'cookbook', quantity: 99 },
+      { item: 'cookbook', quantity: 4 },
     ]);
-    const big = addItem([], 'rope', 250);
+    const big = addItem([], 'cookbook', 250);
     expect(big.map((s) => s.quantity)).toEqual([99, 99, 52]);
-    expect(countItem(big, 'rope')).toBe(250);
+    expect(countItem(big, 'cookbook')).toBe(250);
   });
 
   it('tops up the stack that isn’t full before starting another', () => {
     const inv = [
-      { item: 'rope' as const, quantity: 99 },
-      { item: 'rope' as const, quantity: 10 },
+      { item: 'cookbook' as const, quantity: 99 },
+      { item: 'cookbook' as const, quantity: 10 },
     ];
-    expect(addItem(inv, 'rope', 5).map((s) => s.quantity)).toEqual([99, 15]);
+    expect(addItem(inv, 'cookbook', 5).map((s) => s.quantity)).toEqual([99, 15]);
   });
 
   it('saves overflowing stacks, but not two partial ones of the same item', () => {
-    expect(InventorySchema.safeParse(addItem([], 'rope', 120)).success).toBe(true);
+    expect(InventorySchema.safeParse(addItem([], 'cookbook', 120)).success).toBe(true);
     expect(
       InventorySchema.safeParse([
-        { item: 'rope', quantity: 10 },
-        { item: 'rope', quantity: 10 },
+        { item: 'cookbook', quantity: 10 },
+        { item: 'cookbook', quantity: 10 },
       ]).success,
     ).toBe(false);
   });
 
   it('removes a stack when it reaches 0', () => {
-    const inv = [{ item: 'rope' as const, quantity: 2 }];
-    expect(removeItem(inv, 'rope', 1)).toEqual([{ item: 'rope', quantity: 1 }]);
-    expect(removeItem(inv, 'rope', 2)).toEqual([]);
+    const inv = [{ item: 'cookbook' as const, quantity: 2 }];
+    expect(removeItem(inv, 'cookbook', 1)).toEqual([{ item: 'cookbook', quantity: 1 }]);
+    expect(removeItem(inv, 'cookbook', 2)).toEqual([]);
   });
 
   it('does not modify the inventory passed in', () => {
-    const inv = [{ item: 'rope' as const, quantity: 2 }];
-    addItem(inv, 'rope', 3);
-    removeItem(inv, 'rope', 1);
-    expect(inv).toEqual([{ item: 'rope', quantity: 2 }]);
+    const inv = [{ item: 'cookbook' as const, quantity: 2 }];
+    addItem(inv, 'cookbook', 3);
+    removeItem(inv, 'cookbook', 1);
+    expect(inv).toEqual([{ item: 'cookbook', quantity: 2 }]);
   });
 
   it('counts items across stacks', () => {
-    expect(totalItems(addItem(addItem([], 'rope', 2), 'lighter', 3))).toBe(5);
+    expect(totalItems(addItem(addItem([], 'cookbook', 2), 'etiquetteGuide', 3))).toBe(5);
   });
 });
 
@@ -106,10 +106,10 @@ describe('food expiry', () => {
   });
 
   it('throws away food once its expiry turn comes', () => {
-    const inv = addItem(addItem([], 'bread', 1, 0), 'rope');
+    const inv = addItem(addItem([], 'bread', 1, 0), 'cookbook');
     const expiry = ITEMS.bread.expiresInTurns;
     expect(withoutSpoiled(inv, expiry - 1)).toHaveLength(2);
-    expect(withoutSpoiled(inv, expiry)).toEqual([{ item: 'rope', quantity: 1 }]);
+    expect(withoutSpoiled(inv, expiry)).toEqual([{ item: 'cookbook', quantity: 1 }]);
   });
 
   it('spoils food in survivors’ inventories as turns pass', () => {
@@ -138,7 +138,7 @@ describe('vehicles', () => {
     const withBike = addItem([], 'hatchback');
     expect(vehicleCount(withBike)).toBe(1);
     expect(canCarry(withBike, 'familySedan')).toMatch(/only have 1 vehicle/);
-    expect(canCarry(withBike, 'rope')).toBeNull();
+    expect(canCarry(withBike, 'cookbook')).toBeNull();
   });
 
   it('rejects a saved survivor with two vehicles', () => {
@@ -158,7 +158,7 @@ describe('vehicles', () => {
     const h = newGame('VEHICLES').humans[0];
     if (!h) throw new Error('no survivor');
     const noExpiry = { ...h, inventory: [{ item: 'bread', quantity: 1 }] };
-    const rope = { ...h, inventory: [{ item: 'rope', quantity: 1, expiresAtTurn: 5 }] };
+    const rope = { ...h, inventory: [{ item: 'cookbook', quantity: 1, expiresAtTurn: 5 }] };
     expect(HumanSchema.safeParse(noExpiry).success).toBe(false);
     expect(HumanSchema.safeParse(rope).success).toBe(false);
   });
@@ -209,14 +209,14 @@ describe('durability and stacking', () => {
   });
 
   it('keeps part of a normal stack behind when some are taken', () => {
-    const { taken, rest } = takeFromStack(addItem([], 'rope', 3), 0, 2);
-    expect(taken).toEqual({ item: 'rope', quantity: 2 });
-    expect(rest).toEqual([{ item: 'rope', quantity: 1 }]);
+    const { taken, rest } = takeFromStack(addItem([], 'cookbook', 3), 0, 2);
+    expect(taken).toEqual({ item: 'cookbook', quantity: 2 });
+    expect(rest).toEqual([{ item: 'cookbook', quantity: 1 }]);
   });
 
   it('knows how much room a stack has left', () => {
-    const inv = addItem([], 'rope', 95);
-    expect(spaceFor(inv, { item: 'rope', quantity: 1 })).toBe(4);
+    const inv = addItem([], 'cookbook', 95);
+    expect(spaceFor(inv, { item: 'cookbook', quantity: 1 })).toBe(4);
     expect(spaceFor(inv, { item: 'familySedan', quantity: 1, durability: 120 })).toBe(Infinity);
   });
 
@@ -227,11 +227,11 @@ describe('durability and stacking', () => {
       [{ item: 'familySedan', quantity: 2, durability: 120 }], // vehicles never stack
       [{ item: 'crowbar', quantity: 2, durability: 100 }], // weapons never stack
       [{ item: 'crowbar', quantity: 1 }], // weapon without durability
-      [{ item: 'rope', quantity: 1, durability: 5 }], // durability on a non-weapon
+      [{ item: 'cookbook', quantity: 1, durability: 5 }], // durability on a non-weapon
       [{ item: 'crowbar', quantity: 1, durability: 999 }], // over the maximum
       [
-        { item: 'rope', quantity: 1 },
-        { item: 'rope', quantity: 2 },
+        { item: 'cookbook', quantity: 1 },
+        { item: 'cookbook', quantity: 2 },
       ], // should have been one stack
     ];
     for (const inventory of bad) expect(InventorySchema.safeParse(inventory).success).toBe(false);

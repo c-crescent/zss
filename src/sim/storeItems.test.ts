@@ -18,11 +18,11 @@ function setup(inventory: InventoryStack[], base: InventoryStack[] = []): GameSt
 describe('storing materials at base', () => {
   it('moves every material into storage and leaves everything else', () => {
     const g = setup(
-      addItem(addItem(addItem([], 'wood', 3), 'components', 2), 'rope'),
+      addItem(addItem(addItem([], 'wood', 3), 'components', 2), 'cookbook'),
       addItem([], 'wood', 4),
     );
     const next = storeItems(g, 'h1', 'material');
-    expect(h1(next).inventory.map((s) => s.item)).toEqual(['rope']);
+    expect(h1(next).inventory.map((s) => s.item)).toEqual(['cookbook']);
     expect(countItem(next.baseInventory, 'wood')).toBe(7);
     expect(countItem(next.baseInventory, 'components')).toBe(2);
   });
@@ -37,7 +37,7 @@ describe('storing materials at base', () => {
   });
 
   it('needs something to store', () => {
-    const g = setup(addItem([], 'rope'));
+    const g = setup(addItem([], 'cookbook'));
     expect(canStoreItems(g, 'h1', 'material')).toMatch(/has no materials/);
   });
 
@@ -52,7 +52,7 @@ describe('storing materials at base', () => {
 
 describe('storing everyone’s materials at base', () => {
   const two = (): GameState => {
-    const g = setup(addItem(addItem([], 'wood', 3), 'rope'));
+    const g = setup(addItem(addItem([], 'wood', 3), 'cookbook'));
     return {
       ...g,
       humans: g.humans.map((h) =>
@@ -66,7 +66,7 @@ describe('storing everyone’s materials at base', () => {
     expect(countItem(next.baseInventory, 'wood')).toBe(3);
     expect(countItem(next.baseInventory, 'components')).toBe(2);
     expect(next.humans.every((h) => !h.inventory.some((s) => s.item === 'wood'))).toBe(true);
-    expect(h1(next).inventory.map((s) => s.item)).toEqual(['rope']);
+    expect(h1(next).inventory.map((s) => s.item)).toEqual(['cookbook']);
   });
 
   it('leaves survivors who are away alone', () => {
@@ -80,7 +80,7 @@ describe('storing everyone’s materials at base', () => {
   });
 
   it('is refused when nobody at the base carries materials', () => {
-    const g = setup(addItem([], 'rope'));
+    const g = setup(addItem([], 'cookbook'));
     expect(canStoreAll(g, 'material')).toMatch(/Nobody at the base/);
     expect(storeAll(g, 'material')).toBe(g);
   });
@@ -106,7 +106,7 @@ describe('storing by category, or everything', () => {
       ...g,
       humans: g.humans.map((h) =>
         h.id === 'h2'
-          ? { ...h, inventory: addItem(addItem([], 'cannedBeans', 4), 'rope', 1) }
+          ? { ...h, inventory: addItem(addItem([], 'cannedBeans', 4), 'cookbook', 1) }
           : h.id === 'h1'
             ? h
             : { ...h, inventory: [] },
@@ -120,7 +120,7 @@ describe('storing by category, or everything', () => {
     const next = storeAll(kit(), 'food');
     expect(countItem(next.baseInventory, 'cannedBeans')).toBe(6);
     expect(items(next, 'h1')).toEqual(['wood', 'bandages', 'baseballBat']);
-    expect(items(next, 'h2')).toEqual(['rope']);
+    expect(items(next, 'h2')).toEqual(['cookbook']);
     expect(countItem(next.baseInventory, 'wood')).toBe(0);
   });
 
@@ -138,7 +138,7 @@ describe('storing by category, or everything', () => {
     expect(countItem(next.baseInventory, 'wood')).toBe(3);
     expect(countItem(next.baseInventory, 'cannedBeans')).toBe(6);
     expect(countItem(next.baseInventory, 'bandages')).toBe(1);
-    expect(countItem(next.baseInventory, 'rope')).toBe(1);
+    expect(countItem(next.baseInventory, 'cookbook')).toBe(1);
     expect(countItem(next.baseInventory, 'baseballBat')).toBe(1);
   });
 
@@ -153,7 +153,7 @@ describe('storing by category, or everything', () => {
   });
 
   it('says what is missing, per category', () => {
-    const g = bare(setup(addItem([], 'rope')));
+    const g = bare(setup(addItem([], 'cookbook')));
     expect(canStoreAll(g, 'food')).toBe('Nobody at the base is carrying food.');
     expect(canStoreAll(g, 'weapon')).toBe('Nobody at the base is carrying weapons.');
     expect(canStoreItems(g, 'h1', 'medicine')).toMatch(/has no medicine/);

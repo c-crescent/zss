@@ -153,9 +153,9 @@ describe('SurvivorCard', () => {
   });
 
   it('turns the encumbrance bar yellow from 80% full, but not red until over', () => {
-    // Rope is 1.5 kg: fill to just over 80% of capacity, without going over.
-    const ropes = Math.ceil((encumbranceCapacity(human) * 0.8) / 1.5);
-    renderCard({ ...human, inventory: [{ item: 'rope', quantity: ropes }] });
+    // Engineering Textbooks are 1.2 kg: fill to just over 80% of capacity, without going over.
+    const books = Math.ceil((encumbranceCapacity(human) * 0.8) / 1.2);
+    renderCard({ ...human, inventory: [{ item: 'engineeringTextbook', quantity: books }] });
     expect(screen.getByRole('meter', { name: 'Encumbrance' })).toHaveAttribute('data-tone', 'warn');
   });
 });
@@ -233,11 +233,11 @@ describe('SurvivorCard item details', () => {
 
 describe('SurvivorCard vehicles', () => {
   it('does not show a weight for vehicles', () => {
-    renderCard({ ...human, inventory: addItem(addItem([], 'familySedan'), 'rope') });
+    renderCard({ ...human, inventory: addItem(addItem([], 'familySedan'), 'cookbook') });
     const list = screen.getByRole('list', { name: 'Inventory' });
     expect(within(list.children[0] as HTMLElement).queryByTestId('item-weight')).toBeNull();
     expect(within(list.children[1] as HTMLElement).getByTestId('item-weight')).toHaveTextContent(
-      '1.5 kg',
+      '0.8 kg',
     );
   });
 });

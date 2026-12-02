@@ -72,7 +72,7 @@ changes.
   location, never a vehicle and never a stack already at 99, and adds 1 to
   its stack; each further success in a row adds 1 more to that same stack, up
   to 10 in a row (`maxSuccesses`); the first miss stops it. It is logged on
-  the location ("…spotted more than expected… +3 Rope"). The rolls use their
+  the location ("…spotted more than expected… +3 Cookbook"). The rolls use their
   own stream, `awareness/<mission id>`, so the turn stream is untouched.
 - **Vehicles** (`src/sim/missions/vehicles.ts`; numbers in `VEHICLE_RULES`,
   `src/content/missions.ts`): each leg of a trip is decided as it starts

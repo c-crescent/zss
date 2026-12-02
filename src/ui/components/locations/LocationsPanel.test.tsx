@@ -361,7 +361,7 @@ describe('Locations', () => {
 describe('Base inventory and transfers', () => {
   // Give this one a known inventory to move.
   beforeEach(() => {
-    human = { ...human, inventory: addItem(addItem([], 'rope'), 'bandages', 2) };
+    human = { ...human, inventory: addItem(addItem([], 'cookbook'), 'bandages', 2) };
     useGameStore.setState((s) => ({
       game: { ...s.game, humans: s.game.humans.map((h) => (h.id === human.id ? human : h)) },
     }));
@@ -410,9 +410,9 @@ describe('Base inventory and transfers', () => {
       within(within(survivorPanel()).getByRole('list', { name: 'Inventory' }))
         .getByText(name)
         .closest('li') as HTMLElement;
-    // A single Rope: moves straight away.
-    fireEvent.click(within(row('Rope')).getByTestId('item-weight'));
-    expect(countItem(useGameStore.getState().game.humans[0]?.inventory ?? [], 'rope')).toBe(0);
+    // A single Cookbook: moves straight away.
+    fireEvent.click(within(row('Cookbook')).getByTestId('item-weight'));
+    expect(countItem(useGameStore.getState().game.humans[0]?.inventory ?? [], 'cookbook')).toBe(0);
     // Two Bandages: opens the same how-many picker as the icon.
     fireEvent.click(within(row('Bandages')).getByTestId('item-weight'));
     expect(screen.getByRole('button', { name: /^Move \d/ })).toBeInTheDocument();
