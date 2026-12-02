@@ -414,3 +414,31 @@ describe('SurvivorCard Stealth from a weapon', () => {
     expect(stealth).toHaveClass('text-success');
   });
 });
+
+describe('eating and drinking with one click', () => {
+  const hungry: Human = {
+    ...human,
+    inventory: [{ item: 'cannedBeans', quantity: 20 }],
+    stats: { ...human.stats, hunger: 0, thirst: statMax(human, 'thirst') },
+  };
+  const storedHunger = () => useGameStore.getState().game.humans[0]?.stats.hunger;
+
+  it('fills hunger from the card’s quick stats', () => {
+    renderRow(hungry);
+    fireEvent.click(screen.getByRole('button', { name: 'Eat until full' }));
+    expect(storedHunger()).toBe(statMax(human, 'hunger'));
+    // Thirst is already full: nothing to do, and the button says why.
+    const drink = screen.getByRole('button', { name: 'Drink until full' });
+    expect(drink).toBeDisabled();
+    expect(drink).toHaveAttribute('title', expect.stringMatching(/isn’t thirsty/));
+    // Using it didn't open the panel.
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('fills hunger from the bar in the full panel', () => {
+    renderCard(hungry);
+    const panel = screen.getByRole('dialog', { name: fullName(human) });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Eat until full' }));
+    expect(storedHunger()).toBe(statMax(human, 'hunger'));
+  });
+});

@@ -5,11 +5,13 @@ import {
   equippedWeapon,
   carriedWeight,
   encumbranceCapacity,
+  canFillNeed,
   explainMax,
   statMax,
   totalItems,
   type Human,
 } from '@/sim';
+import { useGameStore } from '@/store/gameStore';
 import { formatKg } from '../../format';
 import { STAT_LABEL } from '../../labels';
 import { Tip } from '../Tip';
@@ -42,6 +44,8 @@ function Section({ title, meta, children }: { title: string; meta?: string; chil
  */
 export function SurvivorDetails({ human, group }: { human: Human; group: readonly Human[] }) {
   const { attributes, stats, info } = human;
+  const game = useGameStore((s) => s.game);
+  const fillNeed = useGameStore((s) => s.fillNeed);
 
   return (
     <div className="grid gap-5 md:grid-cols-2">
@@ -58,6 +62,15 @@ export function SurvivorDetails({ human, group }: { human: Human; group: readonl
                 value={stats[stat]}
                 max={statMax(human, stat)}
                 tip={<FormulaTip label={STAT_LABEL[stat]} worked={explainMax(human, stat)} />}
+                action={
+                  stat === 'hunger' || stat === 'thirst'
+                    ? {
+                        label: stat === 'hunger' ? 'Eat until full' : 'Drink until full',
+                        onClick: () => fillNeed(human.id, stat),
+                        blocked: canFillNeed(game, human.id, stat),
+                      }
+                    : undefined
+                }
               />
             ))}
             <div className="col-span-2">

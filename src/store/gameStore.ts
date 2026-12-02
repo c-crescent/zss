@@ -10,6 +10,9 @@ import {
   applyMedicine,
   putDown,
   eatFood,
+  canFillNeed,
+  fillNeed,
+  type FillableNeed,
   equipWeapon,
   repairWeapon,
   applySkillItem,
@@ -175,6 +178,8 @@ export interface GameStore {
   putDown: (humanId: HumanId) => void;
   /** A survivor eats or drinks one of a food stack in their inventory. Instant. */
   eat: (humanId: HumanId, stackIndex: number) => void;
+  /** A survivor eats (hunger) or drinks (thirst) until full, soonest-to-spoil first. Returns why not, or null. Instant. */
+  fillNeed: (humanId: HumanId, need: FillableNeed) => string | null;
   /** Sends a visiting group home. Instant. */
   leave: (locationId: string) => void;
   /** Spends a survivor's skill points. Returns why not, or null. */
@@ -533,6 +538,15 @@ export const useGameStore = create<GameStore>()((set, get) =>
       const game = eatFood(get().game, humanId, stackIndex);
       set({ game });
       void saveGame(AUTOSAVE_SLOT, game);
+    },
+
+    fillNeed: (humanId, need) => {
+      const error = canFillNeed(get().game, humanId, need);
+      if (error) return error;
+      const game = fillNeed(get().game, humanId, need);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+      return null;
     },
 
     leave: (locationId) => {

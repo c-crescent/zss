@@ -285,35 +285,10 @@ export function lookAfterThemselves(draft: GameState): void {
   const limit = SURVIVAL_RULES.eatAtOrBelow;
   for (const human of draft.humans) {
     const supplies = suppliesFor(draft, human);
-    const atBase = whereabouts(draft, [], human.id).type === 'base';
     const s = human.stats;
 
     for (const need of ['thirst', 'hunger'] as const) {
-      while (s[need] <= limit) {
-        const item = takeBest(
-          supplies,
-          (stack) => {
-            const def = itemDef(stack.item);
-            return def.category === 'food' && (def.restores[need] ?? 0) > 0;
-          },
-          (a, b) =>
-            (a.expiresAtTurn ?? Infinity) - (b.expiresAtTurn ?? Infinity) ||
-            restores(b, need) - restores(a, need),
-        );
-        if (!item) break;
-        const def = itemDef(item);
-        if (def.category !== 'food') break;
-        // More at a base with a Dining Area.
-        const gained = foodRestores(draft, atBase, def.restores);
-        s.hunger = Math.min(statMax(human, 'hunger'), s.hunger + gained.hunger);
-        s.thirst = Math.min(statMax(human, 'thirst'), s.thirst + gained.thirst);
-        applyFoodRelief(human, foodRelief(draft, atBase, def.relief)); // meals only
-        addLog(draft, {
-          turn: draft.turnsElapsed,
-          tone: 'info',
-          message: `${human.info.firstName} ${consumedVerb(item)} ${def.name}.`,
-        });
-      }
+      eatWhile(draft, human, need, () => s[need] <= limit);
     }
 
     // Medicine: when trauma would kill them, or health is below the line.
@@ -339,6 +314,57 @@ export function lookAfterThemselves(draft: GameState): void {
       if (def.cleansWounds) tryCleanWound(draft, human);
     }
   }
+}
+
+/**
+ * Eats or drinks for `need`, one item at a time, while `keepGoing()` says so
+ * and something that helps is left: own inventory first, then the base's if
+ * they're there. Food that spoils soonest goes first, then whatever restores
+ * the most. Each item restores what it does (more at a Dining Area), gives a
+ * meal's stamina and stress relief, and is logged. Mutates the draft; returns
+ * how many items were used.
+ */
+export function eatWhile(
+  draft: GameState,
+  human: Human,
+  need: 'hunger' | 'thirst',
+  keepGoing: () => boolean,
+): number {
+  const supplies = suppliesFor(draft, human);
+  const atBase = whereabouts(draft, [], human.id).type === 'base';
+  const s = human.stats;
+  let used = 0;
+  while (keepGoing()) {
+    const item = takeBest(
+      supplies,
+      (stack) => restores(stack, need) > 0,
+      (a, b) =>
+        (a.expiresAtTurn ?? Infinity) - (b.expiresAtTurn ?? Infinity) ||
+        restores(b, need) - restores(a, need),
+    );
+    if (!item) break;
+    const def = itemDef(item);
+    if (def.category !== 'food') break;
+    // More at a base with a Dining Area.
+    const gained = foodRestores(draft, atBase, def.restores);
+    s.hunger = Math.min(statMax(human, 'hunger'), s.hunger + gained.hunger);
+    s.thirst = Math.min(statMax(human, 'thirst'), s.thirst + gained.thirst);
+    applyFoodRelief(human, foodRelief(draft, atBase, def.relief)); // meals only
+    used++;
+    addLog(draft, {
+      turn: draft.turnsElapsed,
+      tone: 'info',
+      message: `${human.info.firstName} ${consumedVerb(item)} ${def.name}.`,
+    });
+  }
+  return used;
+}
+
+/** Whether `human` can reach any food that restores `need`: their own, and the base's if they're there. */
+export function hasFoodFor(state: GameState, human: Human, need: 'hunger' | 'thirst'): boolean {
+  const atBase = whereabouts(state, [], human.id).type === 'base';
+  const stacks = atBase ? [...human.inventory, ...state.baseInventory] : human.inventory;
+  return stacks.some((stack) => restores(stack, need) > 0);
 }
 
 const restores = (stack: InventoryStack, need: 'hunger' | 'thirst') => {

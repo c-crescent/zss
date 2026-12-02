@@ -59,16 +59,22 @@ export function SurvivorCard({ human }: SurvivorCardProps) {
       className={`worn relative rounded-lg border border-line bg-panel ${away ? 'opacity-80' : ''}`}
       aria-label={fullName(human)}
     >
-      {/* Beside the name, but outside the card's button (buttons can't nest). */}
-      <div className="absolute top-2.5 left-2">
-        <ColourTagPicker human={human} />
-      </div>
+      {/*
+        The card's button fills the whole card from behind; the content sits on
+        top without taking clicks, so controls in it (colour tag, quick
+        eat/drink, rest) can be real buttons too (buttons can't nest).
+      */}
       <button
         type="button"
         aria-haspopup="dialog"
+        aria-label={fullName(human)}
         onClick={() => openSurvivor(human.id)}
-        className="block w-full rounded-lg px-3 py-2 text-left hover:bg-raised/40"
-      >
+        className="absolute inset-0 rounded-lg hover:bg-raised/40"
+      />
+      <div className="absolute top-2.5 left-2">
+        <ColourTagPicker human={human} />
+      </div>
+      <div className="pointer-events-none relative px-3 py-2">
         <div className="flex items-center gap-2">
           <h3
             className={`flex-1 truncate pl-5 font-semibold ${heavy ? 'text-warn' : ''}`}
@@ -103,8 +109,8 @@ export function SurvivorCard({ human }: SurvivorCardProps) {
             </div>
           )}
         </div>
-      </button>
-      {/* Beside the pips, but outside the card's button (buttons can't nest). */}
+      </div>
+      {/* Beside the pips; on top of the card's button, like the colour tag. */}
       <div className="absolute right-2 bottom-2">
         <RestButton humanId={human.id} />
       </div>

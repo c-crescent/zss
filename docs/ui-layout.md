@@ -15,8 +15,14 @@ changes.
   `LocationCard.tsx`); survivors are a side list of
   short rows (name, level, status, health/stamina/hunger/thirst as coloured
   numbers, and stress (amber) / trauma (red) pips, plus a **Rest** toggle
-  bottom right for an idle survivor somewhere safe: `RestButton`, outside the
-  row's button), under an **Alive (n)** heading, with **Fallen (n)** (the dead,
+  bottom right for an idle survivor somewhere safe: `RestButton`). The row's
+  button fills the card from behind (`absolute inset-0`) and the content sits
+  on top with `pointer-events-none`, so controls in it (colour tag, Rest, the
+  hunger/thirst numbers) are real buttons that turn clicks back on. **Hunger
+  and thirst are clickable** on the row (`QuickStats`) and as bars in the panel
+  (`StatBar`'s `action`): "Eat until full" / "Drink until full" (`fillNeed`, see
+  survival.md); disabled with the reason as the tooltip when there's nothing
+  to do. Rows sit under an **Alive (n)** heading, with **Fallen (n)** (the dead,
   from `GameState.fallen`) as a collapsible category below the living (a Radix
   accordion, closed until opened; not a tab). Clicking a row opens the
   **survivor panel** (`SurvivorPanel`, a `PopupPanel`) with everything else;

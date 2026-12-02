@@ -35,8 +35,16 @@ describe('changelog', () => {
     ]);
   });
 
-  it('has an entry for the current version, and hides an empty Unreleased', () => {
+  it('has an entry for the current version', () => {
     expect(CHANGELOG.some((v) => v.title.startsWith(`${pkg.version} `))).toBe(true);
-    expect(CHANGELOG.some((v) => v.title === 'Unreleased')).toBe(false);
+  });
+
+  it('hides Unreleased only while it has nothing in it', () => {
+    const unreleased = CHANGELOG.find((v) => v.title === 'Unreleased');
+    if (unreleased) {
+      expect(
+        unreleased.blocks.every((b) => b.kind === 'paragraph' && b.text === 'Nothing yet.'),
+      ).toBe(false);
+    }
   });
 });

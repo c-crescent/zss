@@ -37,7 +37,13 @@ changes.
   heal), and eat or drink by hand: clicking a food's name ("Eat …" /
   "Drink …"; `eatFood`, `src/sim/eat.ts`, instant; same amounts, including
   the Dining Area bonus; refused when it would restore nothing because
-  they're full). The log says "drank" for food marked `drink` in content
+  they're full). **Eat/drink until full** in one click (clicking the hunger
+  or thirst number on a survivor's card, or the bar in their panel;
+  `fillNeed`, `src/sim/fillNeed.ts`, instant): the same loop as looking
+  after themselves (`eatWhile` in `needs.ts`: soonest-to-spoil first, then
+  whatever restores most; their inventory, plus base storage when at the
+  base), until the need is at its maximum or nothing restores it; refused
+  when already full or there's nothing to eat/drink (`canFillNeed`). The log says "drank" for food marked `drink` in content
   (water, juice, milk…) and "ate" for everything else, meals included,
   whatever need it was eaten for (`consumedVerb`). Then `stressFromLowNeeds` (+1 stress if any of health,
   stamina, hunger or thirst is still below 20), then `removeDead`.

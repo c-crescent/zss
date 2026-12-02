@@ -12,6 +12,13 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 
 ## Unreleased
 
+### New
+
+- **Eat or drink until full in one click:** clicking a survivor's hunger or
+  thirst, on their card or in their details, uses up their food (and the
+  base's, when they're home) until that need is full, the food closest to
+  spoiling first.
+
 ### Changes
 
 - **Wilderness Package** now gives 6 weapons, 6 medicines and 6 foods, up

@@ -1,4 +1,5 @@
-import { statMax, type Human } from '@/sim';
+import { canFillNeed, statMax, type Human } from '@/sim';
+import { useGameStore } from '@/store/gameStore';
 import { barTone, type BarTone } from '../../barTone';
 import { STAT_LABEL } from '../../labels';
 
@@ -16,14 +17,24 @@ const TONE: Record<BarTone, string> = {
   danger: 'text-danger',
 };
 
-/** Health, stamina, hunger and thirst as numbers, for the condensed survivor row. */
+const FILL_LABEL = { hunger: 'Eat until full', thirst: 'Drink until full' } as const;
+
+/**
+ * Health, stamina, hunger and thirst as numbers, for the condensed survivor
+ * row. Hunger and thirst are buttons: eat or drink until full. The card puts
+ * this over its own button with clicks off, so these turn clicks back on.
+ */
 export function QuickStats({ human }: { human: Human }) {
+  const game = useGameStore((s) => s.game);
+  const fillNeed = useGameStore((s) => s.fillNeed);
   return (
     <dl className="grid grid-cols-4 gap-1 text-xs" aria-label="Vital stats">
       {STATS.map(({ stat, short }) => {
         const value = human.stats[stat];
         const max = statMax(human, stat);
-        return (
+        const fillable = stat === 'hunger' || stat === 'thirst';
+        const blocked = fillable ? canFillNeed(game, human.id, stat) : null;
+        const cell = (
           <div
             key={stat}
             className="flex items-baseline gap-1 rounded bg-raised/60 px-1.5 py-0.5"
@@ -37,6 +48,20 @@ export function QuickStats({ human }: { human: Human }) {
               {value}
             </dd>
           </div>
+        );
+        if (!fillable) return cell;
+        return (
+          <button
+            key={stat}
+            type="button"
+            aria-label={FILL_LABEL[stat]}
+            title={blocked ?? `${FILL_LABEL[stat]}: click`}
+            disabled={blocked !== null}
+            onClick={() => fillNeed(human.id, stat)}
+            className="pointer-events-auto rounded text-left enabled:hover:ring-1 enabled:hover:ring-accent"
+          >
+            {cell}
+          </button>
         );
       })}
     </dl>

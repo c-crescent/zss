@@ -286,6 +286,7 @@ export {
   type WeatherState,
 } from './weather';
 export { storageCapacity, storageRoom, storageWeight, storedWeight } from './storage';
+export { canFillNeed, fillNeed, type FillableNeed } from './fillNeed';
 export { canEatFood, consumedVerb, eatFood, foodGain, foodReliefFor, isDrink } from './eat';
 export { canSetColourTag, setColourTag } from './colourTag';
 export { canRenameHuman, renameHuman } from './rename';
