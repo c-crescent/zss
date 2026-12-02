@@ -216,6 +216,20 @@ describe('consumables found', () => {
   });
 });
 
+describe('weapons found', () => {
+  it('are Tier 1 : 2 : 3 : 4 at about 4 : 3 : 2 : 1', () => {
+    const byTier = [0, 0, 0, 0];
+    for (const l of allLocations()) {
+      for (const s of l.hidden.items) {
+        const d = ITEMS[s.item];
+        if (d.category === 'weapon') byTier[d.tier - 1] = (byTier[d.tier - 1] ?? 0) + s.quantity;
+      }
+    }
+    const all = byTier.reduce((a, b) => a + b, 0);
+    expect(byTier.map((n) => Math.round((10 * n) / all))).toEqual([4, 3, 2, 1]);
+  });
+});
+
 describe('item totals per category', () => {
   const total = (l: ReturnType<typeof allLocations>[number], c: string) =>
     l.hidden.items

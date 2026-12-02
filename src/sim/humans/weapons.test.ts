@@ -1,5 +1,13 @@
 import { addItem } from './inventory';
-import { compareWeapons, ensureEquipped, equippedWeapon, weaponDamage } from './weapons';
+import { ITEM_IDS, ITEMS } from '@/content';
+import {
+  compareWeapons,
+  ensureEquipped,
+  equippedWeapon,
+  weaponDamage,
+  weaponFindWeight,
+  weaponTier,
+} from './weapons';
 import type { InventoryStack } from './human';
 import { InventorySchema } from './schema';
 import { newGame } from '../newGame';
@@ -59,5 +67,30 @@ describe('equipping weapons', () => {
     expect(
       InventorySchema.safeParse([{ item: 'cookbook', quantity: 1, equipped: true }]).success,
     ).toBe(false);
+  });
+});
+
+describe('weaponFindWeight', () => {
+  const weapons = ITEM_IDS.filter((id) => ITEMS[id].category === 'weapon');
+
+  it('averages 1 over the weapons, and is 1 for anything else', () => {
+    const sum = weapons.reduce((s, id) => s + weaponFindWeight(id), 0);
+    expect(sum / weapons.length).toBeCloseTo(1);
+    expect(weaponFindWeight('cannedBeans')).toBe(1);
+  });
+
+  it('shares 4 : 3 : 2 : 1 between Tiers 1–4, leaving out the empty Tier 5', () => {
+    const share = (tier: number) =>
+      weapons
+        .filter((id) => weaponTier(id) === tier)
+        .reduce((s, id) => s + weaponFindWeight(id), 0);
+    const total = [1, 2, 3, 4, 5].reduce((s, t) => s + share(t), 0);
+    expect([1, 2, 3, 4, 5].map((t) => share(t) / total)).toEqual([
+      expect.closeTo(0.4),
+      expect.closeTo(0.3),
+      expect.closeTo(0.2),
+      expect.closeTo(0.1),
+      0,
+    ]);
   });
 });

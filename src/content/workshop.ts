@@ -13,9 +13,9 @@ import type { ItemId } from './items';
  * (never under BASE_RULES.minimumBuildTurns), like building. The finished
  * item goes into base storage at full durability.
  *
- * Weapons are sorted into tiers by their trade value: a weapon belongs to the
- * highest tier whose `minValue` it reaches. Better tiers cost more materials
- * (and the rarer ones) and take longer.
+ * Weapons cost what their tier costs (`tier` in weapons.ts; see
+ * items/weaponTiers.ts): higher tiers cost more materials, and the rarer
+ * ones, and take longer.
  *
  * Supplies: Whetstones are cheap, Projectiles medium, Ammo expensive. Each
  * craft makes `makes` of them.
@@ -28,12 +28,6 @@ export interface CraftCost {
   turns: number;
 }
 
-export interface WeaponTierDef extends CraftCost {
-  name: string;
-  /** The lowest weapon value ($) in this tier. */
-  minValue: number;
-}
-
 export interface SupplyRecipeDef extends CraftCost {
   /** How many are made by one craft. */
   makes: number;
@@ -42,22 +36,17 @@ export interface SupplyRecipeDef extends CraftCost {
 export const WORKSHOP_RULES = {
   /** The facility a base needs before anyone can craft. */
   facility: 'workshop',
-  /** Lowest tier first; every weapon is in one (the first starts at 0). */
+  /**
+   * Crafting a weapon, by its tier (index 0 is Tier 1; see weaponTiers.ts).
+   * Higher tiers take the rarer parts (Machine and Electronic Parts are 1 in
+   * 10 of the materials found each) and longer.
+   */
   weaponTiers: [
-    { name: 'Tier 1', minValue: 0, cost: { wood: 2, components: 2 }, turns: 1 },
-    { name: 'Tier 2', minValue: 25, cost: { wood: 3, components: 4, machineParts: 1 }, turns: 2 },
-    {
-      name: 'Tier 3',
-      minValue: 60,
-      cost: { wood: 4, components: 6, machineParts: 3, electronicParts: 1 },
-      turns: 3,
-    },
-    {
-      name: 'Tier 4',
-      minValue: 200,
-      cost: { wood: 2, components: 8, machineParts: 6, electronicParts: 3 },
-      turns: 4,
-    },
+    { cost: { wood: 2, components: 1 }, turns: 1 },
+    { cost: { wood: 3, components: 3, machineParts: 1 }, turns: 2 },
+    { cost: { wood: 4, components: 4, machineParts: 2, electronicParts: 1 }, turns: 3 },
+    { cost: { wood: 4, components: 6, machineParts: 4, electronicParts: 2 }, turns: 4 },
+    { cost: { wood: 5, components: 8, machineParts: 6, electronicParts: 4 }, turns: 5 },
   ],
   /** Weapon supplies, cheapest first. */
   supplies: {
@@ -67,6 +56,6 @@ export const WORKSHOP_RULES = {
   },
 } as const satisfies {
   facility: FacilityId;
-  weaponTiers: readonly WeaponTierDef[];
+  weaponTiers: readonly [CraftCost, CraftCost, CraftCost, CraftCost, CraftCost];
   supplies: Partial<Record<ItemId, SupplyRecipeDef>>;
 };

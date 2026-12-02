@@ -63,5 +63,7 @@ export {
   isUsableWeapon,
   unequipped,
   weaponDamage,
+  weaponFindWeight,
+  weaponTier,
   WEAPON_TYPE_ORDER,
 } from './weapons';

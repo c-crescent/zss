@@ -6,6 +6,7 @@ import {
   middleAmount,
   restoresLabel,
   stackKey,
+  tierTextClass,
 } from './itemLabels';
 
 describe('categoryLabel', () => {
@@ -64,5 +65,15 @@ describe('foodKind and restoresLabel', () => {
     expect(restoresLabel(ITEMS.cannedSoup)).toBe('+15 hunger, +10 thirst');
     expect(restoresLabel(ITEMS.cannedBeans)).toBe('+25 hunger');
     expect(restoresLabel(ITEMS.waterBottle)).toBe('+40 thirst');
+  });
+});
+
+describe('tierTextClass', () => {
+  it('colours weapon names by tier: Tier 1 plain, then green, blue, purple', () => {
+    expect(tierTextClass('screwdriver')).toBeNull(); // Tier 1
+    expect(tierTextClass('crowbar')).toBe('text-tier-2');
+    expect(tierTextClass('compoundBow')).toBe('text-tier-3');
+    expect(tierTextClass('assaultRifle')).toBe('text-tier-4');
+    expect(tierTextClass('cannedBeans')).toBeNull();
   });
 });

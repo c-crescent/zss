@@ -58,6 +58,35 @@ describe('items', () => {
     },
   );
 
+  it('has 6 / 4 / 3 / 2 weapons of each type in tiers 1–4, and none yet in Tier 5', () => {
+    for (const type of WEAPON_TYPE_IDS) {
+      const counts = [1, 2, 3, 4, 5].map(
+        (tier) =>
+          ITEM_IDS.filter((id) => {
+            const d = ITEMS[id];
+            return d.category === 'weapon' && d.weaponType === type && d.tier === tier;
+          }).length,
+      );
+      expect(counts).toEqual([6, 4, 3, 2, 0]);
+    }
+  });
+
+  it('makes every weapon hit harder and last longer than any of a lower tier of its type', () => {
+    const weapons = ITEM_IDS.flatMap((id) => {
+      const d = ITEMS[id];
+      return d.category === 'weapon' ? [d] : [];
+    });
+    for (const a of weapons) {
+      for (const b of weapons) {
+        if (a.weaponType !== b.weaponType || a.tier <= b.tier) continue;
+        expect(a.damage, `${a.name} vs ${b.name}`).toBeGreaterThan(b.damage);
+        expect(a.damage * a.durability, `${a.name} vs ${b.name}`).toBeGreaterThan(
+          b.damage * b.durability,
+        );
+      }
+    }
+  });
+
   it('has at least one item in every category and weapon type', () => {
     for (const c of ITEM_CATEGORY_IDS) {
       expect(ITEM_IDS.some((id) => ITEMS[id].category === c)).toBe(true);

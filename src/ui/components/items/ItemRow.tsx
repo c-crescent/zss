@@ -20,7 +20,7 @@ import {
 import { useGameStore } from '@/store/gameStore';
 import { duration, formatKg } from '../../format';
 import { barTone } from '../../barTone';
-import { categoryLabel, SPOILING_SOON_TURNS } from '../../itemLabels';
+import { categoryLabel, SPOILING_SOON_TURNS, tierTextClass } from '../../itemLabels';
 import { Tip } from '../Tip';
 import { ItemTip } from './ItemTip';
 
@@ -103,6 +103,7 @@ export function ItemRow({ stack, compact = false, action, usableBy }: ItemRowPro
       ) : usableBy && def.category === 'weapon' && !stack.equipped ? (
         <ClickableName
           name={def.name}
+          tone={tierTextClass(stack.item)}
           label={`Equip ${def.name}`}
           details={<ItemTip stack={stack} turnsLeft={turnsLeft} />}
           blocked={canEquipWeapon(game, usableBy.humanId, usableBy.stackIndex)}
@@ -111,7 +112,7 @@ export function ItemRow({ stack, compact = false, action, usableBy }: ItemRowPro
         />
       ) : (
         <Tip content={<ItemTip stack={stack} turnsLeft={turnsLeft} />}>
-          <span tabIndex={0} className="cursor-help">
+          <span tabIndex={0} className={`cursor-help ${tierTextClass(stack.item) ?? ''}`}>
             {def.name}
           </span>
         </Tip>
@@ -222,6 +223,7 @@ function weaponSkillName(def: Extract<ItemDef, { category: 'weapon' }>): string 
 /** An item name in a survivor's inventory that does something when clicked (use, equip). */
 function ClickableName({
   name,
+  tone = null,
   label,
   details,
   blocked,
@@ -229,6 +231,8 @@ function ClickableName({
   onClick,
 }: {
   name: string;
+  /** A colour class for the name (a weapon's tier) instead of the accent colour. */
+  tone?: string | null;
   label: string;
   details: ReactNode;
   blocked: string | null;
@@ -251,7 +255,9 @@ function ClickableName({
           disabled={blocked !== null}
           onClick={onClick}
           aria-label={label}
-          className="text-accent underline decoration-dotted underline-offset-2 hover:text-ink disabled:cursor-not-allowed disabled:text-ink disabled:no-underline"
+          className={`underline decoration-dotted underline-offset-2 disabled:cursor-not-allowed disabled:no-underline ${
+            tone ? `${tone} hover:brightness-125` : 'text-accent hover:text-ink disabled:text-ink'
+          }`}
         >
           {name}
         </button>

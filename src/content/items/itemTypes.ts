@@ -1,4 +1,5 @@
 import type { SkillId } from '../humans';
+import type { WeaponTier } from './weaponTiers';
 import type { WeaponTypeId } from './weaponTypes';
 
 /**
@@ -15,9 +16,11 @@ import type { WeaponTypeId } from './weaponTypes';
  *   - weight:       kilograms, counted against encumbrance (vehicles: 0)
  *   - value:        trade value in dollars
  *   - startingItem: whether new survivors can start a run carrying it
+ *                   (medicine and food; a starting weapon can be any weapon
+ *                   of the type, weighted by tier)
  * Some categories need more (TypeScript will tell you if one is missing):
- *   - weapon:   weaponType (melee, ranged or firearm), durability (when new),
- *               damage. Weapons never stack: each is its own. Keep value
+ *   - weapon:   weaponType (melee, ranged or firearm), tier (1–4, see
+ *               weaponTiers.ts), durability (when new), damage. Weapons never stack: each is its own. Keep value
  *               near damage × durability × the type's valuePerPoint
  *               (weaponTypes.ts); a test allows 10% either way.
  *   - food:     restores { hunger?, thirst? }: how much of each it gives
@@ -84,6 +87,8 @@ export interface MaterialItemDef extends BaseItemDef {
 export interface WeaponItemDef extends BaseItemDef {
   category: 'weapon';
   weaponType: WeaponTypeId;
+  /** 1 (common, weak) to 4 (rare, strong): see weaponTiers.ts. */
+  tier: WeaponTier;
   /** Durability when new. Each weapon tracks how much it has left. */
   durability: number;
   /** Damage per hit. */

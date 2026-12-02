@@ -1,6 +1,6 @@
 import { ITEMS, SKILLS, WORKSHOP_RULES, type ItemId } from '@/content';
 import { GAME_OVER_REASON } from '../gameOver';
-import { addItem, countItem, type Human } from '../humans';
+import { addItem, countItem, weaponTier, type Human } from '../humans';
 import { canAssign } from '../missions';
 import { activityOf } from '../needs';
 import { newGame } from '../newGame';
@@ -18,7 +18,6 @@ import {
   craftingTurnsLeft,
   recipeFor,
   startCrafting,
-  weaponTier,
 } from './crafting';
 
 /** Engineering's attribute is set to this, so any Engineering from it up can be trained to. */
@@ -53,11 +52,10 @@ const h1 = (g: GameState) => g.humans.find((h) => h.id === 'h1') as Human;
 const count = (g: GameState, item: ItemId) => countItem(g.baseInventory, item);
 
 describe('recipes', () => {
-  it('sorts weapons into tiers by value', () => {
-    expect(weaponTier('screwdriver')).toBe(0); // $4
-    expect(weaponTier('crowbar')).toBe(1); // $38
-    expect(weaponTier('compoundBow')).toBe(2); // $101
-    expect(weaponTier('assaultRifle')).toBe(3); // $396
+  it('costs what the weapon’s tier costs', () => {
+    expect(recipeFor('screwdriver')?.group).toBe('Tier 1');
+    expect(recipeFor('crowbar')?.group).toBe('Tier 2');
+    expect(recipeFor('compoundBow')?.group).toBe('Tier 3');
     const top = WORKSHOP_RULES.weaponTiers[3];
     expect(recipeFor('assaultRifle')).toEqual({
       cost: top.cost,
@@ -72,7 +70,7 @@ describe('recipes', () => {
     const weapons = (Object.keys(ITEMS) as ItemId[]).filter((i) => ITEMS[i].category === 'weapon');
     expect(items).toHaveLength(weapons.length + 3);
     expect(items.slice(-3)).toEqual(['whetstone', 'projectiles', 'ammo']);
-    const tiers = items.slice(0, -3).map(weaponTier);
+    const tiers = items.slice(0, -3).map((i) => weaponTier(i) ?? 0);
     expect(tiers).toEqual([...tiers].sort((a, b) => a - b));
     expect(recipeFor('cannedBeans')).toBeNull();
     expect(recipeFor('wood')).toBeNull();
@@ -107,13 +105,13 @@ describe('starting to craft', () => {
 
   it('uses the materials straight away; one job at a time; the crafter is busy', () => {
     const g = startCrafting(workshopGame(), 'h1', 'assaultRifle');
-    expect(count(g, 'components')).toBe(42);
-    expect(count(g, 'electronicParts')).toBe(17);
+    expect(count(g, 'components')).toBe(44);
+    expect(count(g, 'electronicParts')).toBe(18);
     expect(g.base.crafting).toEqual({
       crafterId: 'h1',
       item: 'assaultRifle',
       workDone: 0,
-      spent: { wood: 2, components: 8, machineParts: 6, electronicParts: 3 },
+      spent: { wood: 4, components: 6, machineParts: 4, electronicParts: 2 },
     });
     expect(canStartCrafting(g, 'h2', 'ammo')).toBe('Something is already being crafted.');
     expect(activityOf(g, 'h1')).toBe('crafting');

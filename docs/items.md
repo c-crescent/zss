@@ -57,7 +57,25 @@ changes.
   over their life: value ≈ damage × durability ×
   `WEAPON_TYPES[type].valuePerPoint` (melee 0.025, ranged 0.06, firearm
   0.1; a test allows 10% either way). Damage tops out around 45 so that
-  skill (up to 80) still matters in a fight score. **Vehicles are all
+  skill (up to 80) still matters in a fight score. **Weapon tiers**
+  (`tier` on each weapon, `WEAPON_TIERS` in `weaponTiers.ts`): 1 (common,
+  weak) to 5 (rarest, strongest); each weapon type has 6 / 4 / 3 / 2 in tiers
+  1–4 (18 / 12 / 9 / 6 in all) and none yet in Tier 5 (find weight 0.5, a
+  Workshop recipe of 5 Wood, 8 Components, 6 Machine Parts, 4 Electronic
+  Parts and 5 turns; a tier with no weapons is never rolled and doesn't
+  shift the others' 4 : 3 : 2 : 1), and every weapon hits harder and lasts
+  longer (damage × durability) than any of a lower tier of its type
+  (content tests). Roughly: damage Tier 1 5–12 (firearms 12–22), Tier 2
+  13–18 (firearms 27–32), Tier 3 20–25 (35–38), Tier 4 30–34 (40–45).
+  Weapons rolled at random (location loot, caravans, the base's starting
+  weapons, starting packages, every generated human's kit) are weighted
+  by tier (`weaponFindWeight`, `src/sim/humans/weapons.ts`): 4 : 3 : 2 : 1
+  for Tiers 1–4 however many each has, scaled so weapons as a whole are as
+  likely as before.
+  About 7 weapons a week across the 10 locations: 2.8 / 2.1 / 1.5 / 0.7 by
+  tier, averaging 19.8 damage (firearms 27.8). The tier shows in the item
+  tooltip and sets the Workshop's crafting cost ([base.md](base.md)).
+  **Vehicles are all
   cars** from fictional brands, differing only by body type (hatchback,
   sedans, station wagon, minivan, muscle car, crossover, SUV, pickup,
   jeep), which sets durability (90–200) and value; the type is in the
@@ -65,8 +83,9 @@ changes.
 - **Starting items:** every generated human (survivors, candidates and
   NPCs) carries a kit (`startingKit()` in `generate.ts`, drawn last): one
   weapon for their best weapon skill (Melee/Ranged/Firearms, not Unarmed;
-  ties in weapon order), equipped; one medicine; one food. Each comes from
-  the category's `startingItem` items (any weapon of the type if none is).
+  ties in weapon order), equipped, any weapon of that type weighted by tier
+  (4 : 3 : 2 : 1, so 1 in 10 starts with a Tier 4); one medicine; one food,
+  each from the category's `startingItem` items (weapons ignore the flag).
   They keep it: `newGame()` no longer moves items to the base.
 - **Inventory:** `Human.inventory` (and the base's and a location's items)
   is a list of stacks `{ item, quantity, expiresAtTurn?, durability? }`,

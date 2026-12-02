@@ -19,7 +19,7 @@ import {
   type LocationTypeId,
   type ZombieTierId,
 } from '@/content';
-import { addItem, fullName, generateHuman, type InventoryStack } from '../humans';
+import { addItem, fullName, generateHuman, weaponFindWeight, type InventoryStack } from '../humans';
 import { distanceWeight, zombieWeight } from './difficulty';
 import { createRng, type Rng } from '../rng';
 import { deriveSeed, STREAMS } from '../seed';
@@ -126,7 +126,7 @@ export function generateLocation(
  * Rolls the items: for each chosen category, a total of 1 up to its maximum
  * at this location type (categoryMax: the category's own maximum plus the
  * type's weight), each item a random one of the category (materials
- * and consumables weighted by their `findWeight`, the rest equally likely), so the total is
+ * and consumables weighted by their `findWeight`, weapons by tier, the rest equally likely), so the total is
  * spread over item types and stacks.
  */
 function rollItems(
@@ -142,7 +142,7 @@ function rollItems(
     for (let n = 0; n < total; n++) {
       // Food starts its shelf life when the week begins.
       const item =
-        category === 'material' || category === 'consumable'
+        category === 'material' || category === 'consumable' || category === 'weapon'
           ? rng.pickWeighted(options, findWeight)
           : rng.pick(options);
       items = addItem(items, item, 1, turn);
@@ -151,12 +151,15 @@ function rollItems(
   return items;
 }
 
-/** How often an item is rolled, relative to others of its category: its `findWeight` (default 1). */
+/**
+ * How often an item is rolled, relative to others of its category: its
+ * `findWeight` (default 1); a weapon's comes from its tier (weaponFindWeight).
+ */
 function findWeight(item: ItemId): number {
   const def = itemDef(item);
   if (def.category === 'material') return def.findWeight;
   if (def.category === 'consumable') return def.findWeight ?? 1;
-  return 1;
+  return weaponFindWeight(item);
 }
 
 /** GameState.turnsElapsed on the first morning of `week`. */

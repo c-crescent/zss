@@ -3,7 +3,7 @@ import { fullName, skillValue, statMax, type Human } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { PopupPanel } from '../PopupPanel';
 import { OccupationTag } from '../survivors/OccupationTag';
-import { itemList } from '../../itemLabels';
+import { ItemNameList } from '../items/ItemNameList';
 import { PackageChoice } from './PackageChoice';
 
 /**
@@ -106,7 +106,10 @@ function CandidateCard({ human, onPick }: { human: Human; onPick: () => void }) 
 
       {human.inventory.length > 0 && (
         <p className="mt-2 text-xs text-muted">
-          Carries: <span className="text-ink">{itemList(human.inventory)}</span>
+          Carries:{' '}
+          <span className="text-ink">
+            <ItemNameList stacks={human.inventory} />
+          </span>
         </p>
       )}
 

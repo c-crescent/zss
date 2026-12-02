@@ -4,6 +4,7 @@ import {
   FACILITIES,
   ITEMS,
   SKILLS,
+  WEAPON_TIERS,
   WORKSHOP_RULES,
   itemDef,
   type ConstructionMaterial,
@@ -11,7 +12,7 @@ import {
   type ItemId,
 } from '@/content';
 import { gameOverBlock } from '../gameOver';
-import { addItem, skillValue, type Human, type HumanId, type Worked } from '../humans';
+import { addItem, skillValue, weaponTier, type Human, type HumanId, type Worked } from '../humans';
 import { addLog } from '../log';
 import { humansOnMissions } from '../missions';
 import type { GameState } from '../state';
@@ -43,22 +44,14 @@ export const hasWorkshop = (state: Pick<GameState, 'base'>) =>
 export const isCrafting = (state: Pick<GameState, 'base'>, humanId: HumanId) =>
   state.base.crafting?.crafterId === humanId;
 
-/** A weapon's tier (index into WORKSHOP_RULES.weaponTiers): the highest whose `minValue` its value reaches. */
-export function weaponTier(item: ItemId): number {
-  const { value } = ITEMS[item];
-  let tier = 0;
-  WORKSHOP_RULES.weaponTiers.forEach((t, i) => {
-    if (value >= t.minValue) tier = i;
-  });
-  return tier;
-}
-
 /** What it takes to craft `item`, or null if it can't be crafted. */
 export function recipeFor(item: ItemId): Recipe | null {
-  if (itemDef(item).category === 'weapon') {
-    const tier = WORKSHOP_RULES.weaponTiers[weaponTier(item)];
-    if (!tier) return null;
-    return { cost: tier.cost, turns: tier.turns, makes: 1, group: tier.name };
+  const tier = weaponTier(item);
+  if (tier !== null) {
+    const craft = WORKSHOP_RULES.weaponTiers[tier - 1];
+    const def = WEAPON_TIERS[tier - 1];
+    if (!craft || !def) return null;
+    return { cost: craft.cost, turns: craft.turns, makes: 1, group: def.name };
   }
   const supplies: Partial<Record<ItemId, CraftCost & { makes: number }>> = WORKSHOP_RULES.supplies;
   const supply = supplies[item];
@@ -71,7 +64,7 @@ export function craftableItems(): ItemId[] {
     .filter((id) => itemDef(id).category === 'weapon')
     .sort(
       (a, b) =>
-        weaponTier(a) - weaponTier(b) ||
+        (weaponTier(a) ?? 0) - (weaponTier(b) ?? 0) ||
         ITEMS[a].value - ITEMS[b].value ||
         ITEMS[a].name.localeCompare(ITEMS[b].name),
     );

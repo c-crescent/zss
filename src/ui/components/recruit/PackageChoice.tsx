@@ -15,6 +15,7 @@ import {
 import { useGameStore } from '@/store/gameStore';
 import { OccupationTag } from '../survivors/OccupationTag';
 import { itemList } from '../../itemLabels';
+import { ItemNameList } from '../items/ItemNameList';
 
 const isMaterial = (id: ItemId) => (CONSTRUCTION_MATERIALS as readonly ItemId[]).includes(id);
 
@@ -39,8 +40,10 @@ export function PackageChoice({ seed, picked, packages }: PackageChoiceProps) {
     <div className="space-y-3">
       <p className="text-sm text-muted" data-testid="base-supplies">
         Your base already has:{' '}
-        <span className="text-ink">{itemList(base.filter((s) => !isMaterial(s.item)))}</span>, and
-        materials ({itemList(base.filter((s) => isMaterial(s.item)))}).
+        <span className="text-ink">
+          <ItemNameList stacks={base.filter((s) => !isMaterial(s.item))} />
+        </span>
+        , and materials ({itemList(base.filter((s) => isMaterial(s.item)))}).
       </p>
       <ul className="grid gap-3 md:grid-cols-3" aria-label="Starting packages">
         {packages.map((id) => (
@@ -85,7 +88,11 @@ function PackageCard({
             <span className="text-muted">(already built)</span>
           </li>
         ))}
-        {goods.length > 0 && <li>{itemList(goods)}</li>}
+        {goods.length > 0 && (
+          <li>
+            <ItemNameList stacks={goods} />
+          </li>
+        )}
         {materials.length > 0 && (
           <li>
             <span className="text-muted">Materials:</span> {itemList(materials)}

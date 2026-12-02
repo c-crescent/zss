@@ -58,6 +58,8 @@ export function ItemTip({ stack, turnsLeft }: ItemTipProps) {
         )}
         {def.category === 'weapon' && (
           <>
+            <dt>Tier</dt>
+            <dd className="text-ink">{def.tier}</dd>
             <dt>Damage</dt>
             <dd className="text-ink">{def.damage}</dd>
           </>

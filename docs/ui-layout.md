@@ -145,6 +145,14 @@ h-fit w-auto max-w-…` keeps them inside the screen whatever the layout
   Display only: stored stacks and their indexes are untouched, so moving items
   works as usual. The panel's Store items… menu uses the same names
   (`CATEGORY_PLURAL`, `labels.ts`).
+- **Weapon tier colour** (`tierTextClass`, `src/ui/itemLabels.ts`; tokens
+  `--color-tier-2` … `--color-tier-5`): a weapon's name is coloured by its
+  tier wherever it's listed (item rows in every inventory, the base, a
+  location, the caravan; the Workshop's crafting cards; recruits' and
+  starting packages' item lists, via `ItemNameList`): Tier 1 as before
+  (plain, or the accent colour when clickable), Tier 2 green, Tier 3 blue,
+  Tier 4 purple, Tier 5 gold. A clickable tiered name keeps its colour and
+  dotted underline. Each colour reads at 5.6:1 or better on every surface.
 - **Horde size colour** (`src/ui/zombieTone.ts`, `ZOMBIE_TONE`): the same colour wherever a zombie density is shown, on the location card and in the location panel's header (none blue, few plain, moderate and many yellow, excessive and overwhelming red).
 - **Location panel footer:** **Return home** (disabled with the reason while something stops it). While a horde is alerted nobody can leave, so it becomes a blood-red **Commit** that simply closes the panel (like Close; the group's fight or flee choice plays out when the turn ends).
 - **Mission slots:** the + in each slot (`AssignSlot`) is top-aligned (`items-start`, 28px) with a label of at least the same height, so the Scout and Visit buttons line up whatever the viewport and however many lines a label wraps to.

@@ -388,3 +388,23 @@ describe('skill items in a survivor’s inventory', () => {
     expect(screen.getByRole('button', { name: 'Study Cookbook' })).toBeDisabled();
   });
 });
+
+describe('weapon names by tier', () => {
+  it('colours a weapon’s name by its tier, whether it can be equipped or not', () => {
+    const inv: InventoryStack[] = [weapon('crowbar', 100), weapon('assaultRifle', 100, true)];
+    setup(inv);
+    renderRow(inv[0] as InventoryStack, { usable: 0 });
+    expect(screen.getByRole('button', { name: 'Equip Crowbar' })).toHaveClass('text-tier-2');
+    renderRow(inv[1] as InventoryStack, { usable: 1 });
+    expect(screen.getByText('Assault Rifle')).toHaveClass('text-tier-4');
+  });
+
+  it('leaves Tier 1 as before', () => {
+    const inv: InventoryStack[] = [weapon('kitchenKnife', 30)];
+    setup(inv);
+    renderRow(inv[0] as InventoryStack, { usable: 0 });
+    const button = screen.getByRole('button', { name: 'Equip Kitchen Knife' });
+    expect(button).toHaveClass('text-accent');
+    expect(button.className).not.toMatch(/text-tier/);
+  });
+});

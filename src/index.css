@@ -36,6 +36,16 @@
   --font-display:
     'Bahnschrift', 'Arial Narrow', 'Roboto Condensed', 'Oswald', 'Helvetica Neue', Arial, sans-serif;
 
+  /*
+   * Weapon tiers (src/content/items/weaponTiers.ts): the colour of a weapon's
+   * name, rarer going up. Tier 1 has none (plain, as other items). Each reads
+   * at 5.6:1 or better on surface, panel and raised (WCAG AA for small text).
+   */
+  --color-tier-2: #5fd46a; /* green */
+  --color-tier-3: #4f9dff; /* blue */
+  --color-tier-4: #b88cff; /* purple */
+  --color-tier-5: #ffcc33; /* gold */
+
   /* Time of day */
   --color-slot-morning: #9cc9ec;
   --color-slot-afternoon: #6aa7e0;

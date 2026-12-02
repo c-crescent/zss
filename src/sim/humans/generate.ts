@@ -23,7 +23,7 @@ import { deriveSeed, STREAMS } from '../seed';
 import { MAX_TRAINED_RANKS, maxHealth, maxHunger, maxStamina, maxThirst } from './formulas';
 import type { Human, HumanId, InventoryStack } from './human';
 import { addItem } from './inventory';
-import { ensureEquipped, WEAPON_TYPE_ORDER } from './weapons';
+import { ensureEquipped, WEAPON_TYPE_ORDER, weaponFindWeight } from './weapons';
 import { skillValue } from './formulas';
 
 /**
@@ -179,9 +179,10 @@ export function rollAttributes(
 /**
  * A new survivor's kit: one weapon for their best weapon skill (Melee
  * Weapons, Ranged Weapons or Firearms; ties go in weapon order, firearms
- * first), one medicine and one food, each picked from that category's
- * starting items (any weapon of the type if none is a starting item). The
- * weapon is equipped. Food spoils counting from `turn`.
+ * first), any weapon of that type weighted by tier (weaponFindWeight: Tier
+ * 1–4 at 4 : 3 : 2 : 1); one medicine and one food, each picked from that
+ * category's starting items. The weapon is equipped. Food spoils counting
+ * from `turn`. One draw each, in that order.
  */
 function startingKit(
   rng: Rng,
@@ -203,8 +204,9 @@ function startingKit(
     const def = itemDef(id);
     return def.category === 'weapon' && def.weaponType === weaponType;
   };
-  let kit: InventoryStack[] = [];
-  for (const items of [pool('weapon', ofType), pool('medicine'), pool('food')]) {
+  const weapons = FINDABLE_ITEM_IDS.filter(ofType);
+  let kit = addItem([], rng.pickWeighted(weapons, weaponFindWeight), 1, turn);
+  for (const items of [pool('medicine'), pool('food')]) {
     kit = addItem(kit, rng.pick(items), 1, turn);
   }
   return ensureEquipped(kit);

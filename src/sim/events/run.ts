@@ -5,6 +5,7 @@ import {
   equippedWeapon,
   fullName,
   maxTrauma,
+  weaponFindWeight,
   type InventoryStack,
 } from '../humans';
 import { staticDefenceMax } from '../base';
@@ -69,8 +70,9 @@ export function caravanStock(seed: string, arrivedAtTurn: number): InventoryStac
   let goods: InventoryStack[] = [];
   const count = rng.int(stock.min, stock.max);
   for (let i = 0; i < count && pool.length > 0; i++) {
-    const [item] = pool.splice(rng.int(0, pool.length - 1), 1);
-    if (!item) continue;
+    // Weapons by tier (mostly Tier 1); weapons as a whole as likely as before.
+    const item = rng.pickWeighted(pool, weaponFindWeight);
+    pool.splice(pool.indexOf(item), 1);
     const { category } = ITEMS[item];
     const single = category === 'weapon' || category === 'vehicle';
     goods = addItem(goods, item, single ? 1 : rng.int(quantity.min, quantity.max), arrivedAtTurn);

@@ -58,7 +58,6 @@ export {
   isCrafting,
   recipeFor,
   startCrafting,
-  weaponTier,
   type Recipe,
 } from './crafting';
 export {

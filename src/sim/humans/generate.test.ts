@@ -182,6 +182,20 @@ describe('inventory and encumbrance', () => {
     }
   });
 
+  it('gives kit weapons of every tier, Tier 1–4 at about 4 : 3 : 2 : 1', () => {
+    const byTier = [0, 0, 0, 0];
+    for (const seed of SEEDS) {
+      for (const h of recruitCandidates(seed).flat()) {
+        for (const s of h.inventory) {
+          const d = itemDef(s.item);
+          if (d.category === 'weapon') byTier[d.tier - 1] = (byTier[d.tier - 1] ?? 0) + 1;
+        }
+      }
+    }
+    const all = byTier.reduce((a, b) => a + b, 0);
+    expect(byTier.map((n) => Math.round((10 * n) / all))).toEqual([4, 3, 2, 1]);
+  });
+
   it('adds up item weight × quantity', () => {
     expect(carriedWeight({ inventory: [] })).toBe(0);
     expect(

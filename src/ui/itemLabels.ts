@@ -1,4 +1,13 @@
-import { ITEM_CATEGORIES, ITEMS, WEAPON_TYPES, type FoodItemDef, type ItemDef } from '@/content';
+import {
+  ITEM_CATEGORIES,
+  ITEMS,
+  itemDef,
+  WEAPON_TYPES,
+  type FoodItemDef,
+  type ItemDef,
+  type ItemId,
+  type WeaponTier,
+} from '@/content';
 import type { InventoryStack } from '@/sim';
 
 /** Category tag text, e.g. "Food". Weapons show just their type: "Melee", "Ranged", "Firearm". */
@@ -6,6 +15,21 @@ export function categoryLabel(def: ItemDef): string {
   return def.category === 'weapon'
     ? WEAPON_TYPES[def.weaponType].name
     : ITEM_CATEGORIES[def.category].name;
+}
+
+// Full class names so Tailwind can find them. Tier 1 keeps the usual colour.
+const TIER_TEXT: Record<WeaponTier, string | null> = {
+  1: null,
+  2: 'text-tier-2',
+  3: 'text-tier-3',
+  4: 'text-tier-4',
+  5: 'text-tier-5',
+};
+
+/** The colour class for a weapon's name by its tier (green, blue, purple, gold), or null (Tier 1, not a weapon). */
+export function tierTextClass(item: ItemId): string | null {
+  const def = itemDef(item);
+  return def.category === 'weapon' ? TIER_TEXT[def.tier] : null;
 }
 
 /** "$1,500" */

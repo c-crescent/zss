@@ -14,7 +14,14 @@ import {
   type StartingPackageDef,
   type StartingPackageId,
 } from '@/content';
-import { addItem, fullName, generateHuman, type Human, type InventoryStack } from '../humans';
+import {
+  addItem,
+  fullName,
+  generateHuman,
+  weaponFindWeight,
+  type Human,
+  type InventoryStack,
+} from '../humans';
 import { createRng, type Rng } from '../rng';
 import { deriveSeed, STREAMS } from '../seed';
 
@@ -44,7 +51,8 @@ function foodsBy(need: 'hunger' | 'thirst'): ItemId[] {
 
 /**
  * `count` different items from `pool`, in random order, preferring ones not
- * in `avoid` (and only falling back to those when the rest run out).
+ * in `avoid` (and only falling back to those when the rest run out). Weapons
+ * are weighted by tier (weaponFindWeight); everything else is equally likely.
  */
 function pickDifferent(
   rng: Rng,
@@ -57,8 +65,9 @@ function pickDifferent(
   const picked: ItemId[] = [];
   for (const source of [fresh, rest]) {
     while (picked.length < count && source.length > 0) {
-      const [item] = source.splice(rng.int(0, source.length - 1), 1);
-      if (item) picked.push(item);
+      const item = rng.pickWeighted(source, weaponFindWeight);
+      source.splice(source.indexOf(item), 1);
+      picked.push(item);
     }
   }
   return picked;

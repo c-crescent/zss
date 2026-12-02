@@ -23,6 +23,7 @@ import {
 } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
 import { duration } from '../../format';
+import { tierTextClass } from '../../itemLabels';
 import { BUSY_TITLE } from '../survivors/BusyMark';
 
 const SELECT =
@@ -161,7 +162,9 @@ export function WorkshopDialog() {
                           }`}
                         >
                           <span className="flex w-full justify-between gap-2">
-                            <span className="font-medium text-ink">{ITEMS[id].name}</span>
+                            <span className={`font-medium ${tierTextClass(id) ?? 'text-ink'}`}>
+                              {ITEMS[id].name}
+                            </span>
                             <span className="text-faint tabular-nums">${ITEMS[id].value}</span>
                           </span>
                           <span className="text-muted">{itemLine(id, r)}</span>
