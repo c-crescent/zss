@@ -12,14 +12,24 @@ import type { GameState } from '../state';
 import { resolveTurn } from '../turn';
 import { EXILED_CAUSE } from './advance';
 
-/** A seed with no base events (caravan, horde, raid) in its first 40 turns, so nothing else interferes. */
-const SEED = (() => {
-  for (let i = 0; i < 200; i++) {
+/** Everyone in a new game is still around after `turns` turns (nobody breaks under stress), with h1 training if asked. */
+function allSurvive(seed: string, turns: number, training = false): boolean {
+  const game = newGame(seed);
+  let g: GameState = training ? { ...game, base: { ...game.base, traineeId: 'h1' } } : game;
+  const n = g.humans.length;
+  for (let i = 0; i < turns; i++) g = resolveTurn(g);
+  return g.humans.length === n;
+}
+
+/** The first seed with no base events (caravan, horde, raid) in its first 40 turns, and where nobody dies in the first `survive`, so nothing else interferes. */
+function quietSeed(survive: number, training = false): string {
+  for (let i = 0; i < 2000; i++) {
     const seed = `QUIET-${i}`;
-    if (eventsBetween(seed, 0, 40).length === 0) return seed;
+    if (eventsBetween(seed, 0, 40).length === 0 && allSurvive(seed, survive, training)) return seed;
   }
   throw new Error('no quiet seed');
-})();
+}
+const SEED = quietSeed(16);
 
 const bite = (over: Partial<Infection> = {}): Infection => ({
   bittenAtTurn: 0,
@@ -107,7 +117,8 @@ describe('the countdown', () => {
   });
 
   it('takes a survivor off their base job the turn before they turn critical', () => {
-    const g = { ...sick(), base: { ...sick().base, traineeId: 'h1' } };
+    const quiet = sick({}, {}, quietSeed(9, true)); // h1 survives training for the whole test
+    const g = { ...quiet, base: { ...quiet.base, traineeId: 'h1' } };
     expect(play(g, 6).base.traineeId).toBe('h1');
     expect(play(g, 7).base.traineeId).toBe('h1');
     expect(play(g, 8).base.traineeId).toBeNull(); // critical from elapsed 8 (relieved on turn 7)

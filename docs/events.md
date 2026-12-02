@@ -11,8 +11,10 @@ changes.
   is never stored: `eventsBetween(seed, from, to)` rolls it from the seed
   (streams `events/block<period>`, `events/raid/day<n>`). Each two-week
   period has one caravan (random turn, stays 3 days; one rolled to arrive
-  while the previous period's is still here waits until it leaves) and one horde attack
-  (random turn at least a day clear of any caravan's stay); from day 15,
+  while the previous period's is still here waits until it leaves). Hordes
+  run on the same two-week cycle but start a week later, on day 8
+  (`EVENT_RULES.horde.startDay`): week 1 never has one, and each horde falls in days
+  8–21, 22–35 and so on (random turn at least a day clear of any caravan's stay); from day 15,
   each day has a 10% chance of a raid (dropped if within a day of a
   caravan's stay or a horde, or less than `raid.minGapDays` (3) after an earlier raid). `runEvents()` (start-of-turn phase, after the
   clock moves on) handles arrivals: a caravan sets `GameState.caravan`

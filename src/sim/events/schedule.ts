@@ -10,7 +10,9 @@ import { DAYS_PER_WEEK, TURNS_PER_DAY } from '../time';
  *   - Caravans: one in every period (EVENT_RULES.periodDays), arriving at a
  *     random turn and staying `caravan.stayDays`.
  *   - Horde attacks: one in every period, at a random turn at least
- *     `spacingDays` clear of any caravan's stay.
+ *     `spacingDays` clear of any caravan's stay. Their periods start on
+ *     `horde.startDay` (the beginning of week 2), a week behind the
+ *     caravans', so the first horde arrives in days 8–21.
  *   - Raids: from `raid.startDay`, each day has `raid.dailyChance` of one,
  *     at a random time of day, unless it's within `spacingDays` of a
  *     caravan's stay or a horde attack, or within `raid.minGapDays` of an
@@ -40,6 +42,8 @@ export interface ScheduledEvent {
 const PERIOD = EVENT_RULES.periodDays * TURNS_PER_DAY;
 const SPACING = EVENT_RULES.spacingDays * TURNS_PER_DAY;
 const WEEK = DAYS_PER_WEEK * TURNS_PER_DAY;
+/** The first turn of the horde cycle (turn 0 is the start of day 1). */
+const HORDE_START = (EVENT_RULES.horde.startDay - 1) * TURNS_PER_DAY;
 const STAY = EVENT_RULES.caravan.stayDays * TURNS_PER_DAY;
 
 /** The strength range of a horde attack or raid arriving at `turn`, after weekly growth. */
@@ -85,11 +89,14 @@ function nearCaravan(seed: string, turn: number): boolean {
   return false;
 }
 
-/** The horde attack of a period: a random turn clear of caravans. */
+/** The horde cycle's period (0-based) that `turn` falls in; negative before it starts. */
+const hordePeriodOf = (turn: number) => Math.floor((turn - HORDE_START) / PERIOD);
+
+/** The horde attack of a horde period (they start at `horde.startDay`): a random turn clear of caravans. */
 function hordeOf(seed: string, period: number): ScheduledEvent | null {
   const rng = periodRng(seed, period);
   rng.int(0, PERIOD - 1); // the caravan's draw (see rolledCaravanTurn)
-  const start = period * PERIOD;
+  const start = HORDE_START + period * PERIOD;
   const options = Array.from({ length: PERIOD }, (_, i) => start + i).filter(
     (t) => t > 0 && !nearCaravan(seed, t),
   );
@@ -101,7 +108,7 @@ function hordeOf(seed: string, period: number): ScheduledEvent | null {
 
 /** Whether `turn` is within the spacing of a horde attack. */
 function nearHorde(seed: string, turn: number): boolean {
-  const period = Math.floor(turn / PERIOD);
+  const period = hordePeriodOf(turn);
   for (const p of [period - 1, period, period + 1]) {
     if (p < 0) continue;
     const h = hordeOf(seed, p);
@@ -148,6 +155,8 @@ export function eventsBetween(seed: string, from: number, to: number): Scheduled
   for (let p = Math.floor(from / PERIOD); p <= Math.floor(to / PERIOD); p++) {
     if (p < 0) continue;
     events.push(caravanOf(seed, p));
+  }
+  for (let p = Math.max(0, hordePeriodOf(from)); p <= hordePeriodOf(to); p++) {
     const horde = hordeOf(seed, p);
     if (horde) events.push(horde);
   }

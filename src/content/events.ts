@@ -40,6 +40,8 @@ export const EVENT_RULES = {
   },
 
   horde: {
+    /** The horde cycle (one attack per `periodDays`) starts on this day: the first horde comes in week 2 or later. */
+    startDay: 8,
     /** Taken off the base's fortification (Static Defence, then defenders) when it arrives (in the first week). */
     strength: { min: 50, max: 150 },
     /** Both ends of the strength grow by this much for every full week since the run began. */

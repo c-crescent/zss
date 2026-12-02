@@ -87,15 +87,30 @@ describe('eventsBetween', () => {
     }
   });
 
-  it('places each period’s caravan and horde inside that period', () => {
+  it('places each period’s caravan inside that period', () => {
     for (const seed of SEEDS) {
       for (let p = 0; p < 26; p++) {
-        const events = eventsBetween(seed, p * PERIOD, (p + 1) * PERIOD - 1);
-        for (const e of events) {
+        const caravans = eventsBetween(seed, p * PERIOD, (p + 1) * PERIOD - 1).filter(
+          (e) => e.kind === 'caravan',
+        );
+        for (const e of caravans) {
           expect(e.turn).toBeGreaterThanOrEqual(p * PERIOD);
           expect(e.turn).toBeLessThan((p + 1) * PERIOD);
         }
       }
+    }
+  });
+
+  it('starts the horde cycle on day 8: none in week 1, then one in each two-week window', () => {
+    const start = (EVENT_RULES.horde.startDay - 1) * TURNS_PER_DAY;
+    for (const seed of SEEDS) {
+      const hordes = yearOf(seed).filter((e) => e.kind === 'horde');
+      expect(hordes[0]?.turn).toBeGreaterThanOrEqual(start);
+      expect(hordes[0]?.turn).toBeLessThan(start + PERIOD);
+      hordes.forEach((h, i) => {
+        expect(h.turn).toBeGreaterThanOrEqual(start + i * PERIOD);
+        expect(h.turn).toBeLessThan(start + (i + 1) * PERIOD);
+      });
     }
   });
 

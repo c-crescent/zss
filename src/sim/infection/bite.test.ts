@@ -1,5 +1,6 @@
 import { produce } from 'immer';
 import { INFECTION_RULES, SKILLS } from '@/content';
+import { activeVisitAt, lootStack } from '../encounters';
 import { eventsBetween } from '../events/schedule';
 import { statMax, type Human } from '../humans';
 import { newGame } from '../newGame';
@@ -183,7 +184,7 @@ const hordes = (seed: string) => eventsBetween(seed, 0, 60 * 4).filter((e) => e.
 const raids = (seed: string) => eventsBetween(seed, 0, 365 * 4).filter((e) => e.kind === 'raid');
 
 /** Just before `turn`: h1 alone at home, bare-handed, at full health; no Static Defence. */
-function homeAlone(seed: string, turn: number): GameState {
+function homeAlone(seed: string, turn: number, staticDefence = 0): GameState {
   const game = newGame(seed);
   const [h1] = game.humans;
   if (!h1) throw new Error('no survivor');
@@ -195,7 +196,7 @@ function homeAlone(seed: string, turn: number): GameState {
   return {
     ...game,
     turnsElapsed: turn - 1,
-    base: { ...game.base, staticDefence: 0 },
+    base: { ...game.base, staticDefence },
     baseInventory: [],
     humans: [alone],
   };
@@ -209,7 +210,8 @@ describe('bites in the game', () => {
       const seed = `BASE-${i}`;
       const horde = hordes(seed)[0];
       if (!horde) continue;
-      const after = resolveTurn(homeAlone(seed, horde.turn));
+      // Static Defence soaks up all but 30: the lone defender is hurt, not killed.
+      const after = resolveTurn(homeAlone(seed, horde.turn, (horde.strength ?? 0) - 30));
       const h1 = after.humans[0];
       if (!h1) continue; // the base fell or they died
       if (h1.stats.health < statMax(h1, 'health')) hordeWounds++;
@@ -251,14 +253,24 @@ describe('bites in the game', () => {
         ...game.locations.slice(1),
       ],
     };
-    return resolveTurn(stripped, [{ kind: 'visit', locationId: first.id, humanIds: ['h1', 'h2'] }]);
+    let g = resolveTurn(stripped, [
+      { kind: 'visit', locationId: first.id, humanIds: ['h1', 'h2'] },
+    ]);
+    // A fight only starts when someone is heard looting: loot until the horde comes.
+    for (let t = 0; t < 4 && !activeVisitAt(g, first.id); t++) g = resolveTurn(g);
+    for (let k = 0; k < 8; k++) {
+      const visit = activeVisitAt(g, first.id);
+      if (!visit || visit.mission.encounter || visit.location.hidden.items.length === 0) break;
+      g = lootStack(g, first.id, 0, 'h1', 1).state;
+    }
+    return g;
   }
 
   it('fights at a location bite some of the group, and only those who lost health', () => {
     let bitten = 0;
     for (let i = 0; i < 80; i++) {
       let g = onSiteBareHanded(`FIGHT-${i}`);
-      for (let t = 0; t < 4; t++) g = resolveTurn(g);
+      g = resolveTurn(g); // the fight
       for (const h of g.humans) {
         if (!h.infection) continue;
         bitten++;

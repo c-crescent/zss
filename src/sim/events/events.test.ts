@@ -32,13 +32,20 @@ describe('event schedule', () => {
     expect(year('SAME')).toEqual(year('SAME'));
   });
 
-  it('has one caravan and one horde attack in every two-week period', () => {
+  it('has one caravan in every two-week period, and one horde attack in every two weeks from day 8', () => {
+    const hordeStart = (EVENT_RULES.horde.startDay - 1) * TURNS_PER_DAY;
     for (const seed of SEEDS) {
       for (let p = 0; p < 20; p++) {
         const inPeriod = eventsBetween(seed, p * PERIOD, (p + 1) * PERIOD - 1);
         expect(inPeriod.filter((e) => e.kind === 'caravan')).toHaveLength(1);
-        expect(inPeriod.filter((e) => e.kind === 'horde')).toHaveLength(1);
+        const hordes = eventsBetween(
+          seed,
+          hordeStart + p * PERIOD,
+          hordeStart + (p + 1) * PERIOD - 1,
+        );
+        expect(hordes.filter((e) => e.kind === 'horde')).toHaveLength(1);
       }
+      expect(eventsBetween(seed, 0, hordeStart - 1).some((e) => e.kind === 'horde')).toBe(false);
     }
   });
 
@@ -203,11 +210,18 @@ describe('horde attacks and raids', () => {
     game.humans.find((x) => x.id === id)?.stats.health;
 
   it('take what’s left out of an unarmed defender’s health instead of a weapon', () => {
-    const h = first('ATTACK', 'horde');
-    const start = onlyHome(unarmedWith(justBefore('ATTACK', h.turn, 0), ['h1'], 100), ['h1']);
-    const spare = (h.strength ?? 0) - defence(start); // their Unarmed + Strength counts first
-    expect(spare).toBeGreaterThan(0);
-    expect(spare).toBeLessThan(99);
+    // A seed whose first horde leaves between 1 and 98 to spare after their Unarmed + Strength.
+    const seed = Array.from({ length: 50 }, (_, i) => `ATTACK-${i}`).find((sd) => {
+      const horde = first(sd, 'horde');
+      const spare =
+        (horde.strength ?? 0) -
+        defence(onlyHome(unarmedWith(justBefore(sd, horde.turn, 0), ['h1'], 100), ['h1']));
+      return spare > 0 && spare < 99;
+    });
+    if (!seed) throw new Error('no suitable seed');
+    const h = first(seed, 'horde');
+    const start = onlyHome(unarmedWith(justBefore(seed, h.turn, 0), ['h1'], 100), ['h1']);
+    const spare = (h.strength ?? 0) - defence(start);
     const traumaBefore = start.humans.find((x) => x.id === 'h1')?.stats.trauma ?? 0;
     const game = resolveTurn(start);
     expect(game.fallen).toEqual([]);
