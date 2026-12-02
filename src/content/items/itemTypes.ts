@@ -164,6 +164,12 @@ export interface FoodItemDef extends BaseItemDef {
    * so they all merge.
    */
   expiresInTurns?: number;
+  /**
+   * Meals only: stamina restored and stress eased when it's eaten, on top of
+   * hunger and thirst. Stamina is 20% higher at a base with a Dining Area;
+   * stress isn't scaled (it's too small a number).
+   */
+  relief?: { stamina: number; stress: number };
   /** Drinks (water, juice, milk…): survivors drink them rather than eat them. */
   drink?: true;
   /**

@@ -65,6 +65,7 @@ export {
 } from './crafting';
 export {
   drawWater,
+  foodRelief,
   foodRestores,
   gardenFirstHarvestTurn,
   growGarden,

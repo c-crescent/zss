@@ -221,8 +221,16 @@ changes.
   on 1–19, Fine on 20–59). With 1 ingredient there's no roll (and no draw
   from the turn stream).
   It's logged and the cook is unassigned. If the cook or an ingredient is
-  gone by then, nothing is cooked or used. Meals spoil after 12 turns (3
+  gone by then, nothing is cooked or used. Meals spoil after 18 turns (4.5
   days) and are `cookedOnly`: never found (see [items.md](items.md)).
+  **Meal relief** (`FoodItemDef.relief`; `applyFoodRelief`, `eat.ts`): eaten,
+  by hand or on their own, a meal also restores stamina and eases stress
+  (`gainStamina`, so a stamina overflow eases 1 more stress; stress never
+  below 0): Simple Meal 0 and 0, Fine Meal +15 stamina and −1 stress, Excellent
+  Meal +40 and −2. At a base with a Dining Area the stamina is 20% higher,
+  rounded (`foodRelief`); stress isn't scaled. By hand, a survivor can eat a
+  meal for the relief alone (`canEatFood`). Trade values: Simple 8, Fine 19,
+  Excellent 38.
   **Kitchen level 2** (needs a Generator to upgrade) adds refrigeration:
   while the base has electricity (`isRefrigerated`, `src/sim/spoilage.ts`),
   food in base storage doesn't spoil. Each turn `spoilFood` pushes every

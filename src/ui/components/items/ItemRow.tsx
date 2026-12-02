@@ -14,6 +14,7 @@ import {
   canApplySkillItem,
   canRepair,
   foodGain,
+  foodReliefFor,
   isDrink,
   repairTarget,
   type GameState,
@@ -201,9 +202,12 @@ export function ItemRow({ stack, compact = false, action, usableBy }: ItemRowPro
 /** "Click to eat one: +25 hunger." (with the Dining Area's bonus when it applies) */
 function foodHint(game: GameState, humanId: HumanId, item: ItemId): string {
   const gain = foodGain(game, humanId, item);
+  const relief = foodReliefFor(game, humanId, item);
   const parts = [
     gain.hunger > 0 ? `+${gain.hunger} hunger` : null,
     gain.thirst > 0 ? `+${gain.thirst} thirst` : null,
+    relief.stamina > 0 ? `+${relief.stamina} stamina` : null,
+    relief.stress > 0 ? `−${relief.stress} stress` : null,
   ].filter((p) => p !== null);
   return `Click to ${isDrink(item) ? 'drink' : 'eat'} one: ${parts.join(', ')}.`;
 }

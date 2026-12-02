@@ -1,5 +1,5 @@
 import { ITEM_IDS, ITEMS, itemDef } from '@/content';
-import { canEatFood, consumedVerb, eatFood, foodGain, isDrink } from './eat';
+import { canEatFood, consumedVerb, eatFood, foodGain, foodReliefFor, isDrink } from './eat';
 import { GAME_OVER_REASON } from './gameOver';
 import { addItem, statMax, type Human, type InventoryStack } from './humans';
 import { lookAfterThemselves } from './needs';
@@ -90,6 +90,78 @@ describe('eating and drinking by hand', () => {
     expect(canEatFood(carrying(addItem([], 'cookbook')), 'h1', 0)).toBe('That isn’t food.');
     const over = { ...full, humans: [] };
     expect(canEatFood(over, 'h1', 0)).toBe(GAME_OVER_REASON);
+  });
+});
+
+describe('meal relief', () => {
+  const tired = { hunger: 10, thirst: 10, stamina: 10, stress: 3 };
+
+  it('has Fine and Excellent Meals restore stamina and ease stress, a Simple Meal neither', () => {
+    expect(ITEMS.simpleMeal.relief).toEqual({ stamina: 0, stress: 0 });
+    expect(ITEMS.fineMeal.relief).toEqual({ stamina: 15, stress: 1 });
+    expect(ITEMS.excellentMeal.relief).toEqual({ stamina: 40, stress: 2 });
+  });
+
+  it('applies it when eaten by hand, and logs it', () => {
+    const g = carrying(addItem([], 'excellentMeal', 1, 0), tired);
+    const next = eatFood(g, 'h1', 0);
+    expect(h1(next).stats.stamina).toBe(50);
+    expect(h1(next).stats.stress).toBe(1);
+    expect(next.log.at(-1)?.message).toMatch(/\+40 stamina, −2 stress\)/);
+  });
+
+  it('never takes stress below 0', () => {
+    const g = carrying(addItem([], 'excellentMeal', 1, 0), { ...tired, stress: 1 });
+    expect(h1(eatFood(g, 'h1', 0)).stats.stress).toBe(0);
+  });
+
+  it('adds 20% more stamina (rounded) at a base with a Dining Area, but not more stress relief', () => {
+    const g = carrying(addItem([], 'fineMeal', 1, 0), tired);
+    const dining = { ...g, base: { ...g.base, facilities: ['diningArea' as const] } };
+    expect(foodReliefFor(g, 'h1', 'fineMeal')).toEqual({ stamina: 15, stress: 1 });
+    expect(foodReliefFor(dining, 'h1', 'fineMeal')).toEqual({ stamina: 18, stress: 1 });
+    expect(foodReliefFor(dining, 'h1', 'cannedBeans')).toEqual({ stamina: 0, stress: 0 });
+  });
+
+  it('applies it when eaten on their own', () => {
+    const g = carrying(addItem([], 'fineMeal', 1, 0), { thirst: 5, stamina: 10, stress: 3 });
+    const draft = structuredClone(g);
+    lookAfterThemselves(draft);
+    expect(h1(draft).stats.stamina).toBe(25);
+    expect(h1(draft).stats.stress).toBe(2);
+  });
+
+  it('lets someone eat a meal for the relief alone when fed and watered but worn out', () => {
+    const g = carrying(addItem([], 'fineMeal', 1, 0));
+    const full = {
+      ...g,
+      humans: g.humans.map((h) =>
+        h.id === 'h1'
+          ? {
+              ...h,
+              stats: {
+                ...h.stats,
+                hunger: statMax(h, 'hunger'),
+                thirst: statMax(h, 'thirst'),
+                stamina: 10,
+              },
+            }
+          : h,
+      ),
+    };
+    expect(canEatFood(full, 'h1', 0)).toBeNull();
+  });
+});
+
+describe('meals spoil and sell', () => {
+  it('spoil after 18 turns (4.5 days) and sell 25% below the first pass', () => {
+    for (const id of ['simpleMeal', 'fineMeal', 'excellentMeal'] as const) {
+      const d = ITEMS[id];
+      expect(d.category === 'food' && d.expiresInTurns).toBe(18);
+    }
+    expect([ITEMS.simpleMeal.value, ITEMS.fineMeal.value, ITEMS.excellentMeal.value]).toEqual([
+      8, 19, 38,
+    ]);
   });
 });
 

@@ -20,12 +20,14 @@ import {
 } from './humans';
 import { facilityLevel } from './base';
 import {
+  foodRelief,
   foodRestores,
   hasFacility,
   restExtraStressRelief,
   restStamina,
 } from './base/facilityEffects';
-import { consumedVerb } from './eat';
+import { applyFoodRelief, consumedVerb } from './eat';
+import { gainStamina } from './stamina';
 import { infectionStage, tryCleanWound } from './infection';
 import { addLog } from './log';
 import { missionProgress, whereabouts } from './missions';
@@ -223,20 +225,6 @@ export function medicineEffect(
   };
 }
 
-/**
- * Adds stamina, up to the cap. Any time a gain would go over the cap, the
- * extra eases SURVIVAL_RULES.stressWhenStaminaOverflows stress instead.
- * Use this for every stamina gain.
- */
-export function gainStamina(human: Human, amount: number): void {
-  const max = statMax(human, 'stamina');
-  const s = human.stats;
-  if (s.stamina + amount > max) {
-    s.stress = Math.max(0, s.stress - SURVIVAL_RULES.stressWhenStaminaOverflows);
-  }
-  s.stamina = Math.min(max, s.stamina + amount);
-}
-
 // ── Looking after themselves ─────────────────────────────────
 
 /** Where a survivor can take food and medicine from: their inventory, and the base's if there. */
@@ -319,6 +307,7 @@ export function lookAfterThemselves(draft: GameState): void {
         const gained = foodRestores(draft, atBase, def.restores);
         s.hunger = Math.min(statMax(human, 'hunger'), s.hunger + gained.hunger);
         s.thirst = Math.min(statMax(human, 'thirst'), s.thirst + gained.thirst);
+        applyFoodRelief(human, foodRelief(draft, atBase, def.relief)); // meals only
         addLog(draft, {
           turn: draft.turnsElapsed,
           tone: 'info',

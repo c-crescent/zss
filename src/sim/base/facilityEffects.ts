@@ -41,6 +41,20 @@ export function restExtraStressRelief(state: Pick<GameState, 'base'>, atBase: bo
     : 0;
 }
 
+/** Stamina restored and stress eased by a meal: stamina is higher (rounded) at a base with a Dining Area. */
+export function foodRelief(
+  state: Pick<GameState, 'base'>,
+  atBase: boolean,
+  relief: { stamina: number; stress: number } | undefined,
+): { stamina: number; stress: number } {
+  if (!relief) return { stamina: 0, stress: 0 };
+  const m =
+    atBase && hasFacility(state, 'diningArea')
+      ? FACILITY_EFFECTS.diningArea.foodRestoresMultiplier
+      : 1;
+  return { stamina: Math.round(relief.stamina * m), stress: relief.stress };
+}
+
 /** What food restores when eaten: its own amounts, more (rounded) at a base with a Dining Area. */
 export function foodRestores(
   state: Pick<GameState, 'base'>,

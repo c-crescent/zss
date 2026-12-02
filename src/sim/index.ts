@@ -172,6 +172,7 @@ export {
   hasKitchen,
   isCooking,
   isIngredient,
+  foodRelief,
   foodRestores,
   gardenFirstHarvestTurn,
   hasElectricity,
@@ -283,7 +284,7 @@ export {
   type WeatherState,
 } from './weather';
 export { storageCapacity, storageRoom, storageWeight, storedWeight } from './storage';
-export { canEatFood, consumedVerb, eatFood, foodGain, isDrink } from './eat';
+export { canEatFood, consumedVerb, eatFood, foodGain, foodReliefFor, isDrink } from './eat';
 export { canSetColourTag, setColourTag } from './colourTag';
 export { canRenameHuman, renameHuman } from './rename';
 export { cleanText, MAX_SEED_LENGTH } from './text';
