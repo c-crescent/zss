@@ -55,6 +55,58 @@ describe('every turn', () => {
   });
 });
 
+describe('Bird of Prey (Tomahawk)', () => {
+  const holding = (game: GameState): GameState => ({
+    ...game,
+    humans: game.humans.map((h) =>
+      h.id === 'h1'
+        ? {
+            ...h,
+            inventory: [
+              { item: 'birdOfPrey' as const, quantity: 1, durability: 70, equipped: true as const },
+            ],
+          }
+        : h,
+    ),
+  });
+
+  it('halves hunger and thirst over time: whole points, 3 and 4 thirst on alternate turns', () => {
+    let g = holding(withStats({ hunger: 100, thirst: 100 }));
+    const losses: number[] = [];
+    for (let i = 0; i < 4; i++) {
+      const before = h1(g).stats.thirst;
+      g = resolveTurn(g);
+      losses.push(before - h1(g).stats.thirst);
+    }
+    expect(losses).toEqual([3, 4, 3, 4]);
+    expect(100 - h1(g).stats.hunger).toBe(2); // 1 hunger every other turn
+  });
+
+  it('halves thirst over two turns, and leaves other survivors alone', () => {
+    const g = holding(withStats({ thirst: 100 }));
+    const next = resolveTurn(resolveTurn(g));
+    const other = next.humans.find((h) => h.id === 'h2');
+    const before = g.humans.find((h) => h.id === 'h2');
+    expect((before?.stats.thirst ?? 0) - (other?.stats.thirst ?? 0)).toBe(2 * R.thirstPerTurn);
+    expect(100 - h1(next).stats.thirst).toBe(R.thirstPerTurn); // 7 over two turns
+  });
+
+  it('does nothing while it is only carried', () => {
+    const carried = withStats(
+      { thirst: 100 },
+      {
+        ...bare(),
+        humans: bare().humans.map((h) =>
+          h.id === 'h1'
+            ? { ...h, inventory: [{ item: 'birdOfPrey' as const, quantity: 1, durability: 70 }] }
+            : h,
+        ),
+      },
+    );
+    expect(h1(resolveTurn(carried)).stats.thirst).toBe(100 - R.thirstPerTurn);
+  });
+});
+
 /** Resolves a turn with h1 ordered to rest. */
 const rest = (game: GameState) => resolveTurn(game, [], {}, ['h1']);
 

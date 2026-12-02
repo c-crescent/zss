@@ -5,6 +5,7 @@ import {
   ITEMS,
   SKILLS,
   WEAPON_TIERS,
+  UNIQUE_ITEM_IDS,
   WORKSHOP_RULES,
   itemDef,
   type ConstructionMaterial,
@@ -46,6 +47,7 @@ export const isCrafting = (state: Pick<GameState, 'base'>, humanId: HumanId) =>
 
 /** What it takes to craft `item`, or null if it can't be crafted. */
 export function recipeFor(item: ItemId): Recipe | null {
+  if (UNIQUE_ITEM_IDS.includes(item)) return null; // one of a kind: never crafted
   const tier = weaponTier(item);
   if (tier !== null) {
     const craft = WORKSHOP_RULES.weaponTiers[tier - 1];
@@ -61,7 +63,7 @@ export function recipeFor(item: ItemId): Recipe | null {
 /** Everything that can be crafted: weapons by tier (cheapest first within one), then supplies. */
 export function craftableItems(): ItemId[] {
   const weapons = (Object.keys(ITEMS) as ItemId[])
-    .filter((id) => itemDef(id).category === 'weapon')
+    .filter((id) => itemDef(id).category === 'weapon' && recipeFor(id) !== null)
     .sort(
       (a, b) =>
         (weaponTier(a) ?? 0) - (weaponTier(b) ?? 0) ||

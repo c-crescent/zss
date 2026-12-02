@@ -46,6 +46,9 @@
   --color-tier-4: #b88cff; /* purple */
   --color-tier-5: #ffcc33; /* gold */
 
+  /* Special locations (big caches): their card border. 5.5:1 on panel. */
+  --color-special: #a07cf0;
+
   /* Time of day */
   --color-slot-morning: #9cc9ec;
   --color-slot-afternoon: #6aa7e0;

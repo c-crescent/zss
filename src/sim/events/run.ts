@@ -12,6 +12,7 @@ import {
   ensureEquipped,
   equippedWeapon,
   fullName,
+  healFromFighting,
   maxTrauma,
   type InventoryStack,
 } from '../humans';
@@ -185,6 +186,16 @@ function attack(draft: GameState, event: ScheduledEvent): void {
     strength - own,
   );
   let left = strength - own - fought;
+  // Defenders fighting with a healing weapon (Red Rain) are restored for it.
+  if (fought > 0) {
+    for (const h of defenders) {
+      const weapon = equippedWeapon(h);
+      const healed = healFromFighting(h);
+      if (weapon && healed > 0) {
+        log(`${h.info.firstName}’s ${ITEMS[weapon.item].name} restored ${healed} health.`, 'warn');
+      }
+    }
+  }
 
   // What gets past the fight scores lands on each defender: an armed one's
   // weapon takes it as wear, an unarmed one's own health takes it.

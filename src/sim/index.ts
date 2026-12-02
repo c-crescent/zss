@@ -38,7 +38,15 @@ export {
   equippedWeapon,
   isUsableWeapon,
   weaponDamage,
+  damageAt,
+  healFromFighting,
+  needsDrain,
+  damageContext,
+  damageFactors,
+  type DamageContext,
   weaponFindWeight,
+  effectiveLuck,
+  effectiveSkill,
   weaponTier,
   WEAPON_TYPE_ORDER,
   maxReceivable,
@@ -61,6 +69,10 @@ export {
   hasSignsOfSurvivors,
   isDepleted,
   itemCategories,
+  generateSpecialLocation,
+  isSpecial,
+  revealLocation,
+  shownCategories,
   type Location,
   type LocationId,
   type Npc,
@@ -263,6 +275,7 @@ export {
 } from './events';
 export { canRepair, repairTarget, repairWeapon } from './repair';
 export { applySkillItem, canApplySkillItem, skillTaught } from './consumables';
+export { isUnique, unavailableUniques } from './uniques';
 export { newGame } from './newGame';
 export { deserialize, serialize, SAVE_VERSION } from './save';
 export { generateSeed, normalizeSeed } from './seed';

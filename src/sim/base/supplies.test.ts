@@ -3,6 +3,7 @@ import {
   CONSTRUCTION_MATERIALS,
   COOKING_RULES,
   FACILITY_EFFECTS,
+  FINDABLE_ITEM_IDS,
   ITEMS,
   STARTING_PACKAGE_IDS,
   itemDef,
@@ -94,7 +95,7 @@ describe('startingBaseInventory', () => {
     const seen = new Set(SEEDS.flatMap((s) => startingBaseInventory(s).map((x) => x.item)));
     for (const id of Object.keys(ITEMS) as ItemId[]) {
       const { category } = ITEMS[id];
-      if (['weapon', 'medicine', 'food'].includes(category) && !MEALS.includes(id)) {
+      if (['weapon', 'medicine', 'food'].includes(category) && FINDABLE_ITEM_IDS.includes(id)) {
         expect(seen).toContain(id);
       }
     }

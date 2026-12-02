@@ -1,4 +1,4 @@
-import { getClock, TURNS_PER_DAY } from './time';
+import { getClock, isDaytime, TURNS_PER_DAY } from './time';
 
 describe('getClock', () => {
   it.each([
@@ -25,5 +25,14 @@ describe('weeks', () => {
     [56, 3, 1],
   ] as const)('turn %i is week %i, day %i of the week', (turns, week, dayOfWeek) => {
     expect(getClock(turns)).toMatchObject({ week, dayOfWeek });
+  });
+});
+
+describe('isDaytime', () => {
+  it('is the morning and afternoon, every day', () => {
+    for (const day of [0, 1, 9]) {
+      const t = day * TURNS_PER_DAY;
+      expect([t, t + 1, t + 2, t + 3].map(isDaytime)).toEqual([true, true, false, false]);
+    }
   });
 });

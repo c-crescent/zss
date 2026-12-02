@@ -23,7 +23,7 @@ import { distanceWeight, zombieWeight } from './difficulty';
 import { createRng, type Rng } from '../rng';
 import { deriveSeed, STREAMS } from '../seed';
 import { DAYS_PER_WEEK, TURNS_PER_DAY } from '../time';
-import type { Location, LocationId, Npc } from './location';
+import type { Location, LocationId, NormalLocation, Npc } from './location';
 
 /**
  * Generates `count` new locations for the start of `week`.
@@ -44,9 +44,9 @@ export function generateLocations(
   week: number,
   count: number,
   takenNames: ReadonlySet<string> = new Set(),
-): Location[] {
+): NormalLocation[] {
   const names = new Set(takenNames);
-  const locations: Location[] = [];
+  const locations: NormalLocation[] = [];
 
   const { min, max } = LOCATION_RULES.distance;
   const guarantee = createRng(deriveSeed(seed, `${STREAMS.locations}/week${week}/guaranteed`));
@@ -80,7 +80,7 @@ export function generateLocation(
   takenNames: ReadonlySet<string> = new Set(),
   /** Fixed values for this location (the guaranteed ones); the rolls are still drawn, so the other draws don't move. */
   forced: { distance?: number | undefined; zombies?: ZombieTierId | undefined } = {},
-): Location {
+): NormalLocation {
   // Public details
   const type = rng.pick(LOCATION_TYPE_IDS);
   let name: string;
@@ -151,7 +151,7 @@ function rollItems(
 }
 
 /** GameState.turnsElapsed on the first morning of `week`. */
-function weekStartTurn(week: number): number {
+export function weekStartTurn(week: number): number {
   return (week - 1) * DAYS_PER_WEEK * TURNS_PER_DAY;
 }
 

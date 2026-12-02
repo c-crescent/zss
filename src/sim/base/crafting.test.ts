@@ -1,4 +1,4 @@
-import { ITEMS, SKILLS, WORKSHOP_RULES, type ItemId } from '@/content';
+import { ITEMS, SKILLS, UNIQUE_ITEM_IDS, WORKSHOP_RULES, type ItemId } from '@/content';
 import { GAME_OVER_REASON } from '../gameOver';
 import { addItem, countItem, weaponTier, type Human } from '../humans';
 import { canAssign } from '../missions';
@@ -65,14 +65,17 @@ describe('recipes', () => {
     });
   });
 
-  it('lists every weapon by tier, then the supplies; nothing else can be crafted', () => {
+  it('lists every weapon but the uniques by tier, then the supplies; nothing else can be crafted', () => {
     const items = craftableItems();
-    const weapons = (Object.keys(ITEMS) as ItemId[]).filter((i) => ITEMS[i].category === 'weapon');
+    const weapons = (Object.keys(ITEMS) as ItemId[]).filter(
+      (i) => ITEMS[i].category === 'weapon' && !UNIQUE_ITEM_IDS.includes(i),
+    );
     expect(items).toHaveLength(weapons.length + 3);
     expect(items.slice(-3)).toEqual(['whetstone', 'projectiles', 'ammo']);
     const tiers = items.slice(0, -3).map((i) => weaponTier(i) ?? 0);
     expect(tiers).toEqual([...tiers].sort((a, b) => a - b));
     expect(recipeFor('cannedBeans')).toBeNull();
+    for (const unique of UNIQUE_ITEM_IDS) expect(recipeFor(unique)).toBeNull();
     expect(recipeFor('wood')).toBeNull();
   });
 

@@ -1,7 +1,7 @@
 import { produce } from 'immer';
 import { ATTRIBUTE_IDS, ATTRIBUTES, FACILITY_EFFECTS, HUMAN_RULES } from '@/content';
 import { gameOverBlock } from '../gameOver';
-import type { Human, HumanId, Worked } from '../humans';
+import { effectiveLuck, type Human, type HumanId, type Worked } from '../humans';
 import { addLog } from '../log';
 import { humansOnMissions } from '../missions';
 import type { Rng } from '../rng';
@@ -52,8 +52,8 @@ export function setTrainee(state: GameState, humanId: HumanId | null): GameState
 }
 
 /** The chance (%) a turn of training at level 2 raises an attribute: 5 + half the trainee's Luck. */
-export function attributeChance(human: Pick<Human, 'attributes'>): Worked {
-  const luck = human.attributes.luck;
+export function attributeChance(human: Pick<Human, 'attributes' | 'inventory'>): Worked {
+  const luck = effectiveLuck(human);
   const bonus = luck * RULES.luckEffectiveness;
   return {
     formula: `${RULES.attributeChancePercent}% + ${RULES.luckEffectiveness} × ${ATTRIBUTES.luck.name}`,

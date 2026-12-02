@@ -9,7 +9,18 @@ import {
   type ZombieTierId,
 } from '@/content';
 import { getClock } from '../time';
-import { equippedWeapon, relationshipTier, skillValue, type Human, type Worked } from '../humans';
+import {
+  damageAt,
+  damageContext,
+  damageFactors,
+  effectiveLuck,
+  effectiveSkill,
+  equippedWeapon,
+  relationshipTier,
+  skillValue,
+  type Human,
+  type Worked,
+} from '../humans';
 
 /**
  * The formulas behind looting, hordes, fighting and fleeing. Each returns a
@@ -17,7 +28,7 @@ import { equippedWeapon, relationshipTier, skillValue, type Human, type Worked }
  * result) so the UI can explain every number to the player.
  */
 
-type Fighter = Pick<Human, 'attributes' | 'trainedSkills' | 'inventory'>;
+type Fighter = Pick<Human, 'attributes' | 'trainedSkills' | 'inventory' | 'info' | 'stats'>;
 /** A member of a visiting group: a fighter whose relationships count too. */
 type Member = Fighter & Pick<Human, 'id' | 'info'>;
 
@@ -56,8 +67,8 @@ export function teamwork(party: readonly Member[]): Worked {
  * the average Luck of everyone there. (Dodging uses each survivor's own
  * Luck instead; see dodgeTarget.)
  */
-export function groupLuck(party: readonly Pick<Human, 'attributes'>[]): Worked {
-  const values = party.map((h) => h.attributes[COMBAT_RULES.luckAttribute]);
+export function groupLuck(party: readonly Pick<Human, 'attributes' | 'inventory'>[]): Worked {
+  const values = party.map(effectiveLuck);
   return {
     formula: `average ${ATTRIBUTES[COMBAT_RULES.luckAttribute].name} of everyone there`,
     working: values.length > 1 ? `(${values.join(' + ')}) ÷ ${values.length}` : `${values[0] ?? 0}`,
@@ -68,12 +79,13 @@ export function groupLuck(party: readonly Pick<Human, 'attributes'>[]): Worked {
 /**
  * Chance (%) that taking one item from a location alerts its horde:
  * 100% minus the zombie tier's stealth chance, reduced by the group's
- * average Stealth and by its teamwork (in percentage points), within 0–100%.
+ * average Stealth (with any equipped weapon's bonus, effectiveSkill) and
+ * by its teamwork (in percentage points), within 0–100%.
  * At night it is lower still, by COMBAT_RULES.night.stealthBonus points.
  */
 export function alertChance(zombies: ZombieTierId, party: readonly Member[], turn: number): Worked {
   const base = round1((1 - ZOMBIE_TIERS[zombies].stealthChance) * 100);
-  const stealth = round1(average(party.map((h) => skillValue(h, 'stealth'))));
+  const stealth = round1(average(party.map((h) => effectiveSkill(h, 'stealth'))));
   const team = teamwork(party).result;
   const luck = groupLuck(party).result;
   const night = isNight(turn) ? COMBAT_RULES.night.stealthBonus : 0;
@@ -99,11 +111,12 @@ export function hordeThreat(zombies: ZombieTierId): Worked {
  * A survivor's fight score: with their equipped weapon (see
  * humans/weapons.ts), its damage + their skill with it (Pistol 30 +
  * Firearms 3 = 33); with no weapon equipped, bare hands: Unarmed + Strength
- * (Strength is the bonus damage). At night it is reduced by 10%
+ * (Strength is the bonus damage). A weapon with `dayDamageMultiplier` hits
+ * that much harder by day (damageAt). At night it is reduced by 10%
  * (COMBAT_RULES.night.fightMultiplier), rounded.
  */
 export function fightScore(human: Fighter, turn: number): Worked {
-  const base = baseFightScore(human);
+  const base = baseFightScore(human, turn);
   if (!isNight(turn)) return base;
   const { fightMultiplier } = COMBAT_RULES.night;
   return {
@@ -113,15 +126,25 @@ export function fightScore(human: Fighter, turn: number): Worked {
   };
 }
 
-function baseFightScore(human: Fighter): Worked {
+function baseFightScore(human: Fighter, turn: number): Worked {
   const weapon = equippedWeapon(human);
   const def = weapon ? itemDef(weapon.item) : null;
   if (weapon && def?.category === 'weapon') {
     const skill = WEAPON_TYPES[def.weaponType].skill;
+    const f = damageFactors(def, damageContext(human, turn));
+    const damage = damageAt(def, damageContext(human, turn));
+    // A weapon stronger by day (Galatine), with its wielder's trauma
+    // (Post-Trauma) or age (Lyudmila) shows how in the working.
+    const parts = [
+      [`${def.damage}`, ...(f.day > 1 ? [`× ${f.day}`] : [])].join(' '),
+      ...(f.trauma > 0 ? [`${f.trauma} for trauma ${human.stats.trauma}`] : []),
+      ...(f.age > 0 ? [`${f.age} for age ${human.info.age}`] : []),
+    ].join(' + ');
+    const notes = `${f.day > 1 ? ' (by day)' : ''}${f.trauma > 0 ? ' + trauma' : ''}${f.age > 0 ? ' + age' : ''}`;
     return {
-      formula: `${ITEMS[weapon.item].name} damage + ${SKILLS[skill].name}`,
-      working: `${def.damage} + ${skillValue(human, skill)}`,
-      result: def.damage + skillValue(human, skill),
+      formula: `${ITEMS[weapon.item].name} damage${notes} + ${SKILLS[skill].name}`,
+      working: `${parts} + ${skillValue(human, skill)}`,
+      result: damage + skillValue(human, skill),
     };
   }
   const unarmed = skillValue(human, COMBAT_RULES.unarmedSkill);
@@ -174,9 +197,11 @@ export function fleeTarget(party: readonly Member[], turn: number): Worked {
  * plus their own Luck (dodging is personal, unlike the group's checks).
  * Lower on a d100 and they take no damage.
  */
-export function dodgeTarget(human: Pick<Human, 'attributes' | 'trainedSkills'>): Worked {
+export function dodgeTarget(
+  human: Pick<Human, 'attributes' | 'trainedSkills' | 'inventory'>,
+): Worked {
   const dodge = skillValue(human, COMBAT_RULES.dodgeSkill);
-  const luck = human.attributes[COMBAT_RULES.luckAttribute];
+  const luck = effectiveLuck(human);
   return {
     formula: `${SKILLS[COMBAT_RULES.dodgeSkill].name} + ${ATTRIBUTES[COMBAT_RULES.luckAttribute].name}`,
     working: `${dodge} + ${luck}`,

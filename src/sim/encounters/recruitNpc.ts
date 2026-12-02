@@ -11,7 +11,7 @@ import {
   type ZombieTierId,
 } from '@/content';
 import { gameOverBlock } from '../gameOver';
-import { ensureEquipped, fullName, skillValue, type Human, type Worked } from '../humans';
+import { effectiveSkill, ensureEquipped, fullName, type Human, type Worked } from '../humans';
 import { addLog } from '../log';
 import { createRng } from '../rng';
 import { deriveSeed, STREAMS } from '../seed';
@@ -34,14 +34,14 @@ import { activeVisitAt } from './party';
  * (persuadeRelationshipBonus). Rolls use the turn stream (GameState.rng).
  */
 
-type Talker = Pick<Human, 'attributes' | 'trainedSkills'>;
+type Talker = Pick<Human, 'attributes' | 'trainedSkills' | 'inventory'>;
 
 /**
  * The group's best `skill` plus its luck (the average Luck of everyone
  * there, like the group's other checks), as a chance (%) up to 100.
  */
 function bestSkillChance(party: readonly Talker[], skill: SkillId): Worked {
-  const values = party.map((h) => skillValue(h, skill));
+  const values = party.map((h) => effectiveSkill(h, skill));
   const best = Math.max(0, ...values);
   const luck = party.length > 0 ? groupLuck(party).result : 0;
   return {
@@ -58,7 +58,7 @@ function bestTalker<T extends Talker & { id: string }>(
   skill: SkillId,
 ): T | undefined {
   return party.reduce<T | undefined>(
-    (best, h) => (!best || skillValue(h, skill) > skillValue(best, skill) ? h : best),
+    (best, h) => (!best || effectiveSkill(h, skill) > effectiveSkill(best, skill) ? h : best),
     undefined,
   );
 }

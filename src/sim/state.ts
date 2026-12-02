@@ -1,3 +1,4 @@
+import type { ItemId } from '@/content';
 import type { BaseState } from './base';
 import type { Human, InventoryStack } from './humans';
 import type { Location } from './locations';
@@ -51,4 +52,9 @@ export interface GameState {
    * (so each is warned of once, however far it sees; see events/run.ts).
    */
   warnedUntilTurn: number;
+  /**
+   * Unique weapons (Tier 5) a survivor has looted this run, in order: they
+   * never turn up again, wherever they end up (see uniques.ts).
+   */
+  uniquesLooted: ItemId[];
 }

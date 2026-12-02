@@ -149,7 +149,10 @@ describe('a turn of training', () => {
 
 describe('attribute gains (level 2)', () => {
   it('has a 5% chance, plus half the trainee’s Luck', () => {
-    const luck = (n: number) => ({ attributes: { ...h1(gym()).attributes, luck: n } });
+    const luck = (n: number) => ({
+      attributes: { ...h1(gym()).attributes, luck: n },
+      inventory: [],
+    });
     expect(attributeChance(luck(0)).result).toBe(5);
     expect(attributeChance(luck(10)).result).toBe(10);
     expect(attributeChance(luck(20)).result).toBe(15);

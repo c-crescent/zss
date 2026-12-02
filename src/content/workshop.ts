@@ -38,6 +38,7 @@ export const WORKSHOP_RULES = {
   facility: 'workshop',
   /**
    * Crafting a weapon, by its tier (index 0 is Tier 1; see weaponTiers.ts).
+   * Tier 5 weapons are unique and can't be crafted.
    * Higher tiers take the rarer parts (Machine and Electronic Parts are 1 in
    * 10 of the materials found each) and longer.
    */
@@ -46,7 +47,6 @@ export const WORKSHOP_RULES = {
     { cost: { wood: 3, components: 3, machineParts: 1 }, turns: 2 },
     { cost: { wood: 4, components: 4, machineParts: 2, electronicParts: 1 }, turns: 3 },
     { cost: { wood: 4, components: 6, machineParts: 4, electronicParts: 2 }, turns: 4 },
-    { cost: { wood: 5, components: 8, machineParts: 6, electronicParts: 4 }, turns: 5 },
   ],
   /** Weapon supplies, cheapest first. */
   supplies: {
@@ -56,6 +56,6 @@ export const WORKSHOP_RULES = {
   },
 } as const satisfies {
   facility: FacilityId;
-  weaponTiers: readonly [CraftCost, CraftCost, CraftCost, CraftCost, CraftCost];
+  weaponTiers: readonly [CraftCost, CraftCost, CraftCost, CraftCost];
   supplies: Partial<Record<ItemId, SupplyRecipeDef>>;
 };

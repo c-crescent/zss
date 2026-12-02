@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
-import { ATTRIBUTE_IDS, ATTRIBUTES } from '@/content';
+import { ATTRIBUTE_IDS, ATTRIBUTES, ITEMS } from '@/content';
 import {
+  effectiveLuck,
+  equippedWeapon,
   carriedWeight,
   encumbranceCapacity,
   explainMax,
@@ -79,18 +81,35 @@ export function SurvivorDetails({ human, group }: { human: Human; group: readonl
 
         <Section title="Attributes">
           <ul className="grid grid-cols-6 gap-1.5">
-            {ATTRIBUTE_IDS.map((id) => (
-              <li key={id}>
-                <Tip content={ATTRIBUTES[id].description}>
-                  <div tabIndex={0} className="cursor-help rounded bg-raised py-1 text-center">
-                    <div className="text-[10px] tracking-wide text-muted uppercase">
-                      {ATTRIBUTES[id].short}
+            {ATTRIBUTE_IDS.map((id) => {
+              // Luck counts their equipped weapon's bonus (it can go past the maximum).
+              const value = id === 'luck' ? effectiveLuck(human) : attributes[id];
+              const bonus = value - attributes[id];
+              const weapon = equippedWeapon(human);
+              return (
+                <li key={id}>
+                  <Tip
+                    content={
+                      bonus > 0 && weapon
+                        ? `${ATTRIBUTES[id].description} ${attributes[id]}, +${bonus} from their ${ITEMS[weapon.item].name}.`
+                        : ATTRIBUTES[id].description
+                    }
+                  >
+                    <div tabIndex={0} className="cursor-help rounded bg-raised py-1 text-center">
+                      <div className="text-[10px] tracking-wide text-muted uppercase">
+                        {ATTRIBUTES[id].short}
+                      </div>
+                      <div
+                        className={`font-semibold tabular-nums ${bonus > 0 ? 'text-success' : ''}`}
+                        data-testid={`attribute-${id}`}
+                      >
+                        {value}
+                      </div>
                     </div>
-                    <div className="font-semibold tabular-nums">{attributes[id]}</div>
-                  </div>
-                </Tip>
-              </li>
-            ))}
+                  </Tip>
+                </li>
+              );
+            })}
           </ul>
         </Section>
 

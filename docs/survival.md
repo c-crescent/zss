@@ -11,7 +11,8 @@ changes.
 - **Survival** (`src/sim/needs.ts`; numbers in `src/content/survival.ts`).
   Turn phases, in order: `applyNeeds` (every turn −1 hunger, −7 thirst (9 in
   a heat wave; rain adds 1 to travelling's stamina cost: see
-  [weather.md](weather.md));
+  [weather.md](weather.md); half as much, shared out over turns, for someone
+  holding Bird of Prey: see [items.md](items.md));
   busy survivors per `activityOf` — travelling, scouting, fighting,
   building, training — lose 5 stamina (15 training, for 6× the experience: see
   Training Area in [base.md](base.md)) (double when fighting, only 1 when travelling by

@@ -16,6 +16,7 @@ import type { GameState } from '../state';
 import { alertChance, hordeThreat } from './chances';
 import { activeVisitAt } from './party';
 import { gameOverBlock } from '../gameOver';
+import { recordLooted } from '../uniques';
 
 /**
  * Looting a location during a visit, and leaving it. Both are instant
@@ -86,6 +87,7 @@ export function lootStack(
     if (!taken) return;
     location.hidden.items = rest;
     human.inventory = ensureEquipped(addStack(human.inventory, taken));
+    recordLooted(draft, taken.item); // a unique leaves the pool for good
     draft.rng = rng.state();
 
     if (alerted) {

@@ -4,6 +4,7 @@ import type { GameState } from '../state';
 import { DAYS_PER_WEEK, TURNS_PER_DAY } from '../time';
 import { resolveTurn } from '../turn';
 import { generateLocations } from './generate';
+import { isSpecial } from './special';
 import { refreshLocationsWeekly, startingLocations, takenNames } from './daily';
 
 const WEEK = TURNS_PER_DAY * DAYS_PER_WEEK;
@@ -29,9 +30,11 @@ describe('refreshLocationsWeekly', () => {
   it('rerolls every location on the first morning of a week, for that week', () => {
     for (const week of [2, 3, 10]) {
       const next = refreshAt(game, (week - 1) * WEEK);
-      expect(next.locations).toHaveLength(LOCATION_RULES.count);
+      const normal = next.locations.filter((l) => !isSpecial(l));
+      expect(normal).toHaveLength(LOCATION_RULES.count);
+      expect(next.locations.length - normal.length).toBeLessThanOrEqual(1); // maybe a special one
       expect(next.locations.every((l) => l.week === week)).toBe(true);
-      expect(new Set(next.locations.map((l) => l.id)).size).toBe(LOCATION_RULES.count);
+      expect(new Set(next.locations.map((l) => l.id)).size).toBe(next.locations.length);
     }
   });
 
@@ -82,13 +85,13 @@ describe('refreshLocationsWeekly', () => {
     expect(refreshAt(newGame('DAILY'), WEEK).locations).toEqual(refreshAt(game, WEEK).locations);
   });
 
-  it('over several weeks of play, always has 10 locations with unique ids, rerolled weekly', () => {
+  it('over several weeks of play, always has 10 normal locations with unique ids, rerolled weekly', () => {
     let g: GameState = { ...game, base: { ...game.base, staticDefence: 100_000 } };
     let lastIds = g.locations.map((l) => l.id).join();
     for (let i = 0; i < 5 * WEEK; i++) {
       g = resolveTurn(g);
-      expect(g.locations).toHaveLength(LOCATION_RULES.count);
-      expect(new Set(g.locations.map((l) => l.id)).size).toBe(LOCATION_RULES.count);
+      expect(g.locations.filter((l) => !isSpecial(l))).toHaveLength(LOCATION_RULES.count);
+      expect(new Set(g.locations.map((l) => l.id)).size).toBe(g.locations.length);
       const ids = g.locations.map((l) => l.id).join();
       if (g.turnsElapsed % WEEK === 0) expect(ids).not.toBe(lastIds);
       else expect(ids).toBe(lastIds);

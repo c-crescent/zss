@@ -3,7 +3,8 @@
  *
  * Every weapon is in one tier (`tier` in weapons.ts), 1 the most common and
  * weakest, 5 the rarest and strongest. Each weapon type has 6 / 4 / 3 / 2
- * weapons in tiers 1–4 and none yet in Tier 5 (to be added), and a higher
+ * weapons in tiers 1–4, and Tier 5 is 9 unique weapons, 3 of each type
+ * (only one of each exists at a time; only an Armory holds them), and a higher
  * tier's weapons always hit harder and
  * last longer (damage × durability) than a lower tier's of the same type
  * (a content test checks both).
@@ -23,6 +24,12 @@ export interface WeaponTierDef {
   name: string;
   /** Share of the weapons found at random that are this tier (relative). */
   findWeight: number;
+  /**
+   * Unique weapons: only one of each exists at a time in a run, never rolled
+   * at random (left out of FINDABLE_ITEM_IDS) or crafted; only an Armory
+   * can hold one (src/content/locations/special.ts).
+   */
+  unique?: true;
 }
 
 /** By tier: index 0 is Tier 1. */
@@ -31,7 +38,6 @@ export const WEAPON_TIERS = [
   { name: 'Tier 2', findWeight: 3 },
   { name: 'Tier 3', findWeight: 2 },
   { name: 'Tier 4', findWeight: 1 },
-  // No Tier 5 weapons yet: until some are added it's never rolled, and the
-  // others keep their 4 : 3 : 2 : 1. Once it has weapons, 1 in about 21.
-  { name: 'Tier 5', findWeight: 0.5 },
+  // Unique: never rolled at random (findWeight 0), only found in an Armory.
+  { name: 'Unique', findWeight: 0, unique: true },
 ] as const satisfies readonly WeaponTierDef[];

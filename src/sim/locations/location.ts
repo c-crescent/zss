@@ -1,4 +1,4 @@
-import type { LocationTypeId, NpcAttitudeId, ZombieTierId } from '@/content';
+import type { CacheId, LocationTypeId, NpcAttitudeId, ZombieTierId } from '@/content';
 import type { Human, InventoryStack } from '../humans';
 
 /** Stable id of a generated location within a run, e.g. "w2-3" (week 2, slot 3). */
@@ -14,8 +14,15 @@ export type LocationId = string;
  */
 export interface Location {
   id: LocationId;
+  /** Its name. A special location is SPECIAL_LOCATION_RULES.unknownName until scouted. */
   name: string;
-  type: LocationTypeId;
+  /** What kind of place it is; null for a special location (see `cache`). */
+  type: LocationTypeId | null;
+  /**
+   * Special locations only: the cache it is (src/content/locations/special.ts),
+   * hidden like the rest until scouted. Missing for normal locations.
+   */
+  cache?: CacheId;
   /** Week number the location appeared (it lasts that week). */
   week: number;
   /** Turns to travel one way between the base and here (1–5). */
@@ -30,6 +37,9 @@ export interface Location {
     npc: Npc | null;
   };
 }
+
+/** A normal (not special) location: always has a type. */
+export type NormalLocation = Location & { type: LocationTypeId };
 
 /** A non-player survivor at a location. */
 export interface Npc {

@@ -56,7 +56,8 @@ export function ItemRow({ stack, compact = false, action, usableBy }: ItemRowPro
   const repairWith = useGameStore((s) => s.repairWith);
   const study = useGameStore((s) => s.study);
   const owner = usableBy && game.humans.find((h) => h.id === usableBy.humanId);
-  const damage = owner ? weaponDamage(owner, stack) : null;
+  // At this turn, so a weapon stronger by day (Galatine) shows its daytime damage.
+  const damage = owner ? weaponDamage(owner, stack, turnsElapsed) : null;
   const def = itemDef(stack.item);
   const turnsLeft =
     stack.expiresAtTurn === undefined ? undefined : stack.expiresAtTurn - turnsElapsed;

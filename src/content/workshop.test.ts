@@ -9,8 +9,8 @@ const worth = (cost: Partial<Record<keyof typeof ITEMS, number>>) =>
 describe('workshop content', () => {
   const tiers = WORKSHOP_RULES.weaponTiers;
 
-  it('has a recipe for every weapon tier', () => {
-    expect(tiers).toHaveLength(WEAPON_TIERS.length);
+  it('has a recipe for every weapon tier but the unique one', () => {
+    expect(tiers).toHaveLength(WEAPON_TIERS.filter((t) => !('unique' in t)).length);
   });
 
   it('makes each weapon tier dearer and slower than the last', () => {

@@ -5,6 +5,7 @@ import { MATERIAL_ITEMS } from './materials';
 import { MEDICINE_ITEMS } from './medicine';
 import { VEHICLE_ITEMS } from './vehicles';
 import { WEAPON_ITEMS } from './weapons';
+import { WEAPON_TIERS, type WeaponTierDef } from './weaponTiers';
 
 /**
  * ITEMS
@@ -27,11 +28,22 @@ export type ItemId = keyof typeof ITEMS;
 
 export const ITEM_IDS = Object.keys(ITEMS) as ItemId[];
 
+/** Unique weapons (a tier with `unique`, weaponTiers.ts): only one of each exists at a time. */
+export const UNIQUE_ITEM_IDS = ITEM_IDS.filter((id) => {
+  const def: ItemDef = ITEMS[id];
+  if (def.category !== 'weapon') return false;
+  const tier: WeaponTierDef | undefined = WEAPON_TIERS[def.tier - 1];
+  return tier?.unique === true;
+});
+
 /**
  * Items that can turn up by chance (locations, caravans, base supplies,
- * starting kits): everything except cooked-only meals.
+ * starting kits): everything except cooked-only meals and unique weapons
+ * (which only an Armory holds).
  */
-export const FINDABLE_ITEM_IDS = ITEM_IDS.filter((id) => !('cookedOnly' in ITEMS[id]));
+export const FINDABLE_ITEM_IDS = ITEM_IDS.filter(
+  (id) => !('cookedOnly' in ITEMS[id]) && !UNIQUE_ITEM_IDS.includes(id),
+);
 
 /** An item's definition, typed as the general ItemDef (handy for narrowing by category). */
 export function itemDef(id: ItemId): ItemDef {

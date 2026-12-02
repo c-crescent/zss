@@ -40,3 +40,9 @@ export function getClock(turnsElapsed: number): Clock {
     dayOfWeek: ((day - 1) % DAYS_PER_WEEK) + 1,
   };
 }
+
+/** Daytime: the morning and afternoon slots (evening is dusk; night is night). */
+export function isDaytime(turnsElapsed: number): boolean {
+  const { slot } = getClock(turnsElapsed);
+  return slot === 'morning' || slot === 'afternoon';
+}

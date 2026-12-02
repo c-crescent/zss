@@ -32,6 +32,22 @@ import { HumanSchema } from './schema';
 
 const SEEDS = Array.from({ length: 200 }, (_, i) => `TEST-${i}`);
 
+// Generating survivors for every seed is the slow part of this file, so each
+// seed's are made once and shared by the tests that only read them (the
+// determinism tests below call the generators directly).
+const survivorCache = new Map<string, ReturnType<typeof generateSurvivors>>();
+const survivorsOf = (seed: string) => {
+  let group = survivorCache.get(seed);
+  if (!group) survivorCache.set(seed, (group = generateSurvivors(seed)));
+  return group;
+};
+const candidateCache = new Map<string, ReturnType<typeof recruitCandidates>[number]>();
+const candidatesOf = (seed: string) => {
+  let all = candidateCache.get(seed);
+  if (!all) candidateCache.set(seed, (all = recruitCandidates(seed).flat()));
+  return all;
+};
+
 describe('generateSurvivors', () => {
   it('produces the same survivors for the same seed', () => {
     expect(generateSurvivors('ABCD-EFGH')).toEqual(generateSurvivors('ABCD-EFGH'));
@@ -53,7 +69,7 @@ describe('generateSurvivors', () => {
 
   it('keeps every value within the limits in HUMAN_RULES', () => {
     for (const seed of SEEDS) {
-      for (const human of generateSurvivors(seed)) {
+      for (const human of survivorsOf(seed)) {
         // The save schema encodes all the limits, so it doubles as a checker.
         expect(HumanSchema.safeParse(human).success).toBe(true);
         expect(human.info.age).toBeLessThanOrEqual(HUMAN_RULES.age.max);
@@ -72,7 +88,7 @@ describe('generateSurvivors', () => {
   it('gives each amount in the starting spread to a different skill', () => {
     const spread = [...HUMAN_RULES.skills.startingSpread].sort((x, y) => y - x);
     for (const seed of ['ABCD-EFGH', 'SPREAD-1', 'SPREAD-2']) {
-      for (const human of recruitCandidates(seed).flat()) {
+      for (const human of candidatesOf(seed)) {
         const trained = Object.values(human.trainedSkills)
           .filter((v) => v > 0)
           .sort((x, y) => y - x);
@@ -99,7 +115,7 @@ describe('generateSurvivors', () => {
   it('rolls starting relationships between 0 and 29', () => {
     const seen = new Set<number>();
     for (const seed of SEEDS) {
-      for (const human of generateSurvivors(seed)) {
+      for (const human of survivorsOf(seed)) {
         for (const points of Object.values(human.info.relationships)) {
           expect(Number.isInteger(points)).toBe(true);
           expect(points).toBeGreaterThanOrEqual(RELATIONSHIP_RULES.starting.min);
@@ -146,7 +162,7 @@ describe('skillValue', () => {
 
   it('stays within the skill limits for every generated survivor', () => {
     for (const seed of SEEDS) {
-      for (const h of generateSurvivors(seed)) {
+      for (const h of survivorsOf(seed)) {
         for (const id of SKILL_IDS) {
           expect(skillValue(h, id)).toBeGreaterThanOrEqual(HUMAN_RULES.skills.min);
           expect(skillValue(h, id)).toBeLessThanOrEqual(HUMAN_RULES.skills.max);
@@ -159,7 +175,7 @@ describe('skillValue', () => {
 describe('inventory and encumbrance', () => {
   it('gives each survivor a kit: one weapon (equipped), one medicine and one food', () => {
     for (const seed of SEEDS) {
-      for (const h of recruitCandidates(seed).flat()) {
+      for (const h of candidatesOf(seed)) {
         expect(totalItems(h.inventory)).toBe(3);
         const categories = h.inventory.map((s) => ITEMS[s.item].category).sort();
         expect(categories).toEqual(['food', 'medicine', 'weapon']);
@@ -173,7 +189,7 @@ describe('inventory and encumbrance', () => {
 
   it('matches the weapon to their best weapon skill (not Unarmed)', () => {
     for (const seed of SEEDS) {
-      for (const h of recruitCandidates(seed).flat()) {
+      for (const h of candidatesOf(seed)) {
         const weapon = h.inventory.map((s) => itemDef(s.item)).find((d) => d.category === 'weapon');
         if (weapon?.category !== 'weapon') throw new Error('no weapon');
         const best = Math.max(...WEAPON_TYPE_IDS.map((t) => skillValue(h, WEAPON_TYPES[t].skill)));
@@ -182,10 +198,10 @@ describe('inventory and encumbrance', () => {
     }
   });
 
-  it('gives kit weapons of every tier, Tier 1–4 at about 4 : 3 : 2 : 1', () => {
-    const byTier = [0, 0, 0, 0];
+  it('gives kit weapons of every tier, Tier 1–4 at about 4 : 3 : 2 : 1, Tier 5 rarely', () => {
+    const byTier = [0, 0, 0, 0, 0];
     for (const seed of SEEDS) {
-      for (const h of recruitCandidates(seed).flat()) {
+      for (const h of candidatesOf(seed)) {
         for (const s of h.inventory) {
           const d = itemDef(s.item);
           if (d.category === 'weapon') byTier[d.tier - 1] = (byTier[d.tier - 1] ?? 0) + 1;
@@ -193,7 +209,7 @@ describe('inventory and encumbrance', () => {
       }
     }
     const all = byTier.reduce((a, b) => a + b, 0);
-    expect(byTier.map((n) => Math.round((10 * n) / all))).toEqual([4, 3, 2, 1]);
+    expect(byTier.map((n) => Math.round((10 * n) / all))).toEqual([4, 3, 2, 1, 0]);
   });
 
   it('adds up item weight × quantity', () => {
@@ -225,7 +241,7 @@ describe('inventory and encumbrance', () => {
 
   it('starts every survivor within their capacity', () => {
     for (const seed of SEEDS) {
-      for (const h of generateSurvivors(seed)) {
+      for (const h of survivorsOf(seed)) {
         expect(carriedWeight(h)).toBeLessThanOrEqual(encumbranceCapacity(h));
       }
     }

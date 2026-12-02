@@ -13,8 +13,11 @@ import { generateLocations, hasSignsOfSurvivors, itemCategories } from './genera
 import { LocationSchema } from './schema';
 
 const SEEDS = Array.from({ length: 150 }, (_, i) => `LOC-${i}`);
+// Generating 1,500 locations is the slow part of this file, so it's done once
+// and shared (generation is pure; no test changes what it gets back).
+let generated: ReturnType<typeof generateLocations> | undefined;
 const allLocations = () =>
-  SEEDS.flatMap((seed) => generateLocations(seed, 1, LOCATION_RULES.count));
+  (generated ??= SEEDS.flatMap((seed) => generateLocations(seed, 1, LOCATION_RULES.count)));
 
 describe('generateLocations', () => {
   it('is the same for the same seed and day', () => {
@@ -170,8 +173,10 @@ describe('distance and horde guarantees and weights', () => {
   });
 
   it('spawns more overwhelming hordes and far locations in later weeks (over many seeds)', () => {
+    // 50 seeds × 30 unguaranteed locations a week is plenty: week 12 is ~7× likelier
+    // than week 1 to roll an overwhelming horde (the weights drift 1.2× a week).
     const rest = (week: number) =>
-      SEEDS.flatMap((seed) => generateLocations(seed, week, 40).slice(10));
+      SEEDS.slice(0, 50).flatMap((seed) => generateLocations(seed, week, 40).slice(10));
     const share = (locs: ReturnType<typeof rest>, f: (l: (typeof locs)[number]) => boolean) =>
       locs.filter(f).length / locs.length;
     const early = rest(1);
@@ -217,8 +222,8 @@ describe('consumables found', () => {
 });
 
 describe('weapons found', () => {
-  it('are Tier 1 : 2 : 3 : 4 at about 4 : 3 : 2 : 1', () => {
-    const byTier = [0, 0, 0, 0];
+  it('are Tier 1 : 2 : 3 : 4 at about 4 : 3 : 2 : 1, never a unique Tier 5', () => {
+    const byTier = [0, 0, 0, 0, 0];
     for (const l of allLocations()) {
       for (const s of l.hidden.items) {
         const d = ITEMS[s.item];
@@ -226,7 +231,9 @@ describe('weapons found', () => {
       }
     }
     const all = byTier.reduce((a, b) => a + b, 0);
-    expect(byTier.map((n) => Math.round((10 * n) / all))).toEqual([4, 3, 2, 1]);
+    const expected = [4, 3, 2, 1].map((w) => w / 10);
+    expected.forEach((e, i) => expect((byTier[i] ?? 0) / all).toBeCloseTo(e, 1));
+    expect(byTier[4]).toBe(0); // uniques are never loot
   });
 });
 

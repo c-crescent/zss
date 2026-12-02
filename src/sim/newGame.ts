@@ -61,5 +61,6 @@ export function newGame(
     thumbnails: [],
     weather: noWeather(),
     warnedUntilTurn: 0,
+    uniquesLooted: [],
   };
 }

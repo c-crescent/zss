@@ -1,8 +1,16 @@
 import { produce } from 'immer';
-import { COMBAT_RULES, COOKING_RULES, ITEMS, itemDef, type ItemId } from '@/content';
+import { COOKING_RULES, ITEMS, itemDef, type ItemId } from '@/content';
 import { chanceBelow } from '../encounters';
 import { gameOverBlock } from '../gameOver';
-import { addItem, countItem, removeItem, skillValue, type Human, type HumanId } from '../humans';
+import {
+  addItem,
+  countItem,
+  effectiveLuck,
+  removeItem,
+  skillValue,
+  type Human,
+  type HumanId,
+} from '../humans';
 import type { Worked } from '../humans';
 import { addLog } from '../log';
 import { humansOnMissions } from '../missions';
@@ -41,7 +49,7 @@ export function isIngredient(item: ItemId): boolean {
  */
 export function cookingScore(human: Human): Worked {
   const skill = skillValue(human, 'cooking');
-  const luck = human.attributes[COMBAT_RULES.luckAttribute];
+  const luck = effectiveLuck(human);
   return { formula: 'Cooking + Luck', working: `${skill} + ${luck}`, result: skill + luck };
 }
 

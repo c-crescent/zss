@@ -8,6 +8,7 @@ import {
 } from '@/content';
 import {
   gainExperience,
+  needsDrain,
   skillValue,
   statMax,
   takeFromStack,
@@ -111,8 +112,12 @@ export function applyNeeds(
   const r = SURVIVAL_RULES;
   for (const human of draft.humans) {
     const s = human.stats;
-    s.hunger = Math.max(0, s.hunger - r.hungerPerTurn);
-    s.thirst = Math.max(0, s.thirst - r.thirstPerTurn - thirstExtra(draft)); // more in a heat wave
+    // A weapon that slows the needs (Bird of Prey) takes only a share of each loss.
+    s.hunger = Math.max(0, s.hunger - needsDrain(human, r.hungerPerTurn, draft.turnsElapsed));
+    s.thirst = Math.max(
+      0,
+      s.thirst - needsDrain(human, r.thirstPerTurn + thirstExtra(draft), draft.turnsElapsed), // more in a heat wave
+    );
 
     const activity = activities[human.id] ?? 'idle';
     if (activity === 'idle') continue;

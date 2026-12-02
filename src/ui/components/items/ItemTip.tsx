@@ -1,7 +1,9 @@
-import { itemDef, SKILLS } from '@/content';
+import { Fragment } from 'react';
+import { itemDef, SKILLS, UNIQUE_ITEM_IDS, type SkillId } from '@/content';
 import { medicineBaseHealth, type InventoryStack } from '@/sim';
 import { duration, formatKg } from '../../format';
 import { categoryLabel, formatDollars, restoresLabel } from '../../itemLabels';
+import { SLOT_LABEL } from '../../labels';
 
 interface ItemTipProps {
   stack: InventoryStack;
@@ -59,9 +61,69 @@ export function ItemTip({ stack, turnsLeft }: ItemTipProps) {
         {def.category === 'weapon' && (
           <>
             <dt>Tier</dt>
-            <dd className="text-ink">{def.tier}</dd>
+            <dd className="text-ink">
+              {UNIQUE_ITEM_IDS.includes(stack.item) ? 'Unique' : def.tier}
+            </dd>
             <dt>Damage</dt>
             <dd className="text-ink">{def.damage}</dd>
+            {def.dayDamageMultiplier !== undefined && (
+              <>
+                <dt>By day</dt>
+                <dd className="text-success">
+                  ×{def.dayDamageMultiplier} damage ({SLOT_LABEL.morning} and {SLOT_LABEL.afternoon}
+                  )
+                </dd>
+              </>
+            )}
+            {def.selfRepairPerTurn !== undefined && (
+              <>
+                <dt>Mends</dt>
+                <dd className="text-success">+{def.selfRepairPerTurn} durability every turn</dd>
+              </>
+            )}
+            {def.needsDrainMultiplier !== undefined && (
+              <>
+                <dt>Needs</dt>
+                <dd className="text-success">
+                  Hunger and thirst fall {Math.round((1 - def.needsDrainMultiplier) * 100)}% slower
+                  while equipped
+                </dd>
+              </>
+            )}
+            {def.healPerFight !== undefined && (
+              <>
+                <dt>Heals</dt>
+                <dd className="text-success">
+                  +{def.healPerFight} health every turn its wielder fights
+                </dd>
+              </>
+            )}
+            {def.damagePerTrauma !== undefined && (
+              <>
+                <dt>By trauma</dt>
+                <dd className="text-success">+{def.damagePerTrauma} damage per trauma suffered</dd>
+              </>
+            )}
+            {def.ageDamageYears !== undefined && (
+              <>
+                <dt>By age</dt>
+                <dd className="text-success">
+                  +1 damage per {def.ageDamageYears} years of the wielder’s age
+                </dd>
+              </>
+            )}
+            {Object.entries(def.skillBonus ?? {}).map(([skill, bonus]) => (
+              <Fragment key={skill}>
+                <dt>{SKILLS[skill as SkillId].name}</dt>
+                <dd className="text-success">+{bonus} while equipped</dd>
+              </Fragment>
+            ))}
+            {def.luckBonus !== undefined && (
+              <>
+                <dt>Luck</dt>
+                <dd className="text-success">+{def.luckBonus} while equipped (past the maximum)</dd>
+              </>
+            )}
           </>
         )}
         {def.category === 'vehicle' && (

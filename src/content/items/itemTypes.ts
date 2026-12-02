@@ -20,7 +20,17 @@ import type { WeaponTypeId } from './weaponTypes';
  *                   of the type, weighted by tier)
  * Some categories need more (TypeScript will tell you if one is missing):
  *   - weapon:   weaponType (melee, ranged or firearm), tier (1–4, see
- *               weaponTiers.ts), durability (when new), damage. Weapons never stack: each is its own. Keep value
+ *               weaponTiers.ts), durability (when new), damage.
+ *               Optional luckBonus / skillBonus: Luck / skills added
+ *               while it's equipped;
+ *               dayDamageMultiplier: damage × this by day;
+ *               selfRepairPerTurn: durability it mends itself each turn;
+ *               ageDamageYears: +1 damage per this many years of the
+ *               wielder's age; damagePerTrauma: +this much damage per
+ *               point of the wielder's trauma; healPerFight: health the
+ *               wielder gets back every turn they fight with it;
+ *               needsDrainMultiplier: hunger and thirst fall at this
+ *               fraction of the rate while it's equipped. Weapons never stack: each is its own. Keep value
  *               near damage × durability × the type's valuePerPoint
  *               (weaponTypes.ts); a test allows 10% either way.
  *   - food:     restores { hunger?, thirst? }: how much of each it gives
@@ -93,6 +103,47 @@ export interface WeaponItemDef extends BaseItemDef {
   durability: number;
   /** Damage per hit. */
   damage: number;
+  /**
+   * While equipped: added to the wielder's Luck, even past the usual
+   * maximum (see effectiveLuck in src/sim/humans/weapons.ts).
+   */
+  luckBonus?: number;
+  /**
+   * While equipped: added to the wielder's skills, up to the skill maximum
+   * (see effectiveSkill in src/sim/humans/weapons.ts), e.g. `{ stealth: 40 }`.
+   */
+  skillBonus?: Partial<Record<SkillId, number>>;
+  /**
+   * Its damage is multiplied by this by day (the morning and afternoon slots;
+   * see damageAt in src/sim/humans/weapons.ts).
+   */
+  dayDamageMultiplier?: number;
+  /**
+   * Durability it restores to itself every turn, wherever it is, up to its
+   * maximum (see src/sim/selfRepair.ts).
+   */
+  selfRepairPerTurn?: number;
+  /**
+   * Extra damage from its wielder's age: +1 for every this many years of
+   * age, rounded down (see damageAt in src/sim/humans/weapons.ts).
+   */
+  ageDamageYears?: number;
+  /**
+   * Extra damage for every point of trauma its wielder has (see damageAt in
+   * src/sim/humans/weapons.ts).
+   */
+  damagePerTrauma?: number;
+  /**
+   * Health it restores to its wielder (up to their maximum) every turn they
+   * fight with it (see healFromFighting in src/sim/humans/weapons.ts).
+   */
+  healPerFight?: number;
+  /**
+   * While equipped: its wielder's hunger and thirst fall at this fraction of
+   * the usual rate (0.5 = half as fast); see needsDrain in
+   * src/sim/humans/weapons.ts.
+   */
+  needsDrainMultiplier?: number;
 }
 /** Hunger, thirst, or both. TypeScript requires at least one. */
 export type FoodRestores =

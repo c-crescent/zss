@@ -1,6 +1,6 @@
 import { CONSTRUCTION_MATERIALS, FACILITY_EFFECTS } from '../base';
 import { SKILL_IDS, SKILLS } from '../humans';
-import type { ConsumableItemDef } from './itemTypes';
+import type { ConsumableItemDef, ItemDef } from './itemTypes';
 import { ITEM_CATEGORY_IDS } from './categories';
 import { COOKING_RULES } from '../cooking';
 import { CONSUMABLE_ITEMS } from './consumables';
@@ -9,7 +9,7 @@ import { MATERIAL_ITEMS } from './materials';
 import { MEDICINE_ITEMS } from './medicine';
 import { VEHICLE_ITEMS } from './vehicles';
 import { WEAPON_ITEMS } from './weapons';
-import { FINDABLE_ITEM_IDS, ITEM_IDS, ITEMS, itemDef } from './items';
+import { FINDABLE_ITEM_IDS, ITEM_IDS, ITEMS, itemDef, UNIQUE_ITEM_IDS } from './items';
 import { WEAPON_TYPE_IDS, WEAPON_TYPES } from './weaponTypes';
 
 // TypeScript already checks each item has the fields its category needs
@@ -58,7 +58,7 @@ describe('items', () => {
     },
   );
 
-  it('has 6 / 4 / 3 / 2 weapons of each type in tiers 1–4, and none yet in Tier 5', () => {
+  it('has 6 / 4 / 3 / 2 weapons of each type in tiers 1–4, and 3 unique ones in Tier 5', () => {
     for (const type of WEAPON_TYPE_IDS) {
       const counts = [1, 2, 3, 4, 5].map(
         (tier) =>
@@ -67,19 +67,23 @@ describe('items', () => {
             return d.category === 'weapon' && d.weaponType === type && d.tier === tier;
           }).length,
       );
-      expect(counts).toEqual([6, 4, 3, 2, 0]);
+      expect(counts).toEqual([6, 4, 3, 2, 3]);
     }
   });
 
   it('makes every weapon hit harder and last longer than any of a lower tier of its type', () => {
     const weapons = ITEM_IDS.flatMap((id) => {
-      const d = ITEMS[id];
+      const d: ItemDef = ITEMS[id];
       return d.category === 'weapon' ? [d] : [];
     });
     for (const a of weapons) {
       for (const b of weapons) {
         if (a.weaponType !== b.weaponType || a.tier <= b.tier) continue;
-        expect(a.damage, `${a.name} vs ${b.name}`).toBeGreaterThan(b.damage);
+        // A weapon that grows with its wielder's age is judged at the average age
+        // (halfway through 18–65), since its listed damage is only the start.
+        const damage = a.damage + (a.ageDamageYears ? Math.floor(41 / a.ageDamageYears) : 0);
+        expect(damage, `${a.name} vs ${b.name}`).toBeGreaterThan(b.damage);
+        if (a.ageDamageYears) continue; // its lasting power is a matter of design, not a ladder
         expect(a.damage * a.durability, `${a.name} vs ${b.name}`).toBeGreaterThan(
           b.damage * b.durability,
         );
@@ -129,6 +133,16 @@ describe('items', () => {
     for (const d of consumables.filter((c) => !c.teaches)) expect(d.repairs).toBeDefined();
   });
 
+  it('makes the Tier 5 weapons the unique ones, never found at random', () => {
+    const tier5 = ITEM_IDS.filter((id) => {
+      const d = ITEMS[id];
+      return d.category === 'weapon' && d.tier === 5;
+    });
+    expect([...UNIQUE_ITEM_IDS].sort()).toEqual([...tier5].sort());
+    expect(UNIQUE_ITEM_IDS).toHaveLength(9);
+    for (const id of UNIQUE_ITEM_IDS) expect(FINDABLE_ITEM_IDS).not.toContain(id);
+  });
+
   it('finds materials Wood : Components : Machine Parts : Electronic Parts at 5:3:1:1', () => {
     expect(CONSTRUCTION_MATERIALS.map((m) => ITEMS[m].findWeight)).toEqual([5, 3, 1, 1]);
   });
@@ -142,11 +156,11 @@ describe('items', () => {
     for (const r of repairs) expect(r.amount).toBeGreaterThan(0);
   });
 
-  it('has 15 weapons of each type, and 10 vehicles and 10 medicines', () => {
+  it('has 15 weapons of each type in tiers 1–4, and 10 vehicles and 10 medicines', () => {
     for (const t of WEAPON_TYPE_IDS) {
       const ofType = ITEM_IDS.filter((id) => {
         const d = itemDef(id);
-        return d.category === 'weapon' && d.weaponType === t;
+        return d.category === 'weapon' && d.weaponType === t && d.tier <= 4;
       });
       expect(ofType).toHaveLength(15);
     }

@@ -46,7 +46,7 @@ yet). This file covers humans.
   attributes by a net **+3** (e.g. +2/+1, or four +1s and a −1). A content
   test enforces the total. `rollAttributes()` shares out
   `HUMAN_RULES.attributes.startingSpread` (15, 12, 10, 8, 5), shuffled,
-  between the five attributes other than Luck; Luck is anything from 1 to 20. Then it adds the occupation's changes, keeping each within 1–20.
+  between the five attributes other than Luck; Luck is anything from 1 to 20 (an equipped weapon's `luckBonus` can take it past 20; see [items.md](items.md)). Then it adds the occupation's changes, keeping each within 1–20.
 - **Current formulas** (`MAX_FORMULAS`): Health = 50 + 2 × Strength,
   Hunger = 100 − 2 × Strength, Thirst = 100 − Strength, Stamina = 50 +
   Endurance, Carry = 5 + Strength (kg), Stress = 3 + ⌈Mental ÷ 5⌉,

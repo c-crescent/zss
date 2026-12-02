@@ -1,5 +1,12 @@
 import { COMBAT_RULES, ITEMS } from '@/content';
-import { ensureEquipped, equippedWeapon, maxTrauma, skillValue, type Human } from '../humans';
+import {
+  ensureEquipped,
+  equippedWeapon,
+  healFromFighting,
+  maxTrauma,
+  skillValue,
+  type Human,
+} from '../humans';
 import { addLog } from '../log';
 import type { Rng } from '../rng';
 import type { GameState } from '../state';
@@ -25,6 +32,9 @@ export type Tactics = Readonly<Record<string, Tactic>>;
  * split evenly between the group. Each survivor rolls a d100 against their
  * Dodge: lower and they take nothing; otherwise the damage is reduced by
  * their Endurance. Any damage taken adds 1 trauma.
+ *
+ * A weapon with `healPerFight` (Red Rain) restores that much health to
+ * whoever fights with it, every turn.
  *
  * Fighting wears weapons: each survivor's equipped weapon loses durability
  * equal to their fight score (the damage it dealt). A weapon with less left
@@ -113,7 +123,7 @@ export function resolveEncounters(draft: GameState, rng: Rng, tactics: Tactics):
 function wearWeapons(
   party: Human[],
   turn: number,
-  log: (message: string, tone: 'warn' | 'danger') => void,
+  log: (message: string, tone: 'warn' | 'danger' | 'success') => void,
 ): void {
   for (const human of party) {
     const weapon = equippedWeapon(human);
@@ -128,6 +138,13 @@ function wearWeapons(
         human.stats.health === 0 ? 'danger' : 'warn',
       );
       continue;
+    }
+    const healed = healFromFighting(human); // a healing weapon, before it wears
+    if (healed > 0) {
+      log(
+        `${human.info.firstName}’s ${ITEMS[weapon.item].name} restored ${healed} health.`,
+        'success',
+      );
     }
     const index = human.inventory.indexOf(weapon);
     const left = Math.max(0, (weapon.durability ?? 0) - fightScore(human, turn).result);

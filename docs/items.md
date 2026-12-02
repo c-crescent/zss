@@ -60,10 +60,84 @@ changes.
   skill (up to 80) still matters in a fight score. **Weapon tiers**
   (`tier` on each weapon, `WEAPON_TIERS` in `weaponTiers.ts`): 1 (common,
   weak) to 5 (rarest, strongest); each weapon type has 6 / 4 / 3 / 2 in tiers
-  1–4 (18 / 12 / 9 / 6 in all) and none yet in Tier 5 (find weight 0.5, a
-  Workshop recipe of 5 Wood, 8 Components, 6 Machine Parts, 4 Electronic
-  Parts and 5 turns; a tier with no weapons is never rolled and doesn't
-  shift the others' 4 : 3 : 2 : 1), and every weapon hits harder and lasts
+  1–4 (18 / 12 / 9 / 6 in all); **Tier 5 is unique** (`unique` on the
+  tier; `UNIQUE_ITEM_IDS`): 9 weapons, 3 per type (melee: Heaven’s Will (Tonkin) 38/140,
+  Galatine (Longsword) 36/180, Ame-no-Nuboko (Spear) 44/120; ranged: Sharkha (Bow) 38/90,
+  Red Rain (Flamethrower) 42/85, Bird of Prey (Tomahawk) 46/70; firearms: Lyudmila (Sniper Rifle) 38/80,
+  Post-Trauma (Diamondback DB 15) 47/120, 1st Amendment 52/90, damage/durability; a first draft
+  to tune). Each turns up at most once a run: the moment a survivor loots one it goes
+  into `GameState.uniquesLooted` (`recordLooted`, in `lootStack`) and leaves
+  the pool for good, so putting it down or selling it never brings it back.
+  One still lying in an Armory on the map is out of the pool too, but back
+  in if that location is rerolled away unlooted (`unavailableUniques`,
+  `src/sim/uniques.ts`). They're left out of `FINDABLE_ITEM_IDS` (never
+  loot, caravan stock, base supplies, packages or kits; find weight 0),
+  can't be crafted, and only an Armory holds them (see Special locations in
+  [locations-and-missions.md](locations-and-missions.md)). The tier is
+  named "Unique", and the tooltip's Tier reads "Unique". **Luck weapons:**
+  a weapon's optional `luckBonus` is added to its wielder's Luck while it's
+  equipped (not just carried), past the usual maximum of 20
+  (`effectiveLuck`, `src/sim/humans/weapons.ts`). It counts everywhere
+  Luck does: the group's average Luck (horde alerts, fleeing, recruiting),
+  dodging, the cooking score and the Training Area's attribute chance.
+  Heaven’s Will (Tonkin) gives +20. The survivor panel shows Luck with the
+  bonus, in green (the tooltip names the weapon), and the weapon's tooltip
+  has a Luck line. **Day weapons:** a weapon's optional
+  `dayDamageMultiplier` multiplies its damage by day (`isDaytime`: the
+  Dawn and Noon slots, ids `morning` and `afternoon`; Dusk and Dark don't count), via
+  `damageAt` in `src/sim/humans/weapons.ts`. Galatine (Longsword) doubles:
+  36 → 72 damage. It counts wherever damage does (the fight score, so
+  horde fights and base defence), and since fights wear a weapon by the
+  fight score it also wears twice as fast in daytime fights. Survivor
+  inventories show the damage as it is right now; the tooltip has a "By
+  day" line. **Self-mending weapons:** a weapon's optional
+  `selfRepairPerTurn` is durability it gets back every turn, up to its
+  maximum, wherever it is (carried, base storage, a location, the caravan,
+  a survivor met there or waiting at the base): the `selfRepairWeapons`
+  phase (`src/sim/selfRepair.ts`, after `bondTogether`, so after the turn's
+  fights). A broken one mends too and is re-equipped if its owner has
+  nothing else equipped. Ame-no-Nuboko (Spear) mends 20 a turn (of 120).
+  The tooltip has a "Mends" line. **Skill weapons:** a weapon's optional
+  `skillBonus` (e.g. `{ stealth: 40 }`) is added to its wielder's skills
+  while it's equipped, up to the skill maximum of 100 (`effectiveSkill`),
+  where the group's checks use them: Stealth against alerting a horde while
+  looting (the group's average), and Charm and Intimidate with other
+  survivors (the group's best). Sharkha (Bow) gives +40 Stealth, the 1st
+  Amendment +40 Intimidate (so a survivor with it makes the group's
+  chance of scaring off a hostile survivor much higher); the survivor's
+  skill list shows the skill with it, in green, and the tooltip has a line
+  per skill. **Age weapons:** a
+  weapon's optional `ageDamageYears` gives +1 damage for every that many
+  years of its wielder's age, rounded down (`damageAt`; survivors are 18–65
+  and don't age, so Lyudmila (Sniper Rifle) gets +6 to +21 on its 38
+  damage, 3 years per point: 44–59, about 51 at the average age; it's
+  judged at that age against Tier 4, so its base stats alone are lower). It counts in the fight score, whose working
+  shows "38 + 15 for age 45", and in the damage survivor inventories show;
+  the tooltip has a "By age" line. **Trauma weapons:** a weapon's optional
+  `damagePerTrauma` adds that much damage per point of its wielder's trauma
+  (`damageFactors`); the Post-Trauma (Diamondback DB 15) adds 10 per point
+  (47 base, so 67 at 2 trauma, 97 at 5), and the fight score's working
+  shows "47 + 20 for trauma 2". The parts combine as base × daytime
+  multiplier + the trauma bonus + the age bonus. The tooltip has a "By
+  trauma" line. **Healing weapons:** a weapon's optional `healPerFight`
+  restores that much health to its wielder, up to their maximum, every
+  turn they fight with it (`healFromFighting`): each turn of a horde fight
+  at a location (before the weapon wears, so a breaking weapon still heals
+  once) and when they defend the base against an attack that gets past the
+  walls to the defenders. Red Rain (Flamethrower) restores 10; each heal is
+  logged ("Ann's Red Rain (Flamethrower) restored 10 health."). A
+  survivor at full health gets nothing, and the tooltip has a "Heals" line.
+  **Slow-needs weapons:** a weapon's optional `needsDrainMultiplier`
+  slows its wielder's hunger and thirst while it's _equipped_ (not just
+  carried): `needsDrain` in `src/sim/humans/weapons.ts`, used by
+  `applyNeeds`. Bird of Prey (Tomahawk) is 0.5: half as fast, the heat
+  wave's extra thirst included. Stats are whole numbers, so the saving is
+  shared out over turns (7 thirst a turn costs 3, 4, 3, 4…; 1 hunger a
+  turn costs 0, 1, 0, 1…): exactly half over time. The tooltip has a
+  "Needs" line. Damage is read through `damageAt(def, { turn, age,
+trauma })`; `damageContext(human, turn)` builds the context. Tier weights are
+  shared within each weapon type (`weaponWeightByTier`), so among one
+  type's weapons the tiers come up 4 : 3 : 2 : 1, and every weapon hits harder and lasts
   longer (damage × durability) than any of a lower tier of its type
   (content tests). Roughly: damage Tier 1 5–12 (firearms 12–22), Tier 2
   13–18 (firearms 27–32), Tier 3 20–25 (35–38), Tier 4 30–34 (40–45).

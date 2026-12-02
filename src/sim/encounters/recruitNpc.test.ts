@@ -195,6 +195,22 @@ describe('recruiting other survivors', () => {
       expect(intimidateChance(party).result).toBe(12); // 11 + Luck 1
     });
 
+    it('counts the 1st Amendment’s +40 Intimidate, but not Charm', () => {
+      const { game } = arrived('hostile');
+      const [a, b] = game.humans;
+      if (!a || !b) throw new Error('no humans');
+      const armed = {
+        ...withSkill(a, 'intimidate', 4),
+        inventory: [
+          { item: 'firstAmendment' as const, quantity: 1, durability: 90, equipped: true as const },
+        ],
+      };
+      expect(intimidateChance([armed, withSkill(b, 'intimidate', 11)]).result).toBe(
+        Math.min(100, 4 + 40 + 1),
+      ); // the armed one's 44 beats 11, plus Luck 1
+      expect(persuadeChance([withCharm(armed, 5)]).result).toBe(6);
+    });
+
     it('on a success they leave and nothing else happens', () => {
       const { locationId, quiet } = scare('few');
       const location = quiet.locations.find((l) => l.id === locationId);

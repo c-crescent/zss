@@ -1,4 +1,4 @@
-import { SKILL_IDS, SKILLS, type SkillId, type ZombieTierId } from '@/content';
+import { ITEMS, SKILL_IDS, SKILLS, type SkillId, type ZombieTierId } from '@/content';
 import { addItem, countItem, ensureEquipped, skillValue, statMax, type Human } from '../humans';
 import type { Location } from '../locations';
 import { missionProgress, whereabouts } from '../missions';
@@ -118,6 +118,21 @@ describe('looting', () => {
     expect(countItem(state.locations[0]?.hidden.items ?? [], 'cookbook')).toBe(3);
   });
 
+  it('takes a looted unique weapon out of the pool for good', () => {
+    const { game, locationId } = arrived('none');
+    const g: GameState = {
+      ...game,
+      locations: game.locations.map((l) =>
+        l.id === locationId
+          ? { ...l, hidden: { ...l.hidden, items: addItem([], 'heavensWill') } }
+          : l,
+      ),
+    };
+    const { state } = lootStack(g, locationId, 0, 'h1', 1);
+    expect(state.uniquesLooted).toEqual(['heavensWill']);
+    expect(lootStack(game, locationId, 0, 'h1', 1).state.uniquesLooted).toEqual([]); // not a unique
+  });
+
   it('only works for survivors who are on site', () => {
     const { game, locationId } = arrived('none');
     expect(canLoot(game, locationId, 0, 'h3', 1)).toMatch(/isn’t here/);
@@ -184,6 +199,48 @@ describe('formulas', () => {
     const armed = { ...carrying, inventory: ensureEquipped(carrying.inventory) }; // the pistol
     expect(fightScore(armed, 0)).toMatchObject({ result: 34, working: '30 + 4' });
     expect(partyFightScore([fighter, armed], 0).result).toBe(42);
+  });
+
+  it('doubles Galatine’s damage by day (morning, afternoon), not at evening or night', () => {
+    const s = withSkills(h, { meleeWeapons: 8 });
+    const knight = { ...s, inventory: ensureEquipped(addItem([], 'galatine')) };
+    // Turns 0–3: morning, afternoon, evening, night.
+    expect(fightScore(knight, 0)).toMatchObject({ result: 80, working: '36 × 2 + 8' });
+    expect(fightScore(knight, 1).result).toBe(80);
+    expect(fightScore(knight, 2)).toMatchObject({ result: 44, working: '36 + 8' });
+    expect(fightScore(knight, 3).result).toBe(Math.round(44 * 0.9)); // night's penalty, no boost
+  });
+
+  it('adds Lyudmila’s extra damage for the wielder’s age: +1 per 3 years, rounded down', () => {
+    const base = ITEMS.lyudmila.damage;
+    const rifle = (age: number) => ({
+      ...withSkills(h, { firearms: 4 }),
+      info: { ...h.info, age },
+      inventory: ensureEquipped(addItem([], 'lyudmila')),
+    });
+    expect(fightScore(rifle(18), 0)).toMatchObject({
+      result: base + 6 + 4,
+      working: `${base} + 6 for age 18 + 4`,
+    });
+    expect(fightScore(rifle(34), 0).result).toBe(base + 11 + 4);
+    expect(fightScore(rifle(65), 0).result).toBe(base + 21 + 4);
+    // Other weapons ignore age.
+    const crowbar = { ...rifle(65), inventory: ensureEquipped(addItem([], 'crowbar')) };
+    expect(fightScore(crowbar, 0).result).toBe(15 + skillValue(crowbar, 'meleeWeapons'));
+  });
+
+  it('adds 10 damage per trauma to Post-Trauma, and shows why', () => {
+    const base = ITEMS.postTrauma.damage;
+    const shooter = (trauma: number) => ({
+      ...withSkills(h, { firearms: 4 }),
+      stats: { ...h.stats, trauma },
+      inventory: ensureEquipped(addItem([], 'postTrauma')),
+    });
+    expect(fightScore(shooter(0), 0)).toMatchObject({ result: base + 4, working: `${base} + 4` });
+    expect(fightScore(shooter(3), 0)).toMatchObject({
+      result: base + 30 + 4,
+      working: `${base} + 30 for trauma 3 + 4`,
+    });
   });
 
   it('uses whichever weapon is equipped, even a weaker one', () => {
@@ -293,6 +350,20 @@ describe('luck', () => {
     expect(groupLuck([lucky(2), lucky(8)])).toMatchObject({ result: 5, working: '(2 + 8) ÷ 2' });
   });
 
+  it('counts Sharkha’s Stealth bonus in the alert chance', () => {
+    const quiet = lucky(5, { stealth: 1 });
+    const archer = {
+      ...quiet,
+      inventory: [
+        { item: 'sharkha' as const, quantity: 1, durability: 90, equipped: true as const },
+      ],
+    };
+    const without = alertChance('moderate', [quiet, quiet], 0).result;
+    expect(alertChance('moderate', [archer, quiet], 0).result).toBe(
+      without - ITEMS.sharkha.skillBonus.stealth / 2, // the average rises by half the bonus
+    );
+  });
+
   it('lowers the alert chance and raises the flee target by the group’s average Luck', () => {
     const group = [lucky(4, { stealth: 1 }), lucky(6, { stealth: 1 })]; // average 5
     expect(alertChance('moderate', group, 0).result).toBe(40 - 1 - 0 - 5);
@@ -306,6 +377,17 @@ describe('luck', () => {
   it('adds each survivor’s own Luck to their dodge, not the group’s', () => {
     expect(dodgeTarget(lucky(9, { reflexes: 4 }))).toMatchObject({ result: 13, working: '4 + 9' });
     expect(dodgeTarget(lucky(1, { reflexes: 4 })).result).toBe(5);
+  });
+
+  it('counts the wielder’s Heaven’s Will: +20 Luck for the group and their dodge', () => {
+    const wielding = (luck: number, skills: Partial<Record<SkillId, number>> = {}) => ({
+      ...lucky(luck, skills),
+      inventory: [
+        { item: 'heavensWill' as const, quantity: 1, durability: 140, equipped: true as const },
+      ],
+    });
+    expect(groupLuck([wielding(2), lucky(8)]).result).toBe(15); // (22 + 8) ÷ 2
+    expect(dodgeTarget(wielding(9, { reflexes: 4 })).result).toBe(33);
   });
 });
 
@@ -545,6 +627,24 @@ describe('weapon wear in fights', () => {
     // The horde took the crowbar's full score this turn.
     const threat = (game.missions[0]?.encounter?.threat ?? 0) - before;
     expect(next.missions[0]?.encounter?.threat).toBe(Math.max(0, threat));
+  });
+
+  it('restores 10 health to whoever fights with Red Rain, every turn, and logs it', () => {
+    const { game } = armed([{ item: 'redRain', quantity: 1, durability: 85 }]);
+    const hurt = {
+      ...game,
+      humans: game.humans.map((x) =>
+        x.id === 'h1' ? { ...x, stats: { ...x.stats, health: 30 } } : x,
+      ),
+    };
+    const next = resolveTurn(hurt);
+    expect(
+      next.log.some((e) => /Red Rain \(Flamethrower\) restored 10 health/.test(e.message)),
+    ).toBe(true);
+    // Only h1 carries it; the others' log lines don't mention it.
+    expect(next.log.filter((e) => /restored/.test(e.message))).toHaveLength(1);
+    // +10 for the fight, then at most the horde's hit lands.
+    expect(h1(next)?.stats.health).toBeGreaterThanOrEqual(30 + 10 - 100);
   });
 
   it('falls back to bare hands once every weapon is broken; bare hands never wear', () => {

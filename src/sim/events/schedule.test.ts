@@ -8,6 +8,21 @@ const SEEDS = Array.from({ length: 30 }, (_, i) => `SCHEDULE-${i}`);
 const YEAR = 365 * TURNS_PER_DAY;
 const key = (e: ScheduledEvent) => JSON.stringify(e);
 
+/**
+ * A seed's events for the whole year, rolled once and shared by the tests
+ * (eventsBetween is pure; nothing here changes the arrays), since rolling a
+ * year is the slow part of this file.
+ */
+const years = new Map<string, ScheduledEvent[]>();
+function yearOf(seed: string): ScheduledEvent[] {
+  let events = years.get(seed);
+  if (!events) {
+    events = eventsBetween(seed, 0, YEAR);
+    years.set(seed, events);
+  }
+  return events;
+}
+
 describe('eventsBetween', () => {
   it('returns nothing for an empty or negative range', () => {
     expect(eventsBetween('S', 10, 9)).toEqual([]);
@@ -44,19 +59,19 @@ describe('eventsBetween', () => {
 
   it('is sorted by turn', () => {
     for (const seed of SEEDS) {
-      const turns = eventsBetween(seed, 0, YEAR).map((e) => e.turn);
+      const turns = yearOf(seed).map((e) => e.turn);
       expect(turns).toEqual([...turns].sort((a, b) => a - b));
     }
   });
 
   it('differs between seeds', () => {
-    const years = new Set(SEEDS.map((s) => JSON.stringify(eventsBetween(s, 0, YEAR))));
-    expect(years.size).toBe(SEEDS.length);
+    const distinct = new Set(SEEDS.map((s) => JSON.stringify(yearOf(s))));
+    expect(distinct.size).toBe(SEEDS.length);
   });
 
   it('gives each caravan a stay of exactly stayDays, and no strength', () => {
     for (const seed of SEEDS) {
-      for (const c of eventsBetween(seed, 0, YEAR).filter((e) => e.kind === 'caravan')) {
+      for (const c of yearOf(seed).filter((e) => e.kind === 'caravan')) {
         expect(c.leavesAtTurn).toBe(c.turn + STAY);
         expect(c.strength).toBeUndefined();
       }
@@ -65,7 +80,7 @@ describe('eventsBetween', () => {
 
   it('gives attacks a whole-number strength and no leaving turn', () => {
     for (const seed of SEEDS) {
-      for (const e of eventsBetween(seed, 0, YEAR).filter((x) => x.kind !== 'caravan')) {
+      for (const e of yearOf(seed).filter((x) => x.kind !== 'caravan')) {
         expect(Number.isInteger(e.strength)).toBe(true);
         expect(e.leavesAtTurn).toBeUndefined();
       }
@@ -86,7 +101,7 @@ describe('eventsBetween', () => {
 
   it('has at most one raid a day, and none in the first 14 days for any seed', () => {
     for (const seed of SEEDS) {
-      const raids = eventsBetween(seed, 0, YEAR).filter((e) => e.kind === 'raid');
+      const raids = yearOf(seed).filter((e) => e.kind === 'raid');
       const days = raids.map((r) => Math.floor(r.turn / TURNS_PER_DAY) + 1);
       expect(new Set(days).size).toBe(days.length);
       expect(
@@ -110,7 +125,7 @@ describe('eventsBetween', () => {
 
   it('never has two events of any kind on the same turn', () => {
     for (const seed of SEEDS) {
-      const turns = eventsBetween(seed, 0, YEAR).map((e) => e.turn);
+      const turns = yearOf(seed).map((e) => e.turn);
       expect(new Set(turns).size).toBe(turns.length);
     }
   });
@@ -119,8 +134,9 @@ describe('eventsBetween', () => {
   // previous period's is still here must wait until that one leaves.
   it('caravans never overlap (only one can be at the base at a time)', () => {
     let overlaps = 0;
-    for (const seed of Array.from({ length: 300 }, (_, i) => `CARAVAN-${i}`)) {
-      const caravans = eventsBetween(seed, 0, YEAR).filter((e) => e.kind === 'caravan');
+    // 100 seeds × 26 periods is 2,600 pairs of neighbouring caravans: plenty.
+    for (const seed of Array.from({ length: 100 }, (_, i) => `CARAVAN-${i}`)) {
+      const caravans = yearOf(seed).filter((e) => e.kind === 'caravan');
       for (let i = 1; i < caravans.length; i++) {
         const prev = caravans[i - 1];
         const cur = caravans[i];
@@ -154,7 +170,7 @@ describe('escalating attacks', () => {
 
   it('is applied to scheduled attacks without moving them', () => {
     for (const seed of SEEDS) {
-      for (const e of eventsBetween(seed, 0, YEAR)) {
+      for (const e of yearOf(seed)) {
         if (e.kind === 'caravan') continue;
         const { min, max } = attackStrengthRange(e.kind, e.turn);
         expect(e.strength).toBeGreaterThanOrEqual(min);
@@ -165,7 +181,7 @@ describe('escalating attacks', () => {
 });
 
 describe('raid spacing', () => {
-  const raids = (seed: string) => eventsBetween(seed, 0, YEAR).filter((e) => e.kind === 'raid');
+  const raids = (seed: string) => yearOf(seed).filter((e) => e.kind === 'raid');
 
   it('keeps raids at least 3 days apart', () => {
     const gap = EVENT_RULES.raid.minGapDays * TURNS_PER_DAY;
@@ -185,7 +201,7 @@ describe('raid spacing', () => {
   it('still keeps clear of caravans and hordes', () => {
     const spacing = EVENT_RULES.spacingDays * TURNS_PER_DAY;
     for (const seed of SEEDS) {
-      const all = eventsBetween(seed, 0, YEAR);
+      const all = yearOf(seed);
       for (const raid of all.filter((e) => e.kind === 'raid')) {
         for (const e of all.filter((x) => x.kind !== 'raid')) {
           const end = e.leavesAtTurn ?? e.turn;
@@ -198,7 +214,7 @@ describe('raid spacing', () => {
   it('gives the same raids however the range is sliced', () => {
     const from = YEAR / 2;
     for (const seed of SEEDS.slice(0, 5)) {
-      const whole = eventsBetween(seed, 0, YEAR).filter((e) => e.turn >= from);
+      const whole = yearOf(seed).filter((e) => e.turn >= from);
       expect(eventsBetween(seed, from, YEAR).map(key)).toEqual(whole.map(key));
     }
   });

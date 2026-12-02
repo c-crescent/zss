@@ -380,3 +380,37 @@ describe('SurvivorCard rest button', () => {
     expect(within(card).queryByRole('button', { name: /^Rest/ })).toBeNull();
   });
 });
+
+describe('SurvivorCard Luck from a weapon', () => {
+  it('shows Luck with the equipped weapon’s bonus, highlighted', () => {
+    const base = human.attributes.luck;
+    renderCard({
+      ...human,
+      inventory: [{ item: 'heavensWill', quantity: 1, durability: 140, equipped: true }],
+    });
+    const luck = screen.getByTestId('attribute-luck');
+    expect(luck).toHaveTextContent(String(base + 20));
+    expect(luck).toHaveClass('text-success');
+  });
+
+  it('shows plain Luck without such a weapon', () => {
+    renderCard();
+    const luck = screen.getByTestId('attribute-luck');
+    expect(luck).toHaveTextContent(String(human.attributes.luck));
+    expect(luck).not.toHaveClass('text-success');
+  });
+});
+
+describe('SurvivorCard Stealth from a weapon', () => {
+  it('shows Stealth with Sharkha’s bonus, highlighted', () => {
+    renderCard({
+      ...human,
+      inventory: [{ item: 'sharkha', quantity: 1, durability: 90, equipped: true }],
+    });
+    const stealth = screen.getByTestId('skill-stealth');
+    expect(stealth).toHaveTextContent(
+      String(Math.min(100, skillValue(human, 'stealth') + ITEMS.sharkha.skillBonus.stealth)),
+    );
+    expect(stealth).toHaveClass('text-success');
+  });
+});

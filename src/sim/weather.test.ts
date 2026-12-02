@@ -134,6 +134,25 @@ describe('heat wave', () => {
     const mild = run();
     expect(thirst(mild) - thirst(resolveTurn(mild))).toBe(SURVIVAL_RULES.thirstPerTurn);
   });
+
+  it('is halved too for someone holding Bird of Prey: 9 thirst over two turns is 4 then 5', () => {
+    const thirst = (g: GameState) => g.humans.find((h) => h.id === 'h1')?.stats.thirst ?? 0;
+    const hot = run('WEATHER', 'heatWave', 5);
+    const armed: GameState = {
+      ...hot,
+      humans: hot.humans.map((h) =>
+        h.id === 'h1'
+          ? {
+              ...h,
+              inventory: [{ item: 'birdOfPrey', quantity: 1, durability: 70, equipped: true }],
+            }
+          : h,
+      ),
+    };
+    const one = resolveTurn(armed);
+    const two = resolveTurn(one);
+    expect([thirst(armed) - thirst(one), thirst(one) - thirst(two)]).toEqual([4, 5]);
+  });
 });
 
 describe('watchtower warnings', () => {

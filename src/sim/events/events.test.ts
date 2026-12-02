@@ -153,6 +153,29 @@ describe('horde attacks and raids', () => {
     expect(game.humans).toHaveLength(3);
   });
 
+  it('restore 10 health to a defender fighting with Red Rain', () => {
+    const h = first('ATTACK', 'horde');
+    const start = onlyHome(justBefore('ATTACK', h.turn, 0), ['h1']);
+    const rain = {
+      ...start,
+      humans: start.humans.map((x) =>
+        x.id === 'h1'
+          ? {
+              ...x,
+              inventory: [
+                { item: 'redRain' as const, quantity: 1, durability: 85, equipped: true as const },
+              ],
+              stats: { ...x.stats, health: 30 },
+            }
+          : x,
+      ),
+    };
+    const game = resolveTurn(rain);
+    expect(
+      game.log.some((e) => /Red Rain \(Flamethrower\) restored 10 health/.test(e.message)),
+    ).toBe(true);
+  });
+
   it('then wear the defenders’ weapons, spread evenly', () => {
     // Find a seed where two crowbar-armed defenders leave at least 6 to spare.
     for (let i = 0; i < 50; i++) {

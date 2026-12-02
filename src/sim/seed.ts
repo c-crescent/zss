@@ -93,4 +93,6 @@ export const STREAMS = {
   weather: 'weather',
   /** A scout's Awareness rolls: one sub-stream per mission, `awareness/m3-loc-scout`. */
   awareness: 'awareness',
+  /** Special locations (big caches): one sub-stream per week, `special/week3`. */
+  special: 'special',
 } as const;

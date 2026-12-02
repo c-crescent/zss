@@ -1,5 +1,5 @@
-import { ATTRIBUTES, SKILLS } from '@/content';
-import { skillValue, type Human } from '@/sim';
+import { ATTRIBUTES, ITEMS, SKILLS } from '@/content';
+import { effectiveSkill, equippedWeapon, skillValue, type Human } from '@/sim';
 import { sortSkills } from '../../sortSkills';
 import { Tip } from '../Tip';
 
@@ -10,6 +10,10 @@ export function SkillList({ human }: { human: Human }) {
       {sortSkills(human).map((id) => {
         const skill = SKILLS[id];
         const trained = human.trainedSkills[id];
+        // A skill counts the equipped weapon's bonus (e.g. Sharkha, 1st Amendment).
+        const value = effectiveSkill(human, id);
+        const bonus = value - skillValue(human, id);
+        const weapon = equippedWeapon(human);
         return (
           <li key={id} className="flex break-inside-avoid justify-between">
             <Tip
@@ -19,6 +23,7 @@ export function SkillList({ human }: { human: Human }) {
                   <p className="mt-1 text-muted">
                     {ATTRIBUTES[skill.attribute].name} {human.attributes[skill.attribute]} +{' '}
                     {trained} trained
+                    {bonus > 0 && weapon && ` + ${bonus} from their ${ITEMS[weapon.item].name}`}
                   </p>
                 </>
               }
@@ -27,8 +32,11 @@ export function SkillList({ human }: { human: Human }) {
                 {skill.name}
               </span>
             </Tip>
-            <span className={`tabular-nums ${trained > 0 ? 'text-ink' : 'text-faint'}`}>
-              {skillValue(human, id)}
+            <span
+              className={`tabular-nums ${bonus > 0 ? 'text-success' : trained > 0 ? 'text-ink' : 'text-faint'}`}
+              data-testid={`skill-${id}`}
+            >
+              {value}
             </span>
           </li>
         );

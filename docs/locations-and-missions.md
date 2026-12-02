@@ -57,6 +57,31 @@ changes.
   up to 4 + 2 = 6; vehicles have `weightRaisesMax: false` and stay at 1.
   Edit the numbers by hand to rebalance; changing them changes what every
   existing seed generates.
+- **Special locations** (`src/sim/locations/special.ts`; rules and caches in
+  `src/content/locations/special.ts`): big caches of one kind of item, on
+  top of the 10 normal locations. From week 2, the weekly reroll has a 50%
+  chance (`special/week<n>` stream: the chance, the cache, the distance,
+  the horde, the amount, then each item) of one, id `w<week>-special`. It's
+  3–5 turns away and has Many, Excessive or Overwhelming zombies (both by
+  the week's usual weights above those floors), so never another survivor,
+  and lasts its week. A kept one (a mission there) doesn't take a normal
+  location's place. Until scouted it's called "Unknown Place" (numbered if
+  one is already on the map), with `type` null and its item categories
+  shown as "Unknown" (`shownCategories`); scouting, or arriving on a visit,
+  runs `revealLocation`: scouted, and renamed after its cache (log lines
+  written before keep "Unknown Place"). Caches, one picked at random:
+  Builders’ Depot (60–100 materials, 5:3:1:1), Armory (8–12 weapons, Tiers
+  2–4 at 40:30:20 within each type, never Tier 1; then one roll
+  (`uniqueChance`, scaling with how many uniques are left: 50% with all 9,
+  down in a straight line to 10% with one, and 10% with none) that one of
+  them is a unique Tier 5 instead, picked from
+  those not looted this run nor lying elsewhere on the map
+  (`unavailableUniques`), or a random Tier 4 weapon once none are left;
+  never more than one), Field Hospital (15–25 medicine),
+  Ration Depot (30–50 food), Supply Bunker (20–30 Gas Cans and weapon
+  supplies) and Abandoned Library (8–12 skill items). Its card has a violet
+  border (`border-special`, `--color-special`) before and after scouting;
+  visiting (blue) and an alerted horde (red) still show over it.
 - **Missions** (`src/sim/missions/`): the player assigns survivors with a
   location's + during a turn; these are `MissionOrder`s held in the store
   (not saved) and passed to `resolveTurn(state, orders)`, which starts them.

@@ -17,7 +17,7 @@ line here, for a new system).
 - [survival.md](docs/survival.md): Needs each turn, eating, drinking and medicine, deaths, game over.
 - [items.md](docs/items.md): Item categories, starting kits, stacks, equipped weapons, repairs, moving items, encumbrance.
 - [base.md](docs/base.md): Base storage, Static Defence and fortification, facilities, construction, cooking and Workshop crafting.
-- [locations-and-missions.md](docs/locations-and-missions.md): The weekly map, scouting, missions, vehicles, visits.
+- [locations-and-missions.md](docs/locations-and-missions.md): The weekly map, special locations, scouting, missions, vehicles, visits.
 - [encounters.md](docs/encounters.md): Looting, alerts, horde fights, teamwork and Luck, other survivors (NPCs).
 - [events.md](docs/events.md): Caravans, horde attacks, raids, the Watchtower, trading.
 - [weather.md](docs/weather.md): Random weather (rain, heat waves): when it comes, what it does, the badge by the clock.
@@ -142,6 +142,11 @@ old save.
   `vite.config.ts`), so they must not rely on module-level state or `vi.mock`.
   Test behaviour over many turns too, not just one step
   (e.g. play 50 turns and check determinism or invariants).
+- Keep sim tests fast: when many tests read the same expensive generated data
+  (a year of events, hundreds of seeds' locations or survivors), build it once
+  in a module-level cache (see `yearOf` in `src/sim/events/schedule.test.ts`)
+  instead of in every test; only do that for tests that don't change it, and
+  keep determinism tests calling the generator directly.
 - UI tests need `// @vitest-environment jsdom` on the first line, plus
   `import 'fake-indexeddb/auto'` if the code touches saves.
 - Query UI by role and visible text first; use `data-testid` only for values
@@ -157,7 +162,7 @@ old save.
   `@theme` in `src/index.css` (`bg-surface`, `bg-panel`, `bg-raised`,
   `border-line`, `text-ink`, `text-muted`, `text-faint`, `text-accent`,
   `text-success`, `text-warn`, `text-danger`, `bg-blood`, `bg-slot-*`, `bg-scrim`,
-  `text-tier-*`). Never use raw colours or Tailwind's
+  `text-tier-*`, `border-special`). Never use raw colours or Tailwind's
   stock palette (`blue-500`, `white`) in components; add a token instead. Text on
   an accent background uses `text-accent-ink`.
 - Tailwind only finds complete class names in the source. Never build them by

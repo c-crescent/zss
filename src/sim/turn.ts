@@ -20,6 +20,7 @@ import { activitiesNow, applyNeeds, lookAfterThemselves, stressFromLowNeeds } fr
 import { advanceMissions, driveVehicles, startMissions, type MissionOrder } from './missions';
 import { withRest } from './rest';
 import { createRng } from './rng';
+import { selfRepairWeapons } from './selfRepair';
 import { spoilFood } from './spoilage';
 import { runWeather } from './weather';
 import type { HumanId } from './humans';
@@ -69,6 +70,7 @@ export function resolveTurn(
     stressFromLowNeeds(draft);
     removeDead(draft);
     bondTogether(draft); // time together brings people closer
+    selfRepairWeapons(draft); // self-mending weapons get durability back
 
     // 2. The clock moves on
     draft.rng = rng.state();

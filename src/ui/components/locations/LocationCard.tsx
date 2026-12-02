@@ -4,7 +4,8 @@ import {
   activeVisitAt,
   fullName,
   hasSignsOfSurvivors,
-  itemCategories,
+  isSpecial,
+  shownCategories,
   missionProgress,
   type Location,
 } from '@/sim';
@@ -19,7 +20,10 @@ import { LocationPanel } from '../visit/LocationPanel';
 import { AssignSlot } from './AssignSlot';
 
 // Full class names so Tailwind can find them.
-/** Card border: matches the heading's label, except blue while a group is visiting. */
+/**
+ * Card border: matches the heading's label, except violet for a special
+ * location, blue while a group is visiting, red while a horde is alerted.
+ */
 const BORDER = {
   unscouted: 'border-line',
   scouted: 'border-success',
@@ -27,6 +31,8 @@ const BORDER = {
   visiting: 'border-accent',
   // A horde is alerted here.
   alert: 'border-blood shadow-[0_0_14px] shadow-blood/40',
+  // A special location (a big cache), before and after scouting.
+  special: 'border-special',
 } as const;
 const HEADING_TONE = { unscouted: '', scouted: 'text-success', empty: 'text-warn' } as const;
 
@@ -42,7 +48,10 @@ export function LocationCard({ location }: { location: Location }) {
     ? 'alert'
     : missions.some((m) => m.kind === 'visit')
       ? 'visiting'
-      : status;
+      : isSpecial(location)
+        ? 'special'
+        : status;
+  const categories = shownCategories(location);
 
   return (
     <article
@@ -77,11 +86,16 @@ export function LocationCard({ location }: { location: Location }) {
         </>
       )}
       <ul className="mt-2 flex flex-wrap gap-1" aria-label="Resources">
-        {itemCategories(location).map((c) => (
-          <li key={c} className="rounded bg-raised px-1.5 py-0.5 text-xs text-muted">
-            {ITEM_CATEGORIES[c].name}
-          </li>
-        ))}
+        {categories ? (
+          categories.map((c) => (
+            <li key={c} className="rounded bg-raised px-1.5 py-0.5 text-xs text-muted">
+              {ITEM_CATEGORIES[c].name}
+            </li>
+          ))
+        ) : (
+          // A special location keeps what it holds to itself until scouted.
+          <li className="rounded bg-raised px-1.5 py-0.5 text-xs text-faint">Unknown</li>
+        )}
       </ul>
       {/* Only known once scouted, like the rest of the hidden details. */}
       {location.scouted && hasSignsOfSurvivors(location) && (

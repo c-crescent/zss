@@ -2,6 +2,7 @@ import { MISSION_KINDS } from '@/content';
 import type { HumanId } from '../humans';
 import type { GameState } from '../state';
 import type { Mission, MissionOrder } from './mission';
+import { revealLocation, takenNames } from '../locations';
 import { scoutNoticesMore } from './awareness';
 import { canAssign } from './orders';
 import { missionSchedule, totalTurns } from './schedule';
@@ -64,7 +65,7 @@ export function advanceMissions(draft: GameState): HumanId[] {
     if (total !== null) {
       if (done >= total) {
         if (mission.kind === 'scout') {
-          location.scouted = true;
+          revealLocation(location, takenNames(draft));
           scoutNoticesMore(draft, mission, location); // a sharp-eyed scout finds extra
         }
         finish(mission);
@@ -73,7 +74,7 @@ export function advanceMissions(draft: GameState): HumanId[] {
     }
 
     // Open-ended stay (visits)
-    if (done >= schedule.outbound) location.scouted = true; // arrived
+    if (done >= schedule.outbound) revealLocation(location, takenNames(draft)); // arrived
     const left = mission.leftSiteAtTurn;
     if (left !== undefined && draft.turnsElapsed - left + 1 >= schedule.return) {
       finish(mission);
