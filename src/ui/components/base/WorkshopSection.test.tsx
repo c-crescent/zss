@@ -50,7 +50,7 @@ describe('WorkshopSection', () => {
     fireEvent.change(within(dialog).getByRole('combobox', { name: 'Crafter' }), {
       target: { value: h1.id },
     });
-    expect(within(dialog).getByTestId('craft-summary')).toHaveTextContent(/Ammo ×2: ready in/);
+    expect(within(dialog).getByTestId('craft-summary')).toHaveTextContent(/Ammo ×6: ready in/);
     fireEvent.click(craft);
 
     const after = useGameStore.getState().game;
@@ -60,7 +60,7 @@ describe('WorkshopSection', () => {
       countItem(game.baseInventory, 'machineParts') - 2,
     );
     expect(screen.queryByRole('dialog', { name: 'Workshop' })).not.toBeInTheDocument();
-    expect(section).toHaveTextContent(/is crafting Ammo ×2/);
+    expect(section).toHaveTextContent(/is crafting Ammo ×6/);
   });
 
   it('cancels a craft, giving the materials back', async () => {

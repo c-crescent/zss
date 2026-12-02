@@ -50,9 +50,9 @@ export const WORKSHOP_RULES = {
   ],
   /** Weapon supplies, cheapest first. */
   supplies: {
-    whetstone: { cost: { wood: 1, components: 1 }, turns: 1, makes: 2 },
-    projectiles: { cost: { wood: 2, components: 2 }, turns: 1, makes: 2 },
-    ammo: { cost: { components: 2, machineParts: 2, electronicParts: 1 }, turns: 1, makes: 2 },
+    whetstone: { cost: { wood: 1, components: 1 }, turns: 1, makes: 4 },
+    projectiles: { cost: { wood: 2, components: 2 }, turns: 1, makes: 4 },
+    ammo: { cost: { components: 2, machineParts: 2, electronicParts: 1 }, turns: 1, makes: 6 },
   },
 } as const satisfies {
   facility: FacilityId;

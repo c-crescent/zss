@@ -238,10 +238,10 @@ changes.
   Tier 1 2 Wood, 1 Components, 1 turn; Tier 2 3 Wood, 3 Components,
   1 Machine Parts, 2 turns; Tier 3 4 Wood, 4 Components, 2 Machine Parts,
   1 Electronic Parts, 3 turns; Tier 4 4 Wood, 6 Components, 4 Machine
-  Parts, 2 Electronic Parts, 4 turns. **Supplies**, 2 per craft,
-  1 turn: Whetstone cheap (1 Wood, 1 Components), Projectiles medium (2 Wood,
-  2 Components), Ammo expensive (2 Components, 2 Machine Parts, 1 Electronic
-  Parts). `startCrafting` (instant; `canStartCrafting` needs the Workshop, no
+  Parts, 2 Electronic Parts, 4 turns. **Supplies**, 1 turn each:
+  Whetstone cheap (1 Wood, 1 Components, makes 4), Projectiles medium (2 Wood,
+  2 Components, makes 4), Ammo expensive (2 Components, 2 Machine Parts, 1
+  Electronic Parts, makes 6). `startCrafting` (instant; `canStartCrafting` needs the Workshop, no
   job already, a crafter at the base who isn't building, cooking or training,
   and the materials) uses the materials like a build (base first, then
   survivors at the base) and records them in `spent`; `cancelCrafting`
