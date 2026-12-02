@@ -16,7 +16,17 @@ changes.
   each day has a 10% chance of a raid (dropped if within a day of a
   caravan's stay or a horde, or less than `raid.minGapDays` (3) after an earlier raid). `runEvents()` (start-of-turn phase, after the
   clock moves on) handles arrivals: a caravan sets `GameState.caravan`
-  (goods from `caravanStock()`, stream `events/caravan/<turn>`) and leaves
+  (goods from `caravanStock()`, stream `events/caravan/<turn>`: 10–20
+  different items, each line's category by `EVENT_RULES.caravan.categories`
+  (material 4, consumable 4, weapon 4, medicine 3, food 3, vehicle 1; a
+  category with no different items left drops out), then the item by
+  `itemFindWeight` (`src/sim/findWeight.ts`, as in location loot), then 1–5
+  of it (weapons and vehicles 1; materials 10–30,
+  `caravan.materialQuantity`). About 15 lines worth $4,700 on average:
+  57 materials (17 Wood, 16 Components, 12 each of the Parts: with only 4 to
+  choose from, most caravans carry most of them), 4.5 fuel and weapon supplies, 5 skill
+  items, 7 medicine, 7 food, 3 weapons (40/30/20/10% by tier) and a
+  vehicle 84% of the time) and leaves
   after its stay; a horde (50–150) or raid (10–50, before growth) hits the base: its
   strength comes off the base's Static Defence first (that loss stays until
   it's repaired; see [base.md](base.md)),

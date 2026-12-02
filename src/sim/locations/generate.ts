@@ -12,14 +12,13 @@ import {
   ZOMBIE_TIERS,
   categoryMax,
   categoryWeight,
-  itemDef,
   typeCategories,
-  type ItemId,
   type ItemCategoryId,
   type LocationTypeId,
   type ZombieTierId,
 } from '@/content';
-import { addItem, fullName, generateHuman, weaponFindWeight, type InventoryStack } from '../humans';
+import { itemFindWeight } from '../findWeight';
+import { addItem, fullName, generateHuman, type InventoryStack } from '../humans';
 import { distanceWeight, zombieWeight } from './difficulty';
 import { createRng, type Rng } from '../rng';
 import { deriveSeed, STREAMS } from '../seed';
@@ -143,23 +142,12 @@ function rollItems(
       // Food starts its shelf life when the week begins.
       const item =
         category === 'material' || category === 'consumable' || category === 'weapon'
-          ? rng.pickWeighted(options, findWeight)
+          ? rng.pickWeighted(options, itemFindWeight)
           : rng.pick(options);
       items = addItem(items, item, 1, turn);
     }
   }
   return items;
-}
-
-/**
- * How often an item is rolled, relative to others of its category: its
- * `findWeight` (default 1); a weapon's comes from its tier (weaponFindWeight).
- */
-function findWeight(item: ItemId): number {
-  const def = itemDef(item);
-  if (def.category === 'material') return def.findWeight;
-  if (def.category === 'consumable') return def.findWeight ?? 1;
-  return weaponFindWeight(item);
 }
 
 /** GameState.turnsElapsed on the first morning of `week`. */

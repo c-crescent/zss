@@ -1,6 +1,6 @@
-import { EVENT_RULES } from '@/content';
+import { EVENT_RULES, ITEMS, type ItemId } from '@/content';
 import { fightScore } from '../encounters';
-import { addItem, countItem } from '../humans';
+import { addItem, countItem, weaponTier } from '../humans';
 import { humansAtBase } from '../transfer';
 import { newGame } from '../newGame';
 import type { GameState } from '../state';
@@ -404,5 +404,43 @@ describe('trading', () => {
 
   it('rolls the same goods for the same caravan', () => {
     expect(caravanStock('GOODS', 20)).toEqual(caravanStock('GOODS', 20));
+  });
+});
+
+describe('caravan stock', () => {
+  const stocks = Array.from({ length: 400 }, (_, i) => caravanStock(`CARAVAN-${i}`, 20));
+
+  it('brings 10–20 different items, each 1–5 (weapons and vehicles 1, materials 10–30)', () => {
+    for (const stock of stocks) {
+      expect(stock.length).toBeGreaterThanOrEqual(10);
+      expect(stock.length).toBeLessThanOrEqual(20);
+      expect(new Set(stock.map((s) => s.item)).size).toBe(stock.length);
+      for (const s of stock) {
+        const { category } = ITEMS[s.item];
+        const [min, max] =
+          category === 'material'
+            ? [10, 30]
+            : ['weapon', 'vehicle'].includes(category)
+              ? [1, 1]
+              : [1, 5];
+        expect(s.quantity).toBeGreaterThanOrEqual(min);
+        expect(s.quantity).toBeLessThanOrEqual(max);
+      }
+    }
+  });
+
+  it('follows the category weights, and weights items as location loot does', () => {
+    const lines = (test: (id: ItemId) => boolean) =>
+      stocks.flat().filter((s) => test(s.item)).length;
+    const of = (c: string) => lines((id) => ITEMS[id].category === c);
+    // Weapons 4 against food 3 and vehicles 1.
+    expect(of('weapon')).toBeGreaterThan(of('food'));
+    expect(of('food')).toBeGreaterThan(2 * of('vehicle'));
+    // Materials: Wood (5) turns up more than Electronic Parts (1).
+    expect(lines((id) => id === 'wood')).toBeGreaterThan(lines((id) => id === 'electronicParts'));
+    // Weapons mostly Tier 1, Tier 4 rarest.
+    const tier = (t: number) => lines((id) => weaponTier(id) === t);
+    expect(tier(1)).toBeGreaterThan(tier(2));
+    expect(tier(2)).toBeGreaterThan(tier(4));
   });
 });

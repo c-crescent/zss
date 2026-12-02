@@ -1,16 +1,24 @@
-import { EVENT_KINDS, EVENT_RULES, FINDABLE_ITEM_IDS, ITEMS, type FacilityId } from '@/content';
+import {
+  EVENT_KINDS,
+  EVENT_RULES,
+  FINDABLE_ITEM_IDS,
+  ITEM_CATEGORY_IDS,
+  ITEMS,
+  type FacilityId,
+  type ItemCategoryId,
+} from '@/content';
 import {
   addItem,
   ensureEquipped,
   equippedWeapon,
   fullName,
   maxTrauma,
-  weaponFindWeight,
   type InventoryStack,
 } from '../humans';
 import { staticDefenceMax } from '../base';
 import { removeDead, turnsSurvived } from '../deaths';
 import { fightScore } from '../encounters';
+import { itemFindWeight } from '../findWeight';
 import { humansAtBase } from '../transfer';
 import { addLog } from '../log';
 import { whereabouts } from '../missions';
@@ -62,20 +70,34 @@ export function watchtowerRange(state: Pick<GameState, 'weather' | 'turnsElapsed
   return warningTurns(state, EVENT_RULES.warning.turnsAhead);
 }
 
-/** A caravan's goods: a few different items, rolled from its own stream. */
+/**
+ * A caravan's goods, rolled from its own stream: EVENT_RULES.caravan.stock
+ * different items. For each, a category by the caravan's category weights
+ * (among those it still has different items for), then an item of it by
+ * itemFindWeight (as in location loot), then how many (materials in bulk).
+ */
 export function caravanStock(seed: string, arrivedAtTurn: number): InventoryStack[] {
   const rng = createRng(deriveSeed(seed, `${STREAMS.events}/caravan/${arrivedAtTurn}`));
   const { stock, quantity } = EVENT_RULES.caravan;
+  const weights: Partial<Record<ItemCategoryId, number>> = EVENT_RULES.caravan.categories;
+  const weight = (c: ItemCategoryId) => weights[c] ?? 0;
   const pool = [...FINDABLE_ITEM_IDS];
   let goods: InventoryStack[] = [];
   const count = rng.int(stock.min, stock.max);
-  for (let i = 0; i < count && pool.length > 0; i++) {
-    // Weapons by tier (mostly Tier 1); weapons as a whole as likely as before.
-    const item = rng.pickWeighted(pool, weaponFindWeight);
+  for (let i = 0; i < count; i++) {
+    const open = ITEM_CATEGORY_IDS.filter(
+      (c) => weight(c) > 0 && pool.some((id) => ITEMS[id].category === c),
+    );
+    if (open.length === 0) break;
+    const category = rng.pickWeighted(open, weight);
+    const item = rng.pickWeighted(
+      pool.filter((id) => ITEMS[id].category === category),
+      itemFindWeight,
+    );
     pool.splice(pool.indexOf(item), 1);
-    const { category } = ITEMS[item];
     const single = category === 'weapon' || category === 'vehicle';
-    goods = addItem(goods, item, single ? 1 : rng.int(quantity.min, quantity.max), arrivedAtTurn);
+    const range = category === 'material' ? EVENT_RULES.caravan.materialQuantity : quantity;
+    goods = addItem(goods, item, single ? 1 : rng.int(range.min, range.max), arrivedAtTurn);
   }
   return goods;
 }

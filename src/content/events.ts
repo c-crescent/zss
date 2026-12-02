@@ -19,9 +19,19 @@ export const EVENT_RULES = {
     /** How long a caravan stays at the base. */
     stayDays: 3,
     /** How many different items it brings to sell. */
-    stock: { min: 5, max: 10 },
-    /** How many of each (weapons and vehicles: always 1). */
+    stock: { min: 10, max: 20 },
+    /**
+     * Weights: how likely each item it brings is to be of each category
+     * (relative; a category it has run out of different items for drops
+     * out). Within a category items are weighted as in location loot:
+     * materials by `findWeight` (Wood most), consumables half fuel and
+     * weapon supplies, weapons by tier (see src/sim/findWeight.ts).
+     */
+    categories: { material: 4, consumable: 4, weapon: 4, medicine: 3, food: 3, vehicle: 1 },
+    /** How many of each (weapons and vehicles: always 1; materials: `materialQuantity`). */
     quantity: { min: 1, max: 5 },
+    /** How many of each material: in bulk, since materials are what the base runs short of. */
+    materialQuantity: { min: 10, max: 30 },
     /**
      * Each point of Barter (the best of everyone at the base) takes this much
      * off the caravan's asking price: 0.005 = 0.5% a point (Barter 40 → 20% off; the most, 100 → 50%).

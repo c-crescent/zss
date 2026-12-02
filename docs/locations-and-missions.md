@@ -50,7 +50,7 @@ changes.
   facilities use. Consumables too: the Gas Can, Whetstone, Projectiles and
   Ammo have `findWeight` 4 and each skill item the default 1, so supplies
   are about half (16/31) of the consumables found. Every other category's
-  items are equally likely (and caravans pick their goods unweighted). The maximum is the
+  items are equally likely (caravans weight their goods the same way, see [events.md](events.md)). The maximum is the
   category's `maxPerLocation` (`src/content/items/categories.ts`: food 4,
   material 20, medicine 4, weapon 2, consumable 2, vehicle 1) plus the type's
   weight for it, so a Supermarket has up to 4 + 11 = 15 food and a Pharmacy
