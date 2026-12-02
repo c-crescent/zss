@@ -3,10 +3,11 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useState } from 'react';
 import { FACILITIES, ITEMS, type ConstructionMaterial } from '@/content';
 import {
-  buildTime,
   builderOf,
   canAssignBuilder,
+  constructionTime,
   constructionTurnsLeft,
+  demolitionRefund,
   fullName,
   repairStalledBy,
   sortForJob,
@@ -20,7 +21,7 @@ import { BusyMark } from '../survivors/BusyMark';
 import { SurvivorName } from '../survivors/SurvivorName';
 
 /**
- * One facility being built: its builder (pick one with +; only one at a
+ * One facility being built, upgraded, repaired or demolished: its builder (pick one with +; only one at a
  * time), time left, and a red × to cancel it (with a confirm prompt).
  */
 export function ConstructionItem({ construction }: { construction: Construction }) {
@@ -33,16 +34,19 @@ export function ConstructionItem({ construction }: { construction: Construction 
 
   const def = FACILITIES[construction.facility];
   const repair = construction.repair === true;
-  const upgrade = !repair && construction.toLevel > 1;
-  const verb = repair ? 'repairing' : 'building';
+  const demolish = construction.demolish === true;
+  const upgrade = !repair && !demolish && construction.toLevel > 1;
+  const verb = repair ? 'repairing' : demolish ? 'demolishing' : 'building';
   const builder = builderOf(game, construction);
   const left = constructionTurnsLeft(game, construction);
   // A repair with no materials at the base stands still, whoever builds it.
   const stalled = repair ? repairStalledBy(game) : null;
-  const time = buildTime(construction.facility, builder, construction.toLevel);
-  const refund = (Object.entries(construction.spent) as [ConstructionMaterial, number][])
-    .map(([m, n]) => `${n} ${ITEMS[m].name}`)
-    .join(', ');
+  const time = constructionTime(construction, builder);
+  const materialText = (m: Partial<Record<ConstructionMaterial, number>>) =>
+    (Object.entries(m) as [ConstructionMaterial, number][])
+      .map(([id, n]) => `${n} ${ITEMS[id].name}`)
+      .join(', ') || 'nothing';
+  const refund = materialText(construction.spent);
   // Anyone who could build it once taken off their other job (a busy one is marked *);
   // free survivors first, then the best Engineering.
   const candidates = sortForJob(
@@ -63,9 +67,11 @@ export function ConstructionItem({ construction }: { construction: Construction 
       aria-label={
         repair
           ? `Repairing ${def.name}`
-          : upgrade
-            ? `Upgrading ${def.name} to level ${construction.toLevel}`
-            : `Building ${def.name}`
+          : demolish
+            ? `Demolishing ${def.name}`
+            : upgrade
+              ? `Upgrading ${def.name} to level ${construction.toLevel}`
+              : `Building ${def.name}`
       }
     >
       <div className="flex items-center gap-2">
@@ -73,6 +79,16 @@ export function ConstructionItem({ construction }: { construction: Construction 
           {def.name}
           {upgrade && <span className="font-normal"> → level {construction.toLevel}</span>}
           {repair && <span className="font-normal"> · repairing</span>}
+          {demolish && (
+            <Tip
+              content={`Recovers ${materialText(demolitionRefund(game, construction.facility))}.`}
+            >
+              <span tabIndex={0} className="cursor-help font-normal">
+                {' '}
+                · demolishing
+              </span>
+            </Tip>
+          )}
         </span>
 
         {/* Time left (with the Engineering formula on hover) */}
@@ -127,7 +143,9 @@ export function ConstructionItem({ construction }: { construction: Construction 
               <Dialog.Description className="mt-2 text-sm text-muted">
                 {repair
                   ? 'What’s been repaired stays repaired; materials already used are gone.'
-                  : `All its materials (${refund}) go back to the base inventory. Any work done so far is lost.`}
+                  : demolish
+                    ? `The ${def.name} stays standing. Any work done so far is lost.`
+                    : `All its materials (${refund}) go back to the base inventory. Any work done so far is lost.`}
               </Dialog.Description>
               <div className="mt-5 flex justify-end gap-3">
                 <Dialog.Close asChild>
@@ -141,7 +159,11 @@ export function ConstructionItem({ construction }: { construction: Construction 
                     onClick={() => cancelBuild(construction.facility)}
                     className="rounded bg-danger px-3 py-1 text-sm font-medium text-accent-ink hover:opacity-90"
                   >
-                    {repair ? 'Stop repairing' : 'Cancel construction'}
+                    {repair
+                      ? 'Stop repairing'
+                      : demolish
+                        ? 'Stop demolishing'
+                        : 'Cancel construction'}
                   </button>
                 </Dialog.Close>
               </div>
@@ -199,9 +221,7 @@ export function ConstructionItem({ construction }: { construction: Construction 
                       </span>
                       {!repair && (
                         <span className="opacity-70">
-                          {duration(
-                            buildTime(construction.facility, h, construction.toLevel).result,
-                          )}
+                          {duration(constructionTime(construction, h).result)}
                         </span>
                       )}
                     </DropdownMenu.Item>

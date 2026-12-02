@@ -11,6 +11,7 @@ import { humansOnMissions } from '../missions';
 import type { GameState } from '../state';
 import {
   builderOf,
+  constructionVerb,
   facilityLevel,
   materialsAtBase,
   missingMaterials,
@@ -68,7 +69,7 @@ export function canRepairDefence(state: GameState): string | null {
   if (facilityLevel(state, 'staticDefence') === 0) return `${name} isn't built.`;
   if (state.base.staticDefence >= staticDefenceMax(state)) return `${name} isn't damaged.`;
   const busy = state.base.construction.find((c) => c.facility === 'staticDefence');
-  if (busy) return `${name} is already being ${busy.repair ? 'repaired' : 'upgraded'}.`;
+  if (busy) return `${name} is already being ${constructionVerb(busy)}.`;
   return missingMaterials(state, repairCost(1));
 }
 

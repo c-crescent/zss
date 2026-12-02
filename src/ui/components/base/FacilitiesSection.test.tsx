@@ -43,7 +43,7 @@ describe('FacilitiesSection', () => {
       within(built)
         .getAllByRole('listitem')
         .map((li) => li.textContent),
-    ).toEqual(['Dining Area', 'WatchtowerLv 1/2↑']); // the Watchtower can go up to a radio tower
+    ).toEqual(['Dining Area×', 'WatchtowerLv 1/2↑×']); // the Watchtower can go up to a radio tower; × demolishes
     expect(within(section).queryByRole('list', { name: 'Under construction' })).toBeNull();
     fireEvent.focus(within(built).getByText('Watchtower'));
     expect((await screen.findAllByText(FACILITIES.watchtower.description)).length).toBeGreaterThan(
@@ -87,5 +87,18 @@ describe('FacilitiesSection', () => {
     expect(
       (await screen.findAllByText('Harvesting: a vegetable every turn.')).length,
     ).toBeGreaterThan(0);
+  });
+
+  it('demolishes a built facility after asking, showing what comes back', () => {
+    const section = show(withBase({ facilities: ['kitchen'], levels: { kitchen: 1 } }));
+    fireEvent.click(within(section).getByRole('button', { name: 'Demolish Kitchen' }));
+    const dialog = screen.getByRole('dialog', { name: 'Demolish the Kitchen?' });
+    expect(dialog).toHaveTextContent('Recovers 3 Wood, 3 Components, 1 Machine Parts');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Demolish' }));
+    expect(useGameStore.getState().game.base.construction).toEqual([
+      { facility: 'kitchen', toLevel: 1, builderId: null, workDone: 0, spent: {}, demolish: true },
+    ]);
+    expect(screen.getByRole('listitem', { name: 'Demolishing Kitchen' })).toBeInTheDocument();
+    expect(within(section).queryByRole('button', { name: 'Demolish Kitchen' })).toBeNull();
   });
 });

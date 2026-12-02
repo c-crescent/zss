@@ -35,6 +35,7 @@ export const BaseStateSchema: z.ZodType<BaseState> = z
         workDone: z.number().int().nonnegative(),
         spent: z.partialRecord(z.enum(CONSTRUCTION_MATERIALS), z.number().int().positive()),
         repair: z.literal(true).exactOptional(),
+        demolish: z.literal(true).exactOptional(),
       }),
     ),
     cooking: z
@@ -59,7 +60,8 @@ export const BaseStateSchema: z.ZodType<BaseState> = z
   })
   .refine(
     (b) =>
-      b.facilities.length + b.construction.filter((c) => c.toLevel === 1 && !c.repair).length <=
+      b.facilities.length +
+        b.construction.filter((c) => c.toLevel === 1 && !c.repair && !c.demolish).length <=
       BASE_RULES.facilitySlots,
     { message: 'More facilities than slots' },
   )
@@ -69,7 +71,7 @@ export const BaseStateSchema: z.ZodType<BaseState> = z
       const constructing = b.construction.map((c) => c.facility);
       const built = new Set(b.facilities);
       const newBuilds = b.construction
-        .filter((c) => c.toLevel === 1 && !c.repair)
+        .filter((c) => c.toLevel === 1 && !c.repair && !c.demolish)
         .map((c) => c.facility);
       return (
         new Set(constructing).size === constructing.length &&
@@ -83,13 +85,16 @@ export const BaseStateSchema: z.ZodType<BaseState> = z
     (b) =>
       b.construction.every(
         (c) =>
-          (c.toLevel === 1 && !c.repair) ||
+          (c.toLevel === 1 && !c.repair && !c.demolish) ||
           (b.facilities.includes(c.facility) && c.toLevel <= maxLevel(c.facility)),
       ) && Object.entries(b.levels).every(([f, l]) => (l ?? 1) <= maxLevel(f as FacilityId)),
     { message: 'Only built facilities can be upgraded, up to their highest level' },
   )
   .refine((b) => b.construction.every((c) => !c.repair || c.facility === 'staticDefence'), {
     message: 'Only the Static Defence can be repaired',
+  })
+  .refine((b) => b.construction.every((c) => !(c.repair && c.demolish)), {
+    message: 'A construction is a repair or a demolition, not both',
   })
   .refine(
     (b) => {

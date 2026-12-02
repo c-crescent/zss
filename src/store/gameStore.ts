@@ -67,6 +67,8 @@ import {
   startBuilding,
   canUpgrade,
   startUpgrade,
+  canDemolish,
+  startDemolition,
   takeFromBase,
   transferStack,
   unassignFromOrders,
@@ -188,6 +190,8 @@ interface GameStore {
   upgrade: (facility: FacilityId) => string | null;
   /** Starts repairing the damaged Static Defence (it then needs a builder). Returns why not, or null. */
   repairDefence: () => string | null;
+  /** Starts demolishing a built facility (it then needs a builder). Returns why not, or null. Instant. */
+  demolish: (facility: FacilityId) => string | null;
   /** Feeds fuel (Gas Cans) into the Generator; it can't be taken back. Returns why not, or null. Instant. */
   fuelGenerator: (quantity?: number) => string | null;
   /** Switches the Generator on or off. Returns why not, or null. Instant. */
@@ -551,6 +555,15 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     const error = canUpgrade(get().game, facility);
     if (error) return error;
     const game = startUpgrade(get().game, facility);
+    set({ game });
+    void saveGame(AUTOSAVE_SLOT, game);
+    return null;
+  },
+
+  demolish: (facility) => {
+    const error = canDemolish(get().game, facility);
+    if (error) return error;
+    const game = startDemolition(get().game, facility);
     set({ game });
     void saveGame(AUTOSAVE_SLOT, game);
     return null;

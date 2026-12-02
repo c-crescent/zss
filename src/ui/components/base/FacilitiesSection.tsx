@@ -5,6 +5,7 @@ import { duration } from '../../format';
 import { Tip } from '../Tip';
 import { BuildDialog } from './BuildDialog';
 import { ConstructionItem } from './ConstructionItem';
+import { DemolishButton } from './DemolishButton';
 import { GeneratorControls } from './GeneratorControls';
 import { UpgradeButton } from './UpgradeButton';
 
@@ -66,6 +67,7 @@ export function FacilitiesSection() {
                 </Tip>
                 <UpgradeButton facility={id} />
                 {id === 'generator' && <GeneratorControls />}
+                <DemolishButton facility={id} />
               </li>
             );
           })}

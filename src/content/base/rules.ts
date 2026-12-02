@@ -48,4 +48,12 @@ export const BASE_RULES = {
    * half. An upgrade doesn't take another facility slot.
    */
   upgradeDivisor: 2,
+
+  /**
+   * Demolishing a built facility takes as long as building it the first
+   * time (Engineering shortens it the same way) and gives back this share of
+   * everything it cost: its build plus every upgrade up to its level, each
+   * material rounded down. It frees its facility slot once done.
+   */
+  demolishRefundShare: 0.5,
 } as const;

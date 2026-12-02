@@ -50,6 +50,27 @@ changes.
   Cancelling refunds what it used. New builds are constructions with
   `toLevel` 1. In the base panel, `UpgradeButton` shows "Lv n/max" and an ↑
   button beside facilities with more than one level.
+- **Demolition** (`src/sim/base/demolition.ts`; share in
+  `BASE_RULES.demolishRefundShare`): any built facility can be taken down.
+  `startDemolition()` (instant; `canDemolish` needs it built and nothing
+  else under way on it: an upgrade, repair or demolition) adds a
+  construction with `demolish: true` (`toLevel` = current level, `spent`
+  empty, no facility slot). It needs one builder at the base like any
+  construction and takes as long as building the facility the first time
+  (`constructionTime()`: level-1 build turns, not the upgrade's), less
+  ⌊Engineering ÷ 5⌋, minimum 1. The facility keeps working, and keeps its
+  slot, until it's down. When it finishes (`advanceDemolition` phase, right
+  after `advanceConstruction`) the facility is removed (`facilities`,
+  `levels`, `builtAtTurn`), its slot is free, and 50% of everything it cost
+  (the build plus every upgrade up to its level, each material rounded down;
+  `demolitionRefund()`) goes into base storage, even over the limit,
+  logged. What it was doing ends with it: the Static Defence's points go to
+  0, the Kitchen's meal in the pot and the Training Area's trainee are
+  dropped, the Workshop's job returns its materials. Cancelling loses only
+  the work done. UI: a small × beside each built facility (`DemolishButton`,
+  with a confirm showing the time and the materials recovered); the job
+  shows like any construction ("Kitchen · demolishing", builder status
+  "Demolishing Kitchen"). `SAVE_VERSION` 78.
 - **Static Defence** (`src/sim/base/staticDefence.ts`; numbers in
   `FACILITY_EFFECTS.staticDefence`): the base's own fortification. Cost 20
   Wood + 10 Components, 8 turns (upgrades half, like any facility), max

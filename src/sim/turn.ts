@@ -1,6 +1,7 @@
 import { produce } from 'immer';
 import {
   advanceConstruction,
+  advanceDemolition,
   advanceCrafting,
   cookMeals,
   drawWater,
@@ -56,6 +57,7 @@ export function resolveTurn(
     resolveEncounters(draft, rng, tactics);
     parkReturningVehicles(draft, advanceMissions(draft)); // vehicles that won't fit are left behind
     advanceConstruction(draft);
+    advanceDemolition(draft); // a finished demolition frees its slot and gives materials back
     repairStaticDefence(draft); // a builder at home patches up the Static Defence
     cookMeals(draft, rng); // the cook turns ingredients into meals
     advanceCrafting(draft); // a turn's work at the Workshop; maybe a finished item

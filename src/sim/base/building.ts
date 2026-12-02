@@ -67,8 +67,15 @@ export function materialsAtBase(state: GameState): Record<ConstructionMaterial, 
   return totals;
 }
 
-/** True for a construction that builds a new facility (not an upgrade or a repair). */
-export const isNewBuild = (c: Construction) => c.toLevel === 1 && !c.repair;
+/** True for a construction that builds a new facility (not an upgrade, a repair or a demolition). */
+export const isNewBuild = (c: Construction) => c.toLevel === 1 && !c.repair && !c.demolish;
+
+/** "being repaired", "being demolished" or "being upgraded"/"being built": what a construction does to its facility. */
+export function constructionVerb(c: Construction): string {
+  if (c.repair) return 'repaired';
+  if (c.demolish) return 'demolished';
+  return isNewBuild(c) ? 'built' : 'upgraded';
+}
 
 /** Facility slots in use: finished facilities plus new ones being built (upgrades and repairs don't take a slot). */
 export function facilitySlotsUsed(state: Pick<GameState, 'base'>): number {
@@ -168,6 +175,18 @@ export function buildTime(
   };
 }
 
+/**
+ * Turns of work a construction needs with this builder: a build or upgrade
+ * at its level; a demolition takes as long as building the facility the
+ * first time (level 1), Engineering included. (A repair has no fixed time.)
+ */
+export function constructionTime(
+  c: Construction,
+  builder: Pick<Human, 'attributes' | 'trainedSkills'> | null,
+): Worked {
+  return buildTime(c.facility, builder, c.demolish ? 1 : c.toLevel);
+}
+
 /** The survivor building a construction, if any. */
 export function builderOf(state: Pick<GameState, 'humans'>, c: Construction): Human | null {
   return state.humans.find((h) => h.id === c.builderId) ?? null;
@@ -185,7 +204,7 @@ export function constructionTurnsLeft(
   const builder = builderOf(state, c);
   if (!builder) return null;
   if (c.repair) return repairTurnsLeft(state);
-  return Math.max(0, buildTime(c.facility, builder, c.toLevel).result - c.workDone);
+  return Math.max(0, constructionTime(c, builder).result - c.workDone);
 }
 
 /** The construction a survivor is building, if any. */
@@ -205,9 +224,8 @@ export function canBuild(state: GameState, facility: FacilityId): string | null 
   const def: FacilityDef = FACILITIES[facility];
   if (def.disabled) return `${def.name} isn't available yet.`;
   if (state.base.facilities.includes(facility)) return `${def.name} is already built.`;
-  if (state.base.construction.some((c) => c.facility === facility)) {
-    return `${def.name} is already being built.`;
-  }
+  const busy = state.base.construction.find((c) => c.facility === facility);
+  if (busy) return `${def.name} is already being ${constructionVerb(busy)}.`;
   const needs = FACILITY_BUILD_NEEDS[facility];
   if (needs && !state.base.facilities.includes(needs)) {
     return `Building the ${def.name} needs a ${FACILITIES[needs].name} first.`;
@@ -243,7 +261,7 @@ export function canUpgrade(state: GameState, facility: FacilityId): string | nul
     return `Upgrading the ${def.name} needs a ${FACILITIES[needs].name} first.`;
   }
   const busy = state.base.construction.find((c) => c.facility === facility);
-  if (busy) return `${def.name} is already being ${busy.repair ? 'repaired' : 'upgraded'}.`;
+  if (busy) return `${def.name} is already being ${constructionVerb(busy)}.`;
   // A damaged Static Defence is repaired instead (see staticDefence.ts).
   if (facility === 'staticDefence' && state.base.staticDefence < staticDefenceMax(state)) {
     return `Repair the ${def.name} first.`;
@@ -302,7 +320,8 @@ export function canAssignBuilder(
   if (state.base.traineeId === humanId) return `${human.info.firstName} is training.`;
   const other = constructionBy(state, humanId);
   if (other && other.facility !== facility) {
-    return `${human.info.firstName} is already building the ${FACILITIES[other.facility].name}.`;
+    const verb = other.demolish ? 'demolishing' : other.repair ? 'repairing' : 'building';
+    return `${human.info.firstName} is already ${verb} the ${FACILITIES[other.facility].name}.`;
   }
   return null;
 }
@@ -343,12 +362,13 @@ export function cancelConstruction(state: GameState, facility: FacilityId): Game
  * Turn phase: every construction whose builder is at the base gets a turn
  * of work; finished ones move to the base's facilities. Constructions with
  * no builder (or whose builder is away) don't progress. (Repairs are done by
- * repairStaticDefence, staticDefence.ts.) A Static Defence level, new or
+ * repairStaticDefence, staticDefence.ts; demolitions by advanceDemolition,
+ * demolition.ts.) A Static Defence level, new or
  * upgraded, adds its points at full strength.
  */
 export function advanceConstruction(draft: GameState): void {
   const away = humansOnMissions(draft);
-  const builds = draft.base.construction.filter((c) => !c.repair);
+  const builds = draft.base.construction.filter((c) => !c.repair && !c.demolish);
   for (const c of builds) {
     const builder = builderOf(draft, c);
     if (!builder || away.has(builder.id)) continue;

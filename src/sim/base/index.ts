@@ -16,7 +16,9 @@ export {
   startUpgrade,
   cancelConstruction,
   constructionBy,
+  constructionTime,
   constructionTurnsLeft,
+  constructionVerb,
   facilitySlotsUsed,
   materialBreakdown,
   materialsAtBase,
@@ -24,6 +26,7 @@ export {
   startBuilding,
 } from './building';
 export { totalFortification } from './fortify';
+export { advanceDemolition, canDemolish, demolitionRefund, startDemolition } from './demolition';
 export {
   canRepairDefence,
   repairablePoints,

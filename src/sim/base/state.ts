@@ -82,6 +82,12 @@ export interface Construction {
    * empty: materials are used turn by turn). Missing otherwise.
    */
   repair?: true;
+  /**
+   * True for demolishing a built facility (see demolition.ts): `toLevel` is
+   * its current level and `spent` is empty; finished, the facility is gone
+   * and part of its materials come back. Missing otherwise.
+   */
+  demolish?: true;
 }
 
 /** The base at the start of a new run. */

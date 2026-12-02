@@ -90,7 +90,8 @@ export function canAssign(
   }
   const building = state.base.construction.find((c) => c.builderId === humanId);
   if (building) {
-    return `${human.info.firstName} is building the ${FACILITIES[building.facility].name}.`;
+    const verb = building.demolish ? 'demolishing' : building.repair ? 'repairing' : 'building';
+    return `${human.info.firstName} is ${verb} the ${FACILITIES[building.facility].name}.`;
   }
   if (state.base.cooking?.cookId === humanId) return `${human.info.firstName} is cooking.`;
   if (state.base.crafting?.crafterId === humanId) return `${human.info.firstName} is crafting.`;

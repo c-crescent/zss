@@ -31,8 +31,9 @@ The order of the turn phases across all systems is set in `runPhases`
 
 > **The AI may start the dev server and take screenshots of the running app**
 > to check the UI (the restriction was lifted). Start it in the background,
-> reuse one already running on 5173 rather than starting a second, and stop
-> only a server you started.
+> reuse one already running on 5173 rather than starting a second. **Always
+> stop a server you started as soon as you finish testing** (kill its PID, found
+> with `ss -ltnp | grep :5173`), and never stop one the developer started.
 
 - `npm run dev`: dev server at http://localhost:5173 (the AI may also start it to check the UI)
 - `npm run check`: typecheck + lint + format check + unit tests (the full suite).

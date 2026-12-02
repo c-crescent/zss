@@ -163,7 +163,12 @@ export function BaseCard() {
                 return (
                   <li key={c.facility} className="text-accent">
                     {FACILITIES[c.facility].name}
-                    {c.repair ? ' (repairing)' : c.toLevel > 1 && ` → level ${c.toLevel}`} ·{' '}
+                    {c.repair
+                      ? ' (repairing)'
+                      : c.demolish
+                        ? ' (demolishing)'
+                        : c.toLevel > 1 && ` → level ${c.toLevel}`}{' '}
+                    ·{' '}
                     {builder && left !== null && c.repair && repairStalledBy(game) ? (
                       <span className="text-warn">waiting for materials</span>
                     ) : builder && left !== null ? (
