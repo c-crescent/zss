@@ -126,7 +126,7 @@ export function generateLocation(
  * Rolls the items: for each chosen category, a total of 1 up to its maximum
  * at this location type (categoryMax: the category's own maximum plus the
  * type's weight), each item a random one of the category (materials
- * weighted by their `findWeight`, the rest equally likely), so the total is
+ * and consumables weighted by their `findWeight`, the rest equally likely), so the total is
  * spread over item types and stacks.
  */
 function rollItems(
@@ -142,17 +142,21 @@ function rollItems(
     for (let n = 0; n < total; n++) {
       // Food starts its shelf life when the week begins.
       const item =
-        category === 'material' ? rng.pickWeighted(options, materialWeight) : rng.pick(options);
+        category === 'material' || category === 'consumable'
+          ? rng.pickWeighted(options, findWeight)
+          : rng.pick(options);
       items = addItem(items, item, 1, turn);
     }
   }
   return items;
 }
 
-/** A material's `findWeight` (how often it's rolled, relative to the others). */
-function materialWeight(item: ItemId): number {
+/** How often an item is rolled, relative to others of its category: its `findWeight` (default 1). */
+function findWeight(item: ItemId): number {
   const def = itemDef(item);
-  return def.category === 'material' ? def.findWeight : 0;
+  if (def.category === 'material') return def.findWeight;
+  if (def.category === 'consumable') return def.findWeight ?? 1;
+  return 1;
 }
 
 /** GameState.turnsElapsed on the first morning of `week`. */

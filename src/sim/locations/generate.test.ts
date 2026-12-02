@@ -198,6 +198,22 @@ describe('materials found', () => {
   });
 });
 
+describe('consumables found', () => {
+  it('are about half fuel and weapon supplies, half skill items', () => {
+    let supplies = 0;
+    let all = 0;
+    for (const l of allLocations()) {
+      for (const s of l.hidden.items) {
+        const def = ITEMS[s.item];
+        if (def.category !== 'consumable') continue;
+        all += s.quantity;
+        if ('repairs' in def) supplies += s.quantity;
+      }
+    }
+    expect(supplies / all).toBeCloseTo(16 / 31, 1);
+  });
+});
+
 describe('item totals per category', () => {
   const total = (l: ReturnType<typeof allLocations>[number], c: string) =>
     l.hidden.items

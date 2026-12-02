@@ -8,6 +8,13 @@ import type { ConsumableItemDef } from './itemTypes';
  * id used in code and saves. See itemTypes.ts for what every item (and this
  * category) needs, and items.ts, which joins all the item files together.
  */
+/**
+ * How often the Gas Can and each weapon supply come up in location loot,
+ * against 1 for each skill item: 4 supplies × 4 = 16 against 15 skill items,
+ * so supplies are about half of the consumables found.
+ */
+const SUPPLY_FIND_WEIGHT = 4;
+
 export const CONSUMABLE_ITEMS = {
   // Skill items: using one adds 1 trained point to the user's skill (`teaches`).
   selfDefenceManual: {
@@ -155,6 +162,7 @@ export const CONSUMABLE_ITEMS = {
     value: 25,
     startingItem: false,
     repairs: { target: 'vehicle', amount: 40 },
+    findWeight: SUPPLY_FIND_WEIGHT,
   },
 
   // Repair supplies: each restores durability to one kind of weapon.
@@ -166,6 +174,7 @@ export const CONSUMABLE_ITEMS = {
     value: 8,
     startingItem: true,
     repairs: { target: 'melee', amount: 25 },
+    findWeight: SUPPLY_FIND_WEIGHT,
   },
   projectiles: {
     name: 'Projectiles',
@@ -175,6 +184,7 @@ export const CONSUMABLE_ITEMS = {
     value: 6,
     startingItem: false,
     repairs: { target: 'ranged', amount: 25 },
+    findWeight: SUPPLY_FIND_WEIGHT,
   },
   ammo: {
     name: 'Ammo',
@@ -184,5 +194,6 @@ export const CONSUMABLE_ITEMS = {
     value: 15,
     startingItem: false,
     repairs: { target: 'firearm', amount: 25 },
+    findWeight: SUPPLY_FIND_WEIGHT,
   },
 } as const satisfies Record<string, ConsumableItemDef>;

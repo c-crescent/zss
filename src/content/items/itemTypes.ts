@@ -62,6 +62,11 @@ export interface ConsumableItemDef extends BaseItemDef {
    */
   repairs?: { target: RepairTarget; amount: number };
   /**
+   * How often it comes up in location loot, relative to the other
+   * consumables (default 1). Only the ratios matter.
+   */
+  findWeight?: number;
+  /**
    * Skill items only: using one adds 1 trained point to this skill of the
    * survivor who uses it (see src/sim/consumables.ts).
    */

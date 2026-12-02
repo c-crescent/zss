@@ -39,7 +39,10 @@ changes.
   `rollItems`, `src/sim/locations/generate.ts`). Materials aren't equally
   likely: each is picked by its `findWeight` (`materials.ts`), Wood 5 :
   Components 3 : Machine Parts 1 : Electronic Parts 1, roughly what
-  facilities use; every other category's items are equally likely. The maximum is the
+  facilities use. Consumables too: the Gas Can, Whetstone, Projectiles and
+  Ammo have `findWeight` 4 and each skill item the default 1, so supplies
+  are about half (16/31) of the consumables found. Every other category's
+  items are equally likely (and caravans pick their goods unweighted). The maximum is the
   category's `maxPerLocation` (`src/content/items/categories.ts`: food 5,
   material 10, medicine 4, weapon 2, consumable 2, vehicle 1) plus the type's
   weight for it, so a Supermarket has up to 5 + 11 = 16 food and a Pharmacy

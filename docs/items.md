@@ -47,7 +47,8 @@ changes.
   refuses once the skill is at its limit (80 trained points or 100 in all).
   The only other consumables are the Gas Can and the three weapon supplies
   (Whetstone, Projectiles, Ammo); they're found wherever locations list
-  consumables.
+  consumables, weighted (`findWeight` 4 against 1 per skill item) to about
+  half of the consumables found.
 - **Catalogue size:** 15 weapons of each type (melee, ranged, firearm),
   10 vehicles, 10 medicines and 40 foods: 30 (15 for hunger, 7 for thirst,
   8 for both) plus 10 vegetables (10 hunger and 10 thirst each; the
