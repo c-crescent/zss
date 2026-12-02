@@ -1,8 +1,9 @@
-import { FACILITIES } from '@/content';
+import { FACILITIES, ITEMS } from '@/content';
 import {
   activityOf,
   constructionBy,
   constructionTurnsLeft,
+  craftingTurnsLeft,
   whereabouts,
   type HumanId,
 } from '@/sim';
@@ -37,6 +38,11 @@ export function SurvivorStatus({ humanId }: { humanId: HumanId }) {
     tone = 'building';
     title = 'Training';
     detail = undefined;
+  } else if (where.type === 'base' && game.base.crafting?.crafterId === humanId) {
+    const left = craftingTurnsLeft(game);
+    tone = 'building';
+    title = `Crafting ${ITEMS[game.base.crafting.item].name}`;
+    detail = left === null ? undefined : `${duration(left)} left`;
   } else if (where.type === 'base' && game.base.cooking?.cookId === humanId) {
     tone = 'building';
     title = 'Cooking';

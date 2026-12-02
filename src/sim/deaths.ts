@@ -82,6 +82,7 @@ export function removeDead(draft: GameState): void {
     draft.missions = draft.missions.filter((m) => m.humanIds.length > 0);
     for (const c of draft.base.construction) if (c.builderId === human.id) c.builderId = null;
     if (draft.base.traineeId === human.id) draft.base.traineeId = null;
+    if (draft.base.crafting?.crafterId === human.id) draft.base.crafting.crafterId = null;
     for (const other of draft.humans) {
       other.info.relationships = Object.fromEntries(
         Object.entries(other.info.relationships).filter(([id]) => id !== human.id),

@@ -46,6 +46,14 @@ export const BaseStateSchema: z.ZodType<BaseState> = z
           .max(COOKING_RULES.maxIngredients),
       })
       .nullable(),
+    crafting: z
+      .object({
+        crafterId: z.string().nullable(),
+        item: z.enum(ITEM_IDS as unknown as [ItemId, ...ItemId[]]),
+        workDone: z.number().int().nonnegative(),
+        spent: z.partialRecord(z.enum(CONSTRUCTION_MATERIALS), z.number().int().positive()),
+      })
+      .nullable(),
     traineeId: z.string().nullable(),
     generator: z.object({ on: z.boolean(), fuelTurns: z.number().int().nonnegative() }),
   })

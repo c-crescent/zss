@@ -3,6 +3,7 @@ import {
   BASE_RULES,
   CONSTRUCTION_MATERIALS,
   FACILITIES,
+  FACILITY_BUILD_NEEDS,
   FACILITY_EFFECTS,
   FACILITY_UPGRADE_NEEDS,
   ITEMS,
@@ -206,6 +207,10 @@ export function canBuild(state: GameState, facility: FacilityId): string | null 
   if (state.base.construction.some((c) => c.facility === facility)) {
     return `${def.name} is already being built.`;
   }
+  const needs = FACILITY_BUILD_NEEDS[facility];
+  if (needs && !state.base.facilities.includes(needs)) {
+    return `Building the ${def.name} needs a ${FACILITIES[needs].name} first.`;
+  }
   if (facilitySlotsUsed(state) >= BASE_RULES.facilitySlots) {
     return `All ${BASE_RULES.facilitySlots} facility slots are in use.`;
   }
@@ -290,6 +295,7 @@ export function canAssignBuilder(
   if (!human) return 'Unknown survivor.';
   if (humansOnMissions(state).has(humanId)) return `${human.info.firstName} is away on a mission.`;
   if (state.base.cooking?.cookId === humanId) return `${human.info.firstName} is cooking.`;
+  if (state.base.crafting?.crafterId === humanId) return `${human.info.firstName} is crafting.`;
   if (state.base.traineeId === humanId) return `${human.info.firstName} is training.`;
   const other = constructionBy(state, humanId);
   if (other && other.facility !== facility) {

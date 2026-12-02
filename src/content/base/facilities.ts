@@ -14,7 +14,8 @@ import type { ItemId } from '../items';
  * `maxLevel` above 1 can then be upgraded, a level at a time, for less.
  *
  * `description` says what each is for. Facilities with gameplay effects so
- * far: Kitchen (cooking, src/content/cooking.ts), Watchtower (sees events
+ * far: Kitchen (cooking, src/content/cooking.ts), Workshop (crafting,
+ * src/content/workshop.ts), Watchtower (sees events
  * coming), and the ones in FACILITY_EFFECTS below (Static Defence: the
  * base's own fortification, src/sim/base/staticDefence.ts). To add one, copy an
  * entry below.
@@ -81,10 +82,10 @@ export const FACILITIES = {
   },
   workshop: {
     name: 'Workshop',
-    description: 'Repair weapons and vehicles, and craft equipment.',
+    description:
+      'Craft weapons (better ones cost more materials and time), Whetstones, Projectiles and Ammo. Needs a Generator to build.',
     cost: { wood: 8, components: 8, machineParts: 4 },
     buildTurns: 10,
-    disabled: true,
   },
   watchtower: {
     name: 'Watchtower',
@@ -159,6 +160,11 @@ export const FACILITIES = {
 export type FacilityId = keyof typeof FACILITIES;
 
 export const FACILITY_IDS = Object.keys(FACILITIES) as FacilityId[];
+
+/** Facilities that can only be built once another facility is built. */
+export const FACILITY_BUILD_NEEDS: Partial<Record<FacilityId, FacilityId>> = {
+  workshop: 'generator',
+};
 
 /** Facilities that can only be upgraded once another facility is built. */
 export const FACILITY_UPGRADE_NEEDS: Partial<Record<FacilityId, FacilityId>> = {

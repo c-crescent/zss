@@ -90,6 +90,7 @@ export function canAssign(
     return `${human.info.firstName} is building the ${FACILITIES[building.facility].name}.`;
   }
   if (state.base.cooking?.cookId === humanId) return `${human.info.firstName} is cooking.`;
+  if (state.base.crafting?.crafterId === humanId) return `${human.info.firstName} is crafting.`;
   if (state.base.traineeId === humanId) return `${human.info.firstName} is training.`;
   const heavy = tooHeavyToTravel(human);
   if (heavy) return heavy;

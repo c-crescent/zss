@@ -1,6 +1,7 @@
 import { produce } from 'immer';
 import {
   advanceConstruction,
+  advanceCrafting,
   cookMeals,
   drawWater,
   growGarden,
@@ -55,6 +56,7 @@ export function resolveTurn(
     advanceConstruction(draft);
     repairStaticDefence(draft); // a builder at home patches up the Static Defence
     cookMeals(draft, rng); // the cook turns ingredients into meals
+    advanceCrafting(draft); // a turn's work at the Workshop; maybe a finished item
     growGarden(draft, rng); // a ready garden gives a vegetable
     drawWater(draft); // a well gives a water bottle
     // A powered radio tower may bring a survivor (not while the base is under attack).

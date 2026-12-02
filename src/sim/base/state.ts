@@ -33,6 +33,8 @@ export interface BaseState {
   construction: Construction[];
   /** The meal being cooked this turn, or null (see cooking.ts). */
   cooking: CookingJob | null;
+  /** What's being crafted at the Workshop, or null (see crafting.ts). */
+  crafting: CraftingJob | null;
   /** The one survivor training at the Training Area (a standing job), or null (see training.ts). */
   traineeId: HumanId | null;
   /** The Generator's switch and fuel (see generator.ts); kept even before it's built. */
@@ -51,6 +53,17 @@ export interface CookingJob {
   cookId: HumanId;
   /** 1 to COOKING_RULES.maxIngredients food items (the same one twice uses 2). */
   ingredients: ItemId[];
+}
+
+/** One item being crafted at the Workshop (see crafting.ts). */
+export interface CraftingJob {
+  /** The survivor crafting it, or null once they're gone (no progress until someone takes over). */
+  crafterId: HumanId | null;
+  item: ItemId;
+  /** Turns of work done so far; how many are needed depends on the crafter (craftTime()). */
+  workDone: number;
+  /** Materials used to start it: given back to base storage if it's cancelled. */
+  spent: Partial<Record<ConstructionMaterial, number>>;
 }
 
 export interface Construction {
@@ -82,6 +95,7 @@ export function newBase(): BaseState {
     levels: {},
     construction: [],
     cooking: null,
+    crafting: null,
     traineeId: null,
     generator: { on: true, fuelTurns: 0 },
   };

@@ -48,6 +48,7 @@ export type Activity =
   | 'resting'
   | 'building'
   | 'cooking'
+  | 'crafting'
   | 'training'
   | 'travelling'
   | 'driving'
@@ -75,6 +76,7 @@ export function activityOf(
   }
   if (state.base.construction.some((c) => c.builderId === humanId)) return 'building';
   if (state.base.cooking?.cookId === humanId) return 'cooking';
+  if (state.base.crafting?.crafterId === humanId) return 'crafting';
   if (state.base.traineeId === humanId) return 'training';
   return 'idle';
 }
@@ -92,7 +94,7 @@ const WATCHED = ['health', 'stamina', 'hunger', 'thirst'] as const;
 /**
  * Turn phase: applies the turn's survival costs to everyone still alive.
  *   - everyone: −hunger, −thirst (more thirst in a heat wave, see weather.ts)
- *   - busy (travelling, scouting, fighting, building, training): −stamina
+ *   - busy (travelling, scouting, fighting, building, cooking, crafting, training): −stamina
  *     (3× when training, earning 2× the experience per point; double when
  *     fighting; only SURVIVAL_RULES.drivingStaminaCost when travelling by vehicle); every point spent is gained as experience, which can level
  *     them up

@@ -16,7 +16,7 @@ line here, for a new system).
 - [humans.md](docs/humans.md): Attributes, skills, occupations, stat max formulas, experience and levels, recruitment, relationships.
 - [survival.md](docs/survival.md): Needs each turn, eating, drinking and medicine, deaths, game over.
 - [items.md](docs/items.md): Item categories, starting kits, stacks, equipped weapons, repairs, moving items, encumbrance.
-- [base.md](docs/base.md): Base storage, Static Defence and fortification, facilities, construction and cooking.
+- [base.md](docs/base.md): Base storage, Static Defence and fortification, facilities, construction, cooking and Workshop crafting.
 - [locations-and-missions.md](docs/locations-and-missions.md): The weekly map, scouting, missions, vehicles, visits.
 - [encounters.md](docs/encounters.md): Looting, alerts, horde fights, teamwork and Luck, other survivors (NPCs).
 - [events.md](docs/events.md): Caravans, horde attacks, raids, the Watchtower, trading.

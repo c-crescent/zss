@@ -8,6 +8,7 @@ export * from './combat';
 export * from './cooking';
 export * from './events';
 export * from './weather';
+export * from './workshop';
 export * from './humans';
 export * from './items';
 export * from './locations';

@@ -66,6 +66,7 @@ describe('a new base', () => {
       levels: {},
       construction: [],
       cooking: null,
+      crafting: null,
       traineeId: null,
       generator: { on: true, fuelTurns: 0 },
     });
@@ -131,22 +132,29 @@ describe('starting a build', () => {
 
   it('refuses facilities that are not implemented yet', () => {
     const game = withMaterials({ wood: 999, components: 999, machineParts: 99 });
-    expect(canBuild(game, 'workshop')).toBe("Workshop isn't available yet.");
     expect(canBuild(game, 'latrine')).toBe("Latrine isn't available yet.");
+    expect(startBuilding(game, 'latrine')).toBe(game);
+  });
+
+  it('builds the Workshop only once a Generator is built', () => {
+    const game = withMaterials({ wood: 999, components: 999, machineParts: 99 });
+    expect(canBuild(game, 'workshop')).toBe('Building the Workshop needs a Generator first.');
     expect(startBuilding(game, 'workshop')).toBe(game);
+    const powered = { ...game, base: { ...game.base, facilities: ['generator' as const] } };
+    expect(canBuild(powered, 'workshop')).toBeNull();
   });
 
   it('builds each facility only once, into 10 slots for the facilities that can be built', () => {
     let game = withMaterials({ wood: 999, components: 999, machineParts: 99, electronicParts: 99 });
     game = startBuilding(game, 'garden');
     expect(canBuild(game, 'garden')).toMatch(/already being built/);
-    for (const id of FACILITY_IDS.filter((f) => f !== 'garden' && !defs[f].disabled).slice(0, 9)) {
+    // The Workshop also needs a Generator built first: leave it out.
+    const buildable = FACILITY_IDS.filter((f) => !defs[f].disabled && f !== 'workshop');
+    for (const id of buildable.filter((f) => f !== 'garden').slice(0, 9)) {
       game = startBuilding(game, id);
     }
     expect(facilitySlotsUsed(game)).toBe(10);
-    const eleventh = FACILITY_IDS.find(
-      (id) => !defs[id].disabled && !game.base.construction.some((c) => c.facility === id),
-    );
+    const eleventh = buildable.find((id) => !game.base.construction.some((c) => c.facility === id));
     if (!eleventh) throw new Error('need 12 facilities');
     expect(canBuild(game, eleventh)).toMatch(/All 10 facility slots/);
   });

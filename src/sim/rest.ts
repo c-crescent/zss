@@ -19,6 +19,7 @@ type RestState = Pick<GameState, 'humans' | 'missions' | 'locations' | 'turnsEla
 const BUSY: Record<Exclude<Activity, 'idle' | 'resting'>, string> = {
   building: 'is building',
   cooking: 'is cooking',
+  crafting: 'is crafting',
   training: 'is training',
   travelling: 'is travelling',
   driving: 'is travelling',

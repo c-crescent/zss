@@ -23,6 +23,11 @@ import {
   canStartCooking,
   startCooking,
   cancelCooking,
+  canStartCrafting,
+  startCrafting,
+  canAssignCrafter,
+  assignCrafter,
+  cancelCrafting,
   canTrade,
   canRepairDefence,
   canTrain,
@@ -128,6 +133,12 @@ interface GameStore {
   startCooking: (humanId: HumanId, ingredients: ItemId[]) => string | null;
   /** Takes the cook off cooking (nothing is used). Instant. */
   cancelCooking: () => void;
+  /** Sets a survivor to craft `item` at the Workshop, using its materials. Returns why not, or null. */
+  startCrafting: (humanId: HumanId, item: ItemId) => string | null;
+  /** Puts a survivor on the current craft (one whose crafter is gone). Returns why not, or null. */
+  assignCrafter: (humanId: HumanId) => string | null;
+  /** Stops the current craft and returns its materials to base storage. Instant. */
+  cancelCrafting: () => void;
   /** Assigns a survivor to train at the Training Area, or (null) takes the trainee off. Returns why not, or null. */
   setTrainee: (humanId: HumanId | null) => string | null;
   /** Tags a survivor with a colour, or clears it (null). Instant, cosmetic. */
@@ -369,6 +380,42 @@ export const useGameStore = create<GameStore>()((set, get) => ({
 
   cancelCooking: () => {
     const game = cancelCooking(get().game);
+    set({ game });
+    void saveGame(AUTOSAVE_SLOT, game);
+  },
+
+  startCrafting: (humanId, item) => {
+    // Picking someone busy takes them off their other job first (the override).
+    const freed = takeOffJobs(get().game, humanId);
+    const error = canStartCrafting(freed, humanId, item);
+    if (error) return error;
+    const game = startCrafting(freed, humanId, item);
+    // The crafter stays at the base: drop any mission or rest they were set up for.
+    set((s) => ({
+      game,
+      orders: unassignFromOrders(s.orders, humanId),
+      rests: setRestOrder(s.rests, humanId, false),
+    }));
+    void saveGame(AUTOSAVE_SLOT, game);
+    return null;
+  },
+
+  assignCrafter: (humanId) => {
+    const freed = takeOffJobs(get().game, humanId);
+    const error = canAssignCrafter(freed, humanId);
+    if (error) return error;
+    const game = assignCrafter(freed, humanId);
+    set((s) => ({
+      game,
+      orders: unassignFromOrders(s.orders, humanId),
+      rests: setRestOrder(s.rests, humanId, false),
+    }));
+    void saveGame(AUTOSAVE_SLOT, game);
+    return null;
+  },
+
+  cancelCrafting: () => {
+    const game = cancelCrafting(get().game);
     set({ game });
     void saveGame(AUTOSAVE_SLOT, game);
   },

@@ -88,7 +88,8 @@ changes.
   else on the first weapon of that type in weapon order that isn't
   (`repairTarget`); with none, nothing happens and nothing is used
   (`canRepair` disables it). A repaired broken weapon is re-equipped if
-  nothing else is.
+  nothing else is. The Workshop crafts every weapon and these supplies
+  (see Workshop crafting in [base.md](base.md)).
 - **Moving items** (`src/sim/transfer.ts`, instant actions): a survivor puts
   down any amount of a stack where they are (`transferStack`; the base, or a
   location they're visiting; never while travelling, and never as a scout), and a survivor at base

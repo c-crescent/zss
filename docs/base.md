@@ -1,6 +1,6 @@
 # Base
 
-The base's storage, fortification, facilities, construction and cooking.
+The base's storage, fortification, facilities, construction, cooking and crafting.
 
 Part of the game design notes indexed in [CLAUDE.md](../CLAUDE.md), which holds
 the architecture and coding rules. Keep this file up to date when the system
@@ -14,9 +14,12 @@ changes.
   `totalFortification()` = its Static Defence (`base.staticDefence`) + the
   fight score of everyone at the base; nothing else adds to it (there is no
   Fortify job any more). 14 facilities (`src/content/base/facilities.ts`),
-  each buildable once (except the Workshop and Latrine: `disabled: true` in
-  `FacilityDef`, listed but `canBuild` refuses them until they're implemented),
-  into 10 facility slots (in-progress builds count).
+  each buildable once (except the Latrine: `disabled: true` in
+  `FacilityDef`, listed but `canBuild` refuses it until it's implemented),
+  into 10 facility slots (in-progress builds count). Some need another
+  facility built first (`FACILITY_BUILD_NEEDS`: the Workshop needs a
+  Generator; `canBuild` refuses "Building the Workshop needs a Generator
+  first.").
   Building needs the facility's materials (Wood, Components, Machine Parts,
   Electronic Parts: resource items) at the base, from the base inventory and
   survivors at the base. `startBuilding()` is instant: it uses the materials
@@ -202,6 +205,36 @@ changes.
   base stack's spoil-by turn back by one, so the time it has left holds
   still and runs on once the power goes. Food survivors carry isn't
   protected.
+- **Workshop crafting** (`src/sim/base/crafting.ts`; recipes in
+  `WORKSHOP_RULES`, `src/content/workshop.ts`): needs the Workshop (which
+  needs a Generator to build; no power needed to craft). One job at a time,
+  `base.crafting = { crafterId, item, workDone, spent }`. **Weapons:** every
+  weapon can be crafted; its tier is the highest of `weaponTiers` whose
+  `minValue` its trade value reaches (`weaponTier`): Tier 1 under $25
+  (2 Wood, 2 Components, 1 turn), Tier 2 $25+ (3 Wood, 4 Components,
+  1 Machine Parts, 2 turns), Tier 3 $60+ (4 Wood, 6 Components, 3 Machine
+  Parts, 1 Electronic Parts, 3 turns), Tier 4 $200+ (2 Wood, 8 Components,
+  6 Machine Parts, 3 Electronic Parts, 4 turns). **Supplies**, 2 per craft,
+  1 turn: Whetstone cheap (1 Wood, 1 Components), Projectiles medium (2 Wood,
+  2 Components), Ammo expensive (2 Components, 2 Machine Parts, 1 Electronic
+  Parts). `startCrafting` (instant; `canStartCrafting` needs the Workshop, no
+  job already, a crafter at the base who isn't building, cooking or training,
+  and the materials) uses the materials like a build (base first, then
+  survivors at the base) and records them in `spent`; `cancelCrafting`
+  returns them to base storage. The crafter is busy (activity `crafting`)
+  and can't be sent out, build, cook, train or rest. The `advanceCrafting`
+  phase (right after `cookMeals`) adds 1 to `workDone` per turn; at
+  `craftTime()` = turns − ⌊Engineering ÷ 5⌋, minimum 1, the item goes into
+  base storage at full durability (even over the storage limit), logged
+  ("Ann crafted a Crowbar at the Workshop."), and the crafter is free. If the
+  crafter dies or is picked for another job, `crafterId` becomes null and the
+  job waits, work kept, until `assignCrafter` puts someone on it. UI: the
+  base panel's Workshop section shows the job (crafter, time left, Cancel, or
+  a crafter picker when nobody's on it) or a **Craft…** button opening the
+  crafting popup (`WorkshopDialog`): materials at the base, the weapon tiers
+  (each with its cost and time) and Supplies as pickable cards, a Crafter
+  select (free survivors first, best Engineering first) and Craft. Survivor
+  status reads "Crafting Crowbar · 6 hours left".
 - **Facility effects** (`src/sim/base/facilityEffects.ts`; numbers in
   `FACILITY_EFFECTS`, `src/content/base/facilities.ts`). `base.builtAtTurn`
   records when each facility was finished (turn 0 for a starting package's).

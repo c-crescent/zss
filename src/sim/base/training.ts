@@ -38,6 +38,7 @@ export function canTrain(state: GameState, humanId: HumanId): string | null {
   if (humansOnMissions(state).has(humanId)) return `${first} is away on a mission.`;
   if (constructionBy(state, humanId)) return `${first} is building.`;
   if (state.base.cooking?.cookId === humanId) return `${first} is cooking.`;
+  if (state.base.crafting?.crafterId === humanId) return `${first} is crafting.`;
   return null;
 }
 

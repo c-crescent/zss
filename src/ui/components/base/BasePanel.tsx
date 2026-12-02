@@ -29,6 +29,7 @@ import { MaterialCounts } from './MaterialCounts';
 import { RenameBase } from './RenameBase';
 import { StoreItemsButton } from './StoreItemsButton';
 import { TrainingSection } from './TrainingSection';
+import { WorkshopSection } from './WorkshopSection';
 
 interface BasePanelProps {
   open: boolean;
@@ -113,6 +114,7 @@ export function BasePanel({ open, onOpenChange }: BasePanelProps) {
         <div className="space-y-4">
           <FacilitiesSection />
           <CookingSection />
+          <WorkshopSection />
           <TrainingSection />
         </div>
 

@@ -45,6 +45,23 @@ export {
   startCooking,
 } from './cooking';
 export {
+  advanceCrafting,
+  assignCrafter,
+  cancelCrafting,
+  canAssignCrafter,
+  canStartCrafting,
+  craftableItems,
+  crafterOf,
+  craftingTurnsLeft,
+  craftTime,
+  hasWorkshop,
+  isCrafting,
+  recipeFor,
+  startCrafting,
+  weaponTier,
+  type Recipe,
+} from './crafting';
+export {
   drawWater,
   foodRestores,
   gardenFirstHarvestTurn,
@@ -89,6 +106,7 @@ export {
   type BaseState,
   type Construction,
   type CookingJob,
+  type CraftingJob,
   type GeneratorState,
 } from './state';
 export {
