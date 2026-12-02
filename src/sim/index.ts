@@ -57,6 +57,7 @@ export {
 } from './humans';
 export {
   hasSignsOfSurvivors,
+  isDepleted,
   itemCategories,
   type Location,
   type LocationId,
@@ -265,10 +266,12 @@ export {
   itemDestination,
   takeFromBase,
   transferStack,
-  canStoreAllMaterials,
-  canStoreMaterials,
-  storeAllMaterials,
-  storeMaterials,
+  canStoreAll,
+  canStoreItems,
+  carriedAtBase,
+  storeAll,
+  storeItems,
   type ItemDestination,
+  type StoreFilter,
 } from './transfer';
 export { resolveTurn } from './turn';

@@ -231,6 +231,18 @@ describe('AssignSlot', () => {
     }
   });
 
+  it('disables scouting and visiting at a location picked clean, saying why', async () => {
+    const { game, location } = setup();
+    const emptied: Location = {
+      ...location,
+      scouted: true,
+      hidden: { ...location.hidden, items: [] },
+    };
+    const slot = show({ ...game, locations: [emptied, ...game.locations.slice(1)] }, 'visit');
+    expect(plusFor('visit', emptied)).toBeDisabled();
+    expect(await tooltipText(slot, 'Visit')).toContain(`There is nothing left at ${emptied.name}.`);
+  });
+
   it('removes the + once the visit has 4 survivors', () => {
     const { game, location, h1 } = setup();
     const ids = ['h1', 'h2', 'h3', 'h4'];

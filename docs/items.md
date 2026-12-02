@@ -95,10 +95,16 @@ changes.
   stack cap (the base overflows into a new stack, but refuses what won't fit
   its storage weight; see Storage in [base.md](base.md)). The UI asks these for the reason it shows. For stacks of more
   than one, the UI shows a slider + number box starting in the middle.
-  `storeMaterials()` moves every material one survivor carries into the
-  base's storage; `storeAllMaterials()` does it for every survivor at the
-  base at once (the "Store all materials" button in the base panel's
-  Inventory header; refused when nobody at the base carries any).
+  `storeItems(state, humanId, filter)` moves what one survivor carries into
+  the base's storage and `storeAll(state, filter)` does it for every survivor
+  at the base at once, where `filter` is one item category (`material`,
+  `weapon`, `food`, `medicine`, `consumable`, `vehicle`) or `'all'` for
+  everything. The base panel's Inventory header has a **Store items…** menu
+  (`StoreItemsButton`): **Everything** and each category, each showing how
+  many items (`carriedAtBase`) it would move and greyed out, with the reason,
+  when nobody at the base carries any or they won't all fit (all or nothing:
+  `canStoreAll` / `canStoreItems`). A stored weapon is unequipped; if a
+  survivor keeps another weapon it is equipped instead.
 - **Encumbrance:** capacity = 5 + Strength (kg; only Strength counts); load =
   `carriedWeight()` (weight × quantity). Both are calculated, never stored.
   Its bar fills as load rises: yellow from 80% full, red only once over

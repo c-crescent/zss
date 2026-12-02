@@ -138,7 +138,7 @@ changes.
   on the Base card and in the base panel's subtitle. Refused with "Base
   storage is full: room for N kg more (of M kg)." when it won't fit:
   dropping items at the base (`canDrop`), storing materials
-  (`canStoreMaterials`, `canStoreAllMaterials`: all or nothing), and caravan
+  (`canStoreItems`, `canStoreAll`: all or nothing, for a category or everything), and caravan
   purchases (`canTrade`: bought weight minus what's paid from storage). The
   Well and Garden produce nothing while there's no room (the Garden still
   rolls its crop, so later rolls don't shift). What can't be refused still

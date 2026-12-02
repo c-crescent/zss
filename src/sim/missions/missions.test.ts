@@ -1,5 +1,5 @@
 import { LOCATION_RULES } from '@/content';
-import type { Location } from '../locations';
+import { isDepleted, type Location } from '../locations';
 import { newGame } from '../newGame';
 import type { GameState } from '../state';
 import { DAYS_PER_WEEK, getClock, TURNS_PER_DAY } from '../time';
@@ -8,6 +8,7 @@ import type { MissionOrder } from './mission';
 import {
   assignToOrders,
   canAssign,
+  canSendMission,
   humansOnMissions,
   isSlotFull,
   unassignFromOrders,
@@ -30,6 +31,36 @@ const scout = (locationId: string, humanIds: string[]): MissionOrder => ({
   kind: 'scout',
   locationId,
   humanIds,
+});
+
+describe('locations picked clean', () => {
+  it('refuse new scouting and visits, with a reason', () => {
+    const { game, location } = gameWithLocationAt(2);
+    const emptied: Location = {
+      ...location,
+      scouted: true,
+      hidden: { ...location.hidden, items: [] },
+    };
+    const state = { ...game, locations: [emptied, ...game.locations.slice(1)] };
+    expect(isDepleted(emptied)).toBe(true);
+    for (const kind of ['scout', 'visit'] as const) {
+      expect(canSendMission(state, emptied.id, kind)).toBe(
+        `There is nothing left at ${emptied.name}.`,
+      );
+      expect(canAssign(state, 'h1', emptied.id, kind)).toMatch(/nothing left/);
+    }
+    // An order for it made earlier is simply skipped.
+    const next = resolveTurn(state, [{ kind: 'visit', locationId: emptied.id, humanIds: ['h1'] }]);
+    expect(next.missions).toEqual([]);
+  });
+
+  it('are only those scouted AND with nothing left', () => {
+    const { location } = gameWithLocationAt(2);
+    const noItems = { ...location, hidden: { ...location.hidden, items: [] } };
+    expect(isDepleted({ ...noItems, scouted: false })).toBe(false); // unknown until scouted
+    expect(isDepleted({ ...location, scouted: true })).toBe(false); // items left
+    expect(isDepleted({ ...noItems, scouted: true })).toBe(true);
+  });
 });
 
 describe('scouting schedule', () => {

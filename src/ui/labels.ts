@@ -1,4 +1,4 @@
-import type { ConstructionMaterial } from '@/content';
+import type { ConstructionMaterial, ItemCategoryId } from '@/content';
 import type { GeneratorStatus, TimeSlot } from '@/sim';
 
 /**
@@ -49,4 +49,14 @@ export const POWER_OFF: Record<GeneratorStatus, string> = {
   off: 'No electricity: the Generator is switched off.',
   empty: 'No electricity: the Generator is out of fuel. Feed it Gas Cans in the base panel.',
   running: 'The Generator is running.',
+};
+
+/** Plural names for item categories, for filters and menus ("Food", not "Foods"). */
+export const CATEGORY_PLURAL: Record<ItemCategoryId, string> = {
+  consumable: 'Consumables',
+  material: 'Materials',
+  weapon: 'Weapons',
+  food: 'Food',
+  medicine: 'Medicine',
+  vehicle: 'Vehicles',
 };

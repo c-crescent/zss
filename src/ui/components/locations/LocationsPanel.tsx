@@ -1,17 +1,19 @@
-import { DAYS_PER_WEEK, getClock, type Location } from '@/sim';
+import { DAYS_PER_WEEK, getClock, isDepleted, type Location } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { BaseCard } from './BaseCard';
 import { LocationCard } from './LocationCard';
 
 /**
  * Display order (stored order is untouched): active locations first (a
- * mission is going to, at or coming back from them), then closest first,
- * then by name.
+ * mission is going to, at or coming back from them), then those with
+ * something left before those picked clean (empty, and nobody there any more),
+ * then closest first, then by name.
  */
 function sortLocations(locations: readonly Location[], active: ReadonlySet<string>): Location[] {
   return [...locations].sort(
     (a, b) =>
       Number(active.has(b.id)) - Number(active.has(a.id)) ||
+      Number(isDepleted(a)) - Number(isDepleted(b)) ||
       a.distance - b.distance ||
       a.name.localeCompare(b.name),
   );
