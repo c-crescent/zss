@@ -49,7 +49,7 @@ describe('BaseEvents', () => {
   it('shows a caravan, how long until it leaves, and opens trading', () => {
     show(withCaravan(newGame(SEED)));
     const events = screen.getByTestId('base-events');
-    expect(events).toHaveTextContent(`A caravan is here · leaves in ${duration(7)}`);
+    expect(events).toHaveTextContent(`A caravan is here for one deal · leaves in ${duration(7)}`);
     fireEvent.click(within(events).getByRole('button', { name: 'Trade' }));
     expect(screen.getByRole('dialog', { name: 'Trade with the caravan' })).toBeInTheDocument();
   });

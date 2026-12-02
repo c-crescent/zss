@@ -23,7 +23,7 @@ export function BaseEvents() {
       {caravan && (
         <div className="flex items-center gap-2 rounded bg-success/10 px-2 py-1 text-success">
           <span>
-            {EVENT_KINDS.caravan.icon} A caravan is here · leaves in{' '}
+            {EVENT_KINDS.caravan.icon} A caravan is here for one deal · leaves in{' '}
             {duration(caravan.leavesAtTurn - game.turnsElapsed)}
           </span>
           <button

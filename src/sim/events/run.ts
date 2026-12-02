@@ -95,7 +95,10 @@ export function runEvents(draft: GameState): void {
         leavesAtTurn: event.leavesAtTurn ?? now,
         stock: caravanStock(draft.seed, now),
       };
-      log('A caravan has arrived at the base. Open the base to trade.', 'success');
+      log(
+        'A caravan has arrived at the base. Open the base to trade: it makes one deal, then moves on.',
+        'success',
+      );
     } else {
       attack(draft, event);
       if (draft.humans.length === 0) return; // the base fell

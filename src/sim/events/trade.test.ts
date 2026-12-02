@@ -220,7 +220,7 @@ describe('canTrade', () => {
 });
 
 describe('trade', () => {
-  it('moves several bought lines to the base and several paid lines to the caravan', () => {
+  it('moves several bought lines to the base; the caravan leaves with the payment', () => {
     const stock = addItem(addItem(addItem([], 'rope', 5), 'flashlight', 3), 'cannedBeans', 10, 0);
     const base = addItem(addItem([], 'batteries', 4), 'firstAidKit', 2);
     const g = market(stock, base);
@@ -243,25 +243,23 @@ describe('trade', () => {
     expect(countItem(next.baseInventory, 'cannedBeans')).toBe(10);
     expect(countItem(next.baseInventory, 'batteries')).toBe(1);
     expect(countItem(next.baseInventory, 'firstAidKit')).toBe(0);
-    const left = next.caravan?.stock ?? [];
-    expect(countItem(left, 'rope')).toBe(0);
-    expect(countItem(left, 'flashlight')).toBe(2);
-    expect(countItem(left, 'batteries')).toBe(3);
-    expect(countItem(left, 'firstAidKit')).toBe(2);
+    // One deal per visit: the caravan has gone.
+    expect(next.caravan).toBeNull();
     // Bought food keeps its expiry.
     expect(next.baseInventory.find((s) => s.item === 'cannedBeans')?.expiresAtTurn).toBe(
       stock.find((s) => s.item === 'cannedBeans')?.expiresAtTurn,
     );
     expect(next.log.at(-1)).toMatchObject({
       tone: 'success',
-      message: 'Traded with the caravan: $98 of goods for $95.',
+      message:
+        'Traded with the caravan: $98 of goods for $95. Deal done: the caravan packed up and moved on.',
     });
     // The original is untouched.
     expect(g.baseInventory).toEqual(base);
     expect(g.caravan?.stock).toEqual(stock);
   });
 
-  it('keeps every item in play: nothing is created or lost', () => {
+  it('takes exactly what was bought and paid, nothing more', () => {
     const g = market(addItem([], 'rope', 6), addItem([], 'batteries', 15));
     const offer: TradeOffer = {
       buy: [{ index: 0, quantity: 6 }], // $60
@@ -269,12 +267,24 @@ describe('trade', () => {
     };
     const next = trade(g, offer);
     expect(next).not.toBe(g);
-    for (const item of ['rope', 'batteries'] as const) {
-      const count = (s: GameState) =>
-        countItem(s.baseInventory, item) + countItem(s.caravan?.stock ?? [], item);
-      expect(count(next)).toBe(count(g));
-    }
+    expect(countItem(next.baseInventory, 'rope')).toBe(6);
     expect(countItem(next.baseInventory, 'batteries')).toBe(3);
+  });
+
+  it('allows only one deal per caravan, so goods paid can’t be bought back at a discount', () => {
+    // Barter 100 (50% off): before, paying $100 for $200 and buying the
+    // payment back for $50 left $150 of profit, over and over.
+    const m = market(addItem([], 'pistol', 1), addItem([], 'firstAidKit', 4)); // $250 pistol, $160 kits
+    const g = { ...m, humans: m.humans.map((h) => (h.id === 'h2' ? withBarter(h, 100) : h)) };
+    const offer: TradeOffer = {
+      buy: [{ index: 0, quantity: 1 }],
+      pay: [{ from: 'base', index: 0, quantity: 4 }],
+    };
+    expect(canTrade(g, offer)).toBeNull();
+    const next = trade(g, offer);
+    expect(next.caravan).toBeNull();
+    expect(canTrade(next, offer)).toBe('There is no caravan at the base.');
+    expect(trade(next, offer)).toBe(next);
   });
 
   it('lets a survivor pay with their equipped weapon, and equips their next one', () => {
@@ -293,8 +303,6 @@ describe('trade', () => {
     const after = human(next, h1.id);
     expect(after.inventory).toHaveLength(1);
     expect(after.inventory[0]?.equipped).toBe(true);
-    // The weapon the caravan got is not equipped there.
-    expect(next.caravan?.stock.some((s) => s.equipped)).toBe(false);
     expect(countItem(next.baseInventory, 'rope')).toBe(1);
   });
 
@@ -311,7 +319,6 @@ describe('trade', () => {
     expect(countItem(next.baseInventory, 'pistol')).toBe(1);
     expect(countItem(next.baseInventory, 'firstAidKit')).toBe(0);
     expect(human(next, 'h2').inventory).toEqual(addItem([], 'rope', 2));
-    expect(countItem(next.caravan?.stock ?? [], 'firstAidKit')).toBe(7);
   });
 
   it('works with a real caravan arriving during play', () => {
@@ -340,12 +347,11 @@ describe('trade', () => {
     };
     expect(canTrade(g, offer)).toBeNull();
     const next = trade(g, offer);
-    const left = next.caravan?.stock ?? [];
-    expect(countItem(left, 'firstAidKit')).toBe(99);
-    expect(
-      left.every((s) => s.item === 'firstAidKit' || ITEMS[s.item].category === 'vehicle'),
-    ).toBe(true);
+    expect(next.caravan).toBeNull();
     for (const { s } of lines) expect(countItem(next.baseInventory, s.item)).toBeGreaterThan(0);
+    // Gone for good: the next turns don't bring it back before the next period's caravan.
+    const later = resolveTurn(resolveTurn(next));
+    expect(later.caravan).toBeNull();
   });
 });
 

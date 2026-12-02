@@ -352,8 +352,7 @@ describe('trading', () => {
     const next = trade(g, offer);
     expect(countItem(next.baseInventory, 'pistol')).toBe(1);
     expect(countItem(next.baseInventory, 'crowbar')).toBe(0);
-    expect(countItem(next.caravan?.stock ?? [], 'crowbar')).toBe(14);
-    expect(countItem(next.caravan?.stock ?? [], 'pistol')).toBe(1);
+    expect(next.caravan).toBeNull(); // one deal, then it moves on
   });
 
   it('refuses a trade worth less than what’s bought', () => {

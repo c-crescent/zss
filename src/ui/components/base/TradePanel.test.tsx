@@ -36,7 +36,10 @@ describe('Trade screen', () => {
     render(<App />);
     fireEvent.click(within(base()).getByRole('button', { name: 'Trade' }));
     const panel = screen.getByRole('dialog', { name: 'Trade with the caravan' });
-    const tradeButton = within(panel).getByRole('button', { name: 'Trade' });
+    const tradeButton = within(panel).getByRole('button', { name: 'Trade…' });
+    expect(within(panel).getByTestId('one-deal')).toHaveTextContent(
+      'One deal only: the caravan leaves as soon as you trade',
+    );
     fireEvent.change(within(panel).getByLabelText('Buy Pistol'), { target: { value: '1' } });
     expect(tradeButton).toBeDisabled();
     const crowbars = within(panel).getAllByLabelText('Pay with Crowbar from Base storage');
@@ -54,10 +57,24 @@ describe('Trade screen', () => {
       `You get $240 for $${asking} · you give $266`,
     );
     expect(tradeButton).toBeEnabled();
+
+    // Trading asks first, warning that the caravan leaves straight after.
     fireEvent.click(tradeButton);
+    const confirm = screen.getByRole('dialog', { name: 'Make this deal?' });
+    expect(confirm).toHaveTextContent('this is your only trade with it');
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Keep choosing' }));
+    expect(countItem(useGameStore.getState().game.baseInventory, 'pistol')).toBe(0);
+    expect(useGameStore.getState().game.caravan).not.toBeNull();
+
+    fireEvent.click(tradeButton);
+    fireEvent.click(screen.getByRole('button', { name: 'Trade, and they leave' }));
     const game = useGameStore.getState().game;
     expect(countItem(game.baseInventory, 'pistol')).toBe(1);
     expect(countItem(game.baseInventory, 'crowbar')).toBe(0);
+    // The caravan has gone, and the trade screen with it.
+    expect(game.caravan).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Trade with the caravan' })).toBeNull();
+    expect(within(base()).queryByTestId('base-events')).toBeNull();
   });
 
   it('can be opened from the base panel too', () => {

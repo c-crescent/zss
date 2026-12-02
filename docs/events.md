@@ -51,7 +51,16 @@ changes.
   with (base storage and survivors at the base); `canTrade` needs what's
   paid (by item `value`) ≥ what the caravan asks, and room to park any
   vehicles bought (see Parking in [base.md](base.md)). Goods go to base storage,
-  payment to the caravan. **Bartering** (`barterDiscount`): the survivor at
+  payment to the caravan. **One deal per caravan**: a trade ends the visit
+  (`GameState.caravan` is cleared, logged "Deal done: the caravan packed up
+  and moved on."); otherwise it leaves when its stay is up. Without this,
+  what's paid could be bought straight back at the barter discount, over
+  and over, for endless profit. The player is warned on arrival (the log
+  says it "makes one deal, then moves on"), on the Base card ("A caravan is
+  here for one deal"), in the trade panel (a warning line), and by a
+  confirm step ("Make this deal? … this is your only trade with it.";
+  "Keep choosing" or "Trade, and they leave"), after which the panel closes.
+  **Bartering** (`barterDiscount`): the survivor at
   the base with the best Barter skill (busy building or cooking
   or not; first in the roster on a tie; nobody if everyone is away) takes
   `EVENT_RULES.caravan.barterDiscountPerPoint` (0.5%) per point off the

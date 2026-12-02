@@ -1,3 +1,4 @@
+import * as Dialog from '@radix-ui/react-dialog';
 import { useState } from 'react';
 import { ITEMS } from '@/content';
 import {
@@ -24,7 +25,8 @@ interface TradePanelProps {
 /**
  * Trading with the caravan at the base: pick what to buy from its goods and
  * what to pay with (the base's storage and survivors at the base), then
- * trade once what you give is worth at least what you get.
+ * trade once what you give is worth at least what you get. A caravan makes
+ * one deal per visit, so the panel says so up front and asks to confirm.
  */
 export function TradePanel({ open, onOpenChange }: TradePanelProps) {
   const game = useGameStore((s) => s.game);
@@ -60,6 +62,10 @@ export function TradePanel({ open, onOpenChange }: TradePanelProps) {
             They take goods worth at least what they ask. Leaving in{' '}
             {duration(caravan.leavesAtTurn - game.turnsElapsed)}.
           </span>
+          <span className="basis-full text-warn" data-testid="one-deal">
+            One deal only: the caravan leaves as soon as you trade, so put everything you want into
+            this offer.
+          </span>
           {discount && (
             <span data-testid="barter">
               {fullName(discount.barterer)} haggles (Barter {discount.skill}):{' '}
@@ -83,20 +89,54 @@ export function TradePanel({ open, onOpenChange }: TradePanelProps) {
               {formatDollars(totals.pay)}
             </span>
           </span>
-          <button
-            type="button"
-            disabled={blocked !== null}
-            title={blocked ?? undefined}
-            onClick={() => {
-              if (tradeWithCaravan(offer) === null) {
-                setBuy({});
-                setPay({});
-              }
-            }}
-            className="rounded bg-accent px-3 py-1 text-sm font-medium text-accent-ink hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            Trade
-          </button>
+          {/* One deal per caravan: confirm before it goes through. */}
+          <Dialog.Root>
+            <Dialog.Trigger asChild>
+              <button
+                type="button"
+                disabled={blocked !== null}
+                title={blocked ?? undefined}
+                className="rounded bg-accent px-3 py-1 text-sm font-medium text-accent-ink hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Trade…
+              </button>
+            </Dialog.Trigger>
+            <Dialog.Portal>
+              <Dialog.Overlay className="fixed inset-0 z-50 bg-scrim/70" />
+              <Dialog.Content className="fixed inset-2 z-50 m-auto h-fit max-h-[calc(100dvh-1rem)] w-auto max-w-sm overflow-y-auto rounded-lg border border-line bg-panel p-4 shadow-xl sm:p-5">
+                <Dialog.Title className="text-lg font-semibold">Make this deal?</Dialog.Title>
+                <Dialog.Description className="mt-2 text-sm text-muted">
+                  You give {formatDollars(totals.pay)} of goods for {formatDollars(totals.listed)}{' '}
+                  of theirs.{' '}
+                  <span className="text-warn">
+                    The caravan leaves straight after: this is your only trade with it.
+                  </span>
+                </Dialog.Description>
+                <div className="mt-5 flex justify-end gap-3">
+                  <Dialog.Close asChild>
+                    <button type="button" className="px-3 py-1 text-sm text-muted hover:text-ink">
+                      Keep choosing
+                    </button>
+                  </Dialog.Close>
+                  <Dialog.Close asChild>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (tradeWithCaravan(offer) === null) {
+                          setBuy({});
+                          setPay({});
+                          onOpenChange(false); // the caravan has gone
+                        }
+                      }}
+                      className="rounded bg-accent px-3 py-1 text-sm font-medium text-accent-ink hover:opacity-90"
+                    >
+                      Trade, and they leave
+                    </button>
+                  </Dialog.Close>
+                </div>
+              </Dialog.Content>
+            </Dialog.Portal>
+          </Dialog.Root>
         </>
       }
     >

@@ -25,6 +25,9 @@ import { humansAtBase } from '../transfer';
  * takes EVENT_RULES.caravan.barterDiscountPerPoint off the asking price per
  * point. Bought goods go into the base's storage; payment goes into the
  * caravan's stock.
+ * A caravan makes one deal per visit, then moves on (GameState.caravan is
+ * cleared): what's paid with could otherwise be bought straight back at the
+ * barter discount, over and over, for endless profit.
  * Vehicles bought need parking space at the base (see base/parking.ts),
  * and other goods room in base storage (see storage.ts), counting anything
  * paid with as freed up.
@@ -184,7 +187,7 @@ export function trade(state: GameState, offer: TradeOffer): GameState {
       bought = addStack(bought, taken);
     }
 
-    let paid: InventoryStack[] = [];
+    // What's paid goes off with the caravan.
     for (const from of new Set(offer.pay.map((l) => l.from))) {
       const human = from === 'base' ? undefined : draft.humans.find((h) => h.id === from);
       let items = from === 'base' ? draft.baseInventory : (human?.inventory ?? []);
@@ -192,14 +195,12 @@ export function trade(state: GameState, offer: TradeOffer): GameState {
         const { taken, rest } = takeFromStack(items, l.index, l.quantity);
         if (!taken) continue;
         items = rest;
-        paid = addStack(paid, taken);
       }
       if (from === 'base') draft.baseInventory = items;
       else if (human) human.inventory = ensureEquipped(items); // gave away their weapon?
     }
 
     for (const s of bought) draft.baseInventory = addStack(draft.baseInventory, s);
-    for (const s of paid) caravan.stock = addStack(caravan.stock, s);
     const discount = barterDiscount(state);
     const haggled =
       discount && totals.buy < totals.listed
@@ -208,7 +209,9 @@ export function trade(state: GameState, offer: TradeOffer): GameState {
     addLog(draft, {
       turn: draft.turnsElapsed,
       tone: 'success',
-      message: `Traded with the caravan: $${totals.pay} of goods for $${totals.buy}${haggled}.`,
+      message: `Traded with the caravan: $${totals.pay} of goods for $${totals.buy}${haggled}. Deal done: the caravan packed up and moved on.`,
     });
+    // One deal per visit (see above): the caravan leaves with what it was paid.
+    draft.caravan = null;
   });
 }
