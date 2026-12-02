@@ -61,6 +61,12 @@ export interface ConsumableItemDef extends BaseItemDef {
 }
 export interface MaterialItemDef extends BaseItemDef {
   category: 'material';
+  /**
+   * How often this material comes up, relative to the others, wherever
+   * materials are rolled (location loot, the base's starting materials,
+   * starting packages). Only the ratios between materials matter.
+   */
+  findWeight: number;
 }
 export interface WeaponItemDef extends BaseItemDef {
   category: 'weapon';

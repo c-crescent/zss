@@ -157,7 +157,10 @@ changes.
   weapons, 3 medicines, 3 foods that mainly restore hunger (hunger ≥ thirst)
   and 3 that mainly restore thirst, 1 of each, all findable items (never
   meals); then 60 units of construction materials, at least 10 of each and
-  the rest spread one unit at a time at random (`base/materials` stream).
+  the rest spread one unit at a time at random, weighted by each material's
+  `findWeight` (5:3:1:1, so about 20 Wood, 16 Components, 12 of each Parts;
+  `base/materials` stream). Packages' extra materials are spread the same
+  way (with no minimum).
 - **Starting packages** (`STARTING_PACKAGES`, same file): after recruiting
   the group the player picks one package (see [humans.md](humans.md)).
   `startingPackageOffer(seed)` picks 3 of the 10 for each seed (`packages`

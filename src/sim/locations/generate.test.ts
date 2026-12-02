@@ -1,4 +1,5 @@
 import {
+  CONSTRUCTION_MATERIALS,
   ITEMS,
   LOCATION_RULES,
   categoryMax,
@@ -179,6 +180,20 @@ describe('distance and horde guarantees and weights', () => {
     expect(share(late, (l) => l.distance === 5)).toBeGreaterThan(
       share(early, (l) => l.distance === 5),
     );
+  });
+});
+
+describe('materials found', () => {
+  it('come up by find weight: Wood : Components : Machine Parts : Electronic Parts ≈ 5:3:1:1', () => {
+    const found = Object.fromEntries(CONSTRUCTION_MATERIALS.map((m) => [m, 0]));
+    for (const l of allLocations()) {
+      for (const s of l.hidden.items) if (s.item in found) found[s.item] += s.quantity;
+    }
+    const all = Object.values(found).reduce((a, b) => a + b, 0);
+    expect((found.wood ?? 0) / all).toBeCloseTo(0.5, 1);
+    expect((found.components ?? 0) / all).toBeCloseTo(0.3, 1);
+    expect((found.machineParts ?? 0) / all).toBeCloseTo(0.1, 1);
+    expect((found.electronicParts ?? 0) / all).toBeCloseTo(0.1, 1);
   });
 });
 

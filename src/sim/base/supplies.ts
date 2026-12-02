@@ -64,7 +64,10 @@ function pickDifferent(
   return picked;
 }
 
-/** `total` units of construction materials: `minEach` of each, the rest one by one at random. */
+/**
+ * `total` units of construction materials: `minEach` of each, the rest one by
+ * one at random, weighted by each material's `findWeight`.
+ */
 function spreadMaterials(
   rng: Rng,
   total: number,
@@ -75,7 +78,7 @@ function spreadMaterials(
     number
   >;
   for (let i = minEach * CONSTRUCTION_MATERIALS.length; i < total; i++) {
-    amounts[rng.pick(CONSTRUCTION_MATERIALS)] += 1;
+    amounts[rng.pickWeighted(CONSTRUCTION_MATERIALS, (m) => ITEMS[m].findWeight)] += 1;
   }
   return amounts;
 }

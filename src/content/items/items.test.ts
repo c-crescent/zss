@@ -88,6 +88,10 @@ describe('items', () => {
     expect([...materials].sort()).toEqual([...CONSTRUCTION_MATERIALS].sort());
   });
 
+  it('finds materials Wood : Components : Machine Parts : Electronic Parts at 5:3:1:1', () => {
+    expect(CONSTRUCTION_MATERIALS.map((m) => ITEMS[m].findWeight)).toEqual([5, 3, 1, 1]);
+  });
+
   it('has a repair supply for every weapon type and for vehicles, each restoring some durability', () => {
     const repairs = ITEM_IDS.flatMap((id) => {
       const def = itemDef(id);

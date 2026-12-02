@@ -11,7 +11,9 @@ changes.
   into `ITEMS` by `items.ts`; the definition types are in `itemTypes.ts`.
   Every item is one category: consumable
   (everyday supplies, including repair supplies), material (what facilities
-  are built from: exactly `CONSTRUCTION_MATERIALS`),
+  are built from: exactly `CONSTRUCTION_MATERIALS`; each has a `findWeight`,
+  5:3:1:1 for Wood, Components, Machine Parts, Electronic Parts, setting how
+  often it comes up wherever materials are rolled),
   weapon (with a weapon type: melee, ranged or firearm, each linked to a
   skill), food (`restores` hunger, thirst or both: `{ hunger?, thirst? }`,
   at least one; spoils after `expiresInTurns`, or never if that's left out:

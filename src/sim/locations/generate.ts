@@ -12,7 +12,9 @@ import {
   ZOMBIE_TIERS,
   categoryMax,
   categoryWeight,
+  itemDef,
   typeCategories,
+  type ItemId,
   type ItemCategoryId,
   type LocationTypeId,
   type ZombieTierId,
@@ -123,7 +125,8 @@ export function generateLocation(
 /**
  * Rolls the items: for each chosen category, a total of 1 up to its maximum
  * at this location type (categoryMax: the category's own maximum plus the
- * type's weight), each item a random one of the category, so the total is
+ * type's weight), each item a random one of the category (materials
+ * weighted by their `findWeight`, the rest equally likely), so the total is
  * spread over item types and stacks.
  */
 function rollItems(
@@ -138,10 +141,18 @@ function rollItems(
     const total = rng.int(1, Math.max(1, categoryMax(type, category)));
     for (let n = 0; n < total; n++) {
       // Food starts its shelf life when the week begins.
-      items = addItem(items, rng.pick(options), 1, turn);
+      const item =
+        category === 'material' ? rng.pickWeighted(options, materialWeight) : rng.pick(options);
+      items = addItem(items, item, 1, turn);
     }
   }
   return items;
+}
+
+/** A material's `findWeight` (how often it's rolled, relative to the others). */
+function materialWeight(item: ItemId): number {
+  const def = itemDef(item);
+  return def.category === 'material' ? def.findWeight : 0;
 }
 
 /** GameState.turnsElapsed on the first morning of `week`. */
