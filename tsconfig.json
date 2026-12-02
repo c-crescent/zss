@@ -7,6 +7,9 @@
     "jsx": "react-jsx",
     "types": ["vite/client", "vitest/globals", "node"],
     "noEmit": true,
+    // Reuse the previous run's results: repeat typechecks only redo changed files.
+    "incremental": true,
+    "tsBuildInfoFile": "node_modules/.cache/tsbuildinfo",
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,

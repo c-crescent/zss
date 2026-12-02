@@ -16,10 +16,33 @@ export default defineConfig(({ command }) => ({
   build: { chunkSizeWarningLimit: 1024 },
   test: {
     globals: true,
-    include: ['src/**/*.test.{ts,tsx}'],
-    // Simulation tests run in plain Node; UI tests opt into jsdom with a
-    // `// @vitest-environment jsdom` comment at the top of the file.
     environment: 'node',
-    setupFiles: ['./src/test-setup.ts'],
+    // Two projects, so each kind of test pays only for what it needs.
+    // Run one with `--project sim` or `--project app`.
+    projects: [
+      {
+        extends: true,
+        test: {
+          // Sim and content are pure and deterministic (ESLint-enforced), so
+          // test files can share workers instead of each spawning its own,
+          // and they skip the DOM matcher setup.
+          name: 'sim',
+          include: ['src/sim/**/*.test.ts', 'src/content/**/*.test.ts'],
+          isolate: false,
+        },
+      },
+      {
+        extends: true,
+        test: {
+          // UI, store and persistence keep per-file isolation: they share
+          // module state (the Zustand store, fake IndexedDB). UI tests opt
+          // into jsdom with a `// @vitest-environment jsdom` comment.
+          name: 'app',
+          include: ['src/**/*.test.{ts,tsx}'],
+          exclude: ['src/sim/**', 'src/content/**'],
+          setupFiles: ['./src/test-setup.ts'],
+        },
+      },
+    ],
   },
 }));

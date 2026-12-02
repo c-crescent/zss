@@ -41,6 +41,12 @@ The order of the turn phases across all systems is set in `runPhases`
 > run it themselves.
 
 - `npm test` / `npm run test:watch`: Vitest unit tests
+- `npm run test:sim` / `npm run test:app`: one Vitest project. `sim` is
+  `src/sim` + `src/content` (Node, shared workers, ~6s); `app` is UI, store and
+  persistence (isolated per file, jsdom where a file asks for it, slower).
+- `npm run test:changed`: only tests affected by uncommitted changes.
+- Typecheck, lint and Prettier cache their results in `node_modules/.cache`,
+  so repeat runs only redo changed files.
 - `npm run e2e`: Playwright browser tests. They start and stop their own throwaway
   server on port 5174 and never touch the dev server on 5173. **AI: don't run
   them unless the developer asks** (update them when needed, but leave running
@@ -132,7 +138,9 @@ old save.
 ## Testing conventions
 
 - Tests sit next to the code: `foo.ts` → `foo.test.ts`.
-- Sim tests run in Node. Test behaviour over many turns too, not just one step
+- Sim tests run in Node and share workers across files (`isolate: false` in
+  `vite.config.ts`), so they must not rely on module-level state or `vi.mock`.
+  Test behaviour over many turns too, not just one step
   (e.g. play 50 turns and check determinism or invariants).
 - UI tests need `// @vitest-environment jsdom` on the first line, plus
   `import 'fake-indexeddb/auto'` if the code touches saves.
