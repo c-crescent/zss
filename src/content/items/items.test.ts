@@ -34,9 +34,16 @@ describe('items', () => {
       const amounts = [def.restores.hunger, def.restores.thirst].filter((n) => n !== undefined);
       expect(amounts.length).toBeGreaterThan(0);
       for (const n of amounts) expect(Number.isInteger(n) && n > 0).toBe(true);
-      expect(Number.isInteger(def.expiresInTurns) && def.expiresInTurns > 0).toBe(true);
+      // No expiry means it never spoils (only water, for now).
+      if (def.expiresInTurns !== undefined) {
+        expect(Number.isInteger(def.expiresInTurns) && def.expiresInTurns > 0).toBe(true);
+      }
     },
   );
+
+  it('has Water Bottles that never spoil', () => {
+    expect('expiresInTurns' in ITEMS.waterBottle).toBe(false);
+  });
 
   it.each(ITEM_IDS.filter((id) => ['weapon', 'vehicle'].includes(ITEMS[id].category)))(
     '%s has a whole-number durability above 0 (and damage, for weapons)',

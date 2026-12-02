@@ -192,10 +192,10 @@ describe('Well', () => {
     for (let t = 0; t < 6; t++) g = resolveTurn(g);
     expect(countItem(g.baseInventory, 'waterBottle')).toBe(6);
     expect(ITEMS.waterBottle.restores).toEqual({ thirst: 40 });
-    // Fresh bottles keep from the turn they were drawn.
-    expect(
-      g.baseInventory.every((s) => (s.expiresAtTurn ?? 0) >= ITEMS.waterBottle.expiresInTurns),
-    ).toBe(true);
+    // Bottles never spoil, so each turn's draw joins the same stack.
+    expect(g.baseInventory.filter((s) => s.item === 'waterBottle')).toEqual([
+      { item: 'waterBottle', quantity: 6 },
+    ]);
 
     let two = start(['well']);
     two = { ...two, base: { ...two.base, levels: { well: 2 } } };

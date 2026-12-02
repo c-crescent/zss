@@ -13,7 +13,7 @@ export const FOOD_ITEMS = {
     name: 'Water Bottle',
     category: 'food',
     restores: { thirst: 40 },
-    expiresInTurns: 224,
+    // No expiresInTurns: sealed water never spoils, so all bottles stack together.
     description: 'One litre of clean water.',
     weight: 1,
     value: 4,

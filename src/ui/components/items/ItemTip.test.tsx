@@ -31,6 +31,10 @@ describe('ItemTip', () => {
     );
   });
 
+  it('food that never spoils says so', () => {
+    expect(details({ item: 'waterBottle', quantity: 1 }).Keeps).toBe('Never spoils');
+  });
+
   it('medicine: trauma healed and health per use', () => {
     expect(details({ item: 'firstAidKit', quantity: 1 }).Heals).toBe(
       '3 trauma, +45 health per use, plus the user’s Medicine skill',

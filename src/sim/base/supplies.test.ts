@@ -87,10 +87,12 @@ describe('startingBaseInventory', () => {
     }
   });
 
-  it('dates food from turn 0 and gives weapons full durability', () => {
+  it('dates food from turn 0 (water never spoils) and gives weapons full durability', () => {
     for (const s of startingBaseInventory('DATES')) {
       const def = ITEMS[s.item];
-      if (def.category === 'food') expect(s.expiresAtTurn).toBe(def.expiresInTurns);
+      if (def.category === 'food') {
+        expect(s.expiresAtTurn).toBe('expiresInTurns' in def ? def.expiresInTurns : undefined);
+      }
       if (def.category === 'weapon') expect(s.durability).toBe(def.durability);
     }
   });

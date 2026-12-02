@@ -80,12 +80,12 @@ describe('spoilFood', () => {
 
   it('over many turns, no food past its expiry is ever left in the base', () => {
     const start = newGame('SPOIL-MANY');
-    const water = ITEMS.waterBottle.expiresInTurns;
+    const juice = ITEMS.fruitJuice.expiresInTurns;
     let g: GameState = {
       ...start,
       base: { ...start.base, staticDefence: 100_000 },
-      // Water spoils fastest of the starting food; store some that spoils mid-test.
-      baseInventory: addItem(start.baseInventory, 'waterBottle', 5, -water + 20),
+      // Store some juice that spoils mid-test.
+      baseInventory: addItem(start.baseInventory, 'fruitJuice', 5, -juice + 20),
     };
     for (let i = 0; i < 60; i++) {
       g = resolveTurn(g);
@@ -93,9 +93,15 @@ describe('spoilFood', () => {
         if (s.expiresAtTurn !== undefined) expect(s.expiresAtTurn).toBeGreaterThan(g.turnsElapsed);
       }
     }
-    expect(g.baseInventory.some((s) => s.item === 'waterBottle' && s.expiresAtTurn === 20)).toBe(
+    expect(g.baseInventory.some((s) => s.item === 'fruitJuice' && s.expiresAtTurn === 20)).toBe(
       false,
     );
+  });
+
+  it('never spoils Water Bottles, however long they are kept', () => {
+    const g = structuredClone(game(100_000, addItem([], 'waterBottle', 5, 0)));
+    spoilFood(g);
+    for (const inv of allInventories(g)) expect(countItem(inv, 'waterBottle')).toBe(5);
   });
 });
 

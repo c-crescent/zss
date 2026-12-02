@@ -25,9 +25,11 @@ export function ItemTip({ stack, turnsLeft }: ItemTipProps) {
             <dd className="text-ink">{restoresLabel(def)}</dd>
             <dt>Keeps</dt>
             <dd className="text-ink">
-              {turnsLeft === undefined
-                ? duration(def.expiresInTurns)
-                : `${duration(turnsLeft)} left`}
+              {def.expiresInTurns === undefined
+                ? 'Never spoils'
+                : turnsLeft === undefined
+                  ? duration(def.expiresInTurns)
+                  : `${duration(turnsLeft)} left`}
             </dd>
           </>
         )}

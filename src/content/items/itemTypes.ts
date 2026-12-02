@@ -21,7 +21,8 @@ import type { WeaponTypeId } from './weaponTypes';
  *               (weaponTypes.ts); a test allows 10% either way.
  *   - food:     restores { hunger?, thirst? }: how much of each it gives
  *               back; at least one (e.g. soup restores both),
- *               expiresInTurns (4 turns = 1 day, 28 = 1 week)
+ *               expiresInTurns (4 turns = 1 day, 28 = 1 week; leave it
+ *               out for food that never spoils, like Water Bottles)
  *   - vehicle:  durability (when new). Vehicles never stack: each is its own.
  *               Every vehicle is a car; put its body type in the name.
  *   - medicine: heals (trauma stacks healed per use; it also heals
@@ -80,8 +81,12 @@ export interface FoodItemDef extends BaseItemDef {
    * some food (e.g. soup) restores both.
    */
   restores: FoodRestores;
-  /** Turns until it spoils, counted from when it's found or a run starts. */
-  expiresInTurns: number;
+  /**
+   * Turns until it spoils, counted from when it's found or a run starts.
+   * Leave it out for food that never spoils: its stacks have no expiry turn,
+   * so they all merge.
+   */
+  expiresInTurns?: number;
   /** Drinks (water, juice, milk…): survivors drink them rather than eat them. */
   drink?: true;
   /**

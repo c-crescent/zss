@@ -52,8 +52,9 @@ export const InventorySchema = z
     stacks.forEach((s, i) => {
       const def = itemDef(s.item);
       const problem = (message: string) => ctx.addIssue({ code: 'custom', path: [i], message });
-      if ((def.category === 'food') !== (s.expiresAtTurn !== undefined)) {
-        problem('Food needs an expiry turn, and only food has one');
+      const perishable = def.category === 'food' && def.expiresInTurns !== undefined;
+      if (perishable !== (s.expiresAtTurn !== undefined)) {
+        problem('Food that spoils needs an expiry turn, and only it has one');
       }
       const hasDurability = def.category === 'weapon' || def.category === 'vehicle';
       if (hasDurability !== (s.durability !== undefined)) {

@@ -14,7 +14,9 @@ changes.
   are built from: exactly `CONSTRUCTION_MATERIALS`),
   weapon (with a weapon type: melee, ranged or firearm, each linked to a
   skill), food (`restores` hunger, thirst or both: `{ hunger?, thirst? }`,
-  at least one; spoils after `expiresInTurns`),
+  at least one; spoils after `expiresInTurns`, or never if that's left out:
+  the Water Bottle, whose stacks carry no `expiresAtTurn`, so all bottles
+  stack together and the tooltip says "Never spoils"),
   vehicle (weight 0; a survivor can only have one), or medicine. Every item
   has a weight (kg) and a trade `value` ($). Weapons and vehicles have a
   max `durability`, weapons also `damage`; medicine has `heals` (trauma
@@ -51,7 +53,8 @@ changes.
 - **Inventory:** `Human.inventory` (and the base's and a location's items)
   is a list of stacks `{ item, quantity, expiresAtTurn?, durability? }`,
   quantity 1–99 (`ITEM_RULES`). Only identical items share a stack
-  (`canMerge`): food by expiry turn. Past 99, `addStack` starts a new
+  (`canMerge`): food by expiry turn (food that never spoils has none, so it
+  always merges). Past 99, `addStack` starts a new
   stack with the rest (fills the non-full one first), so nothing is lost;
   only the base actually ends up with several (survivors and locations
   are kept to one per item by the checks below). **Weapons and vehicles never stack**

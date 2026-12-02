@@ -85,6 +85,18 @@ describe('food expiry', () => {
     expect(countItem(inv, 'bread')).toBe(4);
   });
 
+  it('gives Water Bottles no expiry, so bottles from any turn share one stack', () => {
+    const inv = addItem(
+      addItem(addItem([], 'waterBottle', 3, 0), 'waterBottle', 2, 50),
+      'waterBottle',
+      1,
+      900,
+    );
+    expect(inv).toEqual([{ item: 'waterBottle', quantity: 6 }]);
+    // Never thrown away, however long it's kept.
+    expect(withoutSpoiled(inv, 100_000)).toEqual(inv);
+  });
+
   it('uses up the food that spoils soonest first', () => {
     const inv = addItem(addItem([], 'bread', 2, 5), 'bread', 2, 0);
     const left = removeItem(inv, 'bread', 3);
@@ -149,6 +161,17 @@ describe('vehicles', () => {
     const rope = { ...h, inventory: [{ item: 'rope', quantity: 1, expiresAtTurn: 5 }] };
     expect(HumanSchema.safeParse(noExpiry).success).toBe(false);
     expect(HumanSchema.safeParse(rope).success).toBe(false);
+  });
+
+  it('wants no expiry on water, which never spoils', () => {
+    const h = newGame('VEHICLES').humans[0];
+    if (!h) throw new Error('no survivor');
+    const water = (extra: object) => ({
+      ...h,
+      inventory: [{ item: 'waterBottle', quantity: 1, ...extra }],
+    });
+    expect(HumanSchema.safeParse(water({})).success).toBe(true);
+    expect(HumanSchema.safeParse(water({ expiresAtTurn: 5 })).success).toBe(false);
   });
 });
 

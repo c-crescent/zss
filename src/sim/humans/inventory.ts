@@ -14,17 +14,20 @@ import { unequipped } from './weapons';
  *     durability.
  */
 
-/** The turn a food item found at `turn` will spoil, or undefined for non-food. */
+/** The turn an item found at `turn` will spoil, or undefined if it never does (non-food, water). */
 export function expiryFor(item: ItemId, turn: number): number | undefined {
   const def = itemDef(item);
-  return def.category === 'food' ? turn + def.expiresInTurns : undefined;
+  return def.category === 'food' && def.expiresInTurns !== undefined
+    ? turn + def.expiresInTurns
+    : undefined;
 }
 
-/** A brand-new stack: food gets its expiry, weapons and vehicles full durability. */
+/** A brand-new stack: perishable food gets its expiry, weapons and vehicles full durability. */
 export function newStack(item: ItemId, quantity: number, turn = 0): InventoryStack {
   const def = itemDef(item);
   const stack: InventoryStack = { item, quantity };
-  if (def.category === 'food') stack.expiresAtTurn = turn + def.expiresInTurns;
+  const expiresAtTurn = expiryFor(item, turn);
+  if (expiresAtTurn !== undefined) stack.expiresAtTurn = expiresAtTurn;
   if (def.category === 'weapon' || def.category === 'vehicle') stack.durability = def.durability;
   return stack;
 }
