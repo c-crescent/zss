@@ -21,6 +21,11 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 
 ### Changes
 
+- **Facility descriptions** now cover everything each facility does: the
+  Clinic's help with bites and amputations, how far the Watchtower sees,
+  meals' stamina and stress relief from the Kitchen and Dining Area, the
+  Generator's switch, and what repairing Static Defence uses.
+
 - **Wilderness Package** now gives 6 weapons, 6 medicines and 6 foods, up
   from 3 of each.
 - **Vehicles are worth half as much** when trading with caravans, both to buy

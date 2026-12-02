@@ -52,7 +52,7 @@ export const FACILITIES = {
   staticDefence: {
     name: 'Static Defence',
     description:
-      'Walls and barricades: 100 fortification per level (up to level 10). Attacks wear it down first; a builder can repair it.',
+      'Walls and barricades: 100 fortification per level (up to level 10). Attacks wear it down first; a builder can repair up to 100 a turn, using construction materials.',
     cost: { wood: 20, components: 10 },
     buildTurns: 8,
     maxLevel: 10,
@@ -67,7 +67,7 @@ export const FACILITIES = {
   clinic: {
     name: 'Clinic',
     description:
-      'Medicine used at the base heals 25% more health, plus the best Medicine skill among survivors there. Level 2 also heals 1 more trauma.',
+      'Medicine used at the base heals 25% more health, using the best Medicine skill among survivors there (for treating bites too). Amputations here are safe. Level 2 also heals 1 more trauma.',
     cost: { wood: 8, components: 6, electronicParts: 4 },
     buildTurns: 12,
     maxLevel: 2,
@@ -90,7 +90,7 @@ export const FACILITIES = {
   watchtower: {
     name: 'Watchtower',
     description:
-      'See threats coming before they reach the walls. Level 2 adds a radio tower (needs a Generator; works while the power is on): now and then a friendly survivor answers its call.',
+      'See hordes, raids and caravans coming 36 hours ahead (half as far in rain). Level 2 adds a radio tower (needs a Generator; works while the power is on): now and then a friendly survivor answers its call.',
     cost: { wood: 15, components: 4 },
     buildTurns: 8,
     maxLevel: 2,
@@ -98,14 +98,15 @@ export const FACILITIES = {
   kitchen: {
     name: 'Kitchen',
     description:
-      'Cook raw food into proper meals. Level 2 (needs a Generator) adds refrigeration: no food spoils in base storage while the power is on.',
+      'Cook raw food into proper meals, which also restore stamina and ease stress. Level 2 (needs a Generator) adds refrigeration: no food spoils in base storage while the power is on.',
     cost: { wood: 6, components: 6, machineParts: 2 },
     buildTurns: 8,
     maxLevel: 2,
   },
   diningArea: {
     name: 'Dining Area',
-    description: 'Eating together: food eaten at the base restores 20% more hunger and thirst.',
+    description:
+      'Eating together: food eaten at the base restores 20% more hunger and thirst, and meals 20% more stamina.',
     cost: { wood: 10, components: 2 },
     buildTurns: 4,
   },
@@ -136,7 +137,7 @@ export const FACILITIES = {
   generator: {
     name: 'Generator',
     description:
-      'Electricity for the whole base while it runs: each Gas Can fed in keeps it going 2 days. Costly to build, no upgrades.',
+      'Electricity for the whole base while it runs: each Gas Can fed in keeps it going 2 days (fuel can’t be taken back out). Can be switched off to save fuel. Costly to build, no upgrades.',
     // Deliberately the most expensive facility: well above the average cost and build time.
     cost: { wood: 6, components: 8, machineParts: 12, electronicParts: 10 },
     buildTurns: 14,
