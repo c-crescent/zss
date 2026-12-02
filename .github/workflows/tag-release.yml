@@ -1,0 +1,36 @@
+name: Tag release
+
+# When a push to main changes the version in package.json, tag that commit
+# v<version> (e.g. v0.2.2). Bump the version in the same push as the release's
+# changes (see "Versioning" in CLAUDE.md). A version that already has a tag is
+# left alone, so ordinary pushes do nothing.
+
+on:
+  push:
+    branches: [main]
+    paths: [package.json]
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # all tags, to see whether this version is tagged yet
+
+      - name: Tag the new version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          tag="v$version"
+          if git rev-parse --quiet --verify "refs/tags/$tag" >/dev/null; then
+            echo "$tag already exists; nothing to do."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$tag" -m "Version $version"
+          git push origin "$tag"
+          echo "Tagged $GITHUB_SHA as $tag."

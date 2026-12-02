@@ -43,8 +43,10 @@ Record each change under **Unreleased** in [CHANGELOG.md](CHANGELOG.md), and
 rename that section to the new version when the version is bumped. The
 changelog is for players (shown in the game menu as **What's new**, parsed by
 `src/ui/changelog.ts`): facts only, no advice on how to play; plain words, no ids or numbers from the code, and only
-`## ` versions, `### ` sections, `- ` lists, paragraphs and **bold** (bump with
-`npm version <x.y.z> --no-git-tag-version`, then tag the commit `v<x.y.z>`).
+`## ` versions, `### ` sections, `- ` lists, paragraphs and **bold** (bump with `npm version <x.y.z> --no-git-tag-version`). Tagging is
+automatic: when a push to `main` changes `version`, the **Tag release**
+workflow (`.github/workflows/tag-release.yml`) tags that commit `v<x.y.z>`, so
+bump the version in the same push as the release's changes. Don't tag by hand.
 The version is shown in the game menu and written into exported run reports
 (`gameVersion`). It is separate from `SAVE_VERSION` (`src/sim/save.ts`), which
 counts save-format changes and goes up much more often.
