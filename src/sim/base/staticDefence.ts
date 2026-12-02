@@ -49,6 +49,17 @@ export function repairablePoints(state: GameState): number {
   return Math.min(RULES.repairPerTurn, missing, sets * RULES.repairPointsPerMaterial);
 }
 
+/**
+ * Why a repair under way can't restore anything this turn, whoever builds
+ * it: "Needs 1 Electronic Parts more at the base.", or null if it can go on.
+ * Materials count from base storage and everyone at the base, so a survivor
+ * leaving with the last of a material stalls the repair until it's back.
+ */
+export function repairStalledBy(state: GameState): string | null {
+  if (state.base.staticDefence >= staticDefenceMax(state)) return null;
+  return missingMaterials(state, repairCost(1));
+}
+
 /** Why the Static Defence can't be repaired now, or null if it can. */
 export function canRepairDefence(state: GameState): string | null {
   const over = gameOverBlock(state);

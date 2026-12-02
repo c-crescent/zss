@@ -2,7 +2,16 @@
 import 'fake-indexeddb/auto';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { buildTime, fullName, newGame, skillValue, type Construction, type GameState } from '@/sim';
+import { CONSTRUCTION_MATERIALS } from '@/content';
+import {
+  addItem,
+  buildTime,
+  fullName,
+  newGame,
+  skillValue,
+  type Construction,
+  type GameState,
+} from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { duration } from '../../format';
 import { ConstructionItem } from './ConstructionItem';
@@ -191,6 +200,42 @@ describe('ConstructionItem', () => {
     });
     fireEvent.click(await screen.findByRole('menuitem', { name: new RegExp(fullName(first)) }));
     expect(useGameStore.getState().orders).toEqual([]);
+  });
+
+  it('says what a stalled repair is waiting for instead of a time left', () => {
+    const repair: Construction = {
+      facility: 'staticDefence',
+      toLevel: 2,
+      builderId: 'h1',
+      workDone: 0,
+      spent: {},
+      repair: true,
+    };
+    const { state } = setup(repair);
+    const damaged = (baseInventory: GameState['baseInventory']): GameState => ({
+      ...state,
+      // Nobody carries materials, so base storage is all there is.
+      humans: state.humans.map((h) => ({
+        ...h,
+        inventory: h.inventory.filter(
+          (s) => !(CONSTRUCTION_MATERIALS as readonly string[]).includes(s.item),
+        ),
+      })),
+      baseInventory,
+      base: {
+        ...state.base,
+        facilities: ['staticDefence'],
+        builtAtTurn: { staticDefence: 0 },
+        levels: { staticDefence: 2 },
+        staticDefence: 158,
+        construction: [repair],
+      },
+    });
+    show(damaged(addItem(addItem(addItem([], 'wood', 9), 'components', 9), 'machineParts', 9)));
+    const row = screen.getByRole('listitem', { name: 'Repairing Static Defence' });
+    expect(within(row).getByTestId('time-left')).toHaveTextContent(
+      'Waiting: needs 1 Electronic Parts more at the base.',
+    );
   });
 
   it('lists the refund when asked to confirm cancelling', () => {

@@ -109,6 +109,7 @@ export {
   materialsAtBase,
   canRepairDefence,
   repairablePoints,
+  repairStalledBy,
   repairCost,
   repairTurnsLeft,
   startDefenceRepair,

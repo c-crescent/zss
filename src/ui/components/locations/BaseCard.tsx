@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { BASE_RULES, FACILITIES } from '@/content';
 import {
   builderOf,
+  repairStalledBy,
   constructionTurnsLeft,
   facilitySlotsUsed,
   generatorStatus,
@@ -161,7 +162,9 @@ export function BaseCard() {
                   <li key={c.facility} className="text-accent">
                     {FACILITIES[c.facility].name}
                     {c.repair ? ' (repairing)' : c.toLevel > 1 && ` → level ${c.toLevel}`} ·{' '}
-                    {builder && left !== null ? (
+                    {builder && left !== null && c.repair && repairStalledBy(game) ? (
+                      <span className="text-warn">waiting for materials</span>
+                    ) : builder && left !== null ? (
                       <span className="text-muted">
                         {builder.info.firstName}, {duration(left)} left
                       </span>

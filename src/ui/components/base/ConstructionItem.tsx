@@ -8,6 +8,7 @@ import {
   canAssignBuilder,
   constructionTurnsLeft,
   fullName,
+  repairStalledBy,
   sortForJob,
   takeOffJobs,
   type Construction,
@@ -36,6 +37,8 @@ export function ConstructionItem({ construction }: { construction: Construction 
   const verb = repair ? 'repairing' : 'building';
   const builder = builderOf(game, construction);
   const left = constructionTurnsLeft(game, construction);
+  // A repair with no materials at the base stands still, whoever builds it.
+  const stalled = repair ? repairStalledBy(game) : null;
   const time = buildTime(construction.facility, builder, construction.toLevel);
   const refund = (Object.entries(construction.spent) as [ConstructionMaterial, number][])
     .map(([m, n]) => `${n} ${ITEMS[m].name}`)
@@ -75,6 +78,10 @@ export function ConstructionItem({ construction }: { construction: Construction 
         {/* Time left (with the Engineering formula on hover) */}
         {left === null ? (
           <span className="text-warn">Paused: needs a builder</span>
+        ) : stalled ? (
+          <span className="text-warn" data-testid="time-left">
+            Waiting: {stalled.replace(/^Needs/, 'needs')}
+          </span>
         ) : repair ? (
           <span className="text-muted" data-testid="time-left">
             {duration(left)} left at full pace

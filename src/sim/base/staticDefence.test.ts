@@ -17,6 +17,7 @@ import {
   canRepairDefence,
   repairablePoints,
   repairCost,
+  repairStalledBy,
   startDefenceRepair,
 } from './staticDefence';
 
@@ -155,5 +156,30 @@ describe('repairing', () => {
     g = resolveTurn(g);
     expect(g.base.staticDefence).toBe(30);
     expect(g.base.construction).toHaveLength(1); // still waiting for materials
+    expect(repairStalledBy(g)).toMatch(/^Needs 1 Wood, 1 Components, .* more at the base\.$/);
+  });
+
+  it('isn’t stalled while it has a set of materials, or once at full strength', () => {
+    expect(repairStalledBy(built(2, 50))).toBeNull();
+    expect(repairStalledBy(built(2, 200, 0))).toBeNull();
+  });
+
+  it('carries on with any builder, using what anyone at the base carries', () => {
+    // Base storage has no Electronic Parts; only the first builder carries some.
+    const start = built(2, 0);
+    let g: GameState = {
+      ...start,
+      baseInventory: start.baseInventory.filter((s) => s.item !== 'electronicParts'),
+      humans: start.humans.map((h, i) =>
+        i === 0 ? { ...h, inventory: addItem(h.inventory, 'electronicParts', 20) } : h,
+      ),
+    };
+    g = resolveTurn(assignBuilder(startDefenceRepair(g), 'staticDefence', 'h1'));
+    expect(g.base.staticDefence).toBe(100);
+    // Swap builders: the first one is still at the base, so the repair goes on.
+    g = assignBuilder(assignBuilder(g, 'staticDefence', null), 'staticDefence', 'h2');
+    expect(repairStalledBy(g)).toBeNull();
+    g = resolveTurn(g);
+    expect(g.base.staticDefence).toBe(200);
   });
 });

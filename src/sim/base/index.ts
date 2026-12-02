@@ -27,6 +27,7 @@ export { totalFortification } from './fortify';
 export {
   canRepairDefence,
   repairablePoints,
+  repairStalledBy,
   repairCost,
   repairStaticDefence,
   startDefenceRepair,

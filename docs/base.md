@@ -65,7 +65,11 @@ changes.
   (`repairPerTurn`), what's missing, and what the materials allow, using
   1 Wood, Components, Machine Parts and Electronic Parts per 10 points,
   rounded up (`repairCost`; base storage first, then survivors at the
-  base). With no materials it waits. Back at full it ends (logged).
+  base). With no materials it waits, whoever builds it: `repairStalledBy()`
+  names what's missing, and the repair job reads "Waiting: needs … more at
+  the base" (the base card: "waiting for materials") instead of a time
+  left. A survivor who leaves carrying the last of a material stalls it
+  until they're back. Back at full it ends (logged).
   Cancelling keeps what was repaired; materials used are gone. In the
   base panel the facility shows "Lv n/10 · points/max" and, while
   damaged, a **Repair** button instead of ↑; the repair job shows as
