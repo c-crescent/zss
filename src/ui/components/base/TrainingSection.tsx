@@ -3,6 +3,7 @@ import { FACILITIES, FACILITY_EFFECTS } from '@/content';
 import {
   attributeChance,
   canTrain,
+  experienceToNextLevel,
   facilityLevel,
   fullName,
   humansAtBase,
@@ -74,7 +75,7 @@ export function TrainingSection() {
     );
   }
 
-  // Free survivors first; a busy one (marked *) can be picked and is taken off their job.
+  // Each option shows level and experience at a glance. Free survivors first; a busy one (marked *) can be picked and is taken off their job.
   const candidates = sortForJob(
     game,
     orders,
@@ -95,7 +96,8 @@ export function TrainingSection() {
             <option value="">{candidates.length === 0 ? 'Nobody free' : 'Pick a survivor…'}</option>
             {candidates.map(({ human: h, free }) => (
               <option key={h.id} value={h.id} title={free ? undefined : BUSY_TITLE}>
-                {fullName(h)}
+                {fullName(h)} · Lv {h.stats.level} · {h.stats.experience}/
+                {experienceToNextLevel(h.stats.level)} XP
                 {free ? '' : ' *'}
               </option>
             ))}

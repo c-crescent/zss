@@ -115,7 +115,7 @@ changes.
   random attribute not at its maximum (20) goes up by 1, logged ("…'s
   training paid off: +1 Strength (now 13)."). The base panel's Training
   section (`TrainingSection`) asks for a Training Area until one is built,
-  then a Trainee select (survivors at the base free to train), or who's
+  then a Trainee select (survivors at the base free to train, each option showing "· Lv n · xp/needed XP"), or who's
   training, the attribute chance at level 2, and Stop. Survivor status
   reads "Training".
 - **Radio tower** (`src/sim/base/radio.ts`; numbers in

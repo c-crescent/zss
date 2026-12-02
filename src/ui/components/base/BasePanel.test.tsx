@@ -3,7 +3,14 @@ import 'fake-indexeddb/auto';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ItemId } from '@/content';
-import { addItem, fullName, newGame, totalFortification, type GameState } from '@/sim';
+import {
+  addItem,
+  experienceToNextLevel,
+  fullName,
+  newGame,
+  totalFortification,
+  type GameState,
+} from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { BasePanel } from './BasePanel';
 
@@ -360,9 +367,12 @@ describe('Training section', () => {
     const options = within(select)
       .getAllByRole('option')
       .map((o) => o.textContent);
+    // Each option shows level and experience; a busy survivor is marked *.
+    const label = (h: (typeof game.humans)[number]) =>
+      `${fullName(h)} · Lv ${h.stats.level} · ${h.stats.experience}/${experienceToNextLevel(h.stats.level)} XP`;
     expect(options.slice(1)).toEqual([
-      ...game.humans.filter((h) => h.id !== first.id).map(fullName),
-      `${fullName(first)} *`,
+      ...game.humans.filter((h) => h.id !== first.id).map(label),
+      `${label(first)} *`,
     ]);
     fireEvent.change(select, { target: { value: first.id } });
     const after = useGameStore.getState().game.base;
