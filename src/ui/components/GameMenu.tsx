@@ -1,6 +1,8 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useState } from 'react';
+import { runReportFileName, runReportJson } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
+import { APP_VERSION } from '../version';
 import { NewGameDialog } from './NewGameDialog';
 
 const ITEM =
@@ -8,7 +10,8 @@ const ITEM =
 
 /**
  * The cog menu next to the clock: New game, the Auto-Rest setting, and
- * below it the run's seed (click to copy it for sharing).
+ * below it the run's seed (click to copy it for sharing) and Export logs
+ * (downloads a report of the run), and the game's version at the bottom.
  */
 export function GameMenu() {
   const seed = useGameStore((s) => s.game.seed);
@@ -18,6 +21,20 @@ export function GameMenu() {
   const [newGameOpen, setNewGameOpen] = useState(false);
   // Bumped each time New game opens, so the dialog starts fresh.
   const [dialogKey, setDialogKey] = useState(0);
+
+  /** Downloads a report of the run (seed, log and state) as a JSON file, to send for review. */
+  const exportReport = () => {
+    const game = useGameStore.getState().game;
+    const blob = new Blob([runReportJson(game, new Date().toISOString(), APP_VERSION)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = runReportFileName(game);
+    link.click();
+    URL.revokeObjectURL(url);
+  };
 
   const copy = async () => {
     try {
@@ -100,6 +117,17 @@ export function GameMenu() {
                 {seed}
               </code>
             </DropdownMenu.Item>
+            <DropdownMenu.Item
+              className={ITEM}
+              onSelect={exportReport}
+              title="Saves a file with your seed, the event log and the full game state, so your run can be reviewed."
+            >
+              Export logs
+            </DropdownMenu.Item>
+            <DropdownMenu.Separator className="my-1 h-px bg-line" />
+            <DropdownMenu.Label className="px-2 py-1 text-xs text-faint" data-testid="version">
+              ZSS v{APP_VERSION}
+            </DropdownMenu.Label>
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
       </DropdownMenu.Root>

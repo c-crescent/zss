@@ -27,6 +27,25 @@ line here, for a new system).
 The order of the turn phases across all systems is set in `runPhases`
 (`src/sim/turn.ts`).
 
+## Versioning
+
+The game's version is `version` in `package.json` (the only place to change
+it). It follows [semantic versioning](https://semver.org/) and starts at
+**0.2.0**: while it's `0.x.y` the game is in development and nothing is
+promised to stay compatible.
+
+- **Minor (`0.x.0`):** a new system or a notable feature.
+- **Patch (`0.x.y`):** balance numbers, fixes, small UI changes.
+- **`1.0.0`:** the first release to real players. From then on, saves need
+  migrations (see "Change the shape of `GameState`" below).
+
+Record each change under **Unreleased** in [CHANGELOG.md](CHANGELOG.md), and
+move it under a new version heading when the version is bumped (bump with
+`npm version <x.y.z> --no-git-tag-version`, then tag the commit `v<x.y.z>`).
+The version is shown in the game menu and written into exported run reports
+(`gameVersion`). It is separate from `SAVE_VERSION` (`src/sim/save.ts`), which
+counts save-format changes and goes up much more often.
+
 ## Commands
 
 > **The AI may start the dev server and take screenshots of the running app**

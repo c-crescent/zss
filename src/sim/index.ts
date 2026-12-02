@@ -265,7 +265,9 @@ export {
   type IntimidateResult,
   type PersuadeResult,
 } from './encounters';
+export { JOURNAL_LIMIT, recordJournal, type JournalEntry } from './journal';
 export { LOG_LIMIT, type LogEntry } from './log';
+export { buildRunReport, runReportFileName, runReportJson, type RunReport } from './report';
 export {
   activityOf,
   medicineBaseHealth,

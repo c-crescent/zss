@@ -55,6 +55,7 @@ export function newGame(
     locations: startingLocations(seed, { humans, locations: [] }),
     missions: [],
     log: [],
+    journal: [],
     fallen: [],
     caravan: null,
     radioRecruit: null,

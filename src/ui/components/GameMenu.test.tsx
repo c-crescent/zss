@@ -2,6 +2,8 @@
 import 'fake-indexeddb/auto';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useGameStore } from '@/store/gameStore';
+import { APP_VERSION } from '../version';
+import pkg from '../../../package.json';
 import { GameMenu } from './GameMenu';
 
 const openMenu = () =>
@@ -60,5 +62,39 @@ describe('Game menu', () => {
     );
     fireEvent.click(screen.getByRole('menuitemcheckbox', { name: /auto-rest/i }));
     expect(useGameStore.getState().autoRest).toBe(false);
+  });
+
+  it('exports a report of the run as a JSON file', async () => {
+    const blobs: Blob[] = [];
+    URL.createObjectURL = vi.fn((b: Blob | MediaSource) => {
+      blobs.push(b as Blob);
+      return 'blob:report';
+    });
+    URL.revokeObjectURL = vi.fn();
+    const clicked: string[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      clicked.push(this.download);
+    });
+    render(<GameMenu />);
+    openMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Export logs' }));
+    expect(clicked).toEqual(['zss-MENU-SEED-day1.json']);
+    const report = JSON.parse((await blobs[0]?.text()) ?? '{}');
+    expect(report).toMatchObject({
+      format: 'zss-report',
+      seed: 'MENU-SEED',
+      gameVersion: APP_VERSION,
+    });
+    expect(report.state.seed).toBe('MENU-SEED');
+    click.mockRestore();
+  });
+
+  it('shows the game version at the bottom, matching package.json', () => {
+    render(<GameMenu />);
+    openMenu();
+    expect(screen.getByTestId('version')).toHaveTextContent(`ZSS v${APP_VERSION}`);
+    expect(APP_VERSION).toBe(pkg.version);
   });
 });

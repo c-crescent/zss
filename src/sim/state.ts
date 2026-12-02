@@ -4,6 +4,7 @@ import type { Human, InventoryStack } from './humans';
 import type { Location } from './locations';
 import type { FallenSurvivor } from './deaths';
 import type { Caravan } from './events';
+import type { JournalEntry } from './journal';
 import type { LogEntry } from './log';
 import type { Mission } from './missions';
 import type { WeatherState } from './weather';
@@ -37,6 +38,8 @@ export interface GameState {
   missions: Mission[];
   /** Recent notable events, oldest first (see log.ts). */
   log: LogEntry[];
+  /** What the player did, oldest first, for reviewing a run (see journal.ts). */
+  journal: JournalEntry[];
   /** Survivors who have died this run, in order. */
   fallen: FallenSurvivor[];
   /** A caravan at the base right now, or null (see events/run.ts). */

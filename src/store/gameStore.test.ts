@@ -38,12 +38,15 @@ describe('starting the game', () => {
     const { game, recruit } = useGameStore.getState();
     expect(recruit).toBeNull();
     expect(game.seed).toBe('STORE');
-    expect(game).toEqual(newGame('STORE', waiting?.picked, pkg));
+    // The same run as the sim makes, plus the journal's first entry (see journal.test.ts).
+    expect({ ...game, journal: [] }).toEqual(newGame('STORE', waiting?.picked, pkg));
+    expect(game.journal).toHaveLength(1);
+    expect(game.journal[0]).toMatchObject({ action: 'chooseStartingPackage', turn: 0 });
   });
 
   it('starts a quick run with the first package on offer', () => {
     useGameStore.getState().startNewGame('QUICK');
-    expect(useGameStore.getState().game).toEqual(
+    expect({ ...useGameStore.getState().game, journal: [] }).toEqual(
       newGame('QUICK', undefined, startingPackageOffer('QUICK')[0]),
     );
   });

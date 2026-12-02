@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { ColourTagId, FacilityId, ItemId, MissionKindId, StartingPackageId } from '@/content';
 import { AUTOSAVE_SLOT, loadGame, saveGame } from '@/persistence/db';
+import { journalActions } from './journal';
 import {
   acceptNpc,
   acceptRadioRecruit,
@@ -91,7 +92,7 @@ import {
  * asks src/sim whether something is allowed, and the game only changes
  * through resolveTurn().
  */
-interface GameStore {
+export interface GameStore {
   game: GameState;
   /** Missions set up this turn; they leave when the turn ends. Not saved. */
   orders: MissionOrder[];
@@ -256,459 +257,461 @@ function writeAutoRest(on: boolean): void {
   }
 }
 
-export const useGameStore = create<GameStore>()((set, get) => ({
-  game: placeholderGame,
-  recruit: null,
-  orders: [],
-  rests: [],
-  tactics: {},
-  survivorPanel: null,
-  gameOverOpen: true,
-  autoRest: readAutoRest(),
+export const useGameStore = create<GameStore>()((set, get) =>
+  journalActions(set, get, {
+    game: placeholderGame,
+    recruit: null,
+    orders: [],
+    rests: [],
+    tactics: {},
+    survivorPanel: null,
+    gameOverOpen: true,
+    autoRest: readAutoRest(),
 
-  setAutoRest: (on) => {
-    set({ autoRest: on });
-    writeAutoRest(on);
-  },
+    setAutoRest: (on) => {
+      set({ autoRest: on });
+      writeAutoRest(on);
+    },
 
-  setGameOverOpen: (open) => set({ gameOverOpen: open }),
+    setGameOverOpen: (open) => set({ gameOverOpen: open }),
 
-  assign: (humanId, locationId, kind) => {
-    const { orders } = get();
-    // Picking someone busy at the base takes them off their job first (the override).
-    const game = takeOffJobs(get().game, humanId);
-    const error = canAssign(game, humanId, locationId, kind, orders);
-    // Going on a mission replaces any order to rest.
-    if (!error) {
-      const changed = game !== get().game;
+    assign: (humanId, locationId, kind) => {
+      const { orders } = get();
+      // Picking someone busy at the base takes them off their job first (the override).
+      const game = takeOffJobs(get().game, humanId);
+      const error = canAssign(game, humanId, locationId, kind, orders);
+      // Going on a mission replaces any order to rest.
+      if (!error) {
+        const changed = game !== get().game;
+        set((s) => ({
+          game,
+          orders: assignToOrders(s.orders, humanId, locationId, kind),
+          rests: setRestOrder(s.rests, humanId, false),
+        }));
+        if (changed) void saveGame(AUTOSAVE_SLOT, game);
+      }
+      return error;
+    },
+
+    unassign: (humanId) => set((s) => ({ orders: unassignFromOrders(s.orders, humanId) })),
+
+    setResting: (humanId, on) => {
+      const error = on ? canRest(get().game, humanId) : null;
+      if (error) return error;
+      // Resting replaces any mission they were set up for.
+      set((s) => ({
+        rests: setRestOrder(s.rests, humanId, on),
+        orders: on ? unassignFromOrders(s.orders, humanId) : s.orders,
+      }));
+      return null;
+    },
+
+    setTactic: (missionId, tactic) =>
+      set((s) => ({ tactics: { ...s.tactics, [missionId]: tactic } })),
+
+    loot: (locationId, stackIndex, humanId, quantity) => {
+      const { state, alerted } = lootStack(get().game, locationId, stackIndex, humanId, quantity);
+      set({ game: state });
+      void saveGame(AUTOSAVE_SLOT, state);
+      return alerted;
+    },
+
+    spendSkills: (humanId, allocation) => {
+      const error = canSpendSkillPoints(get().game, humanId, allocation);
+      if (error) return error;
+      const game = spendSkillPoints(get().game, humanId, allocation);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+      return null;
+    },
+
+    openSurvivor: (humanId) => set({ survivorPanel: { queue: [humanId], levelUp: false } }),
+    closeSurvivor: () =>
+      set((s) => {
+        const rest = s.survivorPanel?.queue.slice(1) ?? [];
+        return {
+          survivorPanel:
+            rest.length > 0 && s.survivorPanel ? { ...s.survivorPanel, queue: rest } : null,
+        };
+      }),
+
+    answerNpcOffer: (locationId, accept) => {
+      const game = (accept ? acceptNpc : declineNpc)(get().game, locationId);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+    },
+
+    answerRadioRecruit: (accept) => {
+      const game = (accept ? acceptRadioRecruit : declineRadioRecruit)(get().game);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+    },
+
+    persuadeNpc: (locationId) => {
+      const { state, joined } = persuadeNpc(get().game, locationId);
+      set({ game: state });
+      void saveGame(AUTOSAVE_SLOT, state);
+      return joined;
+    },
+
+    intimidateNpc: (locationId) => {
+      const { state, quietly } = intimidateNpc(get().game, locationId);
+      set({ game: state });
+      void saveGame(AUTOSAVE_SLOT, state);
+      return quietly;
+    },
+
+    startCooking: (humanId, ingredients) => {
+      // Picking someone busy takes them off their other job first (the override).
+      const freed = takeOffJobs(get().game, humanId);
+      const error = canStartCooking(freed, humanId, ingredients);
+      if (error) return error;
+      const game = startCooking(freed, humanId, ingredients);
+      // The cook stays at the base, so drop any mission they were set up for.
+      set({
+        game,
+        orders: unassignFromOrders(get().orders, humanId),
+        rests: setRestOrder(get().rests, humanId, false),
+      });
+      void saveGame(AUTOSAVE_SLOT, game);
+      return null;
+    },
+
+    setTrainee: (humanId) => {
+      // Picking someone busy takes them off their other job first (the override).
+      const freed = humanId === null ? get().game : takeOffJobs(get().game, humanId);
+      const error = humanId === null ? null : canTrain(freed, humanId);
+      if (error) return error;
+      const game = setTrainee(freed, humanId);
+      // A trainee stays at the base: drop any mission or rest they were set up for.
       set((s) => ({
         game,
-        orders: assignToOrders(s.orders, humanId, locationId, kind),
+        orders: humanId ? unassignFromOrders(s.orders, humanId) : s.orders,
+        rests: humanId ? setRestOrder(s.rests, humanId, false) : s.rests,
+      }));
+      void saveGame(AUTOSAVE_SLOT, game);
+      return null;
+    },
+
+    cancelCooking: () => {
+      const game = cancelCooking(get().game);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+    },
+
+    startCrafting: (humanId, item) => {
+      // Picking someone busy takes them off their other job first (the override).
+      const freed = takeOffJobs(get().game, humanId);
+      const error = canStartCrafting(freed, humanId, item);
+      if (error) return error;
+      const game = startCrafting(freed, humanId, item);
+      // The crafter stays at the base: drop any mission or rest they were set up for.
+      set((s) => ({
+        game,
+        orders: unassignFromOrders(s.orders, humanId),
         rests: setRestOrder(s.rests, humanId, false),
       }));
-      if (changed) void saveGame(AUTOSAVE_SLOT, game);
-    }
-    return error;
-  },
+      void saveGame(AUTOSAVE_SLOT, game);
+      return null;
+    },
 
-  unassign: (humanId) => set((s) => ({ orders: unassignFromOrders(s.orders, humanId) })),
+    assignCrafter: (humanId) => {
+      const freed = takeOffJobs(get().game, humanId);
+      const error = canAssignCrafter(freed, humanId);
+      if (error) return error;
+      const game = assignCrafter(freed, humanId);
+      set((s) => ({
+        game,
+        orders: unassignFromOrders(s.orders, humanId),
+        rests: setRestOrder(s.rests, humanId, false),
+      }));
+      void saveGame(AUTOSAVE_SLOT, game);
+      return null;
+    },
 
-  setResting: (humanId, on) => {
-    const error = on ? canRest(get().game, humanId) : null;
-    if (error) return error;
-    // Resting replaces any mission they were set up for.
-    set((s) => ({
-      rests: setRestOrder(s.rests, humanId, on),
-      orders: on ? unassignFromOrders(s.orders, humanId) : s.orders,
-    }));
-    return null;
-  },
+    cancelCrafting: () => {
+      const game = cancelCrafting(get().game);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+    },
 
-  setTactic: (missionId, tactic) =>
-    set((s) => ({ tactics: { ...s.tactics, [missionId]: tactic } })),
+    setColourTag: (humanId, tag) => {
+      if (canSetColourTag(get().game, humanId, tag)) return;
+      const game = setColourTag(get().game, humanId, tag);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+    },
 
-  loot: (locationId, stackIndex, humanId, quantity) => {
-    const { state, alerted } = lootStack(get().game, locationId, stackIndex, humanId, quantity);
-    set({ game: state });
-    void saveGame(AUTOSAVE_SLOT, state);
-    return alerted;
-  },
+    setThumbnail: (humanId, url) => {
+      const error = canSetThumbnail(get().game, humanId, url);
+      if (error) return error;
+      const game = setThumbnail(get().game, humanId, url);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+      return null;
+    },
 
-  spendSkills: (humanId, allocation) => {
-    const error = canSpendSkillPoints(get().game, humanId, allocation);
-    if (error) return error;
-    const game = spendSkillPoints(get().game, humanId, allocation);
-    set({ game });
-    void saveGame(AUTOSAVE_SLOT, game);
-    return null;
-  },
+    removeThumbnail: (url) => {
+      const error = canRemoveThumbnail(get().game, url);
+      if (error) return error;
+      const game = removeThumbnail(get().game, url);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+      return null;
+    },
 
-  openSurvivor: (humanId) => set({ survivorPanel: { queue: [humanId], levelUp: false } }),
-  closeSurvivor: () =>
-    set((s) => {
-      const rest = s.survivorPanel?.queue.slice(1) ?? [];
-      return {
-        survivorPanel:
-          rest.length > 0 && s.survivorPanel ? { ...s.survivorPanel, queue: rest } : null,
-      };
-    }),
+    renameHuman: (humanId, name) => {
+      const error = canRenameHuman(get().game, humanId, name);
+      if (error) return error;
+      const game = renameHuman(get().game, humanId, name);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+      return null;
+    },
 
-  answerNpcOffer: (locationId, accept) => {
-    const game = (accept ? acceptNpc : declineNpc)(get().game, locationId);
-    set({ game });
-    void saveGame(AUTOSAVE_SLOT, game);
-  },
+    renameBase: (name) => {
+      const error = canRenameBase(get().game, name);
+      if (error) return error;
+      const game = renameBase(get().game, name);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+      return null;
+    },
 
-  answerRadioRecruit: (accept) => {
-    const game = (accept ? acceptRadioRecruit : declineRadioRecruit)(get().game);
-    set({ game });
-    void saveGame(AUTOSAVE_SLOT, game);
-  },
+    tradeWithCaravan: (offer) => {
+      const error = canTrade(get().game, offer);
+      if (error) return error;
+      const game = trade(get().game, offer);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+      return null;
+    },
 
-  persuadeNpc: (locationId) => {
-    const { state, joined } = persuadeNpc(get().game, locationId);
-    set({ game: state });
-    void saveGame(AUTOSAVE_SLOT, state);
-    return joined;
-  },
+    storeAllItems: (filter) => {
+      const game = storeAll(get().game, filter);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+    },
 
-  intimidateNpc: (locationId) => {
-    const { state, quietly } = intimidateNpc(get().game, locationId);
-    set({ game: state });
-    void saveGame(AUTOSAVE_SLOT, state);
-    return quietly;
-  },
+    repairWith: (humanId, stackIndex) => {
+      const game = repairWeapon(get().game, humanId, stackIndex);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+    },
 
-  startCooking: (humanId, ingredients) => {
-    // Picking someone busy takes them off their other job first (the override).
-    const freed = takeOffJobs(get().game, humanId);
-    const error = canStartCooking(freed, humanId, ingredients);
-    if (error) return error;
-    const game = startCooking(freed, humanId, ingredients);
-    // The cook stays at the base, so drop any mission they were set up for.
-    set({
-      game,
-      orders: unassignFromOrders(get().orders, humanId),
-      rests: setRestOrder(get().rests, humanId, false),
-    });
-    void saveGame(AUTOSAVE_SLOT, game);
-    return null;
-  },
+    study: (humanId, stackIndex) => {
+      const game = applySkillItem(get().game, humanId, stackIndex);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+    },
 
-  setTrainee: (humanId) => {
-    // Picking someone busy takes them off their other job first (the override).
-    const freed = humanId === null ? get().game : takeOffJobs(get().game, humanId);
-    const error = humanId === null ? null : canTrain(freed, humanId);
-    if (error) return error;
-    const game = setTrainee(freed, humanId);
-    // A trainee stays at the base: drop any mission or rest they were set up for.
-    set((s) => ({
-      game,
-      orders: humanId ? unassignFromOrders(s.orders, humanId) : s.orders,
-      rests: humanId ? setRestOrder(s.rests, humanId, false) : s.rests,
-    }));
-    void saveGame(AUTOSAVE_SLOT, game);
-    return null;
-  },
+    equipWeapon: (humanId, stackIndex) => {
+      const game = equipWeapon(get().game, humanId, stackIndex);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+    },
 
-  cancelCooking: () => {
-    const game = cancelCooking(get().game);
-    set({ game });
-    void saveGame(AUTOSAVE_SLOT, game);
-  },
+    takeMedicine: (humanId, stackIndex) => {
+      const game = applyMedicine(get().game, humanId, stackIndex);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+    },
 
-  startCrafting: (humanId, item) => {
-    // Picking someone busy takes them off their other job first (the override).
-    const freed = takeOffJobs(get().game, humanId);
-    const error = canStartCrafting(freed, humanId, item);
-    if (error) return error;
-    const game = startCrafting(freed, humanId, item);
-    // The crafter stays at the base: drop any mission or rest they were set up for.
-    set((s) => ({
-      game,
-      orders: unassignFromOrders(s.orders, humanId),
-      rests: setRestOrder(s.rests, humanId, false),
-    }));
-    void saveGame(AUTOSAVE_SLOT, game);
-    return null;
-  },
+    amputate: (humanId) => {
+      const game = amputate(get().game, humanId);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+    },
 
-  assignCrafter: (humanId) => {
-    const freed = takeOffJobs(get().game, humanId);
-    const error = canAssignCrafter(freed, humanId);
-    if (error) return error;
-    const game = assignCrafter(freed, humanId);
-    set((s) => ({
-      game,
-      orders: unassignFromOrders(s.orders, humanId),
-      rests: setRestOrder(s.rests, humanId, false),
-    }));
-    void saveGame(AUTOSAVE_SLOT, game);
-    return null;
-  },
+    putDown: (humanId) => {
+      const game = putDown(get().game, humanId);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+    },
 
-  cancelCrafting: () => {
-    const game = cancelCrafting(get().game);
-    set({ game });
-    void saveGame(AUTOSAVE_SLOT, game);
-  },
+    eat: (humanId, stackIndex) => {
+      const game = eatFood(get().game, humanId, stackIndex);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+    },
 
-  setColourTag: (humanId, tag) => {
-    if (canSetColourTag(get().game, humanId, tag)) return;
-    const game = setColourTag(get().game, humanId, tag);
-    set({ game });
-    void saveGame(AUTOSAVE_SLOT, game);
-  },
+    leave: (locationId) => {
+      const game = leaveLocation(get().game, locationId);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+    },
 
-  setThumbnail: (humanId, url) => {
-    const error = canSetThumbnail(get().game, humanId, url);
-    if (error) return error;
-    const game = setThumbnail(get().game, humanId, url);
-    set({ game });
-    void saveGame(AUTOSAVE_SLOT, game);
-    return null;
-  },
+    transferItem: (humanId, stackIndex, quantity) => {
+      const game = transferStack(get().game, humanId, stackIndex, quantity);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+    },
 
-  removeThumbnail: (url) => {
-    const error = canRemoveThumbnail(get().game, url);
-    if (error) return error;
-    const game = removeThumbnail(get().game, url);
-    set({ game });
-    void saveGame(AUTOSAVE_SLOT, game);
-    return null;
-  },
+    build: (facility) => {
+      const game = startBuilding(get().game, facility);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+    },
 
-  renameHuman: (humanId, name) => {
-    const error = canRenameHuman(get().game, humanId, name);
-    if (error) return error;
-    const game = renameHuman(get().game, humanId, name);
-    set({ game });
-    void saveGame(AUTOSAVE_SLOT, game);
-    return null;
-  },
+    upgrade: (facility) => {
+      const error = canUpgrade(get().game, facility);
+      if (error) return error;
+      const game = startUpgrade(get().game, facility);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+      return null;
+    },
 
-  renameBase: (name) => {
-    const error = canRenameBase(get().game, name);
-    if (error) return error;
-    const game = renameBase(get().game, name);
-    set({ game });
-    void saveGame(AUTOSAVE_SLOT, game);
-    return null;
-  },
+    demolish: (facility) => {
+      const error = canDemolish(get().game, facility);
+      if (error) return error;
+      const game = startDemolition(get().game, facility);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+      return null;
+    },
 
-  tradeWithCaravan: (offer) => {
-    const error = canTrade(get().game, offer);
-    if (error) return error;
-    const game = trade(get().game, offer);
-    set({ game });
-    void saveGame(AUTOSAVE_SLOT, game);
-    return null;
-  },
+    repairDefence: () => {
+      const error = canRepairDefence(get().game);
+      if (error) return error;
+      const game = startDefenceRepair(get().game);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+      return null;
+    },
 
-  storeAllItems: (filter) => {
-    const game = storeAll(get().game, filter);
-    set({ game });
-    void saveGame(AUTOSAVE_SLOT, game);
-  },
+    fuelGenerator: (quantity = 1) => {
+      const error = canFuelGenerator(get().game, quantity);
+      if (error) return error;
+      const game = fuelGenerator(get().game, quantity);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+      return null;
+    },
 
-  repairWith: (humanId, stackIndex) => {
-    const game = repairWeapon(get().game, humanId, stackIndex);
-    set({ game });
-    void saveGame(AUTOSAVE_SLOT, game);
-  },
+    setGeneratorOn: (on) => {
+      const error = canSwitchGenerator(get().game);
+      if (error) return error;
+      const game = setGeneratorOn(get().game, on);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+      return null;
+    },
 
-  study: (humanId, stackIndex) => {
-    const game = applySkillItem(get().game, humanId, stackIndex);
-    set({ game });
-    void saveGame(AUTOSAVE_SLOT, game);
-  },
-
-  equipWeapon: (humanId, stackIndex) => {
-    const game = equipWeapon(get().game, humanId, stackIndex);
-    set({ game });
-    void saveGame(AUTOSAVE_SLOT, game);
-  },
-
-  takeMedicine: (humanId, stackIndex) => {
-    const game = applyMedicine(get().game, humanId, stackIndex);
-    set({ game });
-    void saveGame(AUTOSAVE_SLOT, game);
-  },
-
-  amputate: (humanId) => {
-    const game = amputate(get().game, humanId);
-    set({ game });
-    void saveGame(AUTOSAVE_SLOT, game);
-  },
-
-  putDown: (humanId) => {
-    const game = putDown(get().game, humanId);
-    set({ game });
-    void saveGame(AUTOSAVE_SLOT, game);
-  },
-
-  eat: (humanId, stackIndex) => {
-    const game = eatFood(get().game, humanId, stackIndex);
-    set({ game });
-    void saveGame(AUTOSAVE_SLOT, game);
-  },
-
-  leave: (locationId) => {
-    const game = leaveLocation(get().game, locationId);
-    set({ game });
-    void saveGame(AUTOSAVE_SLOT, game);
-  },
-
-  transferItem: (humanId, stackIndex, quantity) => {
-    const game = transferStack(get().game, humanId, stackIndex, quantity);
-    set({ game });
-    void saveGame(AUTOSAVE_SLOT, game);
-  },
-
-  build: (facility) => {
-    const game = startBuilding(get().game, facility);
-    set({ game });
-    void saveGame(AUTOSAVE_SLOT, game);
-  },
-
-  upgrade: (facility) => {
-    const error = canUpgrade(get().game, facility);
-    if (error) return error;
-    const game = startUpgrade(get().game, facility);
-    set({ game });
-    void saveGame(AUTOSAVE_SLOT, game);
-    return null;
-  },
-
-  demolish: (facility) => {
-    const error = canDemolish(get().game, facility);
-    if (error) return error;
-    const game = startDemolition(get().game, facility);
-    set({ game });
-    void saveGame(AUTOSAVE_SLOT, game);
-    return null;
-  },
-
-  repairDefence: () => {
-    const error = canRepairDefence(get().game);
-    if (error) return error;
-    const game = startDefenceRepair(get().game);
-    set({ game });
-    void saveGame(AUTOSAVE_SLOT, game);
-    return null;
-  },
-
-  fuelGenerator: (quantity = 1) => {
-    const error = canFuelGenerator(get().game, quantity);
-    if (error) return error;
-    const game = fuelGenerator(get().game, quantity);
-    set({ game });
-    void saveGame(AUTOSAVE_SLOT, game);
-    return null;
-  },
-
-  setGeneratorOn: (on) => {
-    const error = canSwitchGenerator(get().game);
-    if (error) return error;
-    const game = setGeneratorOn(get().game, on);
-    set({ game });
-    void saveGame(AUTOSAVE_SLOT, game);
-    return null;
-  },
-
-  setBuilder: (facility, humanId) => {
-    const { orders, rests } = get();
-    // Picking someone busy takes them off their other job first (the override).
-    const game = humanId === null ? get().game : takeOffJobs(get().game, humanId);
-    const error = humanId === null ? null : canAssignBuilder(game, facility, humanId);
-    if (error) return error;
-    const next = assignBuilder(game, facility, humanId);
-    // A builder stays at the base, so drop any mission they were set up for.
-    set({
-      game: next,
-      orders: humanId ? unassignFromOrders(orders, humanId) : orders,
-      rests: humanId ? setRestOrder(rests, humanId, false) : rests,
-    });
-    void saveGame(AUTOSAVE_SLOT, next);
-    return null;
-  },
-
-  cancelBuild: (facility) => {
-    const game = cancelConstruction(get().game, facility);
-    set({ game });
-    void saveGame(AUTOSAVE_SLOT, game);
-  },
-
-  takeFromBase: (stackIndex, humanId, quantity) => {
-    const game = takeFromBase(get().game, stackIndex, humanId, quantity);
-    set({ game });
-    void saveGame(AUTOSAVE_SLOT, game);
-  },
-
-  endTurn: () => {
-    const { game, orders, tactics, autoRest } = get();
-    const rests = autoRest ? withAutoRest(game, orders, get().rests) : get().rests;
-    if (isGameOver(game)) return; // nothing more can happen once everyone has died
-    const next = resolveTurn(game, orders, tactics, rests);
-    // Anyone who levelled up this turn gets the level-up panel.
-    const levelledUp = next.humans
-      .filter((h) => h.stats.level > (game.humans.find((x) => x.id === h.id)?.stats.level ?? 0))
-      .map((h) => h.id);
-    set({
-      game: next,
-      orders: [],
-      rests: [],
-      tactics: {},
-      ...(levelledUp.length > 0 ? { survivorPanel: { queue: levelledUp, levelUp: true } } : {}),
-    });
-    void saveGame(AUTOSAVE_SLOT, next);
-  },
-
-  startNewGame: (seed) => {
-    const chosen = normalizeSeed(seed?.trim() ? seed : randomSeed());
-    const game = newGame(chosen, undefined, startingPackageOffer(chosen)[0]);
-    set({ game, orders: [], rests: [], tactics: {}, survivorPanel: null, gameOverOpen: true });
-    void saveGame(AUTOSAVE_SLOT, game);
-  },
-
-  beginRecruitment: (seed) => {
-    const chosen = normalizeSeed(seed?.trim() ? seed : randomSeed());
-    set({
-      recruit: {
-        seed: chosen,
-        rounds: recruitCandidates(chosen),
-        picked: [],
-        packages: startingPackageOffer(chosen),
-      },
-    });
-  },
-
-  recruitSurvivor: (candidateId) => {
-    const { recruit } = get();
-    if (!recruit) return;
-    const round = recruit.rounds[recruit.picked.length];
-    const pick = round?.find((h) => h.id === candidateId);
-    if (!pick) return;
-    // Once the last round is picked, the panel offers the starting packages.
-    set({ recruit: { ...recruit, picked: [...recruit.picked, pick] } });
-  },
-
-  chooseStartingPackage: (id) => {
-    const { recruit } = get();
-    if (!recruit || recruit.picked.length < recruit.rounds.length) return;
-    if (!recruit.packages.includes(id)) return;
-    // The group and supplies are chosen: start the run.
-    const game = newGame(recruit.seed, recruit.picked, id);
-    set({
-      game,
-      recruit: null,
-      orders: [],
-      rests: [],
-      tactics: {},
-      survivorPanel: null,
-      gameOverOpen: true,
-    });
-    void saveGame(AUTOSAVE_SLOT, game);
-  },
-
-  loadAutosave: async () => {
-    // A save that fails validation (e.g. from an older dev build) is ignored.
-    const saved = await loadGame(AUTOSAVE_SLOT).catch(() => null);
-    if (saved) {
+    setBuilder: (facility, humanId) => {
+      const { orders, rests } = get();
+      // Picking someone busy takes them off their other job first (the override).
+      const game = humanId === null ? get().game : takeOffJobs(get().game, humanId);
+      const error = humanId === null ? null : canAssignBuilder(game, facility, humanId);
+      if (error) return error;
+      const next = assignBuilder(game, facility, humanId);
+      // A builder stays at the base, so drop any mission they were set up for.
       set({
-        game: saved,
+        game: next,
+        orders: humanId ? unassignFromOrders(orders, humanId) : orders,
+        rests: humanId ? setRestOrder(rests, humanId, false) : rests,
+      });
+      void saveGame(AUTOSAVE_SLOT, next);
+      return null;
+    },
+
+    cancelBuild: (facility) => {
+      const game = cancelConstruction(get().game, facility);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+    },
+
+    takeFromBase: (stackIndex, humanId, quantity) => {
+      const game = takeFromBase(get().game, stackIndex, humanId, quantity);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+    },
+
+    endTurn: () => {
+      const { game, orders, tactics, autoRest } = get();
+      const rests = autoRest ? withAutoRest(game, orders, get().rests) : get().rests;
+      if (isGameOver(game)) return; // nothing more can happen once everyone has died
+      const next = resolveTurn(game, orders, tactics, rests);
+      // Anyone who levelled up this turn gets the level-up panel.
+      const levelledUp = next.humans
+        .filter((h) => h.stats.level > (game.humans.find((x) => x.id === h.id)?.stats.level ?? 0))
+        .map((h) => h.id);
+      set({
+        game: next,
+        orders: [],
+        rests: [],
+        tactics: {},
+        ...(levelledUp.length > 0 ? { survivorPanel: { queue: levelledUp, levelUp: true } } : {}),
+      });
+      void saveGame(AUTOSAVE_SLOT, next);
+    },
+
+    startNewGame: (seed) => {
+      const chosen = normalizeSeed(seed?.trim() ? seed : randomSeed());
+      const game = newGame(chosen, undefined, startingPackageOffer(chosen)[0]);
+      set({ game, orders: [], rests: [], tactics: {}, survivorPanel: null, gameOverOpen: true });
+      void saveGame(AUTOSAVE_SLOT, game);
+    },
+
+    beginRecruitment: (seed) => {
+      const chosen = normalizeSeed(seed?.trim() ? seed : randomSeed());
+      set({
+        recruit: {
+          seed: chosen,
+          rounds: recruitCandidates(chosen),
+          picked: [],
+          packages: startingPackageOffer(chosen),
+        },
+      });
+    },
+
+    recruitSurvivor: (candidateId) => {
+      const { recruit } = get();
+      if (!recruit) return;
+      const round = recruit.rounds[recruit.picked.length];
+      const pick = round?.find((h) => h.id === candidateId);
+      if (!pick) return;
+      // Once the last round is picked, the panel offers the starting packages.
+      set({ recruit: { ...recruit, picked: [...recruit.picked, pick] } });
+    },
+
+    chooseStartingPackage: (id) => {
+      const { recruit } = get();
+      if (!recruit || recruit.picked.length < recruit.rounds.length) return;
+      if (!recruit.packages.includes(id)) return;
+      // The group and supplies are chosen: start the run.
+      const game = newGame(recruit.seed, recruit.picked, id);
+      set({
+        game,
+        recruit: null,
         orders: [],
         rests: [],
         tactics: {},
         survivorPanel: null,
         gameOverOpen: true,
       });
-    } else if (get().game === placeholderGame && !get().recruit) {
-      // First time playing (nothing saved, nothing started): recruit a group.
-      get().beginRecruitment();
-    }
-  },
-}));
+      void saveGame(AUTOSAVE_SLOT, game);
+    },
+
+    loadAutosave: async () => {
+      // A save that fails validation (e.g. from an older dev build) is ignored.
+      const saved = await loadGame(AUTOSAVE_SLOT).catch(() => null);
+      if (saved) {
+        set({
+          game: saved,
+          orders: [],
+          rests: [],
+          tactics: {},
+          survivorPanel: null,
+          gameOverOpen: true,
+        });
+      } else if (get().game === placeholderGame && !get().recruit) {
+        // First time playing (nothing saved, nothing started): recruit a group.
+        get().beginRecruitment();
+      }
+    },
+  }),
+);
 
 /** True once everyone has died: the UI disables every action button. */
 export const useGameOver = () => useGameStore((s) => isGameOver(s.game));
