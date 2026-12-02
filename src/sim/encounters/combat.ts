@@ -7,6 +7,7 @@ import {
   skillValue,
   type Human,
 } from '../humans';
+import { rollBite } from '../infection';
 import { addLog } from '../log';
 import type { Rng } from '../rng';
 import type { GameState } from '../state';
@@ -78,14 +79,17 @@ export function resolveEncounters(draft: GameState, rng: Rng, tactics: Tactics):
       );
     }
 
-    // Fight.
+    // Fight. Anyone who loses health to the dead may be bitten, once, after all of it (see biteSurvivors).
     const fight = partyFightScore(party, draft.turnsElapsed).result;
-    wearWeapons(party, draft.turnsElapsed, log);
-    const threat = Math.max(0, mission.encounter.threat - fight);
+    const hordeThreat = mission.encounter.threat;
+    const healthBefore = new Map(party.map((h) => [h.id, h.stats.health]));
+    const bareHanded = wearWeapons(party, draft.turnsElapsed, log);
+    const threat = Math.max(0, hordeThreat - fight);
     if (threat === 0) {
       delete mission.encounter;
       location.hidden.zombies = 'none';
       log(`The group fought off the horde at ${location.name}!`, 'success');
+      biteSurvivors(draft, party, healthBefore, bareHanded, hordeThreat, location.id);
       continue;
     }
     mission.encounter.threat = threat;
@@ -107,6 +111,7 @@ export function resolveEncounters(draft: GameState, rng: Rng, tactics: Tactics):
       human.stats.trauma = Math.min(maxTrauma(human), human.stats.trauma + 1);
       log(`${human.info.firstName} took ${damage} damage (+1 trauma).`, 'danger');
     }
+    biteSurvivors(draft, party, healthBefore, bareHanded, hordeThreat, location.id);
     log(
       `The horde has ${threat} threat left (${chanceBelow(fleeTarget(party, draft.turnsElapsed).result)}% chance to flee).`,
       'warn',
@@ -115,19 +120,45 @@ export function resolveEncounters(draft: GameState, rng: Rng, tactics: Tactics):
 }
 
 /**
+ * After a fight: one bite roll for each survivor who lost health to the
+ * horde (the bare-handed cost and the damage taken together), at the horde's
+ * threat from before the fight. A bare-handed fighter is up close, so likelier.
+ */
+function biteSurvivors(
+  draft: GameState,
+  party: Human[],
+  healthBefore: ReadonlyMap<string, number>,
+  bareHanded: ReadonlySet<string>,
+  threat: number,
+  locationId: string,
+): void {
+  for (const human of party) {
+    rollBite(draft, human, {
+      threat,
+      damage: (healthBefore.get(human.id) ?? 0) - human.stats.health,
+      closeQuarters: bareHanded.has(human.id),
+      locationId,
+    });
+  }
+}
+
+/**
  * After the group's blows land: each fighter's equipped weapon loses their
  * fight score in durability (broken ones are swapped). Fighting bare-handed
  * costs that much health instead, but never below 1, unless they were
  * already at 1: then it kills them (their blows still counted).
+ * Returns who fought bare-handed.
  */
 function wearWeapons(
   party: Human[],
   turn: number,
   log: (message: string, tone: 'warn' | 'danger' | 'success') => void,
-): void {
+): Set<string> {
+  const bareHanded = new Set<string>();
   for (const human of party) {
     const weapon = equippedWeapon(human);
     if (!weapon) {
+      bareHanded.add(human.id);
       const hurt = fightScore(human, turn).result;
       const health = human.stats.health;
       human.stats.health = health <= 1 ? 0 : Math.max(1, health - hurt);
@@ -157,4 +188,5 @@ function wearWeapons(
       'warn',
     );
   }
+  return bareHanded;
 }

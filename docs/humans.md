@@ -82,6 +82,9 @@ yet). This file covers humans.
   always build a display name with `fullName()`, never `first + last`. Refused
   once the game is over. The survivor panel's pencil (`RenameSurvivor`) opens
   the form, like the base's.
+- **Infection** (`Human.infection`, [infection.md](infection.md)): `null`, or a bite's countdown
+  (`bittenAtTurn`, `incubation`, `site`, `cutAttempted`, `suppressedFor`, `suppressedTotal`). Stage and time
+  left are derived (`src/sim/infection/clock.ts`). When it runs out the survivor is exiled (`removeSurvivor`).
 - **Colour tags** (opt-in, cosmetic): `Human.colourTag` is one of the 20
   `COLOUR_TAGS` (`src/content/humans/colourTags.ts`) or null; every survivor
   starts untagged. `setColourTag()` (instant, `src/sim/colourTag.ts`) sets or

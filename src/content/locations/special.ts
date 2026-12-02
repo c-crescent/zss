@@ -1,4 +1,4 @@
-import type { ItemCategoryId } from '../items';
+import type { ItemCategoryId, ItemId } from '../items';
 import type { ZombieTierId } from './zombies';
 
 /**
@@ -61,6 +61,11 @@ export interface CacheDef {
    * `oneLeft`, for a random Tier 4 weapon instead. At most one per cache.
    */
   uniqueChance?: { allLeft: number; oneLeft: number };
+  /**
+   * Items it always holds, one each, in place of random picks (the Serum in a
+   * Field Hospital). They may be `cacheOnly` items, which nothing else holds.
+   */
+  guaranteed?: readonly ItemId[];
 }
 
 export const CACHES = {
@@ -82,6 +87,7 @@ export const CACHES = {
     name: 'Field Hospital',
     category: 'medicine',
     amount: { min: 15, max: 25 },
+    guaranteed: ['serum'],
   },
   rationDepot: {
     name: 'Ration Depot',

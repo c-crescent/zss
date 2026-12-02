@@ -1,5 +1,12 @@
 import { useRef, type ReactNode } from 'react';
-import { itemDef, SKILLS, WEAPON_TYPES, type ItemDef, type ItemId } from '@/content';
+import {
+  itemDef,
+  SKILLS,
+  WEAPON_TYPES,
+  type ItemDef,
+  type ItemId,
+  type MedicineItemDef,
+} from '@/content';
 import {
   canApplyMedicine,
   canEatFood,
@@ -71,7 +78,7 @@ export function ItemRow({ stack, compact = false, action, usableBy }: ItemRowPro
           label={`Use ${def.name}`}
           details={<ItemTip stack={stack} turnsLeft={turnsLeft} />}
           blocked={canApplyMedicine(game, usableBy.humanId, usableBy.stackIndex)}
-          hint={owner ? medicineHint(game, def.heals, owner) : ''}
+          hint={owner ? medicineHint(game, def, owner) : ''}
           onClick={() => takeMedicine(usableBy.humanId, usableBy.stackIndex)}
         />
       ) : usableBy && owner && def.category === 'consumable' && def.repairs ? (
@@ -201,9 +208,14 @@ function foodHint(game: GameState, humanId: HumanId, item: ItemId): string {
   return `Click to ${isDrink(item) ? 'drink' : 'eat'} one: ${parts.join(', ')}.`;
 }
 
-function medicineHint(game: GameState, heals: number, user: Human): string {
-  const e = medicineEffect(game, user, heals);
-  return `Click to use one: −${e.trauma} trauma, +${e.health} health (${e.formula} = ${e.working}).`;
+function medicineHint(game: GameState, def: MedicineItemDef, user: Human): string {
+  if (def.treatsInfection) {
+    return 'Click to use one: holds the infection back for about 2 days (never cures it).';
+  }
+  if (def.curesInfection) return 'Click to use one: cures the infection, at any stage.';
+  const e = medicineEffect(game, user, def.heals);
+  const clean = def.cleansWounds ? ' It also tries to clean a fresh bite.' : '';
+  return `Click to use one: −${e.trauma} trauma, +${e.health} health (${e.formula} = ${e.working}).${clean}`;
 }
 
 /** "Click to repair: +25 durability to their Crowbar." (or "Click to refuel: …" for a vehicle) */

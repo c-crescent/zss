@@ -17,6 +17,7 @@ import { humansOnMissions } from '../missions';
 import type { Rng } from '../rng';
 import type { GameState } from '../state';
 import { constructionBy } from './building';
+import { tooSickReason } from '../infection';
 
 /**
  * Cooking (numbers and meal items in COOKING_RULES, src/content/cooking.ts).
@@ -86,6 +87,8 @@ export function canStartCooking(
   const human = state.humans.find((h) => h.id === humanId);
   if (!human) return 'Unknown survivor.';
   const first = human.info.firstName;
+  const sick = tooSickReason(human, state.turnsElapsed);
+  if (sick) return sick;
   if (state.base.cooking) {
     return isCooking(state, humanId)
       ? `${first} is already cooking.`

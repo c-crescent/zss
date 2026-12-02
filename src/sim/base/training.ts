@@ -7,6 +7,7 @@ import { humansOnMissions } from '../missions';
 import type { Rng } from '../rng';
 import type { GameState } from '../state';
 import { constructionBy, facilityLevel } from './building';
+import { tooSickReason } from '../infection';
 
 /**
  * The Training Area (numbers in FACILITY_EFFECTS.trainingArea). One survivor
@@ -33,6 +34,8 @@ export function canTrain(state: GameState, humanId: HumanId): string | null {
   const human = state.humans.find((h) => h.id === humanId);
   if (!human) return 'Unknown survivor.';
   const first = human.info.firstName;
+  const sick = tooSickReason(human, state.turnsElapsed);
+  if (sick) return sick;
   if (isTraining(state, humanId)) return `${first} is already training.`;
   if (state.base.traineeId) return 'Someone is already training.';
   if (humansOnMissions(state).has(humanId)) return `${first} is away on a mission.`;

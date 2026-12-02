@@ -12,6 +12,7 @@ import {
   finishTraining,
 } from './base';
 import { bondTogether } from './bonds';
+import { advanceInfections } from './infection';
 import { removeDead } from './deaths';
 import { resolveEncounters, type Tactics } from './encounters';
 import { attackAt, runEvents } from './events';
@@ -68,6 +69,7 @@ export function resolveTurn(
     finishTraining(draft, rng, trainee !== null && activities[trainee] === 'training'); // maybe +1 attribute
     lookAfterThemselves(draft); // eat, drink, use medicine before it's too late
     stressFromLowNeeds(draft);
+    advanceInfections(draft); // countdowns, fevers, and the exile of those who turn
     removeDead(draft);
     bondTogether(draft); // time together brings people closer
     selfRepairWeapons(draft); // self-mending weapons get durability back

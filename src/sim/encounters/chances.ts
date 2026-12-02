@@ -1,6 +1,7 @@
 import {
   ATTRIBUTES,
   COMBAT_RULES,
+  INFECTION_RULES,
   ITEMS,
   SKILLS,
   WEAPON_TYPES,
@@ -8,6 +9,7 @@ import {
   itemDef,
   type ZombieTierId,
 } from '@/content';
+import { infectionStage } from '../infection';
 import { getClock } from '../time';
 import {
   damageAt,
@@ -28,7 +30,10 @@ import {
  * result) so the UI can explain every number to the player.
  */
 
-type Fighter = Pick<Human, 'attributes' | 'trainedSkills' | 'inventory' | 'info' | 'stats'>;
+type Fighter = Pick<
+  Human,
+  'attributes' | 'trainedSkills' | 'inventory' | 'info' | 'stats' | 'infection'
+>;
 /** A member of a visiting group: a fighter whose relationships count too. */
 type Member = Fighter & Pick<Human, 'id' | 'info'>;
 
@@ -117,12 +122,31 @@ export function hordeThreat(zombies: ZombieTierId): Worked {
  */
 export function fightScore(human: Fighter, turn: number): Worked {
   const base = baseFightScore(human, turn);
-  if (!isNight(turn)) return base;
+  const dark = isNight(turn) ? nightAdjusted(base) : base;
+  return sickAdjusted(human, turn, dark);
+}
+
+function nightAdjusted(base: Worked): Worked {
   const { fightMultiplier } = COMBAT_RULES.night;
   return {
     formula: `(${base.formula}) × ${fightMultiplier} in the dark`,
     working: `(${base.working}) × ${fightMultiplier}`,
     result: Math.round(base.result * fightMultiplier),
+  };
+}
+
+/** Feverish: weaker (rounded); Critical: they can't fight at all (see INFECTION_RULES.stages). */
+function sickAdjusted(human: Fighter, turn: number, score: Worked): Worked {
+  const stage = infectionStage(human, turn);
+  if (stage === 'critical') {
+    return { formula: `(${score.formula}), but 0 when critically ill`, working: '0', result: 0 };
+  }
+  if (stage !== 'feverish') return score;
+  const factor = INFECTION_RULES.stages.feverishFightMultiplier;
+  return {
+    formula: `(${score.formula}) × ${factor} with a fever`,
+    working: `(${score.working}) × ${factor}`,
+    result: Math.round(score.result * factor),
   };
 }
 

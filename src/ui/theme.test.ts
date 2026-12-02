@@ -14,6 +14,14 @@ describe('theme', () => {
     expect(css).toMatch(/--color-danger:\s*#[0-9a-f]{6}/i);
   });
 
+  it('has a toxic-green token for infection, apart from the calm success green', () => {
+    expect(css).toMatch(/--color-infection:\s*#[0-9a-f]{6}/i);
+    expect(css).toMatch(/--color-success:\s*#[0-9a-f]{6}/i);
+    expect(css.match(/--color-infection:\s*(#[0-9a-f]{6})/i)?.[1]).not.toBe(
+      css.match(/--color-success:\s*(#[0-9a-f]{6})/i)?.[1],
+    );
+  });
+
   it('sets headings in a condensed display stack that needs no download', () => {
     expect(css).toMatch(/--font-display:[^;]*Bahnschrift[^;]*Arial Narrow[^;]*sans-serif/s);
     expect(css).toMatch(/h1,\s*h2,\s*h3,\s*h4\s*\{[^}]*font-family:\s*var\(--font-display\)/s);

@@ -140,6 +140,8 @@ function rollCache(
   if (def.uniqueChance && rng.chance(uniqueChance(def.uniqueChance, left.length))) {
     picks[picks.length - 1] = rng.pick(left.length > 0 ? left : TIER_4_WEAPONS);
   }
+  // Guaranteed items (drawn last, so nothing else in the cache moves): each takes a random pick's place.
+  for (const item of def.guaranteed ?? []) picks[rng.int(0, picks.length - 1)] = item;
   let items: InventoryStack[] = [];
   for (const item of picks) items = addItem(items, item, 1, turn);
   return items;

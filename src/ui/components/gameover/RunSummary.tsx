@@ -41,12 +41,12 @@ export function RunSummary() {
       <div className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
         <div>
           <h3 className="mb-1 text-sm font-semibold tracking-wide text-muted uppercase">
-            How they fell
+            Their fates
           </h3>
           {s.causes.length === 0 ? (
             <p className="text-faint">No one fell.</p>
           ) : (
-            <ul aria-label="Causes of death" className="space-y-0.5">
+            <ul aria-label="Fates" className="space-y-0.5">
               {s.causes.map((c) => (
                 <li key={c.cause}>
                   <span className="tabular-nums">{c.count}×</span> {c.cause}

@@ -36,7 +36,8 @@ changes.
   Unarmed + Strength) loses health instead, never below 1 unless already at
   1 (then that point kills them, removed straight away; the base can still
   hold), and gains 1 trauma if hurt at all (as in fights away from the
-  base). If what's left is more than those weapons and what the unarmed
+  base). A **horde** (not a raid) may also bite each unarmed defender it hurt
+  (`rollBite`, [infection.md](infection.md)). If what's left is more than those weapons and what the unarmed
   defenders can give (health − 1, or 1 for anyone at 1) can take, the base
   falls: every survivor joins `fallen` and the run is
   over. **Nobody home** (nobody at the base): a raid takes the base outright

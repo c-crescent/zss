@@ -26,6 +26,7 @@ import { MaterialCounts } from '../base/MaterialCounts';
 import { RadioRecruitOffer } from '../base/RadioRecruitOffer';
 import { RenameBase } from '../base/RenameBase';
 import { Tip } from '../Tip';
+import { InfectedAtHome } from '../survivors/InfectedAtHome';
 import { SurvivorName } from '../survivors/SurvivorName';
 
 /**
@@ -142,6 +143,7 @@ export function BaseCard() {
             ))}
             {home.length === 0 && <li className="text-xs text-faint">Nobody is home.</li>}
           </ul>
+          <InfectedAtHome humans={home} now={game.turnsElapsed} />
         </section>
 
         <section aria-label="Facilities summary">

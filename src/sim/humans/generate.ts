@@ -142,6 +142,7 @@ export function generateHuman(
     thumbnail: null,
     joinedAtTurn: 0,
     inventory,
+    infection: null,
   };
 }
 

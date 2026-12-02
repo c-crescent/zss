@@ -3,6 +3,14 @@ import { itemDef } from '@/content';
 import { gameOverBlock } from './gameOver';
 import { statMax, takeFromStack, type HumanId } from './humans';
 import { addLog } from './log';
+import {
+  antibioticsBlock,
+  applyAntibiotics,
+  applyCure,
+  cleanApplies,
+  cureBlock,
+  tryCleanWound,
+} from './infection';
 import { medicineEffect } from './needs';
 import type { GameState } from './state';
 
@@ -26,7 +34,12 @@ export function canApplyMedicine(
   if (!human) return 'Unknown survivor.';
   const stack = human.inventory[stackIndex];
   if (!stack) return 'That item is gone.';
-  if (itemDef(stack.item).category !== 'medicine') return 'That isn’t medicine.';
+  const def = itemDef(stack.item);
+  if (def.category !== 'medicine') return 'That isn’t medicine.';
+  if (def.treatsInfection) return antibioticsBlock(human);
+  if (def.curesInfection) return cureBlock(human);
+  // Antiseptic can still be used on a fresh bite at full health: it may stop it.
+  if (def.cleansWounds && cleanApplies(state, human)) return null;
   if (human.stats.trauma === 0 && human.stats.health >= statMax(human, 'health')) {
     return `${human.info.firstName} has nothing to heal.`;
   }
@@ -43,6 +56,9 @@ export function applyMedicine(state: GameState, humanId: HumanId, stackIndex: nu
     const def = itemDef(stack.item);
     if (def.category !== 'medicine') return;
     human.inventory = takeFromStack(human.inventory, stackIndex, 1).rest;
+    // Infection medicine doesn't heal: it holds the bite back or cures it.
+    if (def.treatsInfection) return applyAntibiotics(draft, human);
+    if (def.curesInfection) return applyCure(draft, human);
     const effect = medicineEffect(draft, human, def.heals);
     const s = human.stats;
     s.trauma = Math.max(0, s.trauma - effect.trauma);
@@ -52,5 +68,6 @@ export function applyMedicine(state: GameState, humanId: HumanId, stackIndex: nu
       tone: 'success',
       message: `${human.info.firstName} used ${def.name} (−${effect.trauma} trauma, +${effect.health} health).`,
     });
+    if (def.cleansWounds) tryCleanWound(draft, human);
   });
 }

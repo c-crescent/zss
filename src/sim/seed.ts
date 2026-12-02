@@ -95,4 +95,6 @@ export const STREAMS = {
   awareness: 'awareness',
   /** Special locations (big caches): one sub-stream per week, `special/week3`. */
   special: 'special',
+  /** Bites (`infection/turn12/h3`) and treatment rolls (`infection/clean/h3/turn12`); never the turns stream. */
+  infection: 'infection',
 } as const;

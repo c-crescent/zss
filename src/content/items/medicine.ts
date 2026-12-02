@@ -30,6 +30,7 @@ export const MEDICINE_ITEMS = {
     name: 'Antiseptic',
     category: 'medicine',
     heals: 1,
+    cleansWounds: true,
     description: 'Keeps cuts from turning into something worse.',
     weight: 0.2,
     value: 8,
@@ -65,10 +66,12 @@ export const MEDICINE_ITEMS = {
   antibiotics: {
     name: 'Antibiotics',
     category: 'medicine',
-    heals: 2,
-    description: 'A course of amoxicillin. Stops infection cold.',
+    heals: 0,
+    treatsInfection: true,
+    findWeight: 0.3,
+    description: 'A course of amoxicillin. Holds an infection back for a couple of days.',
     weight: 0.1,
-    value: 30,
+    value: 40,
     startingItem: false,
   },
   morphine: {
@@ -96,6 +99,18 @@ export const MEDICINE_ITEMS = {
     description: 'Scalpels, clamps and sterile gauze for real surgery.',
     weight: 1.2,
     value: 60,
+    startingItem: false,
+  },
+  serum: {
+    name: 'Serum',
+    category: 'medicine',
+    heals: 0,
+    curesInfection: true,
+    cacheOnly: 'fieldHospital',
+    description:
+      'One dose of something experimental. It stops a bite, whatever stage it has reached.',
+    weight: 0.1,
+    value: 150,
     startingItem: false,
   },
 } as const satisfies Record<string, MedicineItemDef>;

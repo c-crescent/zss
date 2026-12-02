@@ -1,5 +1,6 @@
 import {
   FACILITY_EFFECTS,
+  INFECTION_RULES,
   ITEM_RULES,
   itemDef,
   PROGRESSION_RULES,
@@ -25,6 +26,7 @@ import {
   restStamina,
 } from './base/facilityEffects';
 import { consumedVerb } from './eat';
+import { infectionStage, tryCleanWound } from './infection';
 import { addLog } from './log';
 import { missionProgress, whereabouts } from './missions';
 import type { GameState } from './state';
@@ -123,7 +125,14 @@ export function applyNeeds(
     if (activity === 'idle') continue;
     if (activity === 'resting') {
       const atBase = whereabouts(draft, [], human.id).type === 'base';
-      gainStamina(human, restStamina(draft, atBase, r.restStaminaGain));
+      const rested = restStamina(draft, atBase, r.restStaminaGain);
+      // A fever halves what rest gives back.
+      const stage = infectionStage(human, draft.turnsElapsed);
+      const sick = stage === 'feverish' || stage === 'critical';
+      gainStamina(
+        human,
+        sick ? Math.floor(rested * INFECTION_RULES.stages.feverishRestMultiplier) : rested,
+      );
       s.stress = Math.max(0, s.stress - r.restStressRelief - restExtraStressRelief(draft, atBase));
     } else {
       // Effort: stamina spent becomes experience. Fighting costs (and earns) double;
@@ -324,7 +333,7 @@ export function lookAfterThemselves(draft: GameState): void {
     while (needsMedicine()) {
       const item = takeBest(
         supplies,
-        (stack) => itemDef(stack.item).category === 'medicine',
+        (stack) => isHealingMedicine(stack.item),
         (a, b) => heals(a) - heals(b),
       );
       if (!item) break;
@@ -338,6 +347,7 @@ export function lookAfterThemselves(draft: GameState): void {
         tone: 'warn',
         message: `${human.info.firstName} used ${def.name} to pull through (−${effect.trauma} trauma, +${effect.health} health).`,
       });
+      if (def.cleansWounds) tryCleanWound(draft, human);
     }
   }
 }
@@ -346,6 +356,14 @@ const restores = (stack: InventoryStack, need: 'hunger' | 'thirst') => {
   const def = itemDef(stack.item);
   return def.category === 'food' ? (def.restores[need] ?? 0) : 0;
 };
+/**
+ * Medicine that heals. Antibiotics and the Serum treat an infection instead
+ * (heals 0): they are only ever used by hand, never to "pull through".
+ */
+export function isHealingMedicine(item: ItemId): boolean {
+  const def = itemDef(item);
+  return def.category === 'medicine' && !def.treatsInfection && !def.curesInfection;
+}
 const heals = (stack: InventoryStack) => {
   const def = itemDef(stack.item);
   return def.category === 'medicine' ? def.heals : 0;

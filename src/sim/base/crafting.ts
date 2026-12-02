@@ -18,6 +18,7 @@ import { addLog } from '../log';
 import { humansOnMissions } from '../missions';
 import type { GameState } from '../state';
 import { constructionBy, facilityLevel, missingMaterials, spendMaterials } from './building';
+import { tooSickReason } from '../infection';
 
 /**
  * Crafting at the Workshop (recipes and tiers in WORKSHOP_RULES,
@@ -112,6 +113,8 @@ function crafterBlocked(state: GameState, humanId: HumanId): string | null {
   const human = state.humans.find((h) => h.id === humanId);
   if (!human) return 'Unknown survivor.';
   const first = human.info.firstName;
+  const sick = tooSickReason(human, state.turnsElapsed);
+  if (sick) return sick;
   if (isCrafting(state, humanId)) return `${first} is already crafting.`;
   if (humansOnMissions(state).has(humanId)) return `${first} is away on a mission.`;
   if (constructionBy(state, humanId)) return `${first} is building.`;

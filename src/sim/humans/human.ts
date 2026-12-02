@@ -1,4 +1,12 @@
-import type { AttributeId, ColourTagId, GenderId, ItemId, OccupationId, SkillId } from '@/content';
+import type {
+  AttributeId,
+  ColourTagId,
+  GenderId,
+  InfectionSite,
+  ItemId,
+  OccupationId,
+  SkillId,
+} from '@/content';
 
 /** Stable id of a human within a run, e.g. "h1". Never reused. */
 export type HumanId = string;
@@ -83,6 +91,30 @@ export interface Human {
    * the helpers in inventory.ts so stacks stay valid.
    */
   inventory: InventoryStack[];
+
+  /**
+   * The bite they are dying of, or null. Stage and time left are derived
+   * from it, never stored (see src/sim/infection).
+   */
+  infection: Infection | null;
+}
+
+/** A bite's countdown (docs/infection.md). One turn is 6 hours. */
+export interface Infection {
+  /** GameState.turnsElapsed when the bite landed. */
+  bittenAtTurn: number;
+  /** Turns from the bite to turning, rolled once at the bite. */
+  incubation: number;
+  /** Where it landed: sets the cost of cutting it out. */
+  site: InfectionSite;
+  /** True once an improvised amputation has failed: that route is closed for this bite. */
+  cutAttempted: boolean;
+  /** True once cleaning the wound has been tried (and failed): the window is over for this bite. */
+  cleanAttempted: boolean;
+  /** Turns the countdown is still paused for (Antibiotics). */
+  suppressedFor: number;
+  /** Total turns spent paused, so the clock and the pause cap still add up. */
+  suppressedTotal: number;
 }
 
 /** Some number of one item. */

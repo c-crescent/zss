@@ -21,7 +21,7 @@ line here, for a new system).
 - [encounters.md](docs/encounters.md): Looting, alerts, horde fights, teamwork and Luck, other survivors (NPCs).
 - [events.md](docs/events.md): Caravans, horde attacks, raids, the Watchtower, trading.
 - [weather.md](docs/weather.md): Random weather (rain, heat waves): when it comes, what it does, the badge by the clock.
-- [infection.md](docs/infection.md): **Proposed, not built.** Bites, the infection countdown, treatment, turning, the Quarantine Room.
+- [infection.md](docs/infection.md): **Proposed, not built.** Bites, the infection countdown, treatment, turning (exile).
 - [ui-layout.md](docs/ui-layout.md): Board layout, survivor list and panels, bar colours, inventory and skill display order.
 
 The order of the turn phases across all systems is set in `runPhases`
@@ -29,11 +29,12 @@ The order of the turn phases across all systems is set in `runPhases`
 
 ## Commands
 
-> **The developer starts and stops the dev server, not the AI.** Never run
-> `npm run dev`, `vite` or `vite preview`, and never kill a running server.
-> To check the UI, ask whether the dev server is running, or rely on tests.
+> **The AI may start the dev server and take screenshots of the running app**
+> to check the UI (the restriction was lifted). Start it in the background,
+> reuse one already running on 5173 rather than starting a second, and stop
+> only a server you started.
 
-- `npm run dev`: dev server at http://localhost:5173 (developer only)
+- `npm run dev`: dev server at http://localhost:5173 (the AI may also start it to check the UI)
 - `npm run check`: typecheck + lint + format check + unit tests (the full suite).
 
 > **AI: run only the tests relevant to a change** (e.g.
@@ -163,7 +164,7 @@ old save.
   `@theme` in `src/index.css` (`bg-surface`, `bg-panel`, `bg-raised`,
   `border-line`, `text-ink`, `text-muted`, `text-faint`, `text-accent`,
   `text-success`, `text-warn`, `text-danger`, `bg-blood`, `bg-slot-*`, `bg-scrim`,
-  `text-tier-*`, `border-special`). Never use raw colours or Tailwind's
+  `text-tier-*`, `border-special`, `text-infection`/`bg-infection`). Never use raw colours or Tailwind's
   stock palette (`blue-500`, `white`) in components; add a token instead. Text on
   an accent background uses `text-accent-ink`.
 - Tailwind only finds complete class names in the source. Never build them by

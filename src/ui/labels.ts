@@ -1,5 +1,5 @@
-import type { ConstructionMaterial, ItemCategoryId } from '@/content';
-import type { GeneratorStatus, TimeSlot } from '@/sim';
+import type { ConstructionMaterial, InfectionSite, ItemCategoryId } from '@/content';
+import type { GeneratorStatus, InfectionStage, TimeSlot } from '@/sim';
 
 /**
  * Player-facing wording for game ids that don't carry their own name in
@@ -59,4 +59,18 @@ export const CATEGORY_PLURAL: Record<ItemCategoryId, string> = {
   food: 'Food',
   medicine: 'Medicine',
   vehicle: 'Vehicles',
+};
+
+/** The stages of an infection, as shown (never by colour alone). */
+export const INFECTION_STAGE_LABEL: Record<InfectionStage, string> = {
+  bitten: 'Bitten',
+  feverish: 'Feverish',
+  critical: 'Critical',
+};
+
+/** Where a bite landed, as a phrase: "Bitten on the leg", "Bitten in the side". */
+export const BITE_SITE_PHRASE: Record<InfectionSite, string> = {
+  arm: 'on the arm',
+  leg: 'on the leg',
+  body: 'in the side',
 };

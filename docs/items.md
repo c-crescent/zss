@@ -22,7 +22,14 @@ changes.
   vehicle (weight 0; a survivor can only have one), or medicine. Every item
   has a weight (kg) and a trade `value` ($). Weapons and vehicles have a
   max `durability`, weapons also `damage`; medicine has `heals` (trauma
-  stacks per use).
+  stacks per use) and optionally `findWeight` (default 1). Antibiotics and the
+  Serum have `heals: 0` and treat or cure infection instead
+  (`treatsInfection`, `curesInfection`: see [infection.md](infection.md)); they
+  are never used automatically (`isHealingMedicine`, `needs.ts`); by hand they
+  go through `canApplyMedicine` / `applyMedicine` (Antibiotics pause the
+  countdown, the Serum cures; both refused unless the holder is infected). The
+  Serum is `cacheOnly: 'fieldHospital'`. Antiseptic (`cleansWounds`) also
+  tries to clean a fresh bite, by hand or when used on their own.
   `ItemDef` is a union by category, so TypeScript enforces the extra
   fields; narrow with `itemDef(id).category`.
 - **Drinks:** food with `drink: true` (Water Bottle, Fruit Juice, Sparkling
@@ -32,7 +39,8 @@ changes.
 - **Cooked-only meals:** Simple, Fine and Excellent Meal (food with
   `cookedOnly: true`) only come from cooking ([base.md](base.md)). Every
   random pool (location loot, caravan stock, base supplies, starting kits)
-  draws from `FINDABLE_ITEM_IDS`, which leaves them out.
+  draws from `FINDABLE_ITEM_IDS`, which leaves them out, and also the
+  cache-only Serum (`cacheOnly`, a `CACHES` id).
 - **Skill items** (`src/sim/consumables.ts`, instant): one consumable per
   skill, each worth $15, with `teaches: <skill>` (Self-Defence Manual:
   Unarmed, Close Combat Manual: Melee Weapons, Marathon Training Plan:
@@ -50,7 +58,7 @@ changes.
   consumables, weighted (`findWeight` 4 against 1 per skill item) to about
   half of the consumables found.
 - **Catalogue size:** 15 weapons of each type (melee, ranged, firearm),
-  10 vehicles, 10 medicines and 40 foods: 30 (15 for hunger, 7 for thirst,
+  10 vehicles, 11 medicines and 40 foods: 30 (15 for hunger, 7 for thirst,
   8 for both) plus 10 vegetables (10 hunger and 10 thirst each; the
   Garden's crops, also found like any food) (a content test checks the counts, and that
   every item name is unique). **Weapon prices** follow their total damage

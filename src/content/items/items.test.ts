@@ -1,5 +1,6 @@
 import { CONSTRUCTION_MATERIALS, FACILITY_EFFECTS } from '../base';
 import { SKILL_IDS, SKILLS } from '../humans';
+import { CACHES } from '../locations';
 import type { ConsumableItemDef, ItemDef } from './itemTypes';
 import { ITEM_CATEGORY_IDS } from './categories';
 import { COOKING_RULES } from '../cooking';
@@ -156,7 +157,7 @@ describe('items', () => {
     for (const r of repairs) expect(r.amount).toBeGreaterThan(0);
   });
 
-  it('has 15 weapons of each type in tiers 1–4, and 10 vehicles and 10 medicines', () => {
+  it('has 15 weapons of each type in tiers 1–4, and 10 vehicles and 11 medicines', () => {
     for (const t of WEAPON_TYPE_IDS) {
       const ofType = ITEM_IDS.filter((id) => {
         const d = itemDef(id);
@@ -165,7 +166,7 @@ describe('items', () => {
       expect(ofType).toHaveLength(15);
     }
     expect(ITEM_IDS.filter((id) => ITEMS[id].category === 'vehicle')).toHaveLength(10);
-    expect(ITEM_IDS.filter((id) => ITEMS[id].category === 'medicine')).toHaveLength(10);
+    expect(ITEM_IDS.filter((id) => ITEMS[id].category === 'medicine')).toHaveLength(11);
   });
 
   it('has 40 foods to find (30 + 10 vegetables), with plenty for hunger, thirst and both', () => {
@@ -277,5 +278,21 @@ describe('item files', () => {
     for (const [category, file] of Object.entries(files)) {
       for (const def of Object.values(file)) expect(def.category).toBe(category);
     }
+  });
+});
+
+describe('infection medicine', () => {
+  it('Antibiotics treat infection and the Serum cures it, and neither heals', () => {
+    const { antibiotics, serum } = MEDICINE_ITEMS;
+    expect(antibiotics).toMatchObject({ heals: 0, treatsInfection: true });
+    expect(serum).toMatchObject({ heals: 0, curesInfection: true });
+  });
+
+  it('keeps the Serum out of every random source, and names a real cache', () => {
+    expect(FINDABLE_ITEM_IDS).not.toContain('serum');
+    expect(FINDABLE_ITEM_IDS).toContain('antibiotics');
+    expect(Object.keys(CACHES)).toContain(MEDICINE_ITEMS.serum.cacheOnly);
+    const cacheOnly = ITEM_IDS.filter((id) => 'cacheOnly' in ITEMS[id]);
+    expect(cacheOnly).toEqual(['serum']);
   });
 });

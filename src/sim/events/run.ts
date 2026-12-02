@@ -20,6 +20,7 @@ import { staticDefenceMax } from '../base';
 import { removeDead, turnsSurvived } from '../deaths';
 import { fightScore } from '../encounters';
 import { itemFindWeight } from '../findWeight';
+import { rollBite } from '../infection';
 import { humansAtBase } from '../transfer';
 import { addLog } from '../log';
 import { whereabouts } from '../missions';
@@ -238,6 +239,15 @@ function attack(draft: GameState, event: ScheduledEvent): void {
     // Any wound adds 1 trauma, as in a fight away from the base.
     const hurt = unarmed.filter((h) => h.stats.health < (healthBefore.get(h.id) ?? 0));
     for (const h of hurt) h.stats.trauma = Math.min(maxTrauma(h), h.stats.trauma + 1);
+    // The dead bite; raiders don't. A bare-handed defender hurt by a horde may be infected.
+    if (event.kind === 'horde') {
+      for (const h of hurt) {
+        rollBite(draft, h, {
+          threat: strength,
+          damage: (healthBefore.get(h.id) ?? 0) - h.stats.health,
+        });
+      }
+    }
     const harm = [
       ...(wear > 0 ? [`their weapons ${wear} wear`] : []),
       ...(wounds > 0 ? [`the unarmed ${wounds} health (+1 trauma each)`] : []),

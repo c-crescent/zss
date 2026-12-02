@@ -22,7 +22,7 @@ export interface RunSummary {
   lastToFall: FallenSurvivor | null;
   /** The survivor who lasted longest in the group (ties: the first to fall), or null if nobody died. */
   longestLived: FallenSurvivor | null;
-  /** How they died, most common first (ties: the one seen first). */
+  /** Each survivor's ultimate fate (starved, put down, exiled…), most common first (ties: the one seen first). */
   causes: { cause: string; count: number }[];
   /** The place with the most deaths (ties: the first to have one), or null if nobody died. */
   deadliestPlace: { place: string; count: number } | null;

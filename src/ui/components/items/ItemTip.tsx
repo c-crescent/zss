@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import { itemDef, SKILLS, UNIQUE_ITEM_IDS, type SkillId } from '@/content';
+import { INFECTION_RULES, itemDef, SKILLS, UNIQUE_ITEM_IDS, type SkillId } from '@/content';
 import { medicineBaseHealth, type InventoryStack } from '@/sim';
 import { duration, formatKg } from '../../format';
 import { categoryLabel, formatDollars, restoresLabel } from '../../itemLabels';
@@ -35,12 +35,38 @@ export function ItemTip({ stack, turnsLeft }: ItemTipProps) {
             </dd>
           </>
         )}
-        {def.category === 'medicine' && (
+        {def.category === 'medicine' && !def.treatsInfection && !def.curesInfection && (
           <>
             <dt>Heals</dt>
             <dd className="text-ink">
               {def.heals} trauma, +{medicineBaseHealth(def.heals)} health per use, plus the user’s
               Medicine skill
+            </dd>
+          </>
+        )}
+        {def.category === 'medicine' && def.cleansWounds && (
+          <>
+            <dt>Treats infection</dt>
+            <dd className="text-ink">
+              Also tries to clean a fresh bite: {INFECTION_RULES.clean.base} + Medicine + Luck
+              percent to stop it, in the first couple of turns
+            </dd>
+          </>
+        )}
+        {def.category === 'medicine' && def.treatsInfection && (
+          <>
+            <dt>Treats infection</dt>
+            <dd className="text-ink">
+              Holds the countdown back for {duration(INFECTION_RULES.antibiotics.suppressTurns)} (up
+              to {duration(INFECTION_RULES.antibiotics.maxSuppressedTotal)} in all). Never cures it.
+            </dd>
+          </>
+        )}
+        {def.category === 'medicine' && def.curesInfection && (
+          <>
+            <dt>Cures infection</dt>
+            <dd className="text-ink">
+              Removes an infection at any stage. Found only in a Field Hospital.
             </dd>
           </>
         )}

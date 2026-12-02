@@ -2,6 +2,7 @@ import { fullName, humansOnMissions, statMax, tooHeavyToTravel, type Human } fro
 import { useGameStore } from '@/store/gameStore';
 import { STAT_LABEL } from '../../labels';
 import { ColourTagPicker } from './ColourTagPicker';
+import { InfectionBar } from './InfectionBar';
 import { QuickStats } from './QuickStats';
 import { RestButton } from './RestButton';
 import { SurvivorStatus } from './SurvivorStatus';
@@ -51,6 +52,7 @@ export function SurvivorCard({ human }: SurvivorCardProps) {
   const { stats } = human;
   const away = useGameStore((s) => humansOnMissions(s.game).has(human.id));
   const openSurvivor = useGameStore((s) => s.openSurvivor);
+  const turn = useGameStore((s) => s.game.turnsElapsed);
 
   return (
     <article
@@ -95,6 +97,11 @@ export function SurvivorCard({ human }: SurvivorCardProps) {
             <Pips stat="stress" value={stats.stress} max={statMax(human, 'stress')} />
             <Pips stat="trauma" value={stats.trauma} max={statMax(human, 'trauma')} />
           </div>
+          {human.infection && (
+            <div className="mt-1.5 pr-16" data-testid="card-infection">
+              <InfectionBar human={human} now={turn} tip={false} />
+            </div>
+          )}
         </div>
       </button>
       {/* Beside the pips, but outside the card's button (buttons can't nest). */}

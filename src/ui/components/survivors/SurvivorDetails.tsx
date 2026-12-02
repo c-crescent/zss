@@ -14,6 +14,7 @@ import { formatKg } from '../../format';
 import { STAT_LABEL } from '../../labels';
 import { Tip } from '../Tip';
 import { FormulaTip } from './FormulaTip';
+import { InfectionSection } from './InfectionSection';
 import { InventoryList } from './InventoryList';
 import { PipCounter } from './PipCounter';
 import { RelationshipList } from './RelationshipList';
@@ -45,6 +46,8 @@ export function SurvivorDetails({ human, group }: { human: Human; group: readonl
   return (
     <div className="grid gap-5 md:grid-cols-2">
       <div className="space-y-5">
+        {human.infection && <InfectionSection human={human} />}
+
         {/* Statistics. Hover a label to see how its maximum is worked out. */}
         <Section title="Statistics">
           <div className="grid grid-cols-2 gap-x-4 gap-y-2">

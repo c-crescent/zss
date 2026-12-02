@@ -65,7 +65,11 @@ describe('generateSpecialLocation', () => {
       if (!cache) throw new Error('no cache');
       const def = CACHES[cache];
       // An Armory may hold one unique weapon among its weapons.
-      const allowed = new Set([...cacheItems(def), ...(cache === 'armory' ? UNIQUE_ITEM_IDS : [])]);
+      const allowed = new Set([
+        ...cacheItems(def),
+        ...(cache === 'armory' ? UNIQUE_ITEM_IDS : []),
+        ...('guaranteed' in def ? def.guaranteed : []),
+      ]);
       const total = l.hidden.items.reduce((sum, s) => sum + s.quantity, 0);
       expect(total).toBeGreaterThanOrEqual(def.amount.min);
       expect(total).toBeLessThanOrEqual(def.amount.max);
@@ -73,6 +77,12 @@ describe('generateSpecialLocation', () => {
     }
     // Every cache turns up.
     expect(new Set(all.map((l) => l.cache))).toEqual(new Set(CACHE_IDS));
+  });
+
+  it('puts exactly one Serum in every Field Hospital, and nowhere else', () => {
+    const serums = (l: Location) => l.hidden.items.find((s) => s.item === 'serum')?.quantity ?? 0;
+    for (const l of all) expect(serums(l)).toBe(l.cache === 'fieldHospital' ? 1 : 0);
+    expect(all.some((l) => l.cache === 'fieldHospital')).toBe(true);
   });
 
   it('keeps fuel and weapon supplies apart from skill items', () => {

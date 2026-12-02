@@ -26,6 +26,7 @@ import type { GameState } from '../state';
 import { humansAtBase } from '../transfer';
 import type { Construction } from './state';
 import { gameOverBlock, isGameOver } from '../gameOver';
+import { tooSickReason } from '../infection';
 
 /**
  * Building facilities.
@@ -293,6 +294,8 @@ export function canAssignBuilder(
   if (!c) return `${FACILITIES[facility].name} isn't being built.`;
   const human = state.humans.find((h) => h.id === humanId);
   if (!human) return 'Unknown survivor.';
+  const sick = tooSickReason(human, state.turnsElapsed);
+  if (sick) return sick;
   if (humansOnMissions(state).has(humanId)) return `${human.info.firstName} is away on a mission.`;
   if (state.base.cooking?.cookId === humanId) return `${human.info.firstName} is cooking.`;
   if (state.base.crafting?.crafterId === humanId) return `${human.info.firstName} is crafting.`;

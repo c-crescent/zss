@@ -26,6 +26,8 @@
   --color-danger: #e07a7a;
   /* Deeper, drier red for threat surfaces (an alerted horde): backgrounds, borders and glows. Text stays `danger`, which reads better. */
   --color-blood: #a3303a;
+  /* Sickly, toxic green for infection (its bar and chip). Deliberately not `success`, and never turns yellow or red: it is a creeping dread, not a danger level. */
+  --color-infection: #9bc53d;
 
   /*
    * Display face for headings: a condensed, DIN-like system stack (no web

@@ -48,7 +48,7 @@ describe('game over', () => {
     const summary = screen.getByRole('region', { name: 'Run summary' });
     expect(summary).toHaveTextContent('Day 3');
     expect(summary).toHaveTextContent(`Survivors lost${game.humans.length}`);
-    expect(within(summary).getByRole('list', { name: 'Causes of death' })).toHaveTextContent(
+    expect(within(summary).getByRole('list', { name: 'Fates' })).toHaveTextContent(
       `${game.humans.length}× Starved`,
     );
     fireEvent.click(within(summary).getByRole('button', { name: 'Copy summary' }));

@@ -5,7 +5,9 @@ import {
   acceptNpc,
   acceptRadioRecruit,
   declineRadioRecruit,
+  amputate,
   applyMedicine,
+  putDown,
   eatFood,
   equipWeapon,
   repairWeapon,
@@ -164,6 +166,10 @@ interface GameStore {
   equipWeapon: (humanId: HumanId, stackIndex: number) => void;
   /** A survivor uses one of a medicine stack in their inventory. Instant. */
   takeMedicine: (humanId: HumanId, stackIndex: number) => void;
+  /** Cuts out a survivor's bite (see amputate in src/sim/infection). */
+  amputate: (humanId: HumanId) => void;
+  /** Puts an infected survivor down (see putDown in src/sim/infection). */
+  putDown: (humanId: HumanId) => void;
   /** A survivor eats or drinks one of a food stack in their inventory. Instant. */
   eat: (humanId: HumanId, stackIndex: number) => void;
   /** Sends a visiting group home. Instant. */
@@ -501,6 +507,18 @@ export const useGameStore = create<GameStore>()((set, get) => ({
 
   takeMedicine: (humanId, stackIndex) => {
     const game = applyMedicine(get().game, humanId, stackIndex);
+    set({ game });
+    void saveGame(AUTOSAVE_SLOT, game);
+  },
+
+  amputate: (humanId) => {
+    const game = amputate(get().game, humanId);
+    set({ game });
+    void saveGame(AUTOSAVE_SLOT, game);
+  },
+
+  putDown: (humanId) => {
+    const game = putDown(get().game, humanId);
     set({ game });
     void saveGame(AUTOSAVE_SLOT, game);
   },

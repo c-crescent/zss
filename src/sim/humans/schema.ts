@@ -5,6 +5,8 @@ import {
   THUMBNAIL_RULES,
   GENDER_IDS,
   HUMAN_RULES,
+  INFECTION_RULES,
+  INFECTION_SITES,
   ITEM_IDS,
   ITEM_RULES,
   itemDef,
@@ -18,7 +20,7 @@ import {
 } from '@/content';
 import { cleanText, isPngDataUrl } from '../text';
 import { CAPPED_STATS, MAX_TRAINED_RANKS, statMax } from './formulas';
-import type { Human, InventoryStack } from './human';
+import type { Human, Infection, InventoryStack } from './human';
 import { canMerge, vehicleCount } from './inventory';
 
 /** A record with exactly the given keys, each an integer in [min, max]. */
@@ -81,6 +83,24 @@ export const InventorySchema = z
     }
   }) as z.ZodType<InventoryStack[]>;
 
+/** A bite's countdown. The pause can never be longer than the cap allows. */
+export const InfectionSchema: z.ZodType<Infection> = z
+  .object({
+    bittenAtTurn: z.number().int().nonnegative(),
+    incubation: z.number().int().min(1),
+    site: z.enum(INFECTION_SITES),
+    cutAttempted: z.boolean(),
+    cleanAttempted: z.boolean(),
+    suppressedFor: z.number().int().min(0),
+    suppressedTotal: z.number().int().min(0),
+  })
+  .refine(
+    (i) =>
+      i.suppressedFor <= INFECTION_RULES.antibiotics.suppressTurns &&
+      i.suppressedTotal <= INFECTION_RULES.antibiotics.maxSuppressedTotal,
+    { message: 'Paused for longer than antibiotics allow' },
+  );
+
 /** A name that is already clean (see cleanText), at most HUMAN_RULES.maxNameLength long. */
 const nameText = (min: number) =>
   z
@@ -124,6 +144,7 @@ export const HumanSchema: z.ZodType<Human> = z
       (stacks) => vehicleCount(stacks) <= ITEM_RULES.maxVehiclesPerSurvivor,
       { message: 'A survivor can only have one vehicle' },
     ),
+    infection: InfectionSchema.nullable(),
   })
   // Maximums are formulas of the human's own attributes and skills.
   .superRefine((human, ctx) => {

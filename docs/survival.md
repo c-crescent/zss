@@ -40,6 +40,8 @@ changes.
   (water, juice, milk…) and "ate" for everything else, meals included,
   whatever need it was eaten for (`consumedVerb`). Then `stressFromLowNeeds` (+1 stress if any of health,
   stamina, hunger or thirst is still below 20), then `removeDead`.
+- **Resting** while Feverish or Critical (infection) gives back half the stamina, rounded down
+  (`INFECTION_RULES.stages.feverishRestMultiplier`, `applyNeeds`).
 - **Resting** (`src/sim/rest.ts`): an order, like a mission order, that the
   player gives an idle survivor for one turn with the **Rest** button on their
   card (`RestButton`; press again to cancel). The store keeps the ids in

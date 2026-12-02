@@ -28,7 +28,7 @@ export {
   rollAttributes,
   startingGroup,
 } from './generate';
-export type { Human, HumanId, InventoryStack } from './human';
+export type { Human, HumanId, Infection, InventoryStack } from './human';
 export {
   addItem,
   addStack,
@@ -55,7 +55,7 @@ export {
   spendSkillPoints,
   type SkillAllocation,
 } from './progression';
-export { HumanSchema, InventorySchema } from './schema';
+export { HumanSchema, InfectionSchema, InventorySchema } from './schema';
 export {
   compareWeapons,
   ensureEquipped,

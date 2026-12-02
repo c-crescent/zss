@@ -24,11 +24,16 @@ changes.
   already at 1, it kills them (their blows still count); at 0 the horde is wiped
   out (zombies → none). Leftover threat is split evenly as damage: d100
   below `dodgeTarget()` (own Reflexes + own Luck) avoids it, Endurance reduces it, any damage adds 1 trauma.
+  **Bites:** anyone who lost health in the fight (bare-handed cost and damage together) gets one bite roll
+  afterwards (`rollBite`, [infection.md](infection.md)), using the horde's threat from before the fight.
   **Luck:** every survivor-driven roll adds Luck flat. The group's checks
   (alert chance, flee target, persuading and intimidating an NPC) add the
   average Luck of everyone there (`groupLuck`); personal rolls (a dodge, a
   cook's meal) add the survivor's own Luck. (Not Luck-based: the world's
   own rolls, such as event schedules, loot and caravan stock.) All rolls use the turn stream (`GameState.rng`), so they're repeatable.
+- **Sickness** (`fightScore`, [infection.md](infection.md)): after the dark rule, a Feverish survivor's
+  fight score is ×0.75 (rounded) and a Critical one's is 0, so they add nothing to a fight or to the base's
+  defence. A Critical survivor can't be sent on a mission (`canAssign`), but a group already out keeps them.
 - **Dark** (the `night` time slot; `COMBAT_RULES.night`, `isNight(turn)` in `chances.ts`): in the
   night time slot (`getClock(turnsElapsed).slot`) it is easier to sneak and
   flee but harder to fight. The alert chance is 10 percentage points lower

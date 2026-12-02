@@ -77,7 +77,7 @@ changes.
   them is a unique Tier 5 instead, picked from
   those not looted this run nor lying elsewhere on the map
   (`unavailableUniques`), or a random Tier 4 weapon once none are left;
-  never more than one), Field Hospital (15–25 medicine),
+  never more than one), Field Hospital (15–25 medicine, one of them always a Serum, `CacheDef.guaranteed`),
   Ration Depot (30–50 food), Supply Bunker (20–30 Gas Cans and weapon
   supplies) and Abandoned Library (8–12 skill items). Its card has a violet
   border (`border-special`, `--color-special`) before and after scouting;

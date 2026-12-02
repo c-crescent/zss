@@ -1,3 +1,4 @@
+import { INFECTION_RULES } from '@/content';
 import { addItem, skillValue, statMax, type Human } from './humans';
 import { applyMedicine, canApplyMedicine } from './medicine';
 import { newGame } from './newGame';
@@ -22,6 +23,97 @@ function hurt(stats: Partial<Human['stats']>): GameState {
 }
 const h1 = (g: GameState) => g.humans.find((h) => h.id === 'h1');
 const bandages = (g: GameState) => h1(g)?.inventory.findIndex((s) => s.item === 'bandages') ?? -1;
+
+describe('infection medicine by hand', () => {
+  const stocked = (infected: boolean): GameState => {
+    const game = hurt({ trauma: 3, health: 40 });
+    return {
+      ...game,
+      humans: game.humans.map((h) =>
+        h.id === 'h1'
+          ? {
+              ...h,
+              inventory: addItem(addItem([], 'antibiotics'), 'serum'),
+              infection: infected
+                ? {
+                    bittenAtTurn: 0,
+                    incubation: 12,
+                    site: 'leg' as const,
+                    cutAttempted: false,
+                    cleanAttempted: false,
+                    suppressedFor: 0,
+                    suppressedTotal: 0,
+                  }
+                : null,
+            }
+          : h,
+      ),
+    };
+  };
+  const index = (g: GameState, item: string) =>
+    h1(g)?.inventory.findIndex((s) => s.item === item) ?? -1;
+
+  it('refuses Antibiotics and the Serum on someone who is not infected, and keeps them', () => {
+    const g = stocked(false);
+    for (const item of ['antibiotics', 'serum']) {
+      expect(canApplyMedicine(g, 'h1', index(g, item))).toMatch(/isn’t infected/);
+      expect(applyMedicine(g, 'h1', index(g, item))).toBe(g);
+    }
+  });
+
+  it('pauses the countdown with Antibiotics, without healing anything', () => {
+    const g = stocked(true);
+    const next = applyMedicine(g, 'h1', index(g, 'antibiotics'));
+    expect(h1(next)?.infection?.suppressedFor).toBe(INFECTION_RULES.antibiotics.suppressTurns);
+    expect(h1(next)?.stats).toEqual(h1(g)?.stats);
+    expect(h1(next)?.inventory.some((s) => s.item === 'antibiotics')).toBe(false);
+    expect(next.log.at(-1)?.message).toMatch(/took antibiotics/);
+  });
+
+  it('does not stack doses, and stops at the cap', () => {
+    const g = stocked(true);
+    const once = applyMedicine(g, 'h1', index(g, 'antibiotics'));
+    const again = {
+      ...once,
+      humans: once.humans.map((h) =>
+        h.id === 'h1' ? { ...h, inventory: addItem(h.inventory, 'antibiotics') } : h,
+      ),
+    };
+    expect(canApplyMedicine(again, 'h1', index(again, 'antibiotics'))).toMatch(
+      /already as protected/,
+    );
+    // Partly used up: a dose tops it up, within what is left of the total.
+    const spent = (suppressedFor: number, suppressedTotal: number): GameState => ({
+      ...again,
+      humans: again.humans.map((h) =>
+        h.id === 'h1' && h.infection
+          ? { ...h, infection: { ...h.infection, suppressedFor, suppressedTotal } }
+          : h,
+      ),
+    });
+    const topped = applyMedicine(spent(3, 10), 'h1', index(again, 'antibiotics'));
+    expect(h1(topped)?.infection?.suppressedFor).toBe(8);
+    const nearCap = applyMedicine(spent(0, 20), 'h1', index(again, 'antibiotics'));
+    expect(h1(nearCap)?.infection?.suppressedFor).toBe(4); // 24 − 20
+    expect(canApplyMedicine(spent(0, 24), 'h1', index(again, 'antibiotics'))).toMatch(/any longer/);
+  });
+
+  it('cures with the Serum at any stage, using it up', () => {
+    for (const bittenAtTurn of [0, -5, -10]) {
+      const g = stocked(true);
+      const late = {
+        ...g,
+        humans: g.humans.map((h) =>
+          h.id === 'h1' && h.infection ? { ...h, infection: { ...h.infection, bittenAtTurn } } : h,
+        ),
+      };
+      const next = applyMedicine(late, 'h1', index(late, 'serum'));
+      expect(h1(next)?.infection).toBeNull();
+      expect(h1(next)?.inventory.some((s) => s.item === 'serum')).toBe(false);
+      expect(next.log.at(-1)?.message).toMatch(/was cured/);
+    }
+  });
+});
 
 describe('using medicine by hand', () => {
   it('heals trauma and health like using it on their own, and uses one item', () => {

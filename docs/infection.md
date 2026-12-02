@@ -1,7 +1,14 @@
 # Infection and bites
 
-**Status: proposed, not built yet.** This is the design for the system; once it
-is implemented, rewrite it to describe what the code does (as the other docs
+**Status: being built.** Done so far: the UI slice (infection bar and chip, panel section with its
+confirm dialogs, item tooltips, base card line, visit warning, Run Summary "Their fates"; see
+[ui-layout.md](ui-layout.md)); slice 4 (treatment: Antiseptic cleaning, Antibiotics, the Serum in
+Field Hospitals, amputation, putting down; sim and store only, the panel buttons are slice 7); slice 3 (the `advanceInfections` phase: countdown, stage logs, the fever's
+stress on friends, Critical survivors relieved of base jobs and refused new ones, fight score and rest effects,
+and the exile with grief; see _As built_ notes below); slice 2 (bite rolls); slice 1: `INFECTION_RULES`, `Human.infection`
+and its schema, the infection stream, the derived clock, Antibiotics and the Serum
+as items, `SAVE_VERSION` 75 (76 since slice 4). This is the design for the system; once it
+is fully implemented, rewrite it to describe what the code does (as the other docs
 do), and update the docs listed under [Docs to update](#docs-to-update).
 
 Wounds from the dead can turn a survivor. A bite starts a countdown the player
@@ -28,24 +35,24 @@ rules.
 
 - Zombie characters or special zombie types (the docs say zombies aren't built
   yet; a threat number is all the fights use).
-- A pill that cures. There is deliberately no medicine that removes an
-  infection that has taken hold: the only ways out are catching the wound at
-  once (Antiseptic) or cutting it off (amputation, at any bite site). See
-  [Open questions](#open-questions).
+- A cure you can buy or craft. The only medicine that removes an infection
+  that has taken hold is the Serum, found nowhere but a Field Hospital cache
+  (see [Treatment](#3-serum-field-hospital-only)). Everything else delays, cuts
+  or ends it.
 - Bites from living enemies: **raids and hostile survivors never infect**, only
   the dead do.
 - Immunity, concealed bites and exile (listed under [Later](#later)).
 
 ## Vocabulary
 
-| Term           | Meaning                                                                                                                                                                             |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Bite**       | A roll made when a survivor takes damage from the dead. A hit starts the infection.                                                                                                 |
-| **Infection**  | The state a bitten survivor is in until they are cured, put down or turned.                                                                                                         |
-| **Incubation** | The number of turns from the bite to turning (1 turn = 6 hours, 4 = a day).                                                                                                         |
-| **Stage**      | Bitten, Feverish or Critical: a third of the incubation each (see below).                                                                                                           |
-| **Turn**       | The survivor dies and comes back as one of the dead. The verb always means this, never a game turn; the code and UI say "turned", "becomes one of them", never "turn" alone for it. |
-| **Suppressed** | An antibiotic has paused the countdown for a while.                                                                                                                                 |
+| Term           | Meaning                                                                                                                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Bite**       | A roll made when a survivor takes damage from the dead. A hit starts the infection.                                                                                                                          |
+| **Infection**  | The state a bitten survivor is in until they are cured, put down or turned.                                                                                                                                  |
+| **Incubation** | The number of turns from the bite to turning (1 turn = 6 hours, 4 = a day).                                                                                                                                  |
+| **Stage**      | Bitten, Feverish or Critical: a third of the incubation each (see below).                                                                                                                                    |
+| **Turn**       | The survivor becomes one of the dead and is exiled: they leave and are never seen again. The verb always means this, never a game turn; the code and UI say "turned" or "exiled", never "turn" alone for it. |
+| **Suppressed** | An antibiotic has paused the countdown for a while.                                                                                                                                                          |
 
 ## State
 
@@ -67,8 +74,6 @@ interface Infection {
   suppressedFor: number;
   /** Total turns spent paused, so the clock and the cap still add up. */
   suppressedTotal: number;
-  /** Set by the turning phase on the turn it happens; `causeOfDeath` reads it. */
-  turned: boolean;
 }
 // Human.infection: Infection | null
 ```
@@ -82,7 +87,7 @@ bittenAtTurn − suppressedTotal`, and `turnsLeft = incubation − elapsed`.
   ⅔), `critical` (⅔ or more), or `null` when not infected.
 - `infectionProgress(human, now)`: the fraction of the countdown elapsed, 0 to
   1, that fills the **infection bar** (see [UI](#ui)).
-- `isInfected(human)`, `isQuarantined(state, human)` (see Quarantine Room).
+- `isInfected(human)`.
 
 Because stage and time left come from `bittenAtTurn`, nothing can drift out of
 sync (the "store facts, derive the rest" rule).
@@ -104,7 +109,6 @@ separate phase, because it needs the damage that was just dealt.
 | Horde attack on the base                 | `events/run.ts` (the unarmed and spread wounds) | Yes, chance from the horde's strength     |
 | **Raid** on the base                     | `events/run.ts`                                 | **No** (living raiders)                   |
 | Hostile survivor (NPC)                   | `recruitNpc.ts`                                 | **No**                                    |
-| A turned survivor's attack               | new, see Turning                                | Yes, at a lower chance                    |
 | Starvation, thirst, stress, trauma       | `needs.ts`                                      | No                                        |
 
 Rules for every roll:
@@ -139,19 +143,27 @@ bite % = clamp( tierPoints × tierRisk
 
 Numbers (checked by simulation, see [below](#simulation-check)), all in `src/content/infection.ts` (`INFECTION_RULES`):
 
-| Setting              | Value | Note                                                |
-| -------------------- | ----- | --------------------------------------------------- |
-| `tierRisk`           | 4     | Moderate 8%, Many 12%, Overwhelming 20%             |
-| `damagePerPoint`     | 10    | A 30-damage hit adds 3                              |
-| `closeQuarters`      | 5     |                                                     |
-| `enduranceDivisor`   | 5     | Was 10; the simulation showed it did almost nothing |
-| `minChance`          | 1     | A bite is never impossible                          |
-| `maxChance`          | 25    | A late-game horde can't make every wound a bite     |
-| `turnedAttackChance` | 10    | Replaces the formula for the turned's attack        |
+| Setting            | Value | Note                                                |
+| ------------------ | ----- | --------------------------------------------------- |
+| `tierRisk`         | 4     | Moderate 8%, Many 12%, Overwhelming 20%             |
+| `damagePerPoint`   | 10    | A 30-damage hit adds 3                              |
+| `closeQuarters`    | 5     |                                                     |
+| `enduranceDivisor` | 5     | Was 10; the simulation showed it did almost nothing |
+| `minChance`        | 1     | A bite is never impossible                          |
+| `maxChance`        | 25    | A late-game horde can't make every wound a bite     |
 
 The roll is a d100 on its own stream, `infection/turn<n>/<humanId>`, drawn in
 this order: bite roll, then (on a hit) the bite site, then the incubation roll.
-It is "roll below the chance", as the other chances are.
+It is exactly the chance: a draw from 0 to 99 under the chance, so 1% really is
+1% (the dodge and flee rolls use 1 to 100 "under the target", which loses a point).
+
+**As built (slice 2):** `src/sim/infection/bite.ts` has `biteChance`,
+`incubationTurns` and `rollBite`. The chance is rounded down to a whole percent.
+A fight at a location makes **one** roll per survivor after both the bare-handed
+cost and the damage have landed, using the horde's threat from before the fight
+(`combat.ts`); a horde attack on the base rolls for each unarmed defender who
+lost health (`events/run.ts`); raids never roll. Bites are logged as
+"Ann was bitten on the leg. About 3 days." (`danger`), and a body bite is "in the side".
 
 ## What a bite does
 
@@ -190,6 +202,20 @@ When the clock reaches `incubation`, they [turn](#turning).
 
 ## Treatment
 
+**As built (slice 4):** `src/sim/infection/treat.ts`. The three medicines go through `applyMedicine`
+(`canApplyMedicine` dispatches on `cleansWounds`, `treatsInfection`, `curesInfection`), so the inventory click
+works already; `amputate` and `putDown` are store actions (`useGameStore`) waiting for their buttons.
+Details the design left open: cleaning is once per bite (`Infection.cleanAttempted`, a failure ends the window;
+the window is the bite turn plus `clean.windowTurns` turns, and the Bitten stage); Antiseptic also heals as
+usual; the automatic use in `lookAfterThemselves` rolls the same cleaning; an Antibiotics dose is refused when the
+pause is already as long as it gets or the total cap (24) is spent, and is cut short to fit what is left of the cap;
+an improvised cut that works can never kill (health stays at 1 or more), a botched one can; Bandages come from the
+patient's inventory, else base storage when they are at the base; amputation shrinks every capped stat to the new
+maximum. Rolls are draws from 0 to 99 under the chance on `infection/clean/<id>/turn<n>` and
+`infection/amputate/<id>/turn<n>`. Put down uses `INFECTION_RULES.putDown`, by the others' bond tier.
+Each Field Hospital cache holds exactly one Serum in place of a random pick (`CacheDef.guaranteed`,
+drawn after the cache's other draws).
+
 Each option is an action available on the survivor's card or inventory, using
 the existing instant-action pattern (`can…` check, pure `(state, …) → state`,
 refused with a reason).
@@ -217,11 +243,12 @@ Existing item: Antiseptic ("Keeps cuts from turning into something worse").
   Antiseptic in the window, the same roll applies. The player cannot rely on
   that, which is why it's a manual action.
 
-### 2. Antibiotics (new medicine)
+### 2. Antibiotics
 
-A new entry in `src/content/items/medicine.ts`, `treatsInfection: true`,
-`heals: 0`, weight 0.1, value 40 (a rare find: low `findWeight`, so a few
-per run; the Field Hospital cache and caravan medicine lines can carry it).
+An existing item in `src/content/items/medicine.ts`, now `treatsInfection:
+true`, `heals: 0` (it no longer heals), value 40, and a rare find: `findWeight`
+0.3 against 1 for other medicine, so a few per run. Wherever medicine is rolled
+(location loot, caravans, the Field Hospital) it can turn up.
 
 - Used by hand on an infected survivor of any stage: `suppressedFor` is raised to
   `suppressTurns` (8: two days), the clock stops, and `suppressedTotal` goes up
@@ -235,7 +262,24 @@ per run; the Field Hospital cache and caravan medicine lines can carry it).
   otherwise be picked first as the "lowest `heals`" medicine and wasted), so
   the content test must also check it is excluded from auto use.
 
-### 3. Amputation (any bite, safest at a Clinic)
+### 3. Serum (Field Hospital only)
+
+A new medicine, `curesInfection: true`, `heals: 0`, weight 0.1. It is the only
+thing that removes an infection that has taken hold without a price.
+
+- **Where it comes from:** only the **Field Hospital** special cache
+  ([locations-and-missions.md](locations-and-missions.md)). Each Field Hospital
+  holds exactly one, swapped in for one of its random items. It is never in
+  normal loot, caravans, trade, starting kits or recruit packages, marked in
+  content with `cacheOnly: 'fieldHospital'` (like `cookedOnly` for meals). Only
+  one special cache turns up at a time, so a run finds few.
+- **Used by hand** on an infected survivor of **any stage**, Critical
+  included. No roll: the infection is gone ("…was cured."). It has no other effect
+  (no healing, no trauma change), and a survivor who isn't infected can't use it.
+- **Not used automatically** (`lookAfterThemselves` skips it, like Antibiotics).
+- Not sold by caravans, and a stack of them is possible but rare.
+
+### 4. Amputation (any bite, safest at a Clinic)
 
 Cutting out the bitten part is the only way to remove an infection that has
 taken hold. It works for **any bite site**: a limb comes off, and a body bite
@@ -288,7 +332,7 @@ Once built, a Clinic turns a gamble into a certainty; before then, the player
 chooses between the gamble, Antibiotics to buy time to reach the base,
 and mercy.
 
-### 4. Put them down (mercy)
+### 5. Put them down (mercy)
 
 Available for any infected survivor, any stage, anywhere (at the base or on a
 mission, with the group present).
@@ -296,88 +340,61 @@ mission, with the group present).
 - Instant. The survivor dies with the cause **"Put down after a bite"**; their
   items stay where they fell, as for any death.
 - Everyone at the same place with a **Friend or better** bond takes +1
-  trauma (+2 for **Close Friend** or **Partners**). It's one less than a turn
+  trauma (+2 for **Close Friend** or **Partners**). It's one less than an exile
   would cost them (below), and never any harm beyond that.
 - It gives up the survivor's remaining time and any chance to cut or medicate
   them. The Run Summary counts it as its own cause.
 
-### 5. Do nothing
+### 6. Do nothing
 
 They keep working through Bitten and Feverish, then hit Critical and turn.
 
 ## Turning
 
-In the `advanceInfections` phase, when `elapsed ≥ incubation` (and not suppressed):
+**As built (slice 3):** `src/sim/infection/advance.ts`. A Critical survivor can't take any job (`tooSickReason`:
+"Ann is too sick." in `canAssign`, `canAssignBuilder`, `canTrain`, `canStartCooking`, crafting), and is taken
+off a base job the turn _before_ they turn Critical, so no work happens in their first Critical turn. Resting
+while Feverish **or Critical** gives half the stamina. `removeSurvivor` (`deaths.ts`) is shared by the dead and the
+exiled. The log reads "Ann was bitten, and has been exiled from {place}." The fever stage logs
+"Ann has a fever. About 2 days left." and the Critical stage "…is critical and can no longer work."
 
-1. `infection.turned = true`. `causeOfDeath` returns **"Turned after a bite"**, so
-   the same `removeDead` phase that runs right after handles the removal,
-   `fallen` record, relationships and the items left behind (their belongings
-   stay where they fell).
-2. **At a Quarantine Room** (see below): contained. No attack, no bites, no
-   damage. The log says it quietly. Everyone with a Friend-or-better bond
-   still takes the grief (below).
-3. **Anywhere else**: they attack the others in the same place. The turned
-   survivor's attack strength is `turnedAttack.base + turnedAttack.perLevel ×
-level` (first draft 15 + 5 × level, so 20 at level 1). It is resolved by the same
-   routine as a horde attack on the base, with these differences:
-   - the Static Defence does **not** absorb it (they're already inside);
-   - it uses everyone in the place except the victim (at the base: those
-     present; on a mission: the party);
-   - the bite chance for anyone wounded is `turnedAttackChance` (10%), not the formula.
-     No tactic is available: there is no fleeing from someone sitting next to you.
-4. **Grief and fear** to everyone present who survives (these are also the only
-   place relationships feed this system):
+In the `advanceInfections` phase, when `elapsed ≥ incubation` (and not suppressed),
+the survivor turns. **They never attack anyone.** They slip away before it
+happens and are not seen again:
+
+1. **They are exiled.** `advanceInfections` removes them itself, using a shared
+   `removeSurvivor` extracted from `removeDead` so missions, construction,
+   training, crafting and relationships are cleaned up the same way. Their
+   belongings stay where they were (the location, or base storage). A `fallen`
+   record is written with the cause **"Exiled after a bite"**, so the Run Summary
+   counts it. It is not a death in the log: "Ann was bitten, and has been
+   exiled from {place}." (`danger`).
+2. Nothing else happens: no damage, no bites, no effect on the Static Defence.
+   There are no chain infections.
+3. **Grief and fear** to everyone at the same place (the base, or the
+   mission's party), worked out before the survivor is removed (these are also
+   the only place relationships feed this system):
    - **Friend, Close Friend or Partner:** +1 trauma and +1 stress; **Close Friend or
      Partners** +2 trauma instead.
    - Everyone else: no change.
      Numbers are small on purpose: trauma maxes at 4 or 5, stress at 4 to 7.
-5. Not at the base or the same place as anyone (a survivor alone on a visit):
-   there is nobody to hurt. They just die.
-
-A bitten survivor who turns on a mission is the nastiest case: the party is on
-site, the fight is sudden, and the horde at the location may be alerted
-too (see Open questions).
-
-## Quarantine Room (new facility)
-
-Added to `src/content/base/facilities.ts`, as an entry like the others.
-
-| Setting      | First draft                                                        |
-| ------------ | ------------------------------------------------------------------ |
-| Cost         | 10 Wood, 6 Components, 4 Machine Parts                             |
-| Build time   | 10 turns                                                           |
-| Max level    | 2 (upgrades cost half, take half, as usual)                        |
-| Capacity     | Level 1: 1 survivor, level 2: 3                                    |
-| Needs        | Nothing built first                                                |
-| Takes a slot | Yes (one of the 10 facility slots: a real trade-off with the rest) |
-
-**Who is quarantined** is derived, not stored (`isQuarantined`): infected survivors
-**at the base**, the oldest bite first, up to the capacity. Nobody is assigned by
-hand.
-
-A quarantined survivor:
-
-- cannot be sent out, build, cook, craft, train or rest as a job (the checks
-  say "is in quarantine"), but still eats, drinks and heals as normal;
-- gets **+10 to** any wound-cleaning roll and the Clinic's best-Medicine skill, if there is a Clinic;
-- when they turn: **contained**, as above, and the other survivors don't
-  get the fever-stage stress;
-- is shown in the base panel's new Quarantine section: who, the stage, the time left.
-
-Without enough room, the extra infected simply stay in the base and behave as in
-"do nothing", turning among the others.
+4. A survivor alone on a visit just goes; nobody grieves.
 
 ## Deaths, game over and the Run Summary
 
-- `causeOfDeath` (`deaths.ts`) gets two new causes, **"Turned after a bite"** and
-  **"Put down after a bite"**, shown in the death log and in the `fallen` record.
-- `summarizeRun` counts them with the other causes ("how they died"); it needs
-  no new field, since `fallen.cause` already holds it. A test pins that a run with
-  a bite death summarises correctly, and that an old save without these causes
-  still does.
+- **"Put down after a bite"** is a new death cause in `deaths.ts`. **"Exiled after
+  a bite"** is not a death: the exile in [Turning](#turning) writes it straight to
+  `fallen` and logs it (see the exile log line there). Both show in the `fallen` record.
+- The Run Summary list changes from "how they died" to each survivor's **ultimate
+  fate**: starved, put down, **exiled**, and so on. Exiles are in it too, since
+  they are in `fallen`. It is a wording change in `summary.ts` (the comment on
+  `causes`), `RunSummary.tsx` (the list's `aria-label`, now "Fates" rather than
+  "Causes of death"), `summaryText.ts` and `FallenList.tsx`; the field stays
+  `cause`, so no save change. A test pins that a run with a put-down and an exile
+  summarises correctly, and that an old save without them still does.
 - A run where the last survivor is infected still ends the usual way (game over
   once nobody is alive). A survivor dying while infected counts under their
-  actual cause (starved, trauma), not as a turn.
+  actual cause (starved, trauma), not as an exile.
 - `GAME_OVER_REASON` gating applies to every new action (`gameOverBlock`):
   clean, antibiotic, amputate and put down all refuse once the game is over,
   and their buttons use `useGameOver()`.
@@ -417,7 +434,7 @@ Without enough room, the extra infected simply stay in the base and behave as in
 - **Inventory:** Antiseptic and Antibiotics show a "Treats infection" line in their
   tooltips.
 - **Base card:** the number of infected at the base, with the soonest to turn ("1
-  bitten: 9 hours left"). The base panel gets the Quarantine section.
+  bitten: 9 hours left").
 - **Log:** bites, stage changes, cleaned wounds, amputations and turns, all
   logged (`addLog`), turns and bites as `danger`.
 - **Mission cards:** a survivor on a visit who is Feverish or worse shows a small
@@ -431,8 +448,7 @@ confirm dialog.
 | Piece                      | Where                                                                                 |
 | -------------------------- | ------------------------------------------------------------------------------------- |
 | Rules and numbers          | `src/content/infection.ts` (`INFECTION_RULES`), header comment for the designer       |
-| Antibiotics                | `src/content/items/medicine.ts`                                                       |
-| Quarantine Room            | `src/content/base/facilities.ts` (+ `FACILITY_EFFECTS.quarantine`)                    |
+| Antibiotics, Serum         | `src/content/items/medicine.ts`; Serum: `cacheOnly` + `CACHES.fieldHospital`          |
 | Model                      | `Human.infection` in `humans/human.ts`, `schema.ts`, `generate.ts`                    |
 | Stream                     | `STREAMS.infection = 'infection'` in `seed.ts` (new; never reuse or rename)           |
 | Bite roll                  | `src/sim/infection/bite.ts`, called from `combat.ts` and `events/run.ts`              |
@@ -456,8 +472,8 @@ applyNeeds
 finishTraining
 lookAfterThemselves
 stressFromLowNeeds
-advanceInfections   ← new: countdown, stage effects, turning (+ the attack on others)
-removeDead          ← removes the turned (cause "Turned after a bite")
+advanceInfections   ← new: countdown, stage effects, turning (exile + grief)
+removeDead
 bondTogether
 …
 ```
@@ -482,8 +498,8 @@ for 28 days with a simple policy (send groups out, fight, never treat) and repor
   common when they don't.
 - Antibiotics: about 3 to 5 found per run in the first month; enough to be a
   real choice, never enough to hold off every bite.
-- A run with a Quarantine Room and a Clinic should be a safe-ish but expensive
-  build, and one without them should still be survivable.
+- A run with a Clinic should be a safe-ish but expensive build, and one without
+  it should still be survivable.
 
 All numbers are in content; the designer can rebalance without touching logic.
 
@@ -546,6 +562,7 @@ module state, many turns, no `vi.mock`).
   advance; the pause cap holds; the turn happens on the turn it should.
 - **Effects:** Feverish and Critical fight scores, rest halving, and
   `canAssign` / `canBuild` / `startCooking` / `setTrainee` / crafting refusals.
+- **Serum:** cures at every stage; refused when not infected; one per Field Hospital; absent from every other source.
 - **Treatment:** cleaning succeeds and fails by the roll and refuses outside the
   window; allowed at full health; Antibiotics don't stack; never used by
   `lookAfterThemselves`; amputation at every site, with the right price for each; safe
@@ -553,42 +570,36 @@ module state, many turns, no `vi.mock`).
   without one, with the odds formula, the botched outcome (including death) and
   the one-attempt limit; putting down gives
   the right trauma by tier.
-- **Turning:** contained in a Quarantine Room; at the base, on a mission and alone;
-  Static Defence is ignored; the attack can't infect past the cap; the death
-  record, items and the Run Summary cause are right; relationships to the dead
-  are cleared (existing behaviour).
+- **Turning:** the survivor is exiled at the base, on a mission and alone; nobody
+  is hurt and the Static Defence is untouched; the `fallen` record ("Exiled after
+  a bite"), items left behind and Run Summary cause are right; missions that
+  empty are removed; relationships to them are cleared; grief by bond tier,
+  worked out before removal.
 - **Saves:** a save with an infection round-trips; an old-version save is rejected.
 - **Game over:** every action refuses once nobody is alive.
 - **UI** (jsdom): the chip, the section, the disabled reasons, and the confirm
   dialog for Put down, by role and visible text.
-- **Content:** Antibiotics exists and is excluded from auto use; the Quarantine
-  Room costs only construction materials; `INFECTION_RULES` has sensible
+- **Content:** Antibiotics and the Serum exist and are excluded from auto use; the Serum is only ever generated by a Field Hospital (exactly one per cache) and never by loot, caravans, kits or packages; `INFECTION_RULES` has sensible
   ranges (min < max, chance caps in order, shares sum to 100).
+
+## Decisions
+
+Settled before building:
+
+- **Cure:** only the Serum, from a Field Hospital cache (above). No other pill.
+- **Countdown:** exact time left, always shown.
+- **Who treats:** the holder. Give the item first (`transferStack`). No medic
+  action.
+- **End Turn:** no extra warning for Critical survivors; the bar, chip and log
+  carry it.
+- **Fight-bite tier:** a fight bite uses the encounter's threat before the
+  fight (not what's left) for `tierPoints`.
 
 ## Open questions
 
-1. **Is "no pill cure" right?** The design lets the player delay, cut or end
-   an infection but never fix it with medicine. A rare late-game item or a
-   research facility is an obvious later addition, but it would change the tone
-   from dread to problem-solving. Decide before building.
-   **Is a body cut too cheap?** At a Clinic it is a certain cure for 60% of
+1. **Is a body cut too cheap?** At a Clinic it is a certain cure for 60% of
    health, 3 trauma and a point each of Strength and Speed. If that makes
    Clinics too safe, raise the body price or give the Clinic a Medicine-skill roll.
-2. **Hidden countdown?** Showing the exact time makes it a planning puzzle.
-   Showing only the stage ("Feverish") would be tenser but harsher. This
-   doc picks exact; revisit after play.
-3. **Turn on a mission and the alert.** Should a survivor turning at a location
-   also raise that location's horde alert (noise)? Simple to add (set
-   `Mission.encounter` at the location's tier) but doubles the punishment.
-4. **Who treats whom.** Items act on the holder. A proper "Treat" action
-   (a medic using their own skill on someone else's wound) would be nicer, but
-   the inventory code assumes self-use.
-5. **Quarantine by hand.** Auto-housing the oldest bites is simple, but the
-   player may want to choose. A stored assignment would add a field to
-   `base`.
-6. **Auto-play.** A player who ends turns without looking should not lose a
-   survivor to a countdown they never saw. The End turn confirmation could warn
-   when anyone infected is Critical.
 
 ## Later
 
@@ -613,11 +624,11 @@ When this ships:
   phase order note if it changes.
 - [survival.md](survival.md): the new deaths, the `applyNeeds` rest change, the
   `medicine` refusal rule for the infection window.
+- [locations-and-missions.md](locations-and-missions.md): the Field Hospital's Serum.
 - [encounters.md](encounters.md): bite rolls after fight damage, the Feverish and
-  Critical fight score, the turned survivor's attack.
+  Critical fight score.
 - [events.md](events.md): horde attacks bite, raids don't.
-- [items.md](items.md): Antibiotics, Antiseptic's new use, auto-use exclusion.
-- [base.md](base.md): the Quarantine Room and its section in the base panel.
+- [items.md](items.md): Antibiotics and the Serum, Antiseptic's new use, auto-use exclusion, `cacheOnly`.
 - [humans.md](humans.md): the `infection` field and the attribute loss from
   amputation.
 - [ui-layout.md](ui-layout.md): the infection bar (green, counts up, exempt from

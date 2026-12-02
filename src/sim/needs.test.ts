@@ -389,6 +389,19 @@ describe('medicine', () => {
     expect(countItem(h1(next).inventory, 'firstAidKit')).toBe(1);
   });
 
+  it('never uses Antibiotics or the Serum to pull through: they only treat infection', () => {
+    const game = withStats({ health: 4, trauma: 2 });
+    const stocked = {
+      ...game,
+      humans: game.humans.map((h) =>
+        h.id === 'h1' ? { ...h, inventory: addItem(addItem([], 'antibiotics', 2), 'serum') } : h,
+      ),
+    };
+    const next = h1(resolveTurn(stocked));
+    expect(countItem(next.inventory, 'antibiotics')).toBe(2);
+    expect(countItem(next.inventory, 'serum')).toBe(1);
+  });
+
   it('is not used at 20 health or more', () => {
     const game = withStats({ health: 20 });
     const medic = {

@@ -78,6 +78,30 @@ changes.
   Hovering a saved picture shows a × that deletes it from the library, for
   every survivor using it.
 - Bars turn yellow at 50% or less and red at 20% or less (`src/ui/barTone.ts`).
+- **Infection** ([infection.md](infection.md)), shown only while a survivor is infected:
+  - The **infection bar** (`InfectionBar`, `survivors/`) is the sickly-green `--color-infection`
+    token (`bg-infection`, `text-infection`), counts up like stress and trauma (empty at the bite,
+    full at turning), and is exempt from `barTone`: it never turns yellow or red. Urgency is in
+    the **stage chip** (`InfectionChip`: Bitten, Feverish, Critical, in warning text, danger for
+    Critical, with the time left) and two tick marks at a third and two thirds, never colour
+    alone. Paused by Antibiotics it is striped, dimmed and the chip says "paused". It is a
+    `role="progressbar"` labelled "Infection: Feverish, about 1 day 18 hours left"; the tooltip
+    (or the title, on a card) has the working ("5 of 12 turns elapsed (42%), Feverish; 7 turns, …;
+    paused 0 of 24"). Wording is in `src/ui/infectionText.ts`.
+  - It is on the **survivor card** (under the pips, tooltip off because the card is a button) and
+    at the top of the **survivor panel**'s left column in an **Infection** section (`InfectionSection`):
+    where the bite is, the bar, and **Clean wound** (uses an Antiseptic they carry), **Amputate**
+    and **Put down**. Each says why it is disabled in a tooltip and all are disabled when the game
+    is over; Amputate and Put down ask first in a Radix dialog (Amputate shows the price and, without
+    a Clinic, the odds and the miss; Put down names who will be shaken and by how much).
+    Antibiotics and the Serum are used from the inventory like any medicine.
+  - **Items:** the medicine tooltip says "Treats infection" (Antiseptic, Antibiotics) or "Cures
+    infection" (Serum) instead of "Heals" where that is what they do; the click hint says so too.
+  - **Base card:** under _Home_, "1 bitten: 1 day left" (the soonest to turn), or nothing.
+  - **A visit:** a group member who is Feverish or Critical gets a small warning under their name
+    in the group list (`SickWarning`).
+  - **Run Summary:** the list is "Their fates" (aria-label "Fates"), including exiles and
+    survivors put down.
 - Inventories are **displayed** (not stored) in this order
   (`src/ui/sortItems.ts`): firearms, ranged, melee (each by damage, highest
   first), medicine, food (restores both, then hunger only, then thirst only; each

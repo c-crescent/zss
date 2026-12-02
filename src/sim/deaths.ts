@@ -46,47 +46,61 @@ export function removeDead(draft: GameState): void {
   const dead = draft.humans.filter((h) => causeOfDeath(h) !== null);
   for (const human of dead) {
     const cause = causeOfDeath(human) ?? 'Died';
-    const where = whereabouts(draft, [], human.id);
-    const location =
-      where.type === 'mission'
-        ? draft.locations.find((l) => l.id === where.location.id)
-        : undefined;
+    removeSurvivor(draft, human, cause, (name, place) => `${name} has died at ${place}. ${cause}.`);
+  }
+}
 
-    // Their belongings stay where they fell.
-    for (const stack of human.inventory) {
-      if (location) location.hidden.items = addStack(location.hidden.items, stack);
-      else draft.baseInventory = addStack(draft.baseInventory, stack);
-    }
+/**
+ * Takes a survivor out of the game for good: their items stay where they
+ * were (the location, or base storage), they join `fallen` with `cause`, and
+ * `message` is logged (in `danger`). They're taken off missions, jobs and
+ * everyone's relationships. Used for the dead (removeDead) and the exiled
+ * (see src/sim/infection).
+ */
+export function removeSurvivor(
+  draft: GameState,
+  human: Human,
+  cause: string,
+  message: (name: string, place: string) => string,
+): void {
+  const where = whereabouts(draft, [], human.id);
+  const location =
+    where.type === 'mission' ? draft.locations.find((l) => l.id === where.location.id) : undefined;
 
-    const name = fullName(human);
-    const place = location?.name ?? draft.base.name;
-    draft.fallen.push({
-      name,
-      turn: draft.turnsElapsed,
-      cause,
-      place,
-      survivedTurns: turnsSurvived(human, draft.turnsElapsed),
-    });
-    addLog(draft, {
-      turn: draft.turnsElapsed,
-      tone: 'danger',
-      message: `${name} has died at ${place}. ${cause}.`,
-      ...(location ? { locationId: location.id } : {}),
-    });
+  // Their belongings stay where they fell.
+  for (const stack of human.inventory) {
+    if (location) location.hidden.items = addStack(location.hidden.items, stack);
+    else draft.baseInventory = addStack(draft.baseInventory, stack);
+  }
 
-    // Take them out of everything else.
-    draft.humans = draft.humans.filter((h) => h.id !== human.id);
-    for (const mission of draft.missions) {
-      mission.humanIds = mission.humanIds.filter((id) => id !== human.id);
-    }
-    draft.missions = draft.missions.filter((m) => m.humanIds.length > 0);
-    for (const c of draft.base.construction) if (c.builderId === human.id) c.builderId = null;
-    if (draft.base.traineeId === human.id) draft.base.traineeId = null;
-    if (draft.base.crafting?.crafterId === human.id) draft.base.crafting.crafterId = null;
-    for (const other of draft.humans) {
-      other.info.relationships = Object.fromEntries(
-        Object.entries(other.info.relationships).filter(([id]) => id !== human.id),
-      );
-    }
+  const name = fullName(human);
+  const place = location?.name ?? draft.base.name;
+  draft.fallen.push({
+    name,
+    turn: draft.turnsElapsed,
+    cause,
+    place,
+    survivedTurns: turnsSurvived(human, draft.turnsElapsed),
+  });
+  addLog(draft, {
+    turn: draft.turnsElapsed,
+    tone: 'danger',
+    message: message(name, place),
+    ...(location ? { locationId: location.id } : {}),
+  });
+
+  // Take them out of everything else.
+  draft.humans = draft.humans.filter((h) => h.id !== human.id);
+  for (const mission of draft.missions) {
+    mission.humanIds = mission.humanIds.filter((id) => id !== human.id);
+  }
+  draft.missions = draft.missions.filter((m) => m.humanIds.length > 0);
+  for (const c of draft.base.construction) if (c.builderId === human.id) c.builderId = null;
+  if (draft.base.traineeId === human.id) draft.base.traineeId = null;
+  if (draft.base.crafting?.crafterId === human.id) draft.base.crafting.crafterId = null;
+  for (const other of draft.humans) {
+    other.info.relationships = Object.fromEntries(
+      Object.entries(other.info.relationships).filter(([id]) => id !== human.id),
+    );
   }
 }

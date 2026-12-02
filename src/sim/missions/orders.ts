@@ -4,6 +4,7 @@ import { isDepleted, type LocationId } from '../locations';
 import type { GameState } from '../state';
 import type { MissionOrder } from './mission';
 import { gameOverBlock } from '../gameOver';
+import { tooSickReason } from '../infection';
 
 /**
  * Rules for setting up missions, and pure helpers to edit the list of
@@ -72,7 +73,7 @@ export function isSlotFull(
  * this turn's orders, to check the slot isn't full.
  */
 export function canAssign(
-  state: Pick<GameState, 'humans' | 'locations' | 'missions' | 'base'>,
+  state: Pick<GameState, 'humans' | 'locations' | 'missions' | 'base' | 'turnsElapsed'>,
   humanId: HumanId,
   locationId: LocationId,
   kind: MissionKindId,
@@ -82,6 +83,8 @@ export function canAssign(
   if (over) return over;
   const human = state.humans.find((h) => h.id === humanId);
   if (!human) return 'Unknown survivor.';
+  const sick = tooSickReason(human, state.turnsElapsed);
+  if (sick) return sick;
   if (humansOnMissions(state).has(humanId)) {
     return `${human.info.firstName} is away on a mission.`;
   }

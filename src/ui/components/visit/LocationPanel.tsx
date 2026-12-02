@@ -5,6 +5,7 @@ import { duration } from '../../format';
 import { ZOMBIE_TONE } from '../../zombieTone';
 import { stackKey } from '../../itemLabels';
 import { sortInventory } from '../../sortItems';
+import { SickWarning } from './SickWarning';
 import { ItemRow } from '../items/ItemRow';
 import { TransferButton } from '../items/TransferButton';
 import { PopupPanel } from '../PopupPanel';
@@ -175,6 +176,7 @@ export function LocationPanel({ visit, open, onOpenChange }: LocationPanelProps)
                       {statMax(h, 'trauma')}
                     </span>
                   </div>
+                  <SickWarning human={h} now={game.turnsElapsed} />
                   {h.inventory.length === 0 ? (
                     <p className="mt-1 text-xs text-faint">Carrying nothing.</p>
                   ) : (
