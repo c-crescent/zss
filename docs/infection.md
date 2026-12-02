@@ -134,7 +134,7 @@ bite % = clamp( tierPoints × tierRisk
   location's tier (Few = 1 … Overwhelming = 5) and a horde attack's strength
   (150 = 3) share one scale.
 - `damage`: what the survivor actually took.
-- `closeQuarters`: +5 for the bare-handed cost.
+- `closeQuarters`: +7 for the bare-handed cost.
 - Endurance is already subtracted from damage; this is a second, smaller
   reward for having it. With the divisor at 5, a typical Endurance skill of
   about 14 takes 2 points off and a trained one of 50 takes 10. At the old
@@ -143,14 +143,14 @@ bite % = clamp( tierPoints × tierRisk
 
 Numbers (checked by simulation, see [below](#simulation-check)), all in `src/content/infection.ts` (`INFECTION_RULES`):
 
-| Setting            | Value | Note                                                |
-| ------------------ | ----- | --------------------------------------------------- |
-| `tierRisk`         | 4     | Moderate 8%, Many 12%, Overwhelming 20%             |
-| `damagePerPoint`   | 10    | A 30-damage hit adds 3                              |
-| `closeQuarters`    | 5     |                                                     |
-| `enduranceDivisor` | 5     | Was 10; the simulation showed it did almost nothing |
-| `minChance`        | 1     | A bite is never impossible                          |
-| `maxChance`        | 25    | A late-game horde can't make every wound a bite     |
+| Setting            | Value | Note                                                  |
+| ------------------ | ----- | ----------------------------------------------------- |
+| `tierRisk`         | 6     | Moderate 12%, Many 18%, Overwhelming 30%              |
+| `damagePerPoint`   | 10    | A 30-damage hit adds 3                                |
+| `closeQuarters`    | 7     | Raised from 5 (see the early-game rebalance below)    |
+| `enduranceDivisor` | 5     | Was 10; the simulation showed it did almost nothing   |
+| `minChance`        | 1     | A bite is never impossible                            |
+| `maxChance`        | 35    | Raised from 25; a horde can't make every wound a bite |
 
 The roll is a d100 on its own stream, `infection/turn<n>/<humanId>`, drawn in
 this order: bite roll, then (on a hit) the bite site, then the incubation roll.
@@ -544,6 +544,20 @@ Limits: the bot is no clever player; base hordes were rare because the Static
 Defence was topped up daily (about 0.3 base wounds per run); wounds that killed
 the survivor were counted as possible bites (a small overcount); and nothing
 after the bite (cleaning, amputation, chain bites, turning) was simulated.
+
+### Early-game rebalance (2026-12-03)
+
+Early bites were too rare. A bot playthrough (120 seeds, 28 days, default
+3-survivor group) found about 0.33 bites per run by day 7 (30% of runs) for a
+player who visits the nearest places, and 0.08 (8%) for one who skips tier 4+.
+Early bites are limited mostly by how few wounds there are (about 2 by day 7),
+so raising the chance per wound only goes so far. `tierRisk` 4 → 6,
+`closeQuarters` 5 → 10 (bare-handed fights are common early) and `maxChance`
+25 → 35, then `closeQuarters` lowered to 7 (not re-simulated). Simulated at 10, with 200 seeds: about 0.47 bites by day 7 (35% of runs) for a
+typical player, up from 0.33 (28%), and 0.09 (8%) for the careful one, up from
+0.05 (5%). `tierRisk` 8 was tried first (0.54, 39%) and judged too strong. A raised `minChance` barely changed anything and was
+left at 1. Getting careful players bitten would need a structural change (a
+bite chance on any horde fight, not only on a wound).
 
 ## Testing
 

@@ -97,4 +97,15 @@ describe('Game menu', () => {
     expect(screen.getByTestId('version')).toHaveTextContent(`ZSS v${APP_VERSION}`);
     expect(APP_VERSION).toBe(pkg.version);
   });
+
+  it("opens What's new, with the current version's changes", () => {
+    render(<GameMenu />);
+    openMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: "What's new" }));
+    const dialog = screen.getByRole('dialog', { name: "What's new" });
+    expect(dialog).toHaveTextContent(`You're on v${APP_VERSION}`);
+    expect(
+      screen.getByRole('region', { name: new RegExp(`^${APP_VERSION} `) }),
+    ).toBeInTheDocument();
+  });
 });

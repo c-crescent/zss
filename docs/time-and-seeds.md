@@ -15,7 +15,8 @@ changes.
 - **Seeds (roguelike runs):** every new game has a public seed (e.g.
   `K7M2-QX9D`, or any text the player types). The same seed always gives
   the same run. See `src/sim/seed.ts`. It's shown in the header's cog menu
-  (`GameMenu`, right of the clock; the game's version, "ZSS v0.2.0", is at the bottom), below New game and the Auto-Rest
+  (`GameMenu`, right of the clock; a **What's new** item opens the changelog
+  (`ChangelogDialog`, from `CHANGELOG.md`); the game's version, "ZSS v0.2.1", is at the bottom), below New game and the Auto-Rest
   checkbox (see survival.md); clicking it copies it. Below the seed,
   **Export logs** downloads a report of the run (`src/sim/report.ts`,
   `buildRunReport`): a JSON file `zss-<seed>-day<n>.json` with the seed, game version

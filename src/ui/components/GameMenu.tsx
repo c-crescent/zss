@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { runReportFileName, runReportJson } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { APP_VERSION } from '../version';
+import { ChangelogDialog } from './ChangelogDialog';
 import { NewGameDialog } from './NewGameDialog';
 
 const ITEM =
@@ -10,8 +11,8 @@ const ITEM =
 
 /**
  * The cog menu next to the clock: New game, the Auto-Rest setting, and
- * below it the run's seed (click to copy it for sharing) and Export logs
- * (downloads a report of the run), and the game's version at the bottom.
+ * below it the run's seed (click to copy it for sharing) Export logs
+ * (downloads a report of the run), What's new (the changelog), and the game's version at the bottom.
  */
 export function GameMenu() {
   const seed = useGameStore((s) => s.game.seed);
@@ -19,6 +20,7 @@ export function GameMenu() {
   const setAutoRest = useGameStore((s) => s.setAutoRest);
   const [copied, setCopied] = useState(false);
   const [newGameOpen, setNewGameOpen] = useState(false);
+  const [changelogOpen, setChangelogOpen] = useState(false);
   // Bumped each time New game opens, so the dialog starts fresh.
   const [dialogKey, setDialogKey] = useState(0);
 
@@ -124,6 +126,9 @@ export function GameMenu() {
             >
               Export logs
             </DropdownMenu.Item>
+            <DropdownMenu.Item className={ITEM} onSelect={() => setChangelogOpen(true)}>
+              What's new
+            </DropdownMenu.Item>
             <DropdownMenu.Separator className="my-1 h-px bg-line" />
             <DropdownMenu.Label className="px-2 py-1 text-xs text-faint" data-testid="version">
               ZSS v{APP_VERSION}
@@ -132,6 +137,7 @@ export function GameMenu() {
         </DropdownMenu.Portal>
       </DropdownMenu.Root>
       <NewGameDialog key={dialogKey} open={newGameOpen} onOpenChange={setNewGameOpen} />
+      <ChangelogDialog open={changelogOpen} onOpenChange={setChangelogOpen} />
     </>
   );
 }

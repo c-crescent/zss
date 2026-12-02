@@ -1,42 +1,59 @@
-# Changelog
+# What's new
 
-All notable changes to ZSS. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version
-numbers follow [Semantic Versioning](https://semver.org/) (see
-"Versioning" in [CLAUDE.md](CLAUDE.md)).
+New things and changes in each version of ZSS, newest first.
 
-## [Unreleased]
+<!--
+For developers: write for players, in plain words. State what changed, not
+advice on how to play. Put changes under
+"Unreleased" as they're made, then rename it to the new version when it's
+bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
+(What's new), so keep to headings, short paragraphs and "- " lists.
+-->
 
-Nothing yet. Add changes here as they're made; move them under a new version
-heading when it's released.
+## Unreleased
 
-## [0.2.0] - 2026-12-03
+Nothing yet.
 
-The starting point for version numbers. It sums up the game as it stands.
+## 0.2.1 - 2026-12-03
 
-### Added
+### Changes
 
-- Base: facilities with levels and upgrades, Static Defence and repair, Generator
-  power, Kitchen cooking, Workshop crafting, Training Area, Clinic, Watchtower
-  radio tower, Parking and Storage areas.
-- **Demolition:** a builder can take down a built facility in its first-build
-  time (less Engineering) for 50% of everything it cost, upgrades included.
-- **Infection:** bites, a countdown, treatment and turning.
-- Weapon tiers, legendary weapons, special locations, skill books and weighted loot.
-- Meals restore stamina and ease stress; they last 18 turns and trade for 25% less.
-- Weather, caravans (one deal per visit), horde attacks and raids.
-- **Export logs** in the game menu: a JSON report of the run with the game
-  version, seed, event log, the player's journal and the full state.
-- **Run journal:** the game records what the player did, one sentence per action.
-- The game version is shown in the game menu.
+- **Bites are more common, especially early on.** A wound from a bigger horde
+  is more likely to become a bite than before, and a wound from fighting
+  bare-handed more likely still.
 
-### Changed
+## 0.2.0 - 2026-12-03
 
-- Workshop supplies make more per craft (Whetstone and Projectiles 4, Ammo 6).
-- The horde cycle starts in week 2.
-- The Trainee list shows each survivor's level and experience.
+The first numbered version. This sums up the game as it stood.
 
-### Notes
+### New
 
-- Save format version 79. Saves from older versions aren't loaded; a new run
-  starts instead.
+- **Infection.** A wound from the dead can turn into a bite. A bitten survivor
+  has a few days before they turn, and you can clean the wound, slow it with
+  Antibiotics, cut it out, cure it with a rare Serum, or put them down.
+- **Demolition.** Tear down a facility you no longer want. It takes as long as
+  building it did, and you get back half of everything it cost, upgrades
+  included.
+- **Better meals.** Fine and Excellent Meals now restore stamina and ease
+  stress, and all meals keep for 4 days.
+- **Legendary weapons and special locations,** with weapon tiers, skill books
+  and smarter loot.
+- **A full base to build:** levels and upgrades, the Static Defence, a
+  Generator, Kitchen, Workshop, Training Area, Clinic, radio tower, and parking
+  and storage.
+- **Weather, caravans, horde attacks and raids.** Caravans make one deal, then
+  move on.
+- **Export logs** (in this menu) saves a file of your run, including what
+  happened and what you did, so you can send it in for review.
+
+### Changes
+
+- The Workshop makes more supplies per craft: 4 Whetstones or Projectiles, or 6
+  Ammo.
+- The first horde attack waits until the second week.
+- When picking a trainee, you can see each survivor's level and experience.
+- Meals sell for a little less to caravans.
+
+### Good to know
+
+- Saves from before this version can't be loaded. A new run starts instead.

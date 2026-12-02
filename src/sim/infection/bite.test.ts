@@ -26,25 +26,25 @@ describe('biteChance', () => {
   const game = newGame('BITE');
   const plain = withEndurance(game, 1); // under 5: no Endurance reward
 
-  it('is 4% a tier at no damage and no Endurance', () => {
-    expect(biteChance(plain, wound({ threat: 50 }))).toBe(4);
-    expect(biteChance(plain, wound({ threat: 100 }))).toBe(8); // Moderate
-    expect(biteChance(plain, wound({ threat: 150 }))).toBe(12); // Many
-    expect(biteChance(plain, wound({ threat: 250 }))).toBe(20); // Overwhelming
+  it('is 6% a tier at no damage and no Endurance, up to the cap', () => {
+    expect(biteChance(plain, wound({ threat: 50 }))).toBe(6);
+    expect(biteChance(plain, wound({ threat: 100 }))).toBe(12); // Moderate
+    expect(biteChance(plain, wound({ threat: 150 }))).toBe(18); // Many
+    expect(biteChance(plain, wound({ threat: 250 }))).toBe(30); // Overwhelming
   });
 
-  it('adds a point for every 10 damage, and 5 for fighting bare-handed', () => {
-    expect(biteChance(plain, wound({ damage: 9 }))).toBe(8);
-    expect(biteChance(plain, wound({ damage: 10 }))).toBe(9);
-    expect(biteChance(plain, wound({ damage: 30 }))).toBe(11);
-    expect(biteChance(plain, wound({ closeQuarters: true }))).toBe(13);
+  it('adds a point for every 10 damage, and 7 for fighting bare-handed', () => {
+    expect(biteChance(plain, wound({ damage: 9 }))).toBe(12);
+    expect(biteChance(plain, wound({ damage: 10 }))).toBe(13);
+    expect(biteChance(plain, wound({ damage: 30 }))).toBe(15);
+    expect(biteChance(plain, wound({ closeQuarters: true }))).toBe(19);
   });
 
   it('takes a point off for every 5 Endurance', () => {
-    expect(biteChance(withEndurance(game, 4), wound())).toBe(8);
-    expect(biteChance(withEndurance(game, 5), wound())).toBe(7);
-    expect(biteChance(withEndurance(game, 14), wound())).toBe(6);
-    expect(biteChance(withEndurance(game, 50), wound({ threat: 250 }))).toBe(10); // 20 − 10
+    expect(biteChance(withEndurance(game, 4), wound())).toBe(12);
+    expect(biteChance(withEndurance(game, 5), wound())).toBe(11);
+    expect(biteChance(withEndurance(game, 14), wound())).toBe(10);
+    expect(biteChance(withEndurance(game, 50), wound({ threat: 250 }))).toBe(20); // 30 − 10
   });
 
   it('stays between the minimum and the maximum', () => {
@@ -56,8 +56,8 @@ describe('biteChance', () => {
   });
 
   it('uses whole percentages for odd threats', () => {
-    // 70 threat = 1.4 tier points = 5.6 → 5
-    expect(biteChance(plain, wound({ threat: 70 }))).toBe(5);
+    // 70 threat = 1.4 tier points = 8.4 → 8
+    expect(biteChance(plain, wound({ threat: 70 }))).toBe(8);
   });
 });
 
@@ -103,8 +103,8 @@ describe('rollBite', () => {
     let bites = 0;
     const turns = 800;
     for (let t = 0; t < turns; t++) if (infectionOf(roll(game, t, bad))) bites++;
-    expect(bites / turns).toBeGreaterThan(0.2);
-    expect(bites / turns).toBeLessThan(0.3);
+    expect(bites / turns).toBeGreaterThan(0.3);
+    expect(bites / turns).toBeLessThan(0.4);
   });
 
   it('is the same for the same seed, turn and survivor', () => {

@@ -22,13 +22,13 @@ export const INFECTION_RULES = {
    * `tierPoints` is the threat divided by COMBAT_RULES.threatPerTier.
    */
   bite: {
-    tierRisk: 4,
+    tierRisk: 6,
     damagePerPoint: 10,
     /** Added for the bare-handed fighting cost: up close. */
-    closeQuarters: 5,
+    closeQuarters: 7,
     enduranceDivisor: 5,
     minChance: 1,
-    maxChance: 25,
+    maxChance: 35,
   },
 
   /** Where a bite lands: weights (only the ratios matter). */
