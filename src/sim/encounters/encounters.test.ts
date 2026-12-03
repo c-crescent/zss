@@ -1,4 +1,4 @@
-import { ITEMS, SKILL_IDS, SKILLS, type SkillId, type ZombieTierId } from '@/content';
+import { ITEMS, SKILL_IDS, SKILLS, ZOMBIE_TIERS, type SkillId, type ZombieTierId } from '@/content';
 import { addItem, countItem, ensureEquipped, skillValue, statMax, type Human } from '../humans';
 import type { Location } from '../locations';
 import { missionProgress, whereabouts } from '../missions';
@@ -177,11 +177,14 @@ describe('formulas', () => {
     expect(alertChance('few', party(5), 0).result).toBe(14); // 20 − 5 − luck 1
     expect(alertChance('moderate', party(10), 0).result).toBe(29); // 40 − 10 − 1
     expect(alertChance('overwhelming', party(20), 0).result).toBe(79);
-    expect(alertChance('few', party(20), 0).result).toBe(0); // can't go below 0
+    expect(alertChance('few', party(20), 0).result).toBe(2); // can't go below the tier's minimum
+    for (const tier of ['moderate', 'many', 'excessive', 'overwhelming'] as const) {
+      expect(alertChance(tier, party(100), 0).result).toBe(ZOMBIE_TIERS[tier].minAlertChance);
+    }
     expect(alertChance('none', party(1), 0).result).toBe(0);
     expect(
       alertChance('few', [withSkills(h, { stealth: 4 }), withSkills(h, { stealth: 8 })], 0).working,
-    ).toBe('20 − 6 − 0 − 1');
+    ).toBe('max(2, 20 − 6 − 0 − 1)');
   });
 
   it('horde threat = 50 × tier', () => {
@@ -712,11 +715,12 @@ describe('night', () => {
     const night = alertChance('moderate', party, NIGHT);
     expect(night.result).toBe(day.result - 10);
     expect(night.formula).toContain('dark');
-    expect(night.working).toMatch(/− 10$/);
+    expect(night.working).toMatch(/− 10\)$/);
     expect(day.formula).not.toContain('dark');
     // Still within 0–100.
     const sneaky = party.map((h) => withSkills(h, { stealth: 20 }));
-    expect(alertChance('few', sneaky, NIGHT).result).toBe(0);
+    expect(alertChance('few', sneaky, NIGHT).result).toBe(2); // the Few minimum
+    expect(alertChance('none', sneaky, NIGHT).result).toBe(0);
     expect(alertChance('none', party, NIGHT).result).toBe(0);
   });
 

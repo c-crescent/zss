@@ -10,6 +10,12 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 (What's new), so keep to headings, short paragraphs and "- " lists.
 -->
 
+## 0.4.1-beta - 2026-12-03
+
+### Changed
+
+- **Bigger hordes are harder to sneak past:** the chance of alerting a horde can no longer drop to nothing at a location with zombies. The more zombies there are, the higher the lowest it can go, from 2% for a few up to 20% for an overwhelming horde. Cleared locations stay silent.
+
 ## 0.4.0-beta - 2026-12-03
 
 ### New

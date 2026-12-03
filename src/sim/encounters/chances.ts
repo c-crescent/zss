@@ -94,6 +94,8 @@ export function groupLuck(
  * average Stealth (with any equipped weapon's bonus, effectiveSkill) and
  * by its teamwork (in percentage points), within 0–100%.
  * At night it is lower still, by COMBAT_RULES.night.stealthBonus points.
+ * It never falls below the tier's `minAlertChance`, so a big horde can't be
+ * walked past by a stealthy group alone.
  */
 export function alertChance(zombies: ZombieTierId, party: readonly Member[], turn: number): Worked {
   const base = round1((1 - ZOMBIE_TIERS[zombies].stealthChance) * 100);
@@ -101,10 +103,12 @@ export function alertChance(zombies: ZombieTierId, party: readonly Member[], tur
   const team = teamwork(party).result;
   const luck = groupLuck(party).result;
   const night = isNight(turn) ? COMBAT_RULES.night.stealthBonus : 0;
+  const least = ZOMBIE_TIERS[zombies].minAlertChance;
+  const reduced = round1(clampPercent(base - stealth - team - luck - night));
   return {
-    formula: `(100% − ${ZOMBIE_TIERS[zombies].name} stealth chance) − average ${SKILLS.stealth.name} − teamwork − luck${night ? ' − dark' : ''}`,
-    working: `${base} − ${stealth} − ${team} − ${luck}${night ? ` − ${night}` : ''}`,
-    result: round1(clampPercent(base - stealth - team - luck - night)),
+    formula: `max(${least}% minimum, (100% − ${ZOMBIE_TIERS[zombies].name} stealth chance) − average ${SKILLS.stealth.name} − teamwork − luck${night ? ' − dark' : ''})`,
+    working: `max(${least}, ${base} − ${stealth} − ${team} − ${luck}${night ? ` − ${night}` : ''})`,
+    result: Math.max(least, reduced),
     unit: '%',
   };
 }

@@ -9,8 +9,8 @@ changes.
 - **Looting and hordes** (`src/sim/encounters/`; numbers in
   `src/content/combat.ts` and the zombie tiers' `tier` / `stealthChance`):
   `lootAllOf()` / `dropAllOf()` (instant, no alert roll) move every stack of one item when the visit is quiet (`visitIsQuiet`: alert chance 0%); `lootStack()` (instant) moves items to a survivor on site, then rolls a
-  d100 against `alertChance()` = (100% − tier stealth chance) − average
-  Stealth. On an alert, `Mission.encounter = { threat: 50 × tier }`; looting
+  d100 against `alertChance()` = max(tier `minAlertChance`, (100% − tier stealth chance) − average
+  Stealth − teamwork − luck − dark). A bigger horde has a higher floor (Few 2% up to Overwhelming 20%), so stealth alone can't make a big site silent. On an alert, `Mission.encounter = { threat: 50 × tier }`; looting
   and leaving are blocked. Each turn the player picks a `Tactic` per mission
   (store `tactics`, passed to `resolveTurn(state, orders, tactics)`; default
   fight). `resolveEncounters()` (turn phase): flee = d100 below
