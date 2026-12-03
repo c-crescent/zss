@@ -14,7 +14,9 @@ changes.
   (green scouted, yellow empty), or blue while a group is visiting (`BORDER` in
   `LocationCard.tsx`); survivors are a side list of
   short rows (name, level, status, health/stamina/hunger/thirst as coloured
-  numbers, and stress (amber) / trauma (red) pips, plus a **Rest** toggle
+  numbers, the equipped weapon (`CardWeapon`: name in its tier colour and
+  durability left, or "Bare-handed"), the status tag (resting has its own
+  soft teal, `rest`, so it stands out from plain idle), and stress (amber) / trauma (red) pips, plus a **Rest** toggle
   bottom right for an idle survivor somewhere safe: `RestButton`). The row's
   button fills the card from behind (`absolute inset-0`) and the content sits
   on top with `pointer-events-none`, so controls in it (colour tag, Rest, the
@@ -183,7 +185,7 @@ h-fit w-auto max-w-…` keeps them inside the screen whatever the layout
   (plain, or the accent colour when clickable), Tier 2 green, Tier 3 blue,
   Tier 4 purple, Tier 5 gold. A clickable tiered name keeps its colour and
   dotted underline. Each colour reads at 5.6:1 or better on every surface.
-- **Horde size colour** (`src/ui/zombieTone.ts`, `ZOMBIE_TONE`): the same colour wherever a zombie density is shown, on the location card and in the location panel's header (none blue, few plain, moderate and many yellow, excessive and overwhelming red).
+- **Horde size colour** (`src/ui/zombieTone.ts`, `ZOMBIE_TONE`): the same colour wherever a zombie density is shown, on the location card and in the location panel's header (none blue, few plain, moderate and many yellow, excessive and overwhelming red). Both use `ZombieDensity` (`src/ui/components/locations/`): the revealed density is dotted-underlined, and hovering or focusing it shows the **horde strength** (the horde's starting threat, `hordeThreat`) with its working.
 - **Location panel footer:** **Return home** (disabled with the reason while something stops it). While a horde is alerted nobody can leave, so it becomes a blood-red **Commit** that simply closes the panel (like Close; the group's fight or flee choice plays out when the turn ends).
 - **Mission slots:** the + in each slot (`AssignSlot`) is top-aligned (`items-start`, 28px) with a label of at least the same height, so the Scout and Visit buttons line up whatever the viewport and however many lines a label wraps to.
 - **Header can't be broken:** the clock, the weather badge (on a phone its time left is just the turns and an hourglass, "2 ⏳"; the words, "· 12 hours left", from `sm` up) and the game menu stay on one line on a phone, and the menu never shrinks off screen; **End ⏳** is a single line (`whitespace-nowrap`, doesn't shrink); the history line takes the space left between the log icon and End and truncates with an ellipsis.

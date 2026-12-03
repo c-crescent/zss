@@ -3,6 +3,7 @@ import { useGameStore } from '@/store/gameStore';
 import { STAT_LABEL } from '../../labels';
 import { ColourTagPicker } from './ColourTagPicker';
 import { InfectionBar } from './InfectionBar';
+import { CardWeapon } from './CardWeapon';
 import { QuickStats } from './QuickStats';
 import { RestButton } from './RestButton';
 import { SurvivorStatus } from './SurvivorStatus';
@@ -98,6 +99,9 @@ export function SurvivorCard({ human }: SurvivorCardProps) {
           <SurvivorStatus humanId={human.id} />
           <div className="mt-1.5">
             <QuickStats human={human} />
+          </div>
+          <div className="mt-1 pr-16">
+            <CardWeapon human={human} />
           </div>
           <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 pr-16" data-testid="threat-pips">
             <Pips stat="stress" value={stats.stress} max={statMax(human, 'stress')} />

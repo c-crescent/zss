@@ -16,9 +16,13 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 
 - **Latrine & Showers** can now be built. Survivors resting at the base ease
   1 more stress, and the Garden gives its first harvest 2 days sooner.
-- At level 2 (needs a Generator, and works while the power is on), survivors
-  resting at the base take a hot shower that eases 1 trauma, at most once
-  every 2 days each. Each shower uses a Water Bottle from base storage.
+  - At level 2 (needs a Generator, and works while the power is on), survivors
+    resting at the base take a hot shower that eases 1 trauma, at most once
+    every 2 days each. Each shower uses a Water Bottle from base storage.
+- **Survivor cards** show the equipped weapon and its durability, or
+  "Bare-handed".
+- A survivor's **Resting** status now has its own colour, different from Idle.
+- Hovering a revealed **zombie density** shows the strength of its horde.
 
 ## 0.2.2 - 2026-12-03
 

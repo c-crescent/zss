@@ -17,6 +17,7 @@ const TONE = {
   assigned: 'bg-warn/15 text-warn',
   mission: 'bg-accent/15 text-accent',
   building: 'bg-success/15 text-success',
+  resting: 'bg-rest/15 text-rest',
 } as const;
 
 /** Where a survivor is: at base (maybe building), assigned this turn, or out on a mission. */
@@ -51,6 +52,7 @@ export function SurvivorStatus({ humanId }: { humanId: HumanId }) {
   } else if (where.type !== 'assigned' && activityOf(game, humanId) === 'idle') {
     // Only an order to rest restores stamina and eases stress; idle does nothing.
     const doing = resting ? 'resting' : 'idle';
+    if (resting) tone = 'resting'; // its own colour, so it stands out from idle
     detail = detail ? `${detail} · ${doing}` : resting ? 'Resting' : 'Idle';
   }
 

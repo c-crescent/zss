@@ -1,8 +1,7 @@
-import { ZOMBIE_TIERS } from '@/content';
 import { alertChance, canLeave, fullName, statMax, teamwork, type ActiveVisit } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { duration } from '../../format';
-import { ZOMBIE_TONE } from '../../zombieTone';
+import { ZombieDensity } from '../locations/ZombieDensity';
 import { stackKey } from '../../itemLabels';
 import { sortInventory } from '../../sortItems';
 import { SickWarning } from './SickWarning';
@@ -55,10 +54,7 @@ export function LocationPanel({ visit, open, onOpenChange }: LocationPanelProps)
       subtitle={
         <span className="flex flex-wrap gap-x-4">
           <span>
-            Zombie density:{' '}
-            <span className={ZOMBIE_TONE[location.hidden.zombies]}>
-              {ZOMBIE_TIERS[location.hidden.zombies].name}
-            </span>
+            Zombie density: <ZombieDensity zombies={location.hidden.zombies} />
           </span>
           <Tip
             content={

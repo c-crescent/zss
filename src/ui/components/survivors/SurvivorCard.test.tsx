@@ -354,11 +354,14 @@ describe('SurvivorCard rest button', () => {
     renderRow();
     const card = screen.getByRole('article', { name: fullName(human) });
     expect(within(card).getByTestId('survivor-status')).toHaveTextContent(/Idle/);
+    expect(within(card).getByTestId('survivor-status')).not.toHaveClass('text-rest');
     fireEvent.click(within(card).getByRole('button', { name: 'Rest' }));
     expect(useGameStore.getState().rests).toEqual([human.id]);
     const pressed = within(card).getByRole('button', { name: 'Resting' });
     expect(pressed).toHaveAttribute('aria-pressed', 'true');
     expect(within(card).getByTestId('survivor-status')).toHaveTextContent(/Resting/);
+    // Its own colour, unlike idle.
+    expect(within(card).getByTestId('survivor-status')).toHaveClass('text-rest');
     // Resting doesn't open the survivor panel.
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(pressed);
@@ -440,5 +443,22 @@ describe('eating and drinking with one click', () => {
     const panel = screen.getByRole('dialog', { name: fullName(human) });
     fireEvent.click(within(panel).getByRole('button', { name: 'Eat until full' }));
     expect(storedHunger()).toBe(statMax(human, 'hunger'));
+  });
+});
+
+describe('SurvivorCard equipped weapon', () => {
+  it('shows the equipped weapon with its durability, in its tier colour', () => {
+    renderRow({
+      ...human,
+      inventory: [{ item: 'crowbar', quantity: 1, durability: 7, equipped: true }],
+    });
+    const line = screen.getByTestId('card-weapon');
+    expect(line).toHaveTextContent(`${ITEMS.crowbar.name}7/${ITEMS.crowbar.durability}`);
+    expect(screen.getByText(ITEMS.crowbar.name)).toHaveClass('text-tier-2');
+  });
+
+  it('says Bare-handed without one', () => {
+    renderRow({ ...human, inventory: [] });
+    expect(screen.getByTestId('card-weapon')).toHaveTextContent('Bare-handed');
   });
 });

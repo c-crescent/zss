@@ -24,6 +24,7 @@
   --color-success: #7fc8a0; /* calm green: scouted, done, safe */
   --color-warn: #e0b46a;
   --color-danger: #e07a7a;
+  --color-rest: #6cc4c8; /* soft teal: a survivor resting (unlike idle, which is plain) */
   /* Deeper, drier red for threat surfaces (an alerted horde): backgrounds, borders and glows. Text stays `danger`, which reads better. */
   --color-blood: #a3303a;
   /* Sickly, toxic green for infection (its bar and chip). Deliberately not `success`, and never turns yellow or red: it is a creeping dread, not a danger level. */

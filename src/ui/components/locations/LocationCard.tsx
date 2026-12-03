@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ITEM_CATEGORIES, MISSION_KIND_IDS, OCCUPATIONS, ZOMBIE_TIERS } from '@/content';
+import { ITEM_CATEGORIES, MISSION_KIND_IDS, OCCUPATIONS } from '@/content';
 import {
   activeVisitAt,
   fullName,
@@ -11,13 +11,13 @@ import {
 } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { duration } from '../../format';
-import { ZOMBIE_TONE } from '../../zombieTone';
 import { stackKey } from '../../itemLabels';
 import { sortInventory } from '../../sortItems';
 import { ItemRow } from '../items/ItemRow';
 import { NpcAttitudeTag } from '../NpcAttitudeTag';
 import { LocationPanel } from '../visit/LocationPanel';
 import { AssignSlot } from './AssignSlot';
+import { ZombieDensity } from './ZombieDensity';
 
 // Full class names so Tailwind can find them.
 /**
@@ -106,8 +106,8 @@ export function LocationCard({ location }: { location: Location }) {
       <dl className="mt-2 space-y-1 text-sm">
         <div className="flex justify-between">
           <dt className="text-muted">Zombie density</dt>
-          <dd className={location.scouted ? ZOMBIE_TONE[zombies] : 'text-faint'}>
-            {location.scouted ? ZOMBIE_TIERS[zombies].name : 'Unknown'}
+          <dd className={location.scouted ? '' : 'text-faint'}>
+            {location.scouted ? <ZombieDensity zombies={zombies} /> : 'Unknown'}
           </dd>
         </div>
         {location.scouted ? (
