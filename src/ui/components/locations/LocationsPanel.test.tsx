@@ -60,7 +60,7 @@ const endTurn = () => {
 };
 
 describe('Locations', () => {
-  it('shows all 10 locations and when they next change', () => {
+  it('shows all 10 locations and when each is replaced', () => {
     render(<App />);
     const game = useGameStore.getState().game;
     for (const l of game.locations) {
@@ -68,7 +68,10 @@ describe('Locations', () => {
     }
     expect(game.locations).toHaveLength(10);
     expect(screen.getByText(/Locations · Week 1/)).toBeInTheDocument();
-    expect(screen.getByTestId('reroll-countdown')).toHaveTextContent('New locations in 7 days');
+    // Each has its own timer: 3 days at the start.
+    const timers = screen.getAllByTestId('refresh-countdown');
+    expect(timers).toHaveLength(10);
+    for (const t of timers) expect(t).toHaveTextContent('Gone in 3 days if nobody goes');
   });
 
   it('shows time in hours and days, never as a number of turns', async () => {

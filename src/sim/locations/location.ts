@@ -23,8 +23,13 @@ export interface Location {
    * hidden like the rest until scouted. Missing for normal locations.
    */
   cache?: CacheId;
-  /** Week number the location appeared (it lasts that week). */
+  /** Week number the location appeared (its loot and hordes follow that week's odds). */
   week: number;
+  /**
+   * The last turn anyone was going to, at or coming back from it (the turn it
+   * appeared until then). LOCATION_RULES.refreshAfterDays after this, it's replaced.
+   */
+  touchedAtTurn: number;
   /** Turns to travel one way between the base and here (1–5). */
   distance: number;
   /** True once a scouting mission has revealed the hidden details. */

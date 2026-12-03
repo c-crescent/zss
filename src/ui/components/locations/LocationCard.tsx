@@ -4,10 +4,12 @@ import {
   activeVisitAt,
   fullName,
   hasSignsOfSurvivors,
+  isDepleted,
   isSpecial,
   shownCategories,
   traitsOf,
   missionProgress,
+  turnsUntilRefresh,
   type Location,
 } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
@@ -44,7 +46,8 @@ export function LocationCard({ location }: { location: Location }) {
   const missions = game.missions.filter((m) => m.locationId === location.id);
   const { zombies, items, npc } = location.hidden;
   const visit = activeVisitAt(game, location.id);
-  const status = !location.scouted ? 'unscouted' : items.length === 0 ? 'empty' : 'scouted';
+  const status = !location.scouted ? 'unscouted' : isDepleted(location) ? 'empty' : 'scouted';
+  const refreshIn = turnsUntilRefresh(game, location);
   const [panelOpen, setPanelOpen] = useState(false);
   const border = visit?.mission.encounter
     ? 'alert'
@@ -75,6 +78,14 @@ export function LocationCard({ location }: { location: Location }) {
           {duration(location.distance)} away
         </span>
       </header>
+      {/* Its own timer: paused while a mission is going there, there or coming back. */}
+      {refreshIn !== null && (
+        <p className="text-xs text-faint" data-testid="refresh-countdown">
+          {refreshIn === 0
+            ? 'Gone at the next turn'
+            : `Gone in ${duration(refreshIn)} if nobody goes`}
+        </p>
+      )}
       {visit && (
         <>
           <button

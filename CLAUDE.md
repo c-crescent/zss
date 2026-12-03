@@ -17,7 +17,7 @@ line here, for a new system).
 - [survival.md](docs/survival.md): Needs each turn, eating, drinking and medicine, deaths, game over.
 - [items.md](docs/items.md): Item categories, starting kits, stacks, equipped weapons, repairs, moving items, encumbrance.
 - [base.md](docs/base.md): Base storage, Static Defence and fortification, facilities, construction, cooking and Workshop crafting.
-- [locations-and-missions.md](docs/locations-and-missions.md): The weekly map, special locations, scouting, missions, vehicles, visits.
+- [locations-and-missions.md](docs/locations-and-missions.md): The map and each location's refresh timer, special locations, scouting, missions, vehicles, visits.
 - [encounters.md](docs/encounters.md): Looting, alerts, horde fights, teamwork and Luck, other survivors (NPCs).
 - [events.md](docs/events.md): Caravans, horde attacks, raids, the Watchtower, trading.
 - [weather.md](docs/weather.md): Random weather (rain, heat waves): when it comes, what it does, the badge by the clock.

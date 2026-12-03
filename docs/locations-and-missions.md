@@ -8,28 +8,40 @@ changes.
 
 - **Locations:** the base (`BASE` in `src/content/locations/rules.ts`) is
   permanent; everyone not on a mission is there. There are always
-  `LOCATION_RULES.count` (10) other locations. They last a week (7 days,
-  `getClock().week`); on the first morning of each week the map is rerolled,
-  keeping only locations a mission is still visiting (`refreshLocationsWeekly`
-  in `src/sim/locations/daily.ts`). Each location has public details (name,
+  `LOCATION_RULES.count` (10) other normal locations, each on its own timer
+  (`refreshLocations`, a start-of-turn phase in `src/sim/locations/refresh.ts`).
+  Every turn a mission is going to, at or coming back from a location sets
+  its `touchedAtTurn` to now. A location with no mission is replaced when
+  it's empty (`isEmpty`: no items and no other survivor), so an emptied one
+  goes as soon as the last group is home from it, never while anyone is still
+  on the way back; or when it has been untouched for
+  `LOCATION_RULES.refreshAfterDays` (3 days, `REFRESH_TURNS`; a new location
+  starts counting from the turn it appears). The card shows the time left
+  (`turnsUntilRefresh`, null while a mission has it). The replacement
+  takes the old one's place in the list; its id is `w<week>-<n>`, where n is
+  `GameState.locationsMade` (normal locations made this run, starting with
+  the first 10) and it rolls on `locations/week<week>/<n>`, with food dated
+  from the turn it appears (`generateReplacement`). Each location has public details (name,
   distance 1–5 turns, item categories) and `hidden` details (zombie tier,
   items, maybe an NPC, horde traits (see [encounters.md](encounters.md)), and the "Signs of other survivors" line) that the UI
   only shows once
   `scouted`, which happens when the scouts get back to base (not when they
   finish scouting). Scouted locations show "(Scouted)" in `text-success`, or
-  "(Empty)" in `text-warn` once they have no items left.
+  "(Empty)" in `text-warn` once they're empty (no items, no survivor).
   Item categories are derived from the hidden items.
-  **Distance and horde size:** the first locations of each map are
-  guaranteed: one of every distance (1–5) and one of every horde size, the two
-  independent of each other and shuffled by seed and week (`generateLocations`).
-  The rest roll by weight: horde sizes by `ZOMBIE_TIERS[…].weight`, distances
+  **Distance and horde size:** the map's normal locations always hold one of
+  every distance (1–5) and one of every horde size. The starting ten are
+  guaranteed them, the two independent of each other and shuffled by seed
+  (`generateLocations`). A replacement takes a distance and a horde size the
+  map lacks once the old one is gone (one of the missing ones, picked on
+  `locations/week<week>/<n>/guaranteed`), and otherwise rolls them; special
+  locations don't count. Rolled ones go by weight: horde sizes by `ZOMBIE_TIERS[…].weight`, distances
   by `LOCATION_RULES.distanceWeights`. The weights drift with the week
   (`src/sim/locations/difficulty.ts`, `LOCATION_RULES.difficulty`): exactly as
   written at the tipping week (6); each week later overwhelming hordes and
   far locations are `growthPerWeek` (1.35) times likelier and none/near ones
-  that much rarer (in proportion in between); earlier weeks the reverse. The
-  guarantee needs at least 6 new locations in a map; kept locations don't
-  count towards it.
+  that much rarer (in proportion in between); earlier weeks the reverse (the
+  week of the turn the location appears).
   **Item weighting:** each of the 15 location types in `src/content/locations/locationTypes.ts`
   has a `categories` table of weights (item category → number; only the
   ratios within a type matter; leave a category out for never). Consumables
@@ -59,13 +71,13 @@ changes.
   existing seed generates.
 - **Special locations** (`src/sim/locations/special.ts`; rules and caches in
   `src/content/locations/special.ts`): big caches of one kind of item, on
-  top of the 10 normal locations. From week 2, the weekly reroll has a 50%
+  top of the 10 normal locations. From week 2, the first morning of each week has a 50%
   chance (`special/week<n>` stream: the chance, the cache, the distance,
   the horde, the amount, then each item) of one, id `w<week>-special`. It's
   3–5 turns away and has Many, Excessive or Overwhelming zombies (both by
   the week's usual weights above those floors), so never another survivor,
-  and lasts its week. A kept one (a mission there) doesn't take a normal
-  location's place. Until scouted it's called "Unknown Place" (numbered if
+  and is replaced on the same timer as the others (untouched or empty), but
+  by nothing: it's extra to the 10 normal locations. Until scouted it's called "Unknown Place" (numbered if
   one is already on the map), with `type` null and its item categories
   shown as "Unknown" (`shownCategories`); scouting, or arriving on a visit,
   runs `revealLocation`: scouted, and renamed after its cache (log lines

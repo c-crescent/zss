@@ -51,7 +51,7 @@ test('the new game dialog and the header fit a phone screen', async ({ page }) =
     .getByRole('button', { name: /^Choose / })
     .first()
     .click();
-  await fitsViewport(page, page.locator('header'));
+  await fitsViewport(page, page.getByRole('banner')); // the page's header, not the cards' own
   await page.getByRole('button', { name: 'Game menu' }).click();
   await page.getByRole('menuitem', { name: /new game/i }).click();
   await fitsViewport(page, page.getByRole('dialog', { name: 'Start a new run?' }));

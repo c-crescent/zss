@@ -32,8 +32,10 @@ export interface GameState {
   base: BaseState;
   /** Items stored at the base. */
   baseInventory: InventoryStack[];
-  /** Today's locations (plus any from earlier days that a mission is still visiting). */
+  /** The locations on the map (see locations/refresh.ts). */
   locations: Location[];
+  /** Normal locations made this run, the starting ones included: numbers the next one's id. */
+  locationsMade: number;
   /** Missions under way. */
   missions: Mission[];
   /** Recent notable events, oldest first (see log.ts). */

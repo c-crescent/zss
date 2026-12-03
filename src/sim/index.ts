@@ -99,6 +99,9 @@ export {
 export {
   hasSignsOfSurvivors,
   isDepleted,
+  isEmpty,
+  REFRESH_TURNS,
+  turnsUntilRefresh,
   itemCategories,
   generateSpecialLocation,
   isSpecial,

@@ -93,6 +93,7 @@ export function generateSpecialLocation(
     type: null,
     cache,
     week,
+    touchedAtTurn: weekStartTurn(week),
     distance,
     scouted: false,
     hidden: { zombies, ...(traits.length > 0 ? { traits } : {}), items, npc: null },

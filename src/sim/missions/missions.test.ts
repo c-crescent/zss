@@ -125,21 +125,16 @@ describe('scouting missions', () => {
     expect(humansOnMissions(game)).toEqual(new Set([a?.id]));
   });
 
-  it('keeps locations for the whole week', () => {
+  it('keeps untouched locations for LOCATION_RULES.refreshAfterDays, then replaces them', () => {
     let game = newGame('WEEKLY');
-    const week1 = game.locations.map((l) => l.id);
-    expect(week1).toHaveLength(LOCATION_RULES.count);
-    for (let i = 0; i < TURNS_PER_DAY * DAYS_PER_WEEK - 1; i++) game = resolveTurn(game);
-    expect(getClock(game.turnsElapsed)).toMatchObject({ day: 7, slot: 'night' });
-    expect(game.locations.map((l) => l.id)).toEqual(week1);
-  });
-
-  it('rerolls the map at the start of each week, back to 10 locations', () => {
-    let game = newGame('WEEKLY');
-    for (let i = 0; i < TURNS_PER_DAY * DAYS_PER_WEEK; i++) game = resolveTurn(game);
-    expect(getClock(game.turnsElapsed)).toMatchObject({ week: 2, dayOfWeek: 1, slot: 'morning' });
+    const first = game.locations.map((l) => l.id);
+    expect(first).toHaveLength(LOCATION_RULES.count);
+    const days = LOCATION_RULES.refreshAfterDays * TURNS_PER_DAY;
+    for (let i = 0; i < days - 1; i++) game = resolveTurn(game);
+    expect(game.locations.map((l) => l.id)).toEqual(first);
+    game = resolveTurn(game);
     expect(game.locations).toHaveLength(LOCATION_RULES.count);
-    expect(game.locations.every((l) => l.week === 2)).toBe(true);
+    expect(game.locations.some((l) => first.includes(l.id))).toBe(false);
   });
 
   it('keeps locations survivors are still visiting when the week ends', () => {

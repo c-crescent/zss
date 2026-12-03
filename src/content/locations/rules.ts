@@ -5,19 +5,26 @@
  */
 export const LOCATION_RULES = {
   /**
-   * Locations on the map (not counting the base). At the start of every week
-   * the map is rerolled back up to this many: locations survivors are still
-   * travelling to or from are kept, and the rest are replaced.
+   * Normal locations on the map (not counting the base or a special
+   * location). One that's replaced (see below) gets a new one in its place,
+   * so the map always has this many.
    */
   count: 10,
+
+  /**
+   * Days a location lasts untouched (no mission going to, at or coming back
+   * from it) before it's replaced by a new one. A location left empty (no
+   * items, no survivor) is replaced as soon as the group leaves it.
+   */
+  refreshAfterDays: 3,
 
   /** Turns to travel one way between the base and a location, inclusive. */
   distance: { min: 1, max: 5 },
 
   /**
    * How common each distance is among the locations that aren't one of the
-   * guaranteed ones (each week's first locations always include one of every
-   * distance and one of every horde size, see generateLocations), at the
+   * guaranteed ones (the map always holds one of every distance and one of
+   * every horde size, see generateLocations and generateReplacement), at the
    * tipping week below. Relative numbers; index 0 = distance `distance.min`.
    */
   distanceWeights: [25, 25, 20, 15, 15],

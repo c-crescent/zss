@@ -1,4 +1,4 @@
-import { DAYS_PER_WEEK, getClock, isDepleted, type Location } from '@/sim';
+import { getClock, isDepleted, type Location } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { BaseCard } from './BaseCard';
 import { LocationCard } from './LocationCard';
@@ -20,13 +20,12 @@ function sortLocations(locations: readonly Location[], active: ReadonlySet<strin
 }
 
 /**
- * The main game area: the base on top (permanent, always there), then this
- * week's locations, which are rerolled weekly.
+ * The main game area: the base on top (permanent, always there), then the
+ * locations, each replaced on its own timer (see refreshLocations).
  */
 export function LocationsPanel() {
   const game = useGameStore((s) => s.game);
-  const { week, dayOfWeek } = getClock(game.turnsElapsed);
-  const daysLeft = DAYS_PER_WEEK - dayOfWeek + 1;
+  const { week } = getClock(game.turnsElapsed);
   const active = new Set(game.missions.map((m) => m.locationId));
 
   return (
@@ -46,9 +45,9 @@ export function LocationsPanel() {
           >
             Locations · Week {week}
           </h2>
-          <p className="text-xs text-faint" data-testid="reroll-countdown">
-            New locations {daysLeft === 1 ? 'tomorrow' : `in ${daysLeft} days`}. Click + on a
-            location to send a survivor.
+          <p className="text-xs text-faint">
+            A location nobody goes to is replaced after a while, an empty one once the group is
+            home. Click + on a location to send a survivor.
           </p>
         </div>
         <div className="grid gap-3 md:grid-cols-2 lg:min-h-0 lg:flex-1 lg:content-start lg:overflow-y-auto lg:pr-1 2xl:grid-cols-3">

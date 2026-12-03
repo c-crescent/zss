@@ -80,7 +80,7 @@ changes.
   into `GameState.uniquesLooted` (`recordLooted`, in `lootStack`) and leaves
   the pool for good, so putting it down or selling it never brings it back.
   One still lying in an Armory on the map is out of the pool too, but back
-  in if that location is rerolled away unlooted (`unavailableUniques`,
+  in if that location is replaced unlooted (`unavailableUniques`,
   `src/sim/uniques.ts`). They're left out of `FINDABLE_ITEM_IDS` (never
   loot, caravan stock, base supplies, packages or kits; find weight 0),
   can't be crafted, and only an Armory holds them (see Special locations in

@@ -23,7 +23,7 @@ import { addItem, fullName, generateHuman, type InventoryStack } from '../humans
 import { distanceWeight, zombieWeight } from './difficulty';
 import { createRng, type Rng } from '../rng';
 import { deriveSeed, STREAMS } from '../seed';
-import { DAYS_PER_WEEK, TURNS_PER_DAY } from '../time';
+import { DAYS_PER_WEEK, getClock, TURNS_PER_DAY } from '../time';
 import type { Location, LocationId, NormalLocation, Npc } from './location';
 
 /**
@@ -64,13 +64,7 @@ export function generateLocations(
       distance: distances[i - 1],
       zombies: hordes[i - 1],
     });
-    // A horde's traits come from their own stream, so the rest of the location is as it was.
-    const traits = rollHordeTraits(
-      createRng(deriveSeed(seed, `${STREAMS.hordeTraits}/loc/${id}`)),
-      traitChanceFor(location.hidden.zombies),
-      false,
-    );
-    if (traits.length > 0) location.hidden.traits = traits;
+    addHordeTraits(seed, location);
     names.add(location.name);
     if (location.hidden.npc) {
       names.add(fullName(location.hidden.npc.human));
@@ -78,6 +72,61 @@ export function generateLocations(
     locations.push(location);
   }
   return locations;
+}
+
+/** A horde's traits come from their own stream, so the rest of the location is as it was. */
+function addHordeTraits(seed: string, location: Location): void {
+  const traits = rollHordeTraits(
+    createRng(deriveSeed(seed, `${STREAMS.hordeTraits}/loc/${location.id}`)),
+    traitChanceFor(location.hidden.zombies),
+    false,
+  );
+  if (traits.length > 0) location.hidden.traits = traits;
+}
+
+/**
+ * A new normal location replacing one that expired or was left empty, at
+ * turn `turn`. `number` is the run's count of normal locations made so far
+ * plus one (GameState.locationsMade + 1), so its id (`w<week>-<number>`) and
+ * random stream (`locations/week<week>/<number>`) are its own.
+ *
+ * `map` is the map without the location being replaced: if its normal
+ * locations lack a distance or a horde size, the new one takes it (one of
+ * the missing ones, picked on `locations/week<week>/<number>/guaranteed`),
+ * so the map always keeps one of every distance and every horde size.
+ * Otherwise both roll by the week's weights, like any other location.
+ */
+export function generateReplacement(
+  seed: string,
+  number: number,
+  turn: number,
+  map: readonly Location[],
+  takenNames: ReadonlySet<string> = new Set(),
+): NormalLocation {
+  const { week } = getClock(turn);
+  const id: LocationId = `w${week}-${number}`;
+  const stream = `${STREAMS.locations}/week${week}/${number}`;
+  const normal = map.filter((l) => l.type !== null);
+  const { min, max } = LOCATION_RULES.distance;
+  const missingDistances = Array.from({ length: max - min + 1 }, (_, d) => min + d).filter(
+    (d) => !normal.some((l) => l.distance === d),
+  );
+  const missingHordes = ZOMBIE_TIER_IDS.filter((z) => !normal.some((l) => l.hidden.zombies === z));
+  const guarantee = createRng(deriveSeed(seed, `${stream}/guaranteed`));
+  const forced = {
+    distance: missingDistances.length > 0 ? guarantee.pick(missingDistances) : undefined,
+    zombies: missingHordes.length > 0 ? guarantee.pick(missingHordes) : undefined,
+  };
+  const location = generateLocation(
+    id,
+    week,
+    createRng(deriveSeed(seed, stream)),
+    takenNames,
+    forced,
+    turn,
+  );
+  addHordeTraits(seed, location);
+  return location;
 }
 
 /** Rolls one location. Draws from `rng` only, in a fixed order. */
@@ -88,6 +137,8 @@ export function generateLocation(
   takenNames: ReadonlySet<string> = new Set(),
   /** Fixed values for this location (the guaranteed ones); the rolls are still drawn, so the other draws don't move. */
   forced: { distance?: number | undefined; zombies?: ZombieTierId | undefined } = {},
+  /** The turn it appears: its food's shelf life starts then. The start of `week` by default. */
+  turn: number = weekStartTurn(week),
 ): NormalLocation {
   // Public details
   const type = rng.pick(LOCATION_TYPE_IDS);
@@ -112,7 +163,7 @@ export function generateLocation(
     rng.int(LOCATION_RULES.categories.min, LOCATION_RULES.categories.max),
     weight,
   );
-  const items = rollItems(rng, type, categories, weekStartTurn(week));
+  const items = rollItems(rng, type, categories, turn);
 
   // Hidden: zombies, then maybe another survivor.
   const rolledZombies = rng.pickWeighted(ZOMBIE_TIER_IDS, (z) => zombieWeight(z, week));
@@ -120,13 +171,22 @@ export function generateLocation(
   let npc: Npc | null = null;
   if (ZOMBIE_TIERS[zombies].allowsNpc && rng.chance(LOCATION_RULES.npcChance)) {
     npc = {
-      // Their own starting items, with food dated from this week (like the loot).
-      human: generateHuman(`npc-${id}`, rng, new Set(takenNames), weekStartTurn(week)),
+      // Their own starting items, with food dated from when the location appears (like the loot).
+      human: generateHuman(`npc-${id}`, rng, new Set(takenNames), turn),
       attitude: rng.pickWeighted(NPC_ATTITUDE_IDS, (a) => NPC_ATTITUDES[a].weight),
     };
   }
 
-  return { id, name, type, week, distance, scouted: false, hidden: { zombies, items, npc } };
+  return {
+    id,
+    name,
+    type,
+    week,
+    touchedAtTurn: turn,
+    distance,
+    scouted: false,
+    hidden: { zombies, items, npc },
+  };
 }
 
 /**
@@ -197,13 +257,18 @@ export function itemCategories(location: Pick<Location, 'hidden'>): ItemCategory
   return ITEM_CATEGORY_IDS.filter((c) => present.has(c));
 }
 
+/** Whether nothing is left at a location: no items and no other survivor. */
+export function isEmpty(location: Pick<Location, 'hidden'>): boolean {
+  return location.hidden.items.length === 0 && location.hidden.npc === null;
+}
+
 /**
  * Whether a location has been picked clean: scouted (so the player knows) and
- * nothing left to take. Nobody needs to go there again: the board lists it
+ * empty (isEmpty). Nobody needs to go there again: the board lists it
  * last and refuses new scouting or visits (see canSendMission).
  */
 export function isDepleted(location: Pick<Location, 'scouted' | 'hidden'>): boolean {
-  return location.scouted && location.hidden.items.length === 0;
+  return location.scouted && isEmpty(location);
 }
 
 /** Public: whether there are signs of other survivors at a location. */

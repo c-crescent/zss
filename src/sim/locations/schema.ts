@@ -26,6 +26,7 @@ export const LocationSchema = z
     type: oneOf<LocationTypeId>(LOCATION_TYPE_IDS).nullable(),
     cache: oneOf<CacheId>(CACHE_IDS).optional(),
     week: z.number().int().min(1),
+    touchedAtTurn: z.number().int().nonnegative(),
     distance: z.number().int().min(LOCATION_RULES.distance.min).max(LOCATION_RULES.distance.max),
     scouted: z.boolean(),
     hidden: z.object({

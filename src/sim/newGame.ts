@@ -1,4 +1,4 @@
-import { FACILITY_EFFECTS, type StartingPackageId } from '@/content';
+import { FACILITY_EFFECTS, LOCATION_RULES, type StartingPackageId } from '@/content';
 import { newBase, rollStartingPackage, startingBaseInventory } from './base';
 import { addStack, fullName, recruitCandidates, startingGroup, type Human } from './humans';
 import { startingLocations } from './locations';
@@ -53,6 +53,7 @@ export function newGame(
     base,
     baseInventory,
     locations: startingLocations(seed, { humans, locations: [] }),
+    locationsMade: LOCATION_RULES.count,
     missions: [],
     log: [],
     journal: [],

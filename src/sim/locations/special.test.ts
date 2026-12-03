@@ -12,7 +12,7 @@ import { deserialize, serialize } from '../save';
 import type { GameState } from '../state';
 import { DAYS_PER_WEEK, TURNS_PER_DAY } from '../time';
 import { resolveTurn } from '../turn';
-import { refreshLocationsWeekly } from './daily';
+import { refreshLocations } from './refresh';
 import type { Location } from './location';
 import {
   cacheItems,
@@ -152,7 +152,7 @@ describe('the weekly reroll', () => {
     if (!seed) throw new Error('no seed with two specials in a row');
     const game = newGame(seed);
     const week2 = structuredClone({ ...game, turnsElapsed: WEEK });
-    refreshLocationsWeekly(week2);
+    refreshLocations(week2);
     const kept = week2.locations.find(isSpecial);
     if (!kept) throw new Error('no special in week 2');
     const g: GameState = {
@@ -162,7 +162,7 @@ describe('the weekly reroll', () => {
       ],
     };
     const week3 = structuredClone({ ...g, turnsElapsed: 2 * WEEK });
-    refreshLocationsWeekly(week3);
+    refreshLocations(week3);
     expect(week3.locations.filter((l) => !isSpecial(l))).toHaveLength(LOCATION_RULES.count);
     expect(week3.locations.filter(isSpecial).map((l) => l.id)).toEqual([
       specialLocationId(2),
@@ -236,7 +236,7 @@ describe('unique weapons in an Armory', () => {
     // Looted, then put down or sold: it's in no inventory now, but still gone.
     const owned = { ...game, uniquesLooted: [unique] };
     const next = structuredClone({ ...owned, turnsElapsed: (hit.week - 1) * WEEK });
-    refreshLocationsWeekly(next);
+    refreshLocations(next);
     const special = next.locations.find(isSpecial);
     expect(special?.hidden.items.some((s) => s.item === unique)).toBe(false);
   });

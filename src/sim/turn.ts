@@ -18,7 +18,7 @@ import { advanceInfections } from './infection';
 import { removeDead } from './deaths';
 import { resolveEncounters, type Tactics } from './encounters';
 import { attackAt, runEvents } from './events';
-import { refreshLocationsWeekly } from './locations';
+import { refreshLocations } from './locations';
 import {
   activitiesNow,
   applyNeeds,
@@ -98,7 +98,7 @@ export function resolveTurn(
 
     // 3. Start of the next turn
     spoilFood(draft);
-    refreshLocationsWeekly(draft);
+    refreshLocations(draft); // empty or long-untouched locations make way for new ones
     runWeather(draft); // weather ends or begins (before the watchtower looks out)
     runEvents(draft); // caravans, horde attacks and raids arriving now
   });
