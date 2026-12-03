@@ -20,7 +20,13 @@ function bare(): GameState {
   return {
     ...game,
     baseInventory: game.baseInventory.filter((s) => !supplies(s)),
-    humans: game.humans.map((h) => ({ ...h, inventory: h.inventory.filter((s) => !supplies(s)) })),
+    humans: game.humans.map((h) => ({
+      ...h,
+      // No Intimidate to spare anyone's stress (Discipline), so these tests see the plain rules.
+      attributes: { ...h.attributes, mental: 1 },
+      trainedSkills: { ...h.trainedSkills, intimidate: 0 },
+      inventory: h.inventory.filter((s) => !supplies(s)),
+    })),
   };
 }
 

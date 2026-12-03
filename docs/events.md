@@ -94,6 +94,10 @@ changes.
   here for one deal"), in the trade panel (a warning line), and by a
   confirm step ("Make this deal? … this is your only trade with it.";
   "Keep choosing" or "Trade, and they leave"), after which the panel closes.
+  **Rare stock:** when a caravan arrives, the best Barter at the base adds one
+  rare item (a Tier 3 or 4 weapon, or a Serum from Barter 40) per 20 points, at most 3
+  (`EVENT_RULES.caravan.rare`, `caravanStock`'s `barter`), on top of the usual
+  goods, which stay the same. Rolled after them from the same stream.
   **Bartering** (`barterDiscount`): the survivor at
   the base with the best Barter skill (busy building or cooking
   or not; first in the roster on a tie; nobody if everyone is away) takes

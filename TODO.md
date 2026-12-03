@@ -1,3 +1,3 @@
 - [ ] Zombie variety (first pass done: ten horde traits, numbers untuned): types beyond a horde size (runners, brutes, infected that call others), with different threats, behaviour at night and in weather, and ways to lure or avoid them.
-- [ ] Expand skill usage: give Awareness, Charm, Intimidate, Stealth, Athletics and the Mental attribute more to do, for example base jobs (guard, forage, medic) and more mission kinds.
+- [ ] Expand skill usage: Charm (bonding), Barter (rare caravan stock) and Intimidate (Discipline) now have uses; still to do: give Awareness, Stealth, Athletics and the Mental attribute more to do, for example base jobs (guard, forage, medic) and more mission kinds.
 - [ ] Narrative thread: a goal for the run and a story that moves with it (events with choices, rumours, messages, an endgame such as a rescue or evacuation).

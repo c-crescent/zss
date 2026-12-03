@@ -53,6 +53,10 @@ changes.
   (water, juice, milk…) and "ate" for everything else, meals included,
   whatever need it was eaten for (`consumedVerb`). Then `stressFromLowNeeds` (+1 stress if any of health,
   stamina, hunger or thirst is still below 20), then `removeDead`.
+  **Discipline:** at the base, that stress is skipped with a chance of 1% per point (above the minimum of
+  1. of the best Intimidate among the _other_ survivors at the base, at most 40%
+     (`SURVIVAL_RULES.discipline`, `spared` in `needs.ts`; own stream `discipline/turn<n>/<id>`).
+     The price is in bonding: see Intimidate under Relationships in [humans.md](humans.md).
 - **Resting** while Feverish or Critical (infection) gives back half the stamina, rounded down
   (`INFECTION_RULES.stages.feverishRestMultiplier`, `applyNeeds`).
 - **Resting** (`src/sim/rest.ts`): an order, like a mission order, that the

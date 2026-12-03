@@ -101,4 +101,6 @@ export const STREAMS = {
   garden: 'garden',
   /** Horde traits: `hordeTraits/loc/w2-3` for a location's horde, `hordeTraits/base/turn40` for an attack (never the turns stream). */
   hordeTraits: 'hordeTraits',
+  /** Discipline sparing someone stress: one sub-stream per turn and survivor, `discipline/turn12/h3` (never the turns stream). */
+  discipline: 'discipline',
 } as const;

@@ -10,6 +10,14 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 (What's new), so keep to headings, short paragraphs and "- " lists.
 -->
 
+## 0.6.1-beta - 2026-12-03
+
+### Changed
+
+- **Barter brings rare goods:** the best barterer at the base draws more out of a caravan: for every 20 points of Barter, one extra rare item (a strong weapon, or a Serum from Barter 40), up to three.
+- **Intimidate keeps order:** at the base, survivors are sometimes spared the stress of low needs, more often the more intimidating the others are. The price: others warm to an intimidating survivor more slowly.
+- **Charm brings people together:** a charming survivor warms to others faster, and others warm to them faster. Every 20 points of Charm adds 1 to the bond gained each turn.
+
 ## 0.6.0-beta - 2026-12-03
 
 ### Changed

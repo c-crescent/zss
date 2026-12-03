@@ -19,6 +19,16 @@ export const RELATIONSHIP_RULES = {
    * towards each other, both ways, up to `max`.
    */
   perTurnTogether: 1,
+  /**
+   * Charm: every this many points of Charm, in either the one who warms or the
+   * one warmed to, adds 1 to what A gains towards B each time they bond.
+   */
+  charmPerBonus: 20,
+  /**
+   * Intimidate, the cost of Discipline: every this many points of Intimidate
+   * takes 1 off what the others gain towards that survivor each time they bond.
+   */
+  intimidatePerPenalty: 10,
 } as const;
 
 export interface RelationshipTier {

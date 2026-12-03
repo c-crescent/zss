@@ -39,6 +39,12 @@ export const SURVIVAL_RULES = {
    */
   lowStatThreshold: 20,
   stressWhenLow: 1,
+  /**
+   * Discipline: a survivor at the base who would gain that stress is spared it,
+   * with this chance per point of the best Intimidate among the others at the
+   * base (at most `max`). Rolled from its own stream.
+   */
+  discipline: { chancePerPoint: 0.01, max: 0.4 },
 
   /**
    * Whenever hunger or thirst is at or below this, the survivor immediately

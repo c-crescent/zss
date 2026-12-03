@@ -98,18 +98,20 @@ export const SKILLS = {
   charm: {
     name: 'Charm',
     attribute: 'mental',
-    description: 'Winning people over and keeping them friendly.',
+    description:
+      'Winning people over and keeping them friendly. Persuades survivors you meet. Every 20 points adds 1 to how fast this survivor warms to others each turn, and how fast others warm to them.',
   },
   barter: {
     name: 'Barter',
     attribute: 'mental',
     description:
-      'Getting a good deal when trading. The best barterer at the base takes 0.5% a point off a caravan’s asking price.',
+      'Getting a good deal when trading. The best barterer at the base takes 0.5% a point off a caravan’s asking price, and every 20 points (up to 3) brings one rare item when a caravan arrives: a good weapon, and from 40 points a Serum.',
   },
   intimidate: {
     name: 'Intimidate',
     attribute: 'mental',
-    description: 'Getting your way through threats and presence.',
+    description:
+      'Getting your way through threats and presence. Cows survivors you meet. At the base, the best Intimidate spares the others the stress of low needs: 1% a point, at most 40%. The price: every 10 points takes 1 off how fast others warm to this survivor each turn.',
   },
 
   // ── Luck ─────────────────────────────────────────────────

@@ -1,6 +1,6 @@
 import { FACILITY_EFFECTS, RELATIONSHIP_RULES } from '@/content';
 import { facilityLevel } from './base/building';
-import { traitMod, type Human, type HumanId } from './humans';
+import { skillValue, traitMod, type Human, type HumanId } from './humans';
 import { whereabouts } from './missions';
 import type { GameState } from './state';
 
@@ -8,6 +8,23 @@ import type { GameState } from './state';
  * Time spent together brings survivors closer. Each turn, everyone in the
  * same place gains RELATIONSHIP_RULES.perTurnTogether towards each other.
  */
+
+/**
+ * Change to the gain towards `other` from Charm (the charming warm to others
+ * faster, and others warm to them faster: RELATIONSHIP_RULES.charmPerBonus)
+ * and Intimidate (others warm slower to the intimidating, the price of their
+ * Discipline: intimidatePerPenalty). May be negative; callers floor the gain at 0.
+ */
+export function charmBonus(human: Human, other: Human | undefined): number {
+  const per = RELATIONSHIP_RULES.charmPerBonus;
+  return (
+    Math.floor(skillValue(human, 'charm') / per) +
+    (other ? Math.floor(skillValue(other, 'charm') / per) : 0) -
+    (other
+      ? Math.floor(skillValue(other, 'intimidate') / RELATIONSHIP_RULES.intimidatePerPenalty)
+      : 0)
+  );
+}
 
 /**
  * Which place a survivor is in, for bonding: the base, a group travelling
@@ -37,7 +54,10 @@ export function bondOverMeal(draft: GameState, human: Human): void {
     if (other.id === human.id || placeOf(draft, other.id) !== 'base') continue;
     const gain = Math.max(
       0,
-      bondPerMeal + traitMod(human, 'bondPerTurn') + traitMod(other, 'bondTowards'),
+      bondPerMeal +
+        traitMod(human, 'bondPerTurn') +
+        traitMod(other, 'bondTowards') +
+        charmBonus(human, other),
     );
     human.info.relationships[other.id] = Math.min(
       max,
@@ -65,7 +85,8 @@ export function bondTogether(draft: GameState): void {
         0,
         perTurnTogether +
           traitMod(human, 'bondPerTurn') +
-          (other ? traitMod(other, 'bondTowards') : 0),
+          (other ? traitMod(other, 'bondTowards') : 0) +
+          charmBonus(human, other),
       );
       const current = human.info.relationships[otherId] ?? RELATIONSHIP_RULES.min;
       human.info.relationships[otherId] = Math.min(max, current + gain);

@@ -1,6 +1,7 @@
 import { RELATIONSHIP_RULES } from '@/content';
 import { addItem } from './humans';
-import { bondOverMeal, placeOf } from './bonds';
+import type { Human } from './humans';
+import { bondOverMeal, charmBonus, placeOf } from './bonds';
 import { eatFood } from './eat';
 import { fillNeed } from './fillNeed';
 import { withoutTraits } from './testing';
@@ -18,6 +19,9 @@ function setup(points = 10, distance = 3): GameState {
     ...game,
     humans: game.humans.map((h) => ({
       ...h,
+      // No Charm, so a turn together is a plain +1.
+      attributes: { ...h.attributes, mental: 1 },
+      trainedSkills: { ...h.trainedSkills, charm: 0 },
       info: {
         ...h.info,
         relationships: Object.fromEntries(
@@ -28,6 +32,50 @@ function setup(points = 10, distance = 3): GameState {
     locations: game.locations.map((l, i) => (i === 0 ? { ...l, distance } : l)),
   };
 }
+
+describe('Charm', () => {
+  it('adds 1 per charmPerBonus points, to and from the charming survivor', () => {
+    const [h1, h2] = setup().humans as [Human, Human];
+    const per = RELATIONSHIP_RULES.charmPerBonus;
+    const plain = (h: Human, charm: number): Human => ({
+      ...h,
+      attributes: { ...h.attributes, mental: 1 },
+      trainedSkills: { ...h.trainedSkills, charm },
+    });
+    expect(charmBonus(plain(h1, 0), plain(h2, 0))).toBe(0);
+    expect(charmBonus(plain(h1, per), plain(h2, 0))).toBe(1); // warms to others faster
+    expect(charmBonus(plain(h2, 0), plain(h1, per * 2))).toBe(2); // others warm to them faster
+  });
+
+  it('is cut by the other’s Intimidate, one per intimidatePerPenalty points', () => {
+    const [h1, h2] = setup().humans as [Human, Human];
+    const per = RELATIONSHIP_RULES.intimidatePerPenalty;
+    const plain = (h: Human, intimidate: number): Human => ({
+      ...h,
+      attributes: { ...h.attributes, mental: 1 },
+      trainedSkills: { ...h.trainedSkills, charm: 0, intimidate },
+    });
+    expect(charmBonus(plain(h1, 0), plain(h2, per * 2))).toBe(-2); // h1 warms slower to h2
+    expect(charmBonus(plain(h2, per * 2), plain(h1, 0))).toBe(0); // h2 itself is unaffected
+  });
+
+  it('speeds up bonding in a turn', () => {
+    const game = setup();
+    const humans = game.humans.map((h) => ({
+      ...h,
+      traits: [],
+      attributes: { ...h.attributes, mental: 1 },
+      trainedSkills: {
+        ...h.trainedSkills,
+        charm: h.id === 'h1' ? RELATIONSHIP_RULES.charmPerBonus : 0,
+      },
+    }));
+    const next = resolveTurn({ ...game, humans });
+    expect(rel(next, 'h1', 'h2')).toBe(12); // h1's own Charm
+    expect(rel(next, 'h2', 'h1')).toBe(12); // h2 warming to charming h1
+    expect(rel(next, 'h2', 'h3')).toBe(11);
+  });
+});
 
 describe('time together', () => {
   it('brings everyone at the base 1 closer each turn, both ways', () => {

@@ -445,6 +445,54 @@ describe('trading', () => {
   });
 });
 
+describe('rare caravan stock', () => {
+  const rare = EVENT_RULES.caravan.rare;
+  const isRare = (item: string) =>
+    item === 'serum' ||
+    (ITEMS[item as ItemId].category === 'weapon' &&
+      (ITEMS[item as ItemId] as { tier: number }).tier >= rare.minWeaponTier);
+
+  it('adds one rare item per perPoints of Barter, up to max, without changing the usual goods', () => {
+    for (let i = 0; i < 40; i++) {
+      const plain = caravanStock(`RARE-${i}`, 20);
+      for (const [barter, extra] of [
+        [rare.perPoints - 1, 0],
+        [rare.perPoints, 1],
+        [rare.perPoints * 2, 2],
+        [1000, rare.max],
+      ] as const) {
+        const stock = caravanStock(`RARE-${i}`, 20, barter);
+        expect(stock.slice(0, plain.length)).toEqual(plain);
+        const added = stock.slice(plain.length);
+        expect(added.length).toBeLessThanOrEqual(extra);
+        for (const s of added) expect(isRare(s.item)).toBe(true);
+        expect(new Set(stock.map((s) => s.item)).size).toBe(stock.length);
+      }
+    }
+  });
+
+  it('only brings a Serum from serumBarter points', () => {
+    let low = 0;
+    let high = 0;
+    for (let i = 0; i < 300; i++) {
+      const plain = caravanStock(`RARE-${i}`, 20).length;
+      const at = (b: number) => caravanStock(`RARE-${i}`, 20, b).slice(plain);
+      low += at(rare.serumBarter - 1).filter((s) => s.item === 'serum').length;
+      high += at(rare.max * rare.perPoints).filter((s) => s.item === 'serum').length;
+    }
+    expect(low).toBe(0);
+    expect(high).toBeGreaterThan(0);
+  });
+
+  it('brings the extras in most caravans', () => {
+    const counts = Array.from({ length: 40 }, (_, i) => {
+      const plain = caravanStock(`RARE-${i}`, 20).length;
+      return caravanStock(`RARE-${i}`, 20, rare.perPoints * 2).length - plain;
+    });
+    expect(counts.filter((n) => n === 2).length).toBeGreaterThan(30);
+  });
+});
+
 describe('caravan stock', () => {
   const stocks = Array.from({ length: 400 }, (_, i) => caravanStock(`CARAVAN-${i}`, 20));
 

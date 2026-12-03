@@ -23,6 +23,7 @@ import { fightScore, hasTrait, traitNames, type Foe } from '../encounters';
 import { itemFindWeight } from '../findWeight';
 import { rollBite } from '../infection';
 import { humansAtBase } from '../transfer';
+import { barterDiscount } from './trade';
 import { addLog } from '../log';
 import { whereabouts } from '../missions';
 import { createRng } from '../rng';
@@ -75,13 +76,22 @@ export function watchtowerRange(state: Pick<GameState, 'weather' | 'turnsElapsed
   return warningTurns(state, EVENT_RULES.warning.turnsAhead);
 }
 
+/** What only a skilled barterer draws out of a caravan: a Serum, and the best weapons. */
+const RARE_ITEM_IDS = [
+  'serum' as const,
+  ...FINDABLE_ITEM_IDS.filter((id) => {
+    const def = ITEMS[id];
+    return def.category === 'weapon' && def.tier >= EVENT_RULES.caravan.rare.minWeaponTier;
+  }),
+];
+
 /**
  * A caravan's goods, rolled from its own stream: EVENT_RULES.caravan.stock
  * different items. For each, a category by the caravan's category weights
  * (among those it still has different items for), then an item of it by
  * itemFindWeight (as in location loot), then how many (materials in bulk).
  */
-export function caravanStock(seed: string, arrivedAtTurn: number): InventoryStack[] {
+export function caravanStock(seed: string, arrivedAtTurn: number, barter = 0): InventoryStack[] {
   const rng = createRng(deriveSeed(seed, `${STREAMS.events}/caravan/${arrivedAtTurn}`));
   const { stock, quantity } = EVENT_RULES.caravan;
   const weights: Partial<Record<ItemCategoryId, number>> = EVENT_RULES.caravan.categories;
@@ -104,6 +114,17 @@ export function caravanStock(seed: string, arrivedAtTurn: number): InventoryStac
     const range = category === 'material' ? EVENT_RULES.caravan.materialQuantity : quantity;
     goods = addItem(goods, item, single ? 1 : rng.int(range.min, range.max), arrivedAtTurn);
   }
+  // Rare stock, drawn after the rest so a caravan's usual goods never change.
+  const rare = EVENT_RULES.caravan.rare;
+  const rarePool = RARE_ITEM_IDS.filter(
+    (id) => !goods.some((g) => g.item === id) && (id !== 'serum' || barter >= rare.serumBarter),
+  );
+  const extra = Math.min(rare.max, Math.floor(barter / rare.perPoints));
+  for (let i = 0; i < extra && rarePool.length > 0; i++) {
+    const item = rng.pickWeighted(rarePool, () => 1);
+    rarePool.splice(rarePool.indexOf(item), 1);
+    goods = addItem(goods, item, 1, arrivedAtTurn);
+  }
   return goods;
 }
 
@@ -122,7 +143,7 @@ export function runEvents(draft: GameState): void {
       draft.caravan = {
         arrivedAtTurn: now,
         leavesAtTurn: event.leavesAtTurn ?? now,
-        stock: caravanStock(draft.seed, now),
+        stock: caravanStock(draft.seed, now, barterDiscount(draft)?.skill ?? 0),
       };
       log(
         'A caravan has arrived at the base. Open the base to trade: it makes one deal, then moves on.',

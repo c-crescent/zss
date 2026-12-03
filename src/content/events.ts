@@ -37,6 +37,12 @@ export const EVENT_RULES = {
      * off the caravan's asking price: 0.005 = 0.5% a point (Barter 40 → 20% off; the most, 100 → 50%).
      */
     barterDiscountPerPoint: 0.005,
+    /**
+     * Rare stock: when a caravan arrives, the best Barter at the base brings
+     * one more rare item (a Tier 3 or 4 weapon, or from `serumBarter` a Serum)
+     * for every `perPoints` points, up to `max`. They come on top of the usual stock.
+     */
+    rare: { perPoints: 20, max: 3, minWeaponTier: 3, serumBarter: 40 },
   },
 
   horde: {

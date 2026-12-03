@@ -68,7 +68,12 @@ yet). This file covers humans.
   random 0–29 (own random stream per direction). At the end of each
   turn, survivors in the same place (`placeOf`: the base, a group
   travelling together, or the same location) gain +1 towards each other,
-  both ways, up to 100 (`bondTogether`, `src/sim/bonds.ts`). Tiers
+  both ways, up to 100 (`bondTogether`, `src/sim/bonds.ts`). **Charm** speeds
+  this up in both directions (`charmBonus`): every 20 points of Charm, in the
+  one warming or the one warmed to, adds +1 to what they gain towards the
+  other (also for the Mess Hall's meal bonus). **Intimidate** is the price of
+  its Discipline (see [survival.md](survival.md)): every 10 points takes 1 off
+  what the others gain towards that survivor (never below 0). Tiers
   (Distant, Acquaintance, Friend, Close Friend, Partners) are in
   `src/content/humans/relationships.ts`; read one with `relationshipTier()`.
   **Teamwork** (`teamwork()`, `src/sim/encounters/chances.ts`): on a visit,

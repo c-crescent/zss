@@ -1,5 +1,6 @@
 import {
   FACILITY_EFFECTS,
+  HUMAN_RULES,
   INFECTION_RULES,
   ITEM_RULES,
   itemDef,
@@ -36,6 +37,8 @@ import { missionProgress, whereabouts } from './missions';
 import type { GameState } from './state';
 import { thirstExtraFor, travelStaminaExtraFor } from './weather';
 import { bondOverMeal, placeOf } from './bonds';
+import { createRng } from './rng';
+import { deriveSeed, STREAMS } from './seed';
 
 /**
  * The survival system: every turn costs hunger and thirst; being busy costs
@@ -438,10 +441,32 @@ function feverRestFactor(human: Human): number {
  * health, stamina, hunger or thirst still below 20 gains 1 stress (once,
  * however many are low).
  */
+/**
+ * Discipline: at the base, the others' Intimidate (the best of them) may spare
+ * a survivor the stress (SURVIVAL_RULES.discipline), by a roll from its own stream.
+ */
+function spared(draft: GameState, human: Human): boolean {
+  if (placeOf(draft, human.id) !== 'base') return false;
+  const { chancePerPoint, max } = SURVIVAL_RULES.discipline;
+  const best = Math.max(
+    0,
+    ...draft.humans
+      .filter((o) => o.id !== human.id && placeOf(draft, o.id) === 'base')
+      .map((o) => skillValue(o, 'intimidate') - HUMAN_RULES.skills.min),
+  );
+  const chance = Math.min(max, best * chancePerPoint);
+  if (chance <= 0) return false;
+  const rng = createRng(
+    deriveSeed(draft.seed, `${STREAMS.discipline}/turn${draft.turnsElapsed}/${human.id}`),
+  );
+  return rng.chance(chance);
+}
+
 export function stressFromLowNeeds(draft: GameState): void {
   const r = SURVIVAL_RULES;
   for (const human of draft.humans) {
     if (WATCHED.some((stat) => human.stats[stat] < r.lowStatThreshold)) {
+      if (spared(draft, human)) continue;
       human.stats.stress = Math.min(statMax(human, 'stress'), human.stats.stress + r.stressWhenLow);
     }
   }
