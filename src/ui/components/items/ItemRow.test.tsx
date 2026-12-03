@@ -243,10 +243,10 @@ describe('ItemRow repair supplies in a survivor’s inventory', () => {
     const button = screen.getByRole('button', { name: 'Repair with Whetstone' });
     fireEvent.focus(button);
     expect(
-      (await screen.findAllByText('Click to repair: +25 durability to their Crowbar.')).length,
+      (await screen.findAllByText('Click to repair: +50 durability to their Crowbar.')).length,
     ).toBeGreaterThan(0);
     fireEvent.click(button);
-    expect(me().inventory[0]?.durability).toBe(65);
+    expect(me().inventory[0]?.durability).toBe(90);
     expect(me().inventory[1]?.quantity).toBe(1);
   });
 

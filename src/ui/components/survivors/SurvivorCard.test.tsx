@@ -300,7 +300,7 @@ describe('SurvivorCard repairing', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Repair with Whetstone' }));
     const list = screen.getByRole('list', { name: 'Inventory' });
-    expect(within(list).getByTestId('durability')).toHaveTextContent('65/100');
+    expect(within(list).getByTestId('durability')).toHaveTextContent('90/100');
     expect(within(list).getByLabelText('Quantity 1')).toBeInTheDocument();
   });
 

@@ -165,7 +165,8 @@ export const CONSUMABLE_ITEMS = {
     findWeight: SUPPLY_FIND_WEIGHT,
   },
 
-  // Repair supplies: each restores durability to one kind of weapon.
+  // Repair supplies: each restores durability to one kind of weapon. 50 mends
+  // a weapon of up to 100 durability (all but the toughest) from broken in 2 uses.
   whetstone: {
     name: 'Whetstone',
     category: 'consumable',
@@ -173,7 +174,7 @@ export const CONSUMABLE_ITEMS = {
     weight: 0.3,
     value: 8,
     startingItem: true,
-    repairs: { target: 'melee', amount: 25 },
+    repairs: { target: 'melee', amount: 50 },
     findWeight: SUPPLY_FIND_WEIGHT,
   },
   projectiles: {
@@ -183,7 +184,7 @@ export const CONSUMABLE_ITEMS = {
     weight: 0.5,
     value: 6,
     startingItem: false,
-    repairs: { target: 'ranged', amount: 25 },
+    repairs: { target: 'ranged', amount: 50 },
     findWeight: SUPPLY_FIND_WEIGHT,
   },
   ammo: {
@@ -193,7 +194,7 @@ export const CONSUMABLE_ITEMS = {
     weight: 0.4,
     value: 15,
     startingItem: false,
-    repairs: { target: 'firearm', amount: 25 },
+    repairs: { target: 'firearm', amount: 50 },
     findWeight: SUPPLY_FIND_WEIGHT,
   },
 } as const satisfies Record<string, ConsumableItemDef>;

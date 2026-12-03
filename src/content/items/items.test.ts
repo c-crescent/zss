@@ -157,6 +157,24 @@ describe('items', () => {
     for (const r of repairs) expect(r.amount).toBeGreaterThan(0);
   });
 
+  it('lets two weapon repair supplies mend any non-unique weapon of up to 100 durability', () => {
+    for (const type of WEAPON_TYPE_IDS) {
+      const supply = ITEM_IDS.flatMap((id) => {
+        const d = itemDef(id);
+        return d.category === 'consumable' && d.repairs?.target === type ? [d.repairs.amount] : [];
+      });
+      expect(supply).toHaveLength(1);
+      const mendable = ITEM_IDS.filter((id) => {
+        const d = itemDef(id);
+        return d.category === 'weapon' && d.weaponType === type && d.tier < 5;
+      }).filter((id) => {
+        const d = ITEMS[id];
+        return d.category === 'weapon' && d.durability <= 2 * (supply[0] ?? 0);
+      });
+      expect(mendable.length).toBeGreaterThanOrEqual(14); // all but the odd tough one
+    }
+  });
+
   it('has 10 vehicles and 11 medicines', () => {
     expect(ITEM_IDS.filter((id) => ITEMS[id].category === 'vehicle')).toHaveLength(10);
     expect(ITEM_IDS.filter((id) => ITEMS[id].category === 'medicine')).toHaveLength(11);

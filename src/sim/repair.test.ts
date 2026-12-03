@@ -24,7 +24,7 @@ describe('repairing weapons', () => {
       ]),
     );
     const next = repairWeapon(g, 'h1', at(g, 'whetstone'));
-    expect(durabilityOf(next, 'crowbar')).toBe(65); // +25
+    expect(durabilityOf(next, 'crowbar')).toBe(90); // +50
     expect(h1(next).inventory.find((s) => s.item === 'whetstone')?.quantity).toBe(2);
     expect(next.log.at(-1)?.message).toMatch(/repaired their Crowbar with Whetstone/);
   });
@@ -53,7 +53,7 @@ describe('repairing weapons', () => {
     // Crowbar (15 damage) comes before the Kitchen Knife (8) in weapon order.
     expect(repairTarget(h1(g), at(g, 'whetstone'))).toBe(at(g, 'crowbar'));
     const next = repairWeapon(g, 'h1', at(g, 'whetstone'));
-    expect(durabilityOf(next, 'crowbar')).toBe(75);
+    expect(durabilityOf(next, 'crowbar')).toBe(100); // 50 + 50, capped at its max
     expect(durabilityOf(next, 'kitchenKnife')).toBe(10);
   });
 
@@ -66,7 +66,7 @@ describe('repairing weapons', () => {
     );
     expect(h1(g).inventory.some((s) => s.equipped)).toBe(false);
     const next = repairWeapon(g, 'h1', at(g, 'ammo'));
-    expect(durabilityOf(next, 'pistol')).toBe(25);
+    expect(durabilityOf(next, 'pistol')).toBe(50);
     expect(h1(next).inventory.find((s) => s.item === 'pistol')?.equipped).toBe(true);
   });
 

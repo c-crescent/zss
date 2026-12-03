@@ -14,6 +14,7 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 
 ### Changed
 
+- **Stronger repair supplies:** Whetstones, Projectiles and Ammo now restore twice as much durability, enough to fully mend most weapons in two uses.
 - **Steeper late game:** horde sizes at locations now grow faster week by week, horde attacks on the base grow faster, and raids get much stronger every week after week 4.
 
 - **Bigger hordes are harder to sneak past:** the chance of alerting a horde can no longer drop to nothing at a location with zombies. The more zombies there are, the higher the lowest it can go, from 2% for a few up to 20% for an overwhelming horde. Cleared locations stay silent.

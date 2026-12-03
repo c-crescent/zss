@@ -200,7 +200,7 @@ trauma })`; `damageContext(human, turn)` builds the context. Tier weights are
 - **Repairing weapons and refuelling vehicles** (`src/sim/repair.ts`,
   instant): consumables with `repairs: { target, amount }`, where `target`
   is a weapon type or `'vehicle'` (Whetstone: melee, Projectiles: ranged,
-  Ammo: firearms, 25 each; Gas Can: vehicle, 40). A Gas Can clicked in a
+  Ammo: firearms, 50 each: two uses mend any non-unique weapon of up to 100 durability from broken; Gas Can: vehicle, 40). A Gas Can clicked in a
   survivor's inventory ("Refuel with Gas Can") tops up their vehicle, even
   one at 0 durability, up to its max; disabled with no vehicle or a full
   one. Clicking a weapon supply in a survivor's inventory
