@@ -1,7 +1,4 @@
-- [ ] Victory state
-- [ ] What's changed? in Base
 - [ ] Simulation harness for difficulty.
 - [ ] Difficulties.
 - [ ] Upgrade Branches.
 - [ ] Random traits for survivors.
-- [ ] Armor

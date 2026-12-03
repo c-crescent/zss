@@ -10,7 +10,9 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 (What's new), so keep to headings, short paragraphs and "- " lists.
 -->
 
-## Unreleased
+## 0.3.0-beta - 2026-12-03
+
+The game is now in beta.
 
 ### New
 
