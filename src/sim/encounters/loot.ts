@@ -25,6 +25,24 @@ import { recordLooted } from '../uniques';
  */
 
 /**
+ * Why nothing at all can be taken from the location right now (whoever
+ * takes what), or null: nobody there, an alerted horde, or a hostile
+ * survivor guarding the place (they must be dealt with first).
+ */
+export function lootBlock(state: GameState, locationId: string): string | null {
+  const over = gameOverBlock(state);
+  if (over) return over;
+  const visit = activeVisitAt(state, locationId);
+  if (!visit) return 'Nobody is at this location.';
+  if (visit.mission.encounter) return 'The horde is alerted: fight it off or flee first.';
+  const npc = visit.location.hidden.npc;
+  if (npc?.attitude === 'hostile') {
+    return `${npc.human.info.firstName} is hostile and won’t let anyone take anything: scare them off first.`;
+  }
+  return null;
+}
+
+/**
  * Why `humanId` can't take `quantity` items from the location's stack at
  * `stackIndex`, or null if they can.
  */
@@ -35,11 +53,10 @@ export function canLoot(
   humanId: HumanId,
   quantity: number,
 ): string | null {
-  const over = gameOverBlock(state);
-  if (over) return over;
+  const blocked = lootBlock(state, locationId);
+  if (blocked) return blocked;
   const visit = activeVisitAt(state, locationId);
   if (!visit) return 'Nobody is at this location.';
-  if (visit.mission.encounter) return 'The horde is alerted: fight it off or flee first.';
   const human = visit.party.find((h) => h.id === humanId);
   if (!human) return 'That survivor isn’t here.';
   const stack = visit.location.hidden.items[stackIndex];
@@ -110,6 +127,10 @@ export function canLeave(state: GameState, locationId: string): string | null {
   const visit = activeVisitAt(state, locationId);
   if (!visit) return 'Nobody is at this location.';
   if (visit.mission.encounter) return 'The horde won’t let you just walk away: fight or flee.';
+  const npc = visit.location.hidden.npc;
+  if (npc?.attitude === 'hostile') {
+    return `${npc.human.info.firstName} is hostile and won’t let the group walk away: scare them off first.`;
+  }
   return partyTooHeavy(visit.party);
 }
 

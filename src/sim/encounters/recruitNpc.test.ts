@@ -7,13 +7,13 @@ import {
   type SkillId,
   type ZombieTierId,
 } from '@/content';
-import { generateHuman, type Human } from '../humans';
+import { addItem, generateHuman, type Human } from '../humans';
 import type { Location, Npc } from '../locations';
 import { newGame } from '../newGame';
 import { createRng } from '../rng';
 import type { GameState } from '../state';
 import { resolveTurn } from '../turn';
-import { leaveLocation } from './loot';
+import { canLeave, canLoot, leaveLocation, lootBlock, lootStack } from './loot';
 import { activeVisitAt } from './party';
 import {
   acceptNpc,
@@ -172,6 +172,47 @@ describe('recruiting other survivors', () => {
       return persuadeNpc(game, locationId).joined;
     };
     expect(run()).toBe(run());
+  });
+
+  describe('a hostile survivor blocks looting and leaving', () => {
+    /** A hostile NPC guards a location holding one cookbook. */
+    function guarded() {
+      const { game, locationId } = arrived('hostile', 'NPC', undefined, 'none', 100);
+      const g: GameState = {
+        ...game,
+        locations: game.locations.map((l) =>
+          l.id === locationId
+            ? { ...l, hidden: { ...l.hidden, items: addItem([], 'cookbook') } }
+            : l,
+        ),
+      };
+      return { game: g, locationId };
+    }
+
+    it('refuses every pickup while they are there', () => {
+      const { game, locationId } = guarded();
+      expect(lootBlock(game, locationId)).toMatch(/hostile/);
+      expect(canLoot(game, locationId, 0, 'h1', 1)).toMatch(/hostile/);
+      expect(lootStack(game, locationId, 0, 'h1', 1).state).toBe(game);
+    });
+
+    it('stops the group leaving until they are scared off', () => {
+      const { game, locationId } = guarded();
+      expect(canLeave(game, locationId)).toMatch(/hostile/);
+      expect(leaveLocation(game, locationId)).toBe(game);
+      expect(canLeave(intimidateNpc(game, locationId).state, locationId)).toBeNull();
+    });
+
+    it('allows looting once they are scared off, but not other survivors', () => {
+      const { game, locationId } = guarded();
+      const { state, quietly } = intimidateNpc(game, locationId);
+      expect(quietly).toBe(true); // Intimidate 100
+      expect(canLoot(state, locationId, 0, 'h1', 1)).toBeNull();
+      for (const attitude of ['friendly', 'neutral'] as const) {
+        const other = arrived(attitude);
+        expect(lootBlock(other.game, other.locationId)).toBeNull();
+      }
+    });
   });
 
   describe('scaring off a hostile survivor', () => {

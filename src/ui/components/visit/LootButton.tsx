@@ -1,6 +1,13 @@
 import { useState } from 'react';
 import { itemDef } from '@/content';
-import { alertChance, canLoot, maxReceivable, type ActiveVisit, type InventoryStack } from '@/sim';
+import {
+  alertChance,
+  canLoot,
+  lootBlock,
+  maxReceivable,
+  type ActiveVisit,
+  type InventoryStack,
+} from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
 import { middleAmount } from '../../itemLabels';
 import { AmountPicker } from '../items/AmountPicker';
@@ -17,7 +24,8 @@ interface LootButtonProps {
 
 /**
  * Take an item from the location: choose who carries it and how many. Shows
- * the chance of alerting the horde. Disabled once the horde is alerted.
+ * the chance of alerting the horde. Disabled while the horde is alerted or a
+ * hostile survivor is there.
  */
 export function LootButton({ visit, stack, stackIndex }: LootButtonProps) {
   const game = useGameStore((s) => s.game);
@@ -35,9 +43,12 @@ export function LootButton({ visit, stack, stackIndex }: LootButtonProps) {
   const alert = alertChance(visit.location.hidden.zombies, visit.party, turn);
   const quantity = stack.quantity > 1 ? amount : 1;
 
-  if (visit.mission.encounter) {
+  // An alerted horde or a hostile survivor stops all looting; game over is
+  // handled by `over` below.
+  const blocked = over ? null : lootBlock(game, locationId);
+  if (blocked) {
     return (
-      <Tip content="The horde is alerted: fight it off or flee first.">
+      <Tip content={blocked}>
         <span tabIndex={0} className="inline-flex">
           <button
             type="button"

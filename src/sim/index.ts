@@ -239,6 +239,7 @@ export {
   canLeave,
   partyTooHeavy,
   canLoot,
+  lootBlock,
   chanceBelow,
   dodgeTarget,
   fightScore,

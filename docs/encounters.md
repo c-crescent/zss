@@ -57,7 +57,9 @@ changes.
   (`persuadeNpc`: d100 on the turn stream below `persuadeChance()` = the
   group's best Charm + its average Luck, at most 100). Hostile ones never
   join, but can be scared off (`intimidateNpc`: d100 below
-  `intimidateChance()` = best Intimidate + average Luck).
+  `intimidateChance()` = best Intimidate + average Luck). While a hostile
+  one is there, nothing can be looted (`lootBlock`, used by `canLoot` and
+  the Take button) and the group can't leave (`canLeave`).
   They leave either way; on a failed roll the location's zombie tier goes
   up one (`nextZombieTier`, capped at the top) and the horde is alerted at
   the new tier's threat. Turned down or refused

@@ -14,6 +14,7 @@ export { resolveEncounters, type Tactic, type Tactics } from './combat';
 export {
   canLeave,
   canLoot,
+  lootBlock,
   leaveLocation,
   lootStack,
   partyTooHeavy,
