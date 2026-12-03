@@ -15,7 +15,7 @@ changes.
   run on the same two-week cycle but start a week later, on day 8
   (`EVENT_RULES.horde.startDay`): week 1 never has one, and each horde falls in days
   8–21, 22–35 and so on (random turn at least a day clear of any caravan's stay); from day 15,
-  each day has a 10% chance of a raid (dropped if within a day of a
+  each day has a 19% chance of a raid (`raid.dailyChance`; after the filters below that is about one raid every 14 days on average, never forced: some stretches have none, some two close together) (dropped if within a day of a
   caravan's stay or a horde, or less than `raid.minGapDays` (3) after an earlier raid). `runEvents()` (start-of-turn phase, after the
   clock moves on) handles arrivals: a caravan sets `GameState.caravan`
   (goods from `caravanStock()`, stream `events/caravan/<turn>`: 10–20

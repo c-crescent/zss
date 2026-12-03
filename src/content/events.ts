@@ -54,7 +54,7 @@ export const EVENT_RULES = {
     /** Raids are at least this many days apart (an earlier raid wins over a later one too close). */
     minGapDays: 3,
     /** Chance of a raid on any given day (unless it's too close to another event). */
-    dailyChance: 0.1,
+    dailyChance: 0.19,
     /** Taken off the base's fortification (Static Defence, then defenders) when it arrives (in the first week of raids). */
     strength: { min: 10, max: 50 },
     /** Both ends of the strength grow by this much for every full week since raids started (`startDay`). */
