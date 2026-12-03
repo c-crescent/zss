@@ -176,6 +176,8 @@ export {
   foodRestores,
   gardenFirstHarvestTurn,
   hasElectricity,
+  hasHotShowers,
+  nextShowerTurn,
   canFuelGenerator,
   canSwitchGenerator,
   fuelAtBase,

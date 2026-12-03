@@ -73,6 +73,7 @@ export {
   restExtraStressRelief,
   restStamina,
 } from './facilityEffects';
+export { hasHotShowers, nextShowerTurn, takeShowers } from './showers';
 export { parkingCapacity, parkReturningVehicles, vehicleCount, vehiclesAtBase } from './parking';
 export {
   canFuelGenerator,

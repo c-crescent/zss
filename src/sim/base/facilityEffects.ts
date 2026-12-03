@@ -12,6 +12,8 @@ import { TURNS_PER_DAY } from '../time';
  * src/content/base/facilities.ts):
  *   - Sleeping Area: resting at the base restores more stamina, and at
  *     level 2 eases more stress too (see applyNeeds)
+ *   - Latrine & Showers: resting at the base eases more stress, the Garden
+ *     ripens sooner; hot showers at level 2 are in showers.ts
  *   - Dining Area: food eaten at the base restores more (see lookAfterThemselves)
  *   - Garden: from a few days after it's finished, a vegetable every turn (× level)
  *   - Well: a Water Bottle every turn (× level)
@@ -34,11 +36,18 @@ export function restStamina(state: Pick<GameState, 'base'>, atBase: boolean, bas
   return level >= 2 ? Math.round(doubled * fx.level2.staminaMultiplier) : doubled;
 }
 
-/** Extra stress resting eases this turn: 1 at a base with a level 2 Sleeping Area, else 0. */
+/**
+ * Extra stress resting eases this turn at the base: 1 with a level 2
+ * Sleeping Area, 1 with a Latrine & Showers (both add up); else 0.
+ */
 export function restExtraStressRelief(state: Pick<GameState, 'base'>, atBase: boolean): number {
-  return atBase && facilityLevel(state, 'sleepingArea') >= 2
-    ? FACILITY_EFFECTS.sleepingArea.level2.extraStressRelief
-    : 0;
+  if (!atBase) return 0;
+  const beds =
+    facilityLevel(state, 'sleepingArea') >= 2
+      ? FACILITY_EFFECTS.sleepingArea.level2.extraStressRelief
+      : 0;
+  const latrine = hasFacility(state, 'latrine') ? FACILITY_EFFECTS.latrine.restStressRelief : 0;
+  return beds + latrine;
 }
 
 /** Stamina restored and stress eased by a meal: stamina is higher (rounded) at a base with a Dining Area. */
@@ -84,11 +93,18 @@ export function drawWater(draft: GameState): void {
   draft.baseInventory = addItem(draft.baseInventory, item, perTurn, draft.turnsElapsed);
 }
 
-/** The turn the garden starts giving vegetables, or null without a garden. */
+/**
+ * The turn the garden starts giving vegetables, or null without a garden.
+ * Compost from a Latrine & Showers brings it FACILITY_EFFECTS.latrine.gardenDaysSooner
+ * days sooner (worked out each turn, so building one later still helps).
+ */
 export function gardenFirstHarvestTurn(state: Pick<GameState, 'base'>): number | null {
   if (!hasFacility(state, 'garden')) return null;
   const built = state.base.builtAtTurn.garden ?? 0;
-  return built + FACILITY_EFFECTS.garden.firstHarvestAfterDays * TURNS_PER_DAY;
+  const days =
+    FACILITY_EFFECTS.garden.firstHarvestAfterDays -
+    (hasFacility(state, 'latrine') ? FACILITY_EFFECTS.latrine.gardenDaysSooner : 0);
+  return built + Math.max(0, days) * TURNS_PER_DAY;
 }
 
 /**

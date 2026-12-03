@@ -11,6 +11,7 @@ import {
   radioCall,
   runGenerator,
   finishTraining,
+  takeShowers,
 } from './base';
 import { bondTogether } from './bonds';
 import { advanceInfections } from './infection';
@@ -18,7 +19,13 @@ import { removeDead } from './deaths';
 import { resolveEncounters, type Tactics } from './encounters';
 import { attackAt, runEvents } from './events';
 import { refreshLocationsWeekly } from './locations';
-import { activitiesNow, applyNeeds, lookAfterThemselves, stressFromLowNeeds } from './needs';
+import {
+  activitiesNow,
+  applyNeeds,
+  type Activity,
+  lookAfterThemselves,
+  stressFromLowNeeds,
+} from './needs';
 import { advanceMissions, driveVehicles, startMissions, type MissionOrder } from './missions';
 import { withRest } from './rest';
 import { createRng } from './rng';
@@ -27,6 +34,14 @@ import { spoilFood } from './spoilage';
 import { runWeather } from './weather';
 import type { HumanId } from './humans';
 import type { GameState } from './state';
+
+/** The survivors resting this turn. */
+const restingIn = (activities: Readonly<Record<HumanId, Activity>>): Set<HumanId> =>
+  new Set(
+    Object.entries(activities)
+      .filter(([, a]) => a === 'resting')
+      .map(([id]) => id),
+  );
 
 /**
  * Advances the game by one turn (one time slot). This is the heart of the
@@ -67,6 +82,7 @@ export function resolveTurn(
     radioCall(draft, attackAt(draft.seed, draft.turnsElapsed));
     runGenerator(draft); // a running generator burns a turn of fuel
     applyNeeds(draft, activities);
+    takeShowers(draft, restingIn(activities)); // hot showers ease trauma (Latrine & Showers level 2)
     const trainee = draft.base.traineeId;
     finishTraining(draft, rng, trainee !== null && activities[trainee] === 'training'); // maybe +1 attribute
     lookAfterThemselves(draft); // eat, drink, use medicine before it's too late

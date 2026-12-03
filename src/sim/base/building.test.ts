@@ -69,6 +69,7 @@ describe('a new base', () => {
       crafting: null,
       traineeId: null,
       generator: { on: true, fuelTurns: 0 },
+      showeredAtTurn: {},
     });
   });
 
@@ -128,12 +129,6 @@ describe('starting a build', () => {
     const next = startBuilding(carrying, 'garden'); // 6 wood: 4 from base, 2 from survivor
     expect(countItem(next.baseInventory, 'wood')).toBe(0);
     expect(countItem(next.humans[0]?.inventory ?? [], 'wood')).toBe(3);
-  });
-
-  it('refuses facilities that are not implemented yet', () => {
-    const game = withMaterials({ wood: 999, components: 999, machineParts: 99 });
-    expect(canBuild(game, 'latrine')).toBe("Latrine isn't available yet.");
-    expect(startBuilding(game, 'latrine')).toBe(game);
   });
 
   it('builds the Workshop only once a Generator is built', () => {

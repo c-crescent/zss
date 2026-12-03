@@ -39,6 +39,8 @@ export interface BaseState {
   traineeId: HumanId | null;
   /** The Generator's switch and fuel (see generator.ts); kept even before it's built. */
   generator: GeneratorState;
+  /** The turn each survivor last took a hot shower (Latrine & Showers level 2, see takeShowers). */
+  showeredAtTurn: Record<HumanId, number>;
 }
 
 /** The Generator: switched on or off by the player, and turns of fuel left in it. */
@@ -104,5 +106,6 @@ export function newBase(): BaseState {
     crafting: null,
     traineeId: null,
     generator: { on: true, fuelTurns: 0 },
+    showeredAtTurn: {},
   };
 }

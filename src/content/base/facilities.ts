@@ -14,7 +14,7 @@ import type { ItemId } from '../items';
  * `maxLevel` above 1 can then be upgraded, a level at a time, for less.
  *
  * `description` says what each is for. Facilities with gameplay effects so
- * far: Kitchen (cooking, src/content/cooking.ts), Workshop (crafting,
+ * far: Latrine & Showers (FACILITY_EFFECTS.latrine), Kitchen (cooking, src/content/cooking.ts), Workshop (crafting,
  * src/content/workshop.ts), Watchtower (sees events
  * coming), and the ones in FACILITY_EFFECTS below (Static Defence: the
  * base's own fortification, src/sim/base/staticDefence.ts). To add one, copy an
@@ -143,11 +143,12 @@ export const FACILITIES = {
     buildTurns: 14,
   },
   latrine: {
-    name: 'Latrine',
-    description: 'Keeps the base clean and disease at bay.',
-    cost: { wood: 6, components: 2 },
-    buildTurns: 4,
-    disabled: true,
+    name: 'Latrine & Showers',
+    description:
+      'Keeps the base clean: survivors resting at the base ease 1 more stress, and compost brings the Garden’s first harvest 2 days sooner. Level 2 (needs a Generator; works while the power is on) adds hot showers: a survivor resting at the base eases 1 trauma every 2 days, using a Water Bottle from base storage each time.',
+    cost: { wood: 8, components: 4, machineParts: 2 },
+    buildTurns: 6,
+    maxLevel: 2,
   },
   logistics: {
     name: 'Storage Area',
@@ -171,6 +172,7 @@ export const FACILITY_BUILD_NEEDS: Partial<Record<FacilityId, FacilityId>> = {
 export const FACILITY_UPGRADE_NEEDS: Partial<Record<FacilityId, FacilityId>> = {
   kitchen: 'generator',
   watchtower: 'generator',
+  latrine: 'generator',
 };
 
 /**
@@ -243,6 +245,23 @@ export const FACILITY_EFFECTS = {
     restStaminaMultiplier: 2,
     level2: { staminaMultiplier: 1.2, extraStressRelief: 1 },
   },
+  /**
+   * Latrine & Showers: resting at the base eases `restStressRelief` more
+   * stress; compost brings the Garden's first harvest `gardenDaysSooner`
+   * days sooner. From `showerLevel`, while the base has electricity, a
+   * survivor resting at the base with trauma takes a hot shower at most once
+   * every `showerEveryTurns` turns: −`showerTrauma` trauma, using
+   * `showerWater` of `showerItem` from base storage (none there, no shower).
+   */
+  latrine: {
+    restStressRelief: 1,
+    gardenDaysSooner: 2,
+    showerLevel: 2,
+    showerEveryTurns: 8,
+    showerTrauma: 1,
+    showerItem: 'waterBottle',
+    showerWater: 1,
+  },
   /** Food eaten at the base restores this many times its hunger and thirst (rounded). */
   diningArea: { foodRestoresMultiplier: 1.2 },
   /**
@@ -284,6 +303,15 @@ export const FACILITY_EFFECTS = {
   sleepingArea: {
     restStaminaMultiplier: number;
     level2: { staminaMultiplier: number; extraStressRelief: number };
+  };
+  latrine: {
+    restStressRelief: number;
+    gardenDaysSooner: number;
+    showerLevel: number;
+    showerEveryTurns: number;
+    showerTrauma: number;
+    showerItem: ItemId;
+    showerWater: number;
   };
   diningArea: { foodRestoresMultiplier: number };
   garden: { firstHarvestAfterDays: number; cropsPerTurn: number; crops: readonly ItemId[] };

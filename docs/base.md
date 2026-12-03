@@ -14,9 +14,8 @@ changes.
   `totalFortification()` = its Static Defence (`base.staticDefence`) + the
   fight score of everyone at the base; nothing else adds to it (there is no
   Fortify job any more). 14 facilities (`src/content/base/facilities.ts`),
-  each buildable once (except the Latrine: `disabled: true` in
-  `FacilityDef`, listed but `canBuild` refuses it until it's implemented),
-  into 10 facility slots (in-progress builds count). Some need another
+  each buildable once (a facility with `disabled: true` in `FacilityDef`
+  would be listed but refused by `canBuild`; none is now), into 10 facility slots (in-progress builds count). Some need another
   facility built first (`FACILITY_BUILD_NEEDS`: the Workshop needs a
   Generator; `canBuild` refuses "Building the Workshop needs a Generator
   first.").
@@ -32,9 +31,9 @@ changes.
   (`canAssign` refuses). `cancelConstruction()` (instant; the UI asks first)
   returns everything in `spent` to the base inventory.
 - **Facility levels and upgrades** (the Clinic, the Kitchen,
-  the Sleeping Area, the Training Area and the Watchtower have `maxLevel` 2, the Parking Area 3, the Storage Area 5, the Static Defence 10;
+  the Sleeping Area, the Training Area, the Watchtower, the Well and the Latrine & Showers have `maxLevel` 2, the Parking Area and the Garden 3, the Storage Area 5, the Static Defence 10;
   the rest 1). Some upgrades need another facility built first
-  (`FACILITY_UPGRADE_NEEDS`: the Kitchen and the Watchtower need a
+  (`FACILITY_UPGRADE_NEEDS`: the Kitchen, the Watchtower and the Latrine & Showers need a
   Generator; `canUpgrade` refuses "Upgrading the Kitchen needs a Generator
   first."). `FacilityDef.maxLevel`
   (default 1); `base.levels` holds each finished facility's level (1 when
@@ -274,7 +273,19 @@ changes.
   twice the stamina (`restStamina`, used by `applyNeeds`); at level 2, 20%
   more again (rounded: 36 instead of 30) and 1 more stress eased each rest
   (`restExtraStressRelief`: 2 in all, plus any overflow relief). Idle
-  survivors get none of it. **Dining Area:** food eaten at the
+  survivors get none of it. **Latrine & Showers** (id `latrine`, max level
+  2; `FACILITY_EFFECTS.latrine`): survivors resting at the base ease 1 more
+  stress (added in `restExtraStressRelief`, on top of the Sleeping Area's),
+  and compost brings the Garden's first harvest 2 days sooner (in
+  `gardenFirstHarvestTurn`, worked out each turn, so building it later still
+  helps; if that moves the harvest into the past the garden just starts
+  giving, without the first-harvest log line). Level 2 needs a Generator to
+  upgrade and works only while the base has electricity: **hot showers**
+  (`src/sim/base/showers.ts`, phase `takeShowers` right after `applyNeeds`).
+  Automatic, no order: each survivor resting at the base with trauma, who
+  hasn't showered in 8 turns (`base.showeredAtTurn`, pruned of survivors
+  who are gone), eases 1 trauma and uses 1 Water Bottle from base storage;
+  with no water there, no shower (logged when it happens). **Dining Area:** food eaten at the
   base restores 20% more hunger and thirst, rounded (`foodRestores`, used by
   `lookAfterThemselves`). **Garden:** from 5 days after it's finished
   (`gardenFirstHarvestTurn`), the `growGarden` phase (after `cookMeals`)
