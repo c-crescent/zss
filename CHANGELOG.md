@@ -14,6 +14,7 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 
 ### Changed
 
+- Repairing the Static Defence uses a quarter less Wood. The Repair tooltip shows what a full turn of repair costs.
 - Locations no longer all change at the start of each week. Each has its own timer: a location nobody goes to for 3 days is replaced by a new one, and an empty location (no items and no survivors) is replaced once the group is home from it. The map always keeps one location of every distance and every horde size.
 - A hostile survivor at a location now stops your group from taking anything there or leaving until they are scared off.
 - Experience, stats, durability, skills, relationships and chances are shown as whole numbers.

@@ -198,9 +198,15 @@ export const FACILITY_EFFECTS = {
    * `pointsPerLevel` (the new level comes at full strength). Attacks take it
    * off first. Repairing is a job for one builder at the base: up to
    * `repairPerTurn` points a turn, using 1 of each construction material for
-   * every `repairPointsPerMaterial` points (rounded up).
+   * every `repairPointsPerMaterial` points, times the material's
+   * `repairMaterialFactor` if it has one (Wood: 0.75, a quarter less), rounded up.
    */
-  staticDefence: { pointsPerLevel: 100, repairPerTurn: 100, repairPointsPerMaterial: 10 },
+  staticDefence: {
+    pointsPerLevel: 100,
+    repairPerTurn: 100,
+    repairPointsPerMaterial: 10,
+    repairMaterialFactor: { wood: 0.75 },
+  },
   /**
    * Generator: runs on `fuelItem` fed in at the base; each one keeps it
    * running `daysPerFuel` days (`efficientDaysPerFuel` from `efficientLevel`).
@@ -297,7 +303,13 @@ export const FACILITY_EFFECTS = {
 } as const satisfies {
   well: { item: ItemId; perTurn: number };
   clinic: { healthMultiplier: number; extraTraumaLevel: number; extraTrauma: number };
-  staticDefence: { pointsPerLevel: number; repairPerTurn: number; repairPointsPerMaterial: number };
+  staticDefence: {
+    pointsPerLevel: number;
+    repairPerTurn: number;
+    repairPointsPerMaterial: number;
+    /** Multiplies a material's share of the repair cost (1 when left out). */
+    repairMaterialFactor: Partial<Record<ConstructionMaterial, number>>;
+  };
   generator: {
     fuelItem: ItemId;
     daysPerFuel: number;

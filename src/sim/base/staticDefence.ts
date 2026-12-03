@@ -27,27 +27,41 @@ import {
  * it's damaged: a construction marked `repair`, which needs one builder at
  * the base like any other. Each turn the builder restores up to
  * `repairPerTurn` points, using 1 of each construction material per
- * `repairPointsPerMaterial` points (rounded up), as far as the materials
+ * `repairPointsPerMaterial` points, times its `repairMaterialFactor` (Wood
+ * less), rounded up, as far as the materials
  * at the base go. It ends once it's back to full.
  */
 
 const RULES = FACILITY_EFFECTS.staticDefence;
 
-/** Materials to restore `points`: 1 of each construction material per RULES.repairPointsPerMaterial, rounded up. */
+/** A material's share of the repair cost: 1, or less where repairMaterialFactor says so. */
+const factorOf = (m: ConstructionMaterial): number =>
+  (RULES.repairMaterialFactor as Partial<Record<ConstructionMaterial, number>>)[m] ?? 1;
+
+/**
+ * Materials to restore `points`: of each construction material, 1 per
+ * RULES.repairPointsPerMaterial times its factor (Wood 0.75), rounded up.
+ */
 export function repairCost(points: number): Record<ConstructionMaterial, number> {
-  const each = Math.ceil(points / RULES.repairPointsPerMaterial);
-  return Object.fromEntries(CONSTRUCTION_MATERIALS.map((m) => [m, each])) as Record<
-    ConstructionMaterial,
-    number
-  >;
+  return Object.fromEntries(
+    CONSTRUCTION_MATERIALS.map((m) => [
+      m,
+      Math.ceil((points * factorOf(m)) / RULES.repairPointsPerMaterial),
+    ]),
+  ) as Record<ConstructionMaterial, number>;
 }
 
 /** Points a turn of repair can restore now: up to RULES.repairPerTurn, what's missing, and what the materials allow. */
 export function repairablePoints(state: GameState): number {
   const missing = Math.max(0, staticDefenceMax(state) - state.base.staticDefence);
   const have = materialsAtBase(state);
-  const sets = Math.min(...CONSTRUCTION_MATERIALS.map((m) => have[m]));
-  return Math.min(RULES.repairPerTurn, missing, sets * RULES.repairPointsPerMaterial);
+  // The most points each material pays for: repairCost(points)[m] <= have[m].
+  const affordable = Math.min(
+    ...CONSTRUCTION_MATERIALS.map((m) =>
+      Math.floor((have[m] * RULES.repairPointsPerMaterial) / factorOf(m)),
+    ),
+  );
+  return Math.min(RULES.repairPerTurn, missing, affordable);
 }
 
 /**

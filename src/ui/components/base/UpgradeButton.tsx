@@ -8,6 +8,7 @@ import {
   constructionCost,
   facilityLevel,
   maxLevel,
+  repairCost,
   staticDefenceMax,
 } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
@@ -33,17 +34,17 @@ export function UpgradeButton({ facility }: { facility: FacilityId }) {
   const name = FACILITIES[facility].name;
   const atMax = level >= max;
   const reason = canUpgrade(game, facility);
-  const cost = (
-    Object.entries(constructionCost(facility, level + 1)) as [ConstructionMaterial, number][]
-  )
-    .map(([m, n]) => `${n} ${ITEMS[m].name}`)
-    .join(', ');
+  const listCost = (c: Partial<Record<ConstructionMaterial, number>>) =>
+    (Object.entries(c) as [ConstructionMaterial, number][])
+      .map(([m, n]) => `${n} ${ITEMS[m].name}`)
+      .join(', ');
+  const cost = listCost(constructionCost(facility, level + 1));
   const defence = facility === 'staticDefence';
   const damaged = defence && game.base.staticDefence < staticDefenceMax(game);
   const repairReason = damaged ? canRepairDefence(game) : null;
   const repairing = game.base.construction.some((c) => c.facility === facility && c.repair);
   const fx = FACILITY_EFFECTS.staticDefence;
-  const repairDetails = `Repair: a builder restores up to ${fx.repairPerTurn} a turn, using 1 of each material per ${fx.repairPointsPerMaterial} points.${repairReason ? ` ${repairReason}` : ''}`;
+  const repairDetails = `Repair: a builder restores up to ${fx.repairPerTurn} a turn, using ${listCost(repairCost(fx.repairPerTurn))} for a full turn's ${fx.repairPerTurn} points.${repairReason ? ` ${repairReason}` : ''}`;
   const details = atMax
     ? `${name} is at its highest level.`
     : `Upgrade to level ${level + 1}: ${cost}, ${duration(baseBuildTurns(facility, level + 1))} of work.${reason ? ` ${reason}` : ''}`;

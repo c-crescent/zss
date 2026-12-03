@@ -86,8 +86,11 @@ changes.
   construction; each turn the `repairStaticDefence` phase (right after
   `advanceConstruction`) restores `repairablePoints()` = up to 100
   (`repairPerTurn`), what's missing, and what the materials allow, using
-  1 Wood, Components, Machine Parts and Electronic Parts per 10 points,
-  rounded up (`repairCost`; base storage first, then survivors at the
+  1 Components, Machine Parts and Electronic Parts per 10 points and a
+  quarter less Wood (`repairMaterialFactor` 0.75: 7.5 per 100 points),
+  each rounded up, so a full turn of 100 takes 8 Wood and 10 of the rest
+  (`repairCost`; `repairablePoints` goes as far as the scarcest material
+  pays for; the Repair tooltip lists a full turn's cost; base storage first, then survivors at the
   base). With no materials it waits, whoever builds it: `repairStalledBy()`
   names what's missing, and the repair job reads "Waiting: needs … more at
   the base" (the base card: "waiting for materials") instead of a time

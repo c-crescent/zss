@@ -57,11 +57,12 @@ const total = (g: GameState, m: (typeof CONSTRUCTION_MATERIALS)[number]) =>
   countItem(g.baseInventory, m);
 
 describe('Static Defence content', () => {
-  it('has 10 levels of 100 points, repaired 100 a turn for 10 of each material', () => {
+  it('has 10 levels of 100 points, repaired 100 a turn for 10 of each material, Wood a quarter less', () => {
     expect(FACILITIES.staticDefence.maxLevel).toBe(10);
     expect(FX.pointsPerLevel).toBe(100);
     expect(FX.repairPerTurn).toBe(100);
     expect(FX.repairPerTurn / FX.repairPointsPerMaterial).toBe(10);
+    expect(FX.repairMaterialFactor).toEqual({ wood: 0.75 });
   });
 });
 
@@ -117,21 +118,42 @@ describe('canRepairDefence', () => {
 });
 
 describe('repairing', () => {
-  it('costs 1 of each material per 10 points, rounded up', () => {
+  it('costs 1 of each material per 10 points, Wood a quarter less, rounded up', () => {
     expect(repairCost(100)).toEqual({
-      wood: 10,
+      wood: 8, // 7.5
       components: 10,
       machineParts: 10,
       electronicParts: 10,
     });
-    expect(repairCost(25).wood).toBe(3);
+    expect(repairCost(40).wood).toBe(3);
+    expect(repairCost(25)).toMatchObject({ wood: 2, components: 3 }); // 1.875 and 2.5
+    expect(repairCost(1).wood).toBe(1);
+  });
+
+  it('goes further on the same Wood: 3 Wood pays for 40 points', () => {
+    const start = built(2, 0);
+    const g: GameState = {
+      ...start,
+      // Stacks hold up to 99, so drop every Wood stack and add exactly 3.
+      baseInventory: addItem(
+        start.baseInventory.filter((s) => s.item !== 'wood'),
+        'wood',
+        3,
+      ),
+    };
+    expect(repairablePoints(g)).toBe(40);
+    const next = resolveTurn(assignBuilder(startDefenceRepair(g), 'staticDefence', 'h1'));
+    expect(next.base.staticDefence).toBe(40);
+    expect(total(next, 'wood')).toBe(0);
+    expect(total(next, 'components')).toBe(196);
   });
 
   it('restores 100 a turn with a builder at the base, using materials, then ends', () => {
     let g = assignBuilder(startDefenceRepair(built(3, 50)), 'staticDefence', 'h1');
     g = resolveTurn(g);
     expect(g.base.staticDefence).toBe(150);
-    expect(total(g, 'wood')).toBe(190);
+    expect(total(g, 'wood')).toBe(192); // 8 for 100 points
+    expect(total(g, 'components')).toBe(190);
     g = resolveTurn(resolveTurn(g));
     expect(g.base.staticDefence).toBe(300);
     expect(total(g, 'electronicParts')).toBe(175); // 10 + 10 + 5
