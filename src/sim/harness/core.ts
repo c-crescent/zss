@@ -1,4 +1,11 @@
-import { ITEMS, ZOMBIE_TIERS, itemDef, type FacilityId, type ItemId } from '@/content';
+import {
+  ITEMS,
+  ZOMBIE_TIERS,
+  itemDef,
+  type FacilityId,
+  type HordeTraitId,
+  type ItemId,
+} from '@/content';
 import {
   activeVisitAt,
   alertChance,
@@ -17,6 +24,9 @@ import {
   canUpgrade,
   acceptNpc,
   equipWeapon,
+  fleeTarget,
+  foeAt,
+  traitsOf,
   humansAtBase,
   facilityLevel,
   canFillNeed,
@@ -91,6 +101,12 @@ export interface BotConfig {
   economy: boolean;
   /** Uses the Watchtower's view: recalls parties and stays home for an attack. */
   planAttacks: boolean;
+  /**
+   * Horde traits (once scouted, or on arrival) that make the bot skip a
+   * location. Every bot reads the traits of a horde it faces: the alert chance,
+   * the fight score and the flee odds all take them into account.
+   */
+  avoidTraits: HordeTraitId[];
 }
 
 const ratio = (h: Human, stat: 'health' | 'stamina'): number =>
@@ -166,6 +182,7 @@ function lootVisit(
       visit.location.hidden.zombies,
       visit.party,
       game.turnsElapsed,
+      foeAt(game, visit.location),
     ).result;
     if (chance > cfg.riskTolerance && !visitIsQuiet(game, locationId)) return { game, done: true };
     let took = false;
@@ -200,9 +217,13 @@ function runVisit(
   const visit = activeVisitAt(game, locationId);
   if (!visit) return game;
   if (visit.mission.encounter) {
-    const score = partyFightScore(visit.party, game.turnsElapsed).result;
-    tactics[missionId] =
-      score >= visit.mission.encounter.threat * cfg.fightRatio ? 'fight' : 'flee';
+    const foe = foeAt(game, visit.location);
+    const score = partyFightScore(visit.party, game.turnsElapsed, foe).result;
+    const threat = visit.mission.encounter.threat;
+    // Runners make fleeing a gamble: stand and fight if the odds are decent.
+    const escape = fleeTarget(visit.party, game.turnsElapsed, foe).result;
+    const stand = score >= threat * cfg.fightRatio || (escape < 40 && score >= threat * 0.5);
+    tactics[missionId] = stand ? 'fight' : 'flee';
     return game;
   }
   if (visit.location.hidden.npc && !canRecruitNpc(game, locationId, 'friendly')) {
@@ -212,12 +233,14 @@ function runVisit(
   game = looted.game;
   const now = activeVisitAt(game, locationId);
   if (!now || now.mission.encounter) return game;
+  // A horde with a trait the bot shuns (read on arrival): not worth the risk.
+  const shunned = traitsOf(now.location).some((t) => cfg.avoidTraits.includes(t));
   const weary = now.party.some(
     (h) => h.stats.stamina - now.location.distance * 5 < 25 || h.stats.thirst < 25,
   );
   // With a Watchtower, head home in time to be back before an attack.
   const recall = cfg.planAttacks && turnsToAttack(game) <= now.location.distance + 2;
-  if ((looted.done || weary || recall) && !canLeave(game, locationId)) {
+  if ((looted.done || weary || recall || shunned) && !canLeave(game, locationId)) {
     game = leaveLocation(game, locationId);
   }
   return game;
@@ -350,6 +373,7 @@ function visitTargets(game: GameState, cfg: BotConfig): Location[] {
   return game.locations
     .filter((l) => !busy.has(l.id) && !isDepleted(l) && l.distance <= 4)
     .filter((l) => !l.scouted || ZOMBIE_TIERS[l.hidden.zombies].tier < cfg.avoidTier)
+    .filter((l) => !l.scouted || !traitsOf(l).some((t) => cfg.avoidTraits.includes(t)))
     .sort((a, b) => appeal(b, needWood) - appeal(a, needWood));
 }
 

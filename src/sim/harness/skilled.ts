@@ -44,6 +44,7 @@ export const SKILLED: BotConfig = {
   avoidTier: 4,
   economy: true,
   planAttacks: true,
+  avoidTraits: ['runners', 'swarmers', 'plague', 'screamers', 'armoured'],
 };
 
 export const skilledBot = makeBot(SKILLED);

@@ -10,6 +10,12 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 (What's new), so keep to headings, short paragraphs and "- " lists.
 -->
 
+## 0.6.0-beta - 2026-12-03
+
+### Changed
+
+- **Hordes are no longer all alike:** a horde, at a location or attacking the base, can now stand out. There are ten kinds: runners, brutes, screamers, plague carriers, night stalkers, armoured, swarmers, lurkers, weather-bound and (at the base only) sieges that come in waves. Each changes how a fight, a flight, a sneak or a defence goes. A location's traits show once it is scouted, and the Watchtower shows an attack's, apart from lurkers, which come with no warning.
+
 ## 0.5.0-beta - 2026-12-03
 
 ### New

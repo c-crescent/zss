@@ -6,6 +6,7 @@ import {
   hasSignsOfSurvivors,
   isSpecial,
   shownCategories,
+  traitsOf,
   missionProgress,
   type Location,
 } from '@/sim';
@@ -17,6 +18,7 @@ import { ItemRow } from '../items/ItemRow';
 import { NpcAttitudeTag } from '../NpcAttitudeTag';
 import { LocationPanel } from '../visit/LocationPanel';
 import { AssignSlot } from './AssignSlot';
+import { HordeTraitChips } from './HordeTraitChips';
 import { ZombieDensity } from './ZombieDensity';
 
 // Full class names so Tailwind can find them.
@@ -107,7 +109,13 @@ export function LocationCard({ location }: { location: Location }) {
         <div className="flex justify-between">
           <dt className="text-muted">Zombie density</dt>
           <dd className={location.scouted ? '' : 'text-faint'}>
-            {location.scouted ? <ZombieDensity zombies={zombies} /> : 'Unknown'}
+            {location.scouted ? (
+              <>
+                <ZombieDensity zombies={zombies} /> <HordeTraitChips traits={traitsOf(location)} />
+              </>
+            ) : (
+              'Unknown'
+            )}
           </dd>
         </div>
         {location.scouted ? (

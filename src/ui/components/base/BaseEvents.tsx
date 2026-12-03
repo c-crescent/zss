@@ -3,6 +3,7 @@ import { EVENT_KINDS } from '@/content';
 import { upcomingEvents } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
 import { duration } from '../../format';
+import { HordeTraitChips } from '../locations/HordeTraitChips';
 import { TradePanel } from './TradePanel';
 
 /**
@@ -44,7 +45,9 @@ export function BaseEvents() {
               className={`rounded px-2 py-1 ${e.kind === 'caravan' ? 'bg-raised text-ink' : 'bg-blood/20 text-danger'}`}
             >
               {EVENT_KINDS[e.kind].icon} {EVENT_KINDS[e.kind].name} in{' '}
-              {duration(e.turn - game.turnsElapsed)}{' '}
+              {duration(e.turn - game.turnsElapsed)}
+              {e.wave ? ` · wave ${e.wave.number} of ${e.wave.of}` : ''}{' '}
+              <HordeTraitChips traits={e.traits} where="base" />{' '}
               <span className="text-faint">(seen from the watchtower)</span>
             </li>
           ))}

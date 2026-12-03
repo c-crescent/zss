@@ -20,7 +20,7 @@
    },
    {
     "day": 14,
-    "percent": 3,
+    "percent": 3.3333333333333335,
     "target": {
      "lost": 10,
      "tolerance": 3
@@ -29,7 +29,7 @@
    },
    {
     "day": 21,
-    "percent": 8,
+    "percent": 8.666666666666666,
     "target": {
      "lost": 22,
      "tolerance": 5
@@ -38,7 +38,7 @@
    },
    {
     "day": 28,
-    "percent": 22.333333333333332,
+    "percent": 23,
     "target": {
      "lost": 45,
      "tolerance": 5
@@ -47,7 +47,7 @@
    },
    {
     "day": 35,
-    "percent": 46.333333333333336,
+    "percent": 50,
     "target": {
      "lost": 68,
      "tolerance": 5
@@ -56,7 +56,7 @@
    },
    {
     "day": 40,
-    "percent": 72,
+    "percent": 74,
     "target": {
      "lost": 80,
      "tolerance": 3
@@ -65,7 +65,7 @@
    },
    {
     "day": 49,
-    "percent": 96.33333333333333,
+    "percent": 96,
     "target": {
      "lost": 93,
      "tolerance": 4
@@ -91,34 +91,34 @@
   "causes": [
    {
     "cause": "Consumed when the base fell",
-    "percent": 64
+    "percent": 65.66666666666667
    },
    {
     "cause": "Broke under the stress",
-    "percent": 30
+    "percent": 28.333333333333332
    },
    {
     "cause": "Starved",
     "percent": 4
    },
    {
-    "cause": "Overcome by trauma",
-    "percent": 1.3333333333333333
+    "cause": "Killed when the base fell",
+    "percent": 1.6666666666666667
    },
    {
-    "cause": "Killed when the base fell",
-    "percent": 0.6666666666666666
+    "cause": "Overcome by trauma",
+    "percent": 0.3333333333333333
    }
   ],
   "survivorsByWeek": [
-   3.32,
-   3.35,
-   3.2,
-   2.7,
-   1.7633333333333334,
-   0.7433333333333333,
-   0.17666666666666667,
-   0.06333333333333334
+   3.3333333333333335,
+   3.3666666666666667,
+   3.23,
+   2.6966666666666668,
+   1.7033333333333334,
+   0.7466666666666667,
+   0.16,
+   0.07333333333333333
   ]
  }
 }

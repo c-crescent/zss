@@ -81,14 +81,14 @@ and replace them after any balance change.
   (survivors only look after themselves at 20, which keeps them near the
   low-needs stress line).
 - **Baselines** (`balance/average.json`, `balance/skilled.json`, 300 seeds
-  `BASE-0..299`, build 0.5.0-beta). Share of runs lost by day 14 / 21 / 28 /
+  `BASE-0..299`, build 0.6.0-beta). Share of runs lost by day 14 / 21 / 28 /
   35 / 40 / 49, and the median loss day:
 
   |         | 14  | 21  | 28  | 35  | 40  | 49  | median   |
   | ------- | --- | --- | --- | --- | --- | --- | -------- |
   | Target  | 10  | 22  | 45  | 68  | 80  | 93  | about 31 |
-  | Average | 12  | 36  | 62  | 87  | 91  | 99  | 25       |
-  | Skilled | 5   | 11  | 28  | 56  | 75  | 94  | 34       |
+  | Average | 12  | 29  | 51  | 74  | 85  | 98  | 28       |
+  | Skilled | 3   | 9   | 23  | 50  | 74  | 96  | 36       |
 
   The targets sit **between the two bots**, which is what the band is for, so
   the current build needs no difficulty change yet. Late losses are the base
@@ -118,6 +118,17 @@ and replace them after any balance change.
   ramp. The Skilled bot's plan now ends with them, but its runs never get
   that far (the numbers above did not move), so no balance effect was
   measured.
+- **Horde traits** (ten kinds, see [encounters.md](encounters.md)) were added with
+  every number a first guess. On `HOLD` (500 seeds) lost by day 14/21/28/35/40/49:
+  Average 14/33/53/78/87/99, Skilled 4/9/25/52/73/97, a little harder than before
+  (neither bot read traits yet). Tuning is still to do.
+- **Bots read horde traits** (`avoidTraits` in `BotConfig`). Both use the foe
+  in the alert chance, fight score and flee odds on a visit, and stand and fight
+  when runners make fleeing too unlikely (escape under 40% and half the threat
+  covered). Skilled also skips scouted sites, and leaves on arrival, with
+  runners, swarmers, plague carriers, screamers or armoured dead. Result on
+  `HOLD`: Average 14/33/53/78/87/99, Skilled 4/9/25/52/73/97, unchanged within
+  noise, so awareness alone does not close the gap to the targets.
 - **Lesson from building the bots:** the first versions lost 35 to 60% of
   runs to "Broke under the stress" and looked far too hard. The cause was the
   bots, not the game: a rest order does nothing to a survivor who is building

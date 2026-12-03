@@ -1,6 +1,7 @@
 import {
   ATTRIBUTES,
   COMBAT_RULES,
+  HORDE_TRAIT_RULES,
   INFECTION_RULES,
   ITEMS,
   SKILLS,
@@ -10,6 +11,7 @@ import {
   type ZombieTierId,
 } from '@/content';
 import { infectionStage } from '../infection';
+import { hasTrait, type Foe } from './horde';
 import { getClock, isDaytime } from '../time';
 import {
   damageAt,
@@ -97,17 +99,31 @@ export function groupLuck(
  * It never falls below the tier's `minAlertChance`, so a big horde can't be
  * walked past by a stealthy group alone.
  */
-export function alertChance(zombies: ZombieTierId, party: readonly Member[], turn: number): Worked {
+export function alertChance(
+  zombies: ZombieTierId,
+  party: readonly Member[],
+  turn: number,
+  foe?: Foe,
+): Worked {
   const base = round1((1 - ZOMBIE_TIERS[zombies].stealthChance) * 100);
   const stealth = round1(average(party.map((h) => effectiveSkill(h, 'stealth'))));
   const team = teamwork(party).result;
   const luck = groupLuck(party).result;
-  const night = isNight(turn) ? COMBAT_RULES.night.stealthBonus : 0;
-  const least = ZOMBIE_TIERS[zombies].minAlertChance;
+  // Night stalkers turn the dark against the group: the bonus becomes a penalty.
+  const dark = COMBAT_RULES.night.stealthBonus;
+  const night = isNight(turn) ? (hasTrait(foe, 'nightStalkers') ? -dark : dark) : 0;
+  let least: number = ZOMBIE_TIERS[zombies].minAlertChance;
+  // Lurkers are never walked past: a floor that only sharp Awareness lowers.
+  if (hasTrait(foe, 'lurkers')) {
+    const l = HORDE_TRAIT_RULES.lurkers;
+    const awareness = average(party.map((h) => effectiveSkill(h, 'awareness')));
+    least = Math.max(least, l.minFloor, l.floor - Math.floor(awareness / l.awarenessPerPoint));
+  }
   const reduced = round1(clampPercent(base - stealth - team - luck - night));
+  const darkText = night > 0 ? ` − ${night}` : night < 0 ? ` + ${-night}` : '';
   return {
-    formula: `max(${least}% minimum, (100% − ${ZOMBIE_TIERS[zombies].name} stealth chance) − average ${SKILLS.stealth.name} − teamwork − luck${night ? ' − dark' : ''})`,
-    working: `max(${least}, ${base} − ${stealth} − ${team} − ${luck}${night ? ` − ${night}` : ''})`,
+    formula: `max(${least}% minimum, (100% − ${ZOMBIE_TIERS[zombies].name} stealth chance) − average ${SKILLS.stealth.name} − teamwork − luck${night > 0 ? ' − dark' : night < 0 ? ' + dark (night stalkers)' : ''})`,
+    working: `max(${least}, ${base} − ${stealth} − ${team} − ${luck}${darkText})`,
     result: Math.max(least, reduced),
     unit: '%',
   };
@@ -131,11 +147,53 @@ export function hordeThreat(zombies: ZombieTierId): Worked {
  * that much harder by day (damageAt). At night it is reduced by 10%
  * (COMBAT_RULES.night.fightMultiplier), rounded.
  */
-export function fightScore(human: Fighter, turn: number): Worked {
+export function fightScore(human: Fighter, turn: number, foe?: Foe): Worked {
   const base = baseFightScore(human, turn);
   const dark =
     isNight(turn) && traitMod(human, 'noNightFightPenalty') === 0 ? nightAdjusted(base) : base;
-  return sickAdjusted(human, turn, traitAdjusted(human, turn, dark));
+  return foeAdjusted(human, turn, foe, sickAdjusted(human, turn, traitAdjusted(human, turn, dark)));
+}
+
+/**
+ * What the horde itself does to a fight score (HORDE_TRAIT_RULES): armour
+ * makes bare hands useless and weak weapons half as good, night stalkers
+ * add to the dark's penalty, runners wrong-foot a base's defenders, and
+ * weather-bound dead hit harder in a heat wave.
+ */
+function foeAdjusted(human: Fighter, turn: number, foe: Foe | undefined, score: Worked): Worked {
+  if (!foe || foe.traits.length === 0) return score;
+  const r = HORDE_TRAIT_RULES;
+  let result = score.result;
+  const notes: string[] = [];
+  if (hasTrait(foe, 'armoured')) {
+    const weapon = equippedWeapon(human);
+    const def = weapon ? itemDef(weapon.item) : null;
+    if (!weapon) {
+      result = 0;
+      notes.push('armour: bare hands do nothing');
+    } else if (def?.category === 'weapon' && def.damage < r.armoured.damageThreshold) {
+      result = Math.round(result * r.armoured.weakMultiplier);
+      notes.push(`armour: × ${r.armoured.weakMultiplier} for a weak weapon`);
+    }
+  }
+  if (hasTrait(foe, 'nightStalkers') && isNight(turn)) {
+    result = Math.round(result * r.nightStalkers.fightMultiplier);
+    notes.push(`night stalkers: × ${r.nightStalkers.fightMultiplier}`);
+  }
+  if (hasTrait(foe, 'runners') && foe.base) {
+    result = Math.round(result * r.runners.baseFightMultiplier);
+    notes.push(`runners: × ${r.runners.baseFightMultiplier}`);
+  }
+  if (hasTrait(foe, 'weatherBound') && foe.weather === 'heatWave') {
+    result = Math.round(result * r.weatherBound.heatFightMultiplier);
+    notes.push(`heat: × ${r.weatherBound.heatFightMultiplier}`);
+  }
+  if (notes.length === 0) return score;
+  return {
+    formula: `(${score.formula}) against this horde`,
+    working: `${score.working}, ${notes.join(', ')}`,
+    result,
+  };
 }
 
 /**
@@ -225,8 +283,8 @@ function baseFightScore(human: Fighter, turn: number): Worked {
 }
 
 /** The group's total fight score: everyone's fight score added up. */
-export function partyFightScore(party: readonly Member[], turn: number): Worked {
-  const scores = party.map((h) => fightScore(h, turn).result);
+export function partyFightScore(party: readonly Member[], turn: number, foe?: Foe): Worked {
+  const scores = party.map((h) => fightScore(h, turn, foe).result);
   const team = teamwork(party).result;
   return {
     formula: 'sum of everyone’s fight score + teamwork',
@@ -245,7 +303,7 @@ function fleeTotal(human: Fighter): number {
  * Athletics, plus teamwork and luck. The group escapes if a d100
  * roll comes up lower. At night it is higher by COMBAT_RULES.night.fleeBonus.
  */
-export function fleeTarget(party: readonly Member[], turn: number): Worked {
+export function fleeTarget(party: readonly Member[], turn: number, foe?: Foe): Worked {
   // Reckless and Cautious change what each survivor brings to a flee.
   const totals = party.map((h) => fleeTotal(h) + traitMod(h, 'fleeFlat'));
   const team = teamwork(party).result;
@@ -254,10 +312,17 @@ export function fleeTarget(party: readonly Member[], turn: number): Worked {
   const avg =
     totals.length > 1 ? `(${totals.join(' + ')}) ÷ ${totals.length}` : `${totals[0] ?? 0}`;
   const night = isNight(turn) ? COMBAT_RULES.night.fleeBonus : 0;
+  // Runners are hard to outrun; weather-bound dead are slowed by rain.
+  const hordeShift =
+    (hasTrait(foe, 'runners') ? -HORDE_TRAIT_RULES.runners.fleeTarget : 0) +
+    (hasTrait(foe, 'weatherBound') && foe?.weather === 'rain'
+      ? HORDE_TRAIT_RULES.weatherBound.rainFlee
+      : 0);
+  const shiftText = hordeShift > 0 ? ` + ${hordeShift}` : hordeShift < 0 ? ` − ${-hordeShift}` : '';
   return {
-    formula: `average of ${names.join(' + ')}, + teamwork + luck${night ? ' + dark' : ''}`,
-    working: `${avg} + ${team} + ${luck}${night ? ` + ${night}` : ''}`,
-    result: round1(average(totals) + team + luck + night),
+    formula: `average of ${names.join(' + ')}, + teamwork + luck${night ? ' + dark' : ''}${hordeShift ? ' ± this horde' : ''}`,
+    working: `${avg} + ${team} + ${luck}${night ? ` + ${night}` : ''}${shiftText}`,
+    result: round1(average(totals) + team + luck + night + hordeShift),
   };
 }
 
@@ -268,13 +333,15 @@ export function fleeTarget(party: readonly Member[], turn: number): Worked {
  */
 export function dodgeTarget(
   human: Pick<Human, 'attributes' | 'trainedSkills' | 'traits' | 'inventory'>,
+  foe?: Foe,
 ): Worked {
   const dodge = skillValue(human, COMBAT_RULES.dodgeSkill);
   const luck = effectiveLuck(human);
+  const swarm = hasTrait(foe, 'swarmers') ? HORDE_TRAIT_RULES.swarmers.dodgePenalty : 0;
   return {
-    formula: `${SKILLS[COMBAT_RULES.dodgeSkill].name} + ${ATTRIBUTES[COMBAT_RULES.luckAttribute].name}`,
-    working: `${dodge} + ${luck}`,
-    result: dodge + luck,
+    formula: `${SKILLS[COMBAT_RULES.dodgeSkill].name} + ${ATTRIBUTES[COMBAT_RULES.luckAttribute].name}${swarm ? ' − swarm' : ''}`,
+    working: `${dodge} + ${luck}${swarm ? ` − ${swarm}` : ''}`,
+    result: Math.max(0, dodge + luck - swarm),
   };
 }
 

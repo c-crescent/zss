@@ -1,4 +1,10 @@
-import { COMBAT_RULES, INFECTION_RULES, INFECTION_SITES, type InfectionSite } from '@/content';
+import {
+  COMBAT_RULES,
+  HORDE_TRAIT_RULES,
+  INFECTION_RULES,
+  INFECTION_SITES,
+  type InfectionSite,
+} from '@/content';
 import { skillValue, traitMod, withPercent, type Human } from '../humans';
 import { addLog } from '../log';
 import { createRng } from '../rng';
@@ -23,6 +29,8 @@ export interface Wound {
   damage: number;
   /** True if they fought bare-handed: up close, so likelier. */
   closeQuarters?: boolean;
+  /** True if the horde carried plague: bites 50% more likely (HORDE_TRAIT_RULES.plague). */
+  plague?: boolean;
   /** Where it happened, if at a location (for the log). */
   locationId?: string;
 }
@@ -42,7 +50,8 @@ export function biteChance(human: Human, wound: Wound): number {
     (wound.closeQuarters && traitMod(human, 'ignoreCloseQuarters') === 0 ? r.closeQuarters : 0) -
     Math.floor(skillValue(human, 'endurance') / r.enduranceDivisor) +
     traitMod(human, 'biteChance'); // Strong and Weak Immune
-  return Math.min(r.maxChance, Math.max(r.minChance, Math.floor(raw)));
+  const scaled = wound.plague ? raw * HORDE_TRAIT_RULES.plague.biteMultiplier : raw;
+  return Math.min(r.maxChance, Math.max(r.minChance, Math.floor(scaled)));
 }
 
 /** Incubation in turns for a bite on `site`, from a base roll and the survivor's Endurance. */

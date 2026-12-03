@@ -13,7 +13,7 @@ changes.
   keeping only locations a mission is still visiting (`refreshLocationsWeekly`
   in `src/sim/locations/daily.ts`). Each location has public details (name,
   distance 1–5 turns, item categories) and `hidden` details (zombie tier,
-  items, maybe an NPC, and the "Signs of other survivors" line) that the UI
+  items, maybe an NPC, horde traits (see [encounters.md](encounters.md)), and the "Signs of other survivors" line) that the UI
   only shows once
   `scouted`, which happens when the scouts get back to base (not when they
   finish scouting). Scouted locations show "(Scouted)" in `text-success`, or

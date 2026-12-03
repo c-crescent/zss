@@ -29,6 +29,7 @@ export const AVERAGE: BotConfig = {
   avoidTier: 99,
   economy: false,
   planAttacks: false,
+  avoidTraits: [],
 };
 
 export const averageBot = makeBot(AVERAGE);

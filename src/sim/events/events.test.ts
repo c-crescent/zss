@@ -43,7 +43,9 @@ describe('event schedule', () => {
           hordeStart + p * PERIOD,
           hordeStart + (p + 1) * PERIOD - 1,
         );
-        expect(hordes.filter((e) => e.kind === 'horde')).toHaveLength(1);
+        expect(
+          hordes.filter((e) => e.kind === 'horde' && (e.wave?.number ?? 1) === 1),
+        ).toHaveLength(1);
       }
       expect(eventsBetween(seed, 0, hordeStart - 1).some((e) => e.kind === 'horde')).toBe(false);
     }
@@ -54,7 +56,10 @@ describe('event schedule', () => {
       const events = year(seed);
       const caravans = events.filter((e) => e.kind === 'caravan');
       const hordes = events.filter((e) => e.kind === 'horde');
-      for (const attack of events.filter((e) => e.kind !== 'caravan')) {
+      // A siege's later waves follow its first; only the first is placed clear of a caravan.
+      for (const attack of events.filter(
+        (e) => e.kind !== 'caravan' && (e.wave?.number ?? 1) === 1,
+      )) {
         for (const c of caravans) {
           const clear =
             attack.turn < c.turn - SPACING || attack.turn > (c.leavesAtTurn ?? c.turn) + SPACING;
@@ -85,6 +90,7 @@ describe('event schedule', () => {
       for (const e of year(seed)) {
         expect(e.turn).toBeGreaterThan(0);
         if (e.kind === 'caravan') continue;
+        if (e.wave) continue; // a siege's waves split a stronger total
         const { min, max } = attackStrengthRange(e.kind, e.turn);
         expect(e.strength).toBeGreaterThanOrEqual(min);
         expect(e.strength).toBeLessThanOrEqual(max);

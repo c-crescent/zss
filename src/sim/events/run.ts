@@ -2,6 +2,7 @@ import {
   EVENT_KINDS,
   EVENT_RULES,
   FINDABLE_ITEM_IDS,
+  HORDE_TRAIT_RULES,
   ITEM_CATEGORY_IDS,
   ITEMS,
   type FacilityId,
@@ -18,7 +19,7 @@ import {
 } from '../humans';
 import { staticDefenceMax } from '../base';
 import { removeDead, turnsSurvived } from '../deaths';
-import { fightScore } from '../encounters';
+import { fightScore, hasTrait, traitNames, type Foe } from '../encounters';
 import { itemFindWeight } from '../findWeight';
 import { rollBite } from '../infection';
 import { humansAtBase } from '../transfer';
@@ -64,7 +65,9 @@ export function upcomingEvents(
 ): ScheduledEvent[] {
   if (!canSeeEventsComing(state)) return [];
   const now = state.turnsElapsed;
-  return eventsBetween(state.seed, now + 1, now + watchtowerRange(state));
+  return eventsBetween(state.seed, now + 1, now + watchtowerRange(state)).filter(
+    (e) => !e.traits?.includes('lurkers'), // they come with no warning
+  );
 }
 
 /** How many turns ahead the watchtower sees now (EVENT_RULES.warning.turnsAhead; half in rain). */
@@ -137,9 +140,13 @@ export function runEvents(draft: GameState): void {
     const horizon = now + watchtowerRange(draft);
     const from = Math.max(now, draft.warnedUntilTurn) + 1;
     for (const event of eventsBetween(draft.seed, from, horizon)) {
+      if (event.traits?.includes('lurkers')) continue; // unseen
       const { name } = EVENT_KINDS[event.kind];
       const hours = (event.turn - now) * HOURS_PER_TURN;
-      log(`From the watchtower: ${name.toLowerCase()} in ${hours} hours.`, 'warn');
+      log(
+        `From the watchtower: ${name.toLowerCase()}${describeAttack(event)} in ${hours} hours.`,
+        'warn',
+      );
     }
     draft.warnedUntilTurn = Math.max(draft.warnedUntilTurn, horizon);
   }
@@ -162,8 +169,13 @@ export function runEvents(draft: GameState): void {
  * only wears down the Static Defence and moves on, harming nobody.
  */
 function attack(draft: GameState, event: ScheduledEvent): void {
-  const strength = event.strength ?? 0;
-  const who = event.kind === 'horde' ? 'A horde' : 'Raiders';
+  const foe: Foe = {
+    traits: event.traits ?? [],
+    weather: draft.weather.current?.kind ?? null,
+    base: true,
+  };
+  const strength = attackStrength(event, foe);
+  const who = `${event.kind === 'horde' ? 'A horde' : 'Raiders'}${describeAttack(event)}`;
   const log = (message: string, tone: 'warn' | 'danger') =>
     addLog(draft, { turn: draft.turnsElapsed, tone, message });
 
@@ -172,8 +184,14 @@ function attack(draft: GameState, event: ScheduledEvent): void {
     baseFalls(draft, event, `${who} found the base undefended and took it. The base has fallen.`);
     return;
   }
-  const own = Math.min(draft.base.staticDefence, strength);
-  draft.base.staticDefence -= own;
+  // The wall: brutes tear it down faster, swarmers climb over part of it.
+  const wallLoss = hasTrait(foe, 'brutes') ? HORDE_TRAIT_RULES.brutes.baseWallLoss : 1;
+  const wallShare = hasTrait(foe, 'swarmers') ? HORDE_TRAIT_RULES.swarmers.baseWallShare : 1;
+  const own = Math.min(
+    Math.floor(draft.base.staticDefence / wallLoss),
+    Math.floor(strength * wallShare),
+  );
+  draft.base.staticDefence -= Math.min(draft.base.staticDefence, Math.ceil(own * wallLoss));
   if (defenders.length === 0) {
     log(
       `${who} hit the empty base (strength ${strength}). The Static Defence took ${own}; finding nobody home, it moved on.` +
@@ -183,7 +201,7 @@ function attack(draft: GameState, event: ScheduledEvent): void {
     return;
   }
   const fought = Math.min(
-    defenders.reduce((sum, h) => sum + fightScore(h, draft.turnsElapsed).result, 0),
+    defenders.reduce((sum, h) => sum + fightScore(h, draft.turnsElapsed, foe).result, 0),
     strength - own,
   );
   let left = strength - own - fought;
@@ -200,14 +218,15 @@ function attack(draft: GameState, event: ScheduledEvent): void {
 
   // What gets past the fight scores lands on each defender: an armed one's
   // weapon takes it as wear, an unarmed one's own health takes it.
+  const wear = hasTrait(foe, 'brutes') ? HORDE_TRAIT_RULES.brutes.wearMultiplier : 1; // durability a point costs
   const armed = defenders.filter((h) => equippedWeapon(h));
   const unarmed = defenders.filter((h) => !equippedWeapon(h));
   const takers = [
     ...armed.map((h) => ({
-      left: () => equippedWeapon(h)?.durability ?? 0,
+      left: () => Math.floor((equippedWeapon(h)?.durability ?? 0) / wear),
       hit: () => {
         const weapon = equippedWeapon(h);
-        if (weapon) weapon.durability = (weapon.durability ?? 0) - 1;
+        if (weapon) weapon.durability = (weapon.durability ?? 0) - wear;
       },
     })),
     // Bare hands never take them below 1 health, unless they're already at
@@ -224,14 +243,14 @@ function attack(draft: GameState, event: ScheduledEvent): void {
   const capacity = takers.reduce((sum, t) => sum + t.left(), 0);
   if (left <= capacity) {
     // Spread it evenly, one point at a time, over whatever can still take some.
-    let wear = 0;
+    let weaponHits = 0;
     let wounds = 0;
     while (left > 0) {
       for (const [i, t] of takers.entries()) {
         if (left === 0 || t.left() <= 0) continue;
         t.hit();
         left -= 1;
-        if (i < armed.length) wear += 1;
+        if (i < armed.length) weaponHits += 1;
         else wounds += 1;
       }
     }
@@ -245,11 +264,12 @@ function attack(draft: GameState, event: ScheduledEvent): void {
         rollBite(draft, h, {
           threat: strength,
           damage: (healthBefore.get(h.id) ?? 0) - h.stats.health,
+          ...(hasTrait(foe, 'plague') ? { plague: true } : {}),
         });
       }
     }
     const harm = [
-      ...(wear > 0 ? [`their weapons ${wear} wear`] : []),
+      ...(weaponHits > 0 ? [`their weapons ${weaponHits * wear} wear`] : []),
       ...(wounds > 0 ? [`the unarmed ${wounds} health (+1 trauma each)`] : []),
     ];
     log(
@@ -267,6 +287,35 @@ function attack(draft: GameState, event: ScheduledEvent): void {
     event,
     `${who} attacked the base (strength ${strength}) and broke through. The base has fallen.`,
   );
+}
+
+/**
+ * An attack's strength once its horde's traits have had their say: screamers
+ * bring more, and weather-bound dead are weaker in rain and stronger in heat.
+ * (A siege's waves already split their total, see schedule.ts.) Raids are people.
+ */
+function attackStrength(event: ScheduledEvent, foe: Foe): number {
+  const base = event.strength ?? 0;
+  if (event.kind !== 'horde') return base;
+  let strength = base;
+  if (hasTrait(foe, 'screamers')) {
+    strength *= HORDE_TRAIT_RULES.screamers.baseStrengthMultiplier;
+  }
+  if (hasTrait(foe, 'weatherBound')) {
+    const w = HORDE_TRAIT_RULES.weatherBound;
+    if (foe.weather === 'rain') strength *= w.rainStrengthMultiplier;
+    if (foe.weather === 'heatWave') strength *= w.heatStrengthMultiplier;
+  }
+  return Math.round(strength);
+}
+
+/** " (runners and armoured, wave 2 of 3)" for an attack's log line, or nothing for a plain one. */
+export function describeAttack(event: ScheduledEvent): string {
+  const parts = [
+    ...(event.traits?.length ? [traitNames(event.traits)] : []),
+    ...(event.wave ? [`wave ${event.wave.number} of ${event.wave.of}`] : []),
+  ];
+  return parts.length ? ` (${parts.join(', ')})` : '';
 }
 
 /** The base falls: everyone is lost, wherever they are, and the run is over. */

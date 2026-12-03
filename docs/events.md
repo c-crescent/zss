@@ -53,6 +53,20 @@ changes.
   far it has warned, so a range that shrinks and grows back neither repeats
   nor skips a warning). (Tests that play many turns give the base a huge `staticDefence`
   so an attack can't end the run mid-test.)
+  **Horde traits at the base** (see [encounters.md](encounters.md)): each horde attack rolls 0 to 2
+  traits (60%, then 30% for a second; stream `hordeTraits/base/turn<n>`, never moving the turn or
+  strength) that are part of the schedule (`ScheduledEvent.traits`). The Watchtower's list and
+  warning show them (`HordeTraitChips`, "From the watchtower: horde attack (runners) in 18
+  hours"). At the base: Runners make each defender's fight score ×0.85; Brutes make the Static
+  Defence lose 1.5 points for each it absorbs and weapons lose 2 durability a point; Screamers make
+  the attack ×1.25 as strong; Plague carriers make bites 50% likelier; Night
+  stalkers cost defenders ×0.9 more at night; Armoured makes bare-handed defenders count for
+  nothing and weak weapons half; Swarmers let a quarter of the attack past the Static Defence;
+  Weather-bound attacks are ×0.85 in rain and ×1.1 in a heat wave (and ×0.9 defenders' score in
+  heat); **Lurkers** are never shown by the Watchtower (no list entry, no warning); and **Siege**
+  (base only) splits the attack into 2 or 3 waves on consecutive turns (`ScheduledEvent.wave`) that
+  total 1.2× one attack, so the player can repair between waves; raids keep clear of the whole
+  siege (`nearHorde`). `SAVE_VERSION` 84.
   **Escalating difficulty** (`attackStrengthRange`, `schedule.ts`): both
   ends of a horde's strength range grow by `EVENT_RULES.horde.growthPerWeek`
   (100) for every full week since the run began; a raid's by

@@ -63,12 +63,14 @@ function arrived(
   const game = { ...withoutTraits(newGame(seed)), turnsElapsed: startTurn };
   const first = game.locations[0];
   if (!first) throw new Error('no location');
+  const plainHidden = { ...first.hidden }; // no horde traits: plain numbers
+  delete plainHidden.traits;
   const location: Location = {
     ...first,
     distance: 1,
     scouted: false,
     hidden: {
-      ...first.hidden,
+      ...plainHidden,
       zombies,
       items: addItem(addItem([], 'cookbook', 5), 'bandages', 3),
       npc: null,

@@ -1,4 +1,5 @@
-import { EVENT_RULES, type EventKindId } from '@/content';
+import { EVENT_RULES, HORDE_TRAIT_RULES, type EventKindId, type HordeTraitId } from '@/content';
+import { rollHordeTraits } from '../encounters/horde';
 import { createRng } from '../rng';
 import { deriveSeed, STREAMS } from '../seed';
 import { DAYS_PER_WEEK, TURNS_PER_DAY } from '../time';
@@ -38,6 +39,10 @@ export interface ScheduledEvent {
   strength?: number;
   /** Caravans: the turn it leaves. */
   leavesAtTurn?: number;
+  /** Horde attacks: what sets this horde apart (HORDE_TRAITS). Missing for none, and for raids. */
+  traits?: HordeTraitId[];
+  /** A siege comes in waves, a turn apart: which one this is (from 1) and how many there are. */
+  wave?: { number: number; of: number };
 }
 
 const PERIOD = EVENT_RULES.periodDays * TURNS_PER_DAY;
@@ -116,7 +121,33 @@ function hordeOf(seed: string, period: number): ScheduledEvent | null {
   if (options.length === 0) return null;
   const turn = rng.pick(options);
   const { min, max } = attackStrengthRange('horde', turn);
-  return { kind: 'horde', turn, strength: rng.int(min, max) };
+  const strength = rng.int(min, max);
+  // Traits come from their own stream, so the turn and strength above are as they were.
+  const traits = rollHordeTraits(
+    createRng(deriveSeed(seed, `${STREAMS.hordeTraits}/base/turn${turn}`)),
+    HORDE_TRAIT_RULES.chance.base,
+    true,
+  );
+  return { kind: 'horde', turn, strength, ...(traits.length > 0 ? { traits } : {}) };
+}
+
+/**
+ * A horde attack as it reaches the base: a siege is two or three waves, one
+ * turn apart, that together are a little stronger than a single attack
+ * (HORDE_TRAIT_RULES.siege); anything else is one attack.
+ */
+function wavesOf(seed: string, horde: ScheduledEvent): ScheduledEvent[] {
+  if (!horde.traits?.includes('siege')) return [horde];
+  const { waves, totalMultiplier } = HORDE_TRAIT_RULES.siege;
+  const rng = createRng(deriveSeed(seed, `${STREAMS.hordeTraits}/siege/turn${horde.turn}`));
+  const count = rng.int(waves.min, waves.max);
+  const total = Math.round((horde.strength ?? 0) * totalMultiplier);
+  return Array.from({ length: count }, (_, i) => ({
+    ...horde,
+    turn: horde.turn + i,
+    strength: Math.floor(total / count) + (i === count - 1 ? total % count : 0),
+    wave: { number: i + 1, of: count },
+  }));
 }
 
 /** Whether `turn` is within the spacing of a horde attack. */
@@ -125,7 +156,9 @@ function nearHorde(seed: string, turn: number): boolean {
   for (const p of [period - 1, period, period + 1]) {
     if (p < 0) continue;
     const h = hordeOf(seed, p);
-    if (h && Math.abs(turn - h.turn) <= SPACING) return true;
+    // A siege runs on for a few turns, and the raid keeps its distance from all of it.
+    const span = h?.traits?.includes('siege') ? HORDE_TRAIT_RULES.siege.waves.max - 1 : 0;
+    if (h && turn >= h.turn - SPACING && turn <= h.turn + span + SPACING) return true;
   }
   return false;
 }
@@ -169,9 +202,10 @@ export function eventsBetween(seed: string, from: number, to: number): Scheduled
     if (p < 0) continue;
     events.push(caravanOf(seed, p));
   }
-  for (let p = Math.max(0, hordePeriodOf(from)); p <= hordePeriodOf(to); p++) {
+  // A siege's later waves can land in the next period's first turns, so look back a little.
+  for (let p = Math.max(0, hordePeriodOf(from - 2)); p <= hordePeriodOf(to); p++) {
     const horde = hordeOf(seed, p);
-    if (horde) events.push(horde);
+    if (horde) events.push(...wavesOf(seed, horde));
   }
   const firstDay = Math.floor(from / TURNS_PER_DAY) + 1;
   const lastDay = Math.floor(to / TURNS_PER_DAY) + 1;

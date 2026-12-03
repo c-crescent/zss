@@ -5,6 +5,7 @@ import {
   fleeTarget,
   isNight,
   partyTooHeavy,
+  foeAt,
   fullName,
   partyFightScore,
   teamwork,
@@ -12,6 +13,7 @@ import {
   type Tactic,
 } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
+import { HordeTraitChips } from '../locations/HordeTraitChips';
 import { Tip } from '../Tip';
 
 const TACTICS: { id: Tactic; label: string; help: string }[] = [
@@ -31,13 +33,15 @@ const TACTICS: { id: Tactic; label: string; help: string }[] = [
 export function EncounterSection({ visit }: { visit: ActiveVisit }) {
   const tactics = useGameStore((s) => s.tactics);
   const setTactic = useGameStore((s) => s.setTactic);
-  const turn = useGameStore((s) => s.game.turnsElapsed);
+  const game = useGameStore((s) => s.game);
+  const turn = game.turnsElapsed;
   const { encounter } = visit.mission;
   if (!encounter) return null;
 
   const tactic = tactics[visit.mission.id] ?? 'fight';
-  const fight = partyFightScore(visit.party, turn);
-  const flee = fleeTarget(visit.party, turn);
+  const foe = foeAt(game, visit.location);
+  const fight = partyFightScore(visit.party, turn, foe);
+  const flee = fleeTarget(visit.party, turn, foe);
   const tooHeavy = partyTooHeavy(visit.party);
   const left = Math.max(0, encounter.threat - fight.result);
 
@@ -48,6 +52,7 @@ export function EncounterSection({ visit }: { visit: ActiveVisit }) {
       data-testid="encounter"
     >
       <h3 className="font-semibold text-danger">The horde is alerted! Looting has stopped.</h3>
+      <HordeTraitChips traits={foe.traits} />
       {isNight(turn) && (
         <p className="mt-1 text-xs text-muted" data-testid="night-note">
           Dark: fighting is {Math.round((1 - COMBAT_RULES.night.fightMultiplier) * 100)}% weaker,
@@ -65,7 +70,7 @@ export function EncounterSection({ visit }: { visit: ActiveVisit }) {
           content={
             <ul className="space-y-0.5 tabular-nums">
               {visit.party.map((h) => {
-                const s = fightScore(h, turn);
+                const s = fightScore(h, turn, foe);
                 return (
                   <li key={h.id}>
                     {h.info.firstName}: {s.formula} = {s.working} = {s.result}

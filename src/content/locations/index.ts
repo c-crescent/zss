@@ -1,3 +1,4 @@
+export * from './hordeTraits';
 export * from './locationTypes';
 export * from './npcs';
 export * from './placeNames';

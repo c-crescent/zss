@@ -1,4 +1,4 @@
-import type { CacheId, LocationTypeId, NpcAttitudeId, ZombieTierId } from '@/content';
+import type { CacheId, HordeTraitId, LocationTypeId, NpcAttitudeId, ZombieTierId } from '@/content';
 import type { Human, InventoryStack } from '../humans';
 
 /** Stable id of a generated location within a run, e.g. "w2-3" (week 2, slot 3). */
@@ -31,6 +31,8 @@ export interface Location {
   scouted: boolean;
   hidden: {
     zombies: ZombieTierId;
+    /** What sets this horde apart (see HORDE_TRAITS); missing or empty for none. Cleared with the horde. */
+    traits?: HordeTraitId[];
     /** Items actually there. */
     items: InventoryStack[];
     /** Another survivor found here, if any. */

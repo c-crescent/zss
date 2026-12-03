@@ -10,6 +10,15 @@ export {
   partyFightScore,
   teamwork,
 } from './chances';
+export {
+  foeAt,
+  hasTrait,
+  rollHordeTraits,
+  traitChanceFor,
+  traitNames,
+  traitsOf,
+  type Foe,
+} from './horde';
 export { resolveEncounters, type Tactic, type Tactics } from './combat';
 export {
   canLeave,

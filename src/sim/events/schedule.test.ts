@@ -104,7 +104,7 @@ describe('eventsBetween', () => {
   it('starts the horde cycle on day 8: none in week 1, then one in each two-week window', () => {
     const start = (EVENT_RULES.horde.startDay - 1) * TURNS_PER_DAY;
     for (const seed of SEEDS) {
-      const hordes = yearOf(seed).filter((e) => e.kind === 'horde');
+      const hordes = yearOf(seed).filter((e) => e.kind === 'horde' && (e.wave?.number ?? 1) === 1);
       expect(hordes[0]?.turn).toBeGreaterThanOrEqual(start);
       expect(hordes[0]?.turn).toBeLessThan(start + PERIOD);
       hordes.forEach((h, i) => {
@@ -223,7 +223,7 @@ describe('escalating attacks', () => {
   it('is applied to scheduled attacks without moving them', () => {
     for (const seed of SEEDS) {
       for (const e of yearOf(seed)) {
-        if (e.kind === 'caravan') continue;
+        if (e.kind === 'caravan' || e.wave) continue; // a siege's waves split a stronger total
         const { min, max } = attackStrengthRange(e.kind, e.turn);
         expect(e.strength).toBeGreaterThanOrEqual(min);
         expect(e.strength).toBeLessThanOrEqual(max);
@@ -255,7 +255,7 @@ describe('raid spacing', () => {
     for (const seed of SEEDS) {
       const all = yearOf(seed);
       for (const raid of all.filter((e) => e.kind === 'raid')) {
-        for (const e of all.filter((x) => x.kind !== 'raid')) {
+        for (const e of all.filter((x) => x.kind !== 'raid' && (x.wave?.number ?? 1) === 1)) {
           const end = e.leavesAtTurn ?? e.turn;
           expect(raid.turn < e.turn - spacing || raid.turn > end + spacing).toBe(true);
         }

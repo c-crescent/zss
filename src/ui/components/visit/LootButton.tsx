@@ -4,6 +4,7 @@ import {
   alertChance,
   canLoot,
   canLootAll,
+  foeAt,
   maxReceivable,
   visitIsQuiet,
   type ActiveVisit,
@@ -41,7 +42,12 @@ export function LootButton({ visit, stack, stackIndex }: LootButtonProps) {
   const locationId = visit.location.id;
   const firstAble = visit.party.find((h) => maxReceivable(h, stack) > 0)?.id ?? null;
   const chosen = humanId ?? firstAble;
-  const alert = alertChance(visit.location.hidden.zombies, visit.party, turn);
+  const alert = alertChance(
+    visit.location.hidden.zombies,
+    visit.party,
+    turn,
+    foeAt(game, visit.location),
+  );
   const quantity = stack.quantity > 1 ? amount : 1;
 
   if (visit.mission.encounter) {

@@ -15,6 +15,7 @@ import { planReturn } from '../missions';
 import { createRng } from '../rng';
 import type { GameState } from '../state';
 import { alertChance, hordeThreat } from './chances';
+import { foeAt } from './horde';
 import { activeVisitAt } from './party';
 import { gameOverBlock } from '../gameOver';
 import { recordLooted } from '../uniques';
@@ -73,7 +74,12 @@ export function lootStack(
   const visit = activeVisitAt(state, locationId);
   if (!visit) return { state, alerted: false };
 
-  const chance = alertChance(visit.location.hidden.zombies, visit.party, state.turnsElapsed).result;
+  const chance = alertChance(
+    visit.location.hidden.zombies,
+    visit.party,
+    state.turnsElapsed,
+    foeAt(state, visit.location),
+  ).result;
   const rng = createRng(state.rng);
   const roll = rng.int(1, COMBAT_RULES.dieSides);
   const alerted = roll <= chance;
@@ -112,7 +118,14 @@ export function lootStack(
 export function visitIsQuiet(state: GameState, locationId: string): boolean {
   const visit = activeVisitAt(state, locationId);
   if (!visit || visit.mission.encounter) return false;
-  return alertChance(visit.location.hidden.zombies, visit.party, state.turnsElapsed).result === 0;
+  return (
+    alertChance(
+      visit.location.hidden.zombies,
+      visit.party,
+      state.turnsElapsed,
+      foeAt(state, visit.location),
+    ).result === 0
+  );
 }
 
 /**

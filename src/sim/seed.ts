@@ -99,4 +99,6 @@ export const STREAMS = {
   infection: 'infection',
   /** Green Thumb's extra vegetable: one sub-stream per turn, `garden/turn12` (never the turns stream). */
   garden: 'garden',
+  /** Horde traits: `hordeTraits/loc/w2-3` for a location's horde, `hordeTraits/base/turn40` for an attack (never the turns stream). */
+  hordeTraits: 'hordeTraits',
 } as const;
