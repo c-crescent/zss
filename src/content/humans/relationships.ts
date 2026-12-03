@@ -48,3 +48,32 @@ export const RELATIONSHIP_TIERS = [
   { name: 'Close Friend', min: 61, max: 80, teamwork: 3 },
   { name: 'Partners', min: 81, max: 100, teamwork: 4 },
 ] as const satisfies readonly RelationshipTier[];
+
+/** What a loss costs one survivor, in trauma and stress. */
+export interface GriefFelt {
+  trauma: number;
+  stress: number;
+}
+
+/**
+ * GRIEF: what survivors feel when someone they were close to is lost (dies,
+ * turns and is exiled, or is put down). Keys are relationship tier names
+ * (RELATIONSHIP_TIERS); a tier not listed is unmoved. Rules in src/sim/grief.ts.
+ */
+export const GRIEF_RULES = {
+  /** Any death, and turning (exile). Putting someone down has its own amounts (INFECTION_RULES.putDown). */
+  loss: {
+    Friend: { trauma: 1, stress: 1 },
+    'Close Friend': { trauma: 2, stress: 1 },
+    Partners: { trauma: 2, stress: 1 },
+  },
+  /**
+   * Those somewhere else when it happens (on another mission, or at the base
+   * while it happened out there) feel this share of it, rounded down; the
+   * news reaches them straight away.
+   */
+  awayShare: 0.5,
+} as const satisfies {
+  loss: Record<string, GriefFelt>;
+  awayShare: number;
+};

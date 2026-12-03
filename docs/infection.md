@@ -339,9 +339,9 @@ mission, with the group present).
 
 - Instant. The survivor dies with the cause **"Put down after a bite"**; their
   items stay where they fell, as for any death.
-- Everyone at the same place with a **Friend or better** bond takes +1
-  trauma (+2 for **Close Friend** or **Partners**). It's one less than an exile
-  would cost them (below), and never any harm beyond that.
+- Everyone with a **Friend or better** bond takes +1 trauma (+2 for **Close
+  Friend** or **Partners**), no stress; those elsewhere half, rounded down
+  (general grief, `src/sim/grief.ts`; see [humans.md](humans.md)).
 - It gives up the survivor's remaining time and any chance to cut or medicate
   them. The Run Summary counts it as its own cause.
 
@@ -371,14 +371,13 @@ happens and are not seen again:
    exiled from {place}." (`danger`).
 2. Nothing else happens: no damage, no bites, no effect on the Static Defence.
    There are no chain infections.
-3. **Grief and fear** to everyone at the same place (the base, or the
-   mission's party), worked out before the survivor is removed (these are also
-   the only place relationships feed this system):
-   - **Friend, Close Friend or Partner:** +1 trauma and +1 stress; **Close Friend or
-     Partners** +2 trauma instead.
-   - Everyone else: no change.
-     Numbers are small on purpose: trauma maxes at 4 or 5, stress at 4 to 7.
-4. A survivor alone on a visit just goes; nobody grieves.
+3. **Grief**, the same as for any death (`GRIEF_RULES.loss`, applied in
+   `removeSurvivor`; see Grief in [humans.md](humans.md)): **Friend** +1
+   trauma and +1 stress, **Close Friend or Partners** +2 trauma and +1
+   stress; those elsewhere half, rounded down. Everyone else: no change.
+   Numbers are small on purpose: trauma maxes at 4 or 5, stress at 4 to 7.
+   `advanceInfections` runs after `removeDead`, so grief from an exile can't
+   kill anyone until the next turn.
 
 ## Deaths, game over and the Run Summary
 

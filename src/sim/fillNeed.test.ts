@@ -47,7 +47,8 @@ describe('fillNeed', () => {
     const game = setup([{ item: 'cannedBeans', quantity: 50 }], { hunger: 0 });
     const after = fillNeed(game, 'h1', 'hunger');
     const max = statMax(h1(after), 'hunger');
-    expect(h1(after).stats.hunger).toBe(max);
+    // Full, or short by less than half a can (the next one would mostly go to waste).
+    expect(max - h1(after).stats.hunger).toBeLessThan(ITEMS.cannedBeans.restores.hunger / 2);
     const left = h1(after).inventory[0]?.quantity ?? 0;
     expect(left).toBeLessThan(50);
 
@@ -61,9 +62,50 @@ describe('fillNeed', () => {
   it('drinks for thirst, using base supplies at the base', () => {
     const game = setup([], { thirst: 0 }, [{ item: 'waterBottle', quantity: 20 }]);
     const after = fillNeed(game, 'h1', 'thirst');
-    expect(h1(after).stats.thirst).toBe(statMax(h1(after), 'thirst'));
+    const short = statMax(h1(after), 'thirst') - h1(after).stats.thirst;
+    expect(short).toBeLessThan(ITEMS.waterBottle.restores.thirst / 2);
     expect(after.baseInventory[0]?.quantity ?? 0).toBeLessThan(20);
     expect(ITEMS.waterBottle.restores.thirst).toBeGreaterThan(0);
+  });
+
+  it('drinks before eating salad for thirst, and skips a drink mostly lost to the cap', () => {
+    const max = statMax(h1(newGame('FILL')), 'thirst');
+    const game = setup(
+      [
+        { item: 'lettuce', quantity: 1, expiresAtTurn: 28 },
+        { item: 'rainwater', quantity: 1, expiresAtTurn: 56 },
+      ],
+      { thirst: max - 42 },
+    );
+    const after = fillNeed(game, 'h1', 'thirst');
+    // Rainwater (40) first; the lettuce (10) would be 8 over: left alone.
+    expect(h1(after).stats.thirst).toBe(max - 2);
+    expect(h1(after).inventory).toEqual([{ item: 'lettuce', quantity: 1, expiresAtTurn: 28 }]);
+  });
+
+  it('does not open a second water bottle for the last few points', () => {
+    const max = statMax(h1(newGame('FILL')), 'thirst');
+    const game = setup([{ item: 'waterBottle', quantity: 5 }], { thirst: max - 56 });
+    const after = fillNeed(game, 'h1', 'thirst');
+    expect(h1(after).stats.thirst).toBe(max - 16);
+    expect(h1(after).inventory[0]?.quantity).toBe(4);
+  });
+
+  it('prefers drinks that fit what is missing, then stops short', () => {
+    const max = statMax(h1(newGame('FILL')), 'thirst');
+    const game = setup(
+      [
+        { item: 'icedTea', quantity: 1, expiresAtTurn: 224 },
+        { item: 'sparklingWater', quantity: 1, expiresAtTurn: 448 },
+        { item: 'waterBottle', quantity: 1 },
+      ],
+      { thirst: max - 43 },
+    );
+    const after = fillNeed(game, 'h1', 'thirst');
+    // Tea (18) and sparkling water (20) fit, soonest-to-spoil first; the
+    // water bottle (40) would lose 35 of 40 for the last 5 points: left alone.
+    expect(h1(after).stats.thirst).toBe(max - 5);
+    expect(h1(after).inventory).toEqual([{ item: 'waterBottle', quantity: 1 }]);
   });
 
   it('says why not when full, without food, or for an unknown survivor', () => {

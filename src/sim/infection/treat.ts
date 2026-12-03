@@ -2,12 +2,12 @@ import { produce } from 'immer';
 import { HUMAN_RULES, INFECTION_RULES, type AttributeId } from '@/content';
 import { hasFacility } from '../base';
 import { removeSurvivor } from '../deaths';
+import { griefFor, type GriefTable } from '../grief';
 import { gameOverBlock } from '../gameOver';
 import {
   CAPPED_STATS,
   effectiveLuck,
   maxTrauma,
-  relationshipTier,
   skillValue,
   statMax,
   takeFromStack,
@@ -20,7 +20,6 @@ import { whereabouts } from '../missions';
 import { createRng } from '../rng';
 import { deriveSeed, STREAMS } from '../seed';
 import type { GameState } from '../state';
-import { placeOf } from './advance';
 import { timeLeftText } from './bite';
 import { infectionStage } from './clock';
 
@@ -319,26 +318,29 @@ export function canPutDown(state: GameState, humanId: HumanId): string | null {
   return human.infection ? null : `${human.info.firstName} isn’t infected.`;
 }
 
-/** Who would take trauma if `humanId` were put down, and how much: those at the same place who were close. */
+/** Grief for putting someone down: INFECTION_RULES.putDown's trauma, no stress. */
+const PUT_DOWN_GRIEF: GriefTable = Object.fromEntries(
+  Object.entries(R.putDown).map(([tier, trauma]) => [tier, { trauma, stress: 0 }]),
+);
+
+/**
+ * Who would take trauma if `humanId` were put down, and how much: those
+ * close to them (half, rounded down, for those elsewhere; grief.ts).
+ */
 export function putDownGrief(
   state: GameState,
   humanId: HumanId,
 ): { name: string; trauma: number }[] {
   const human = findHuman(state, humanId);
   if (!human) return [];
-  return state.humans
-    .filter((o) => o.id !== human.id && placeOf(state, o.id) === placeOf(state, human.id))
-    .map((o) => {
-      const tier = relationshipTier(o.info.relationships[human.id] ?? 0).name;
-      return { name: o.info.firstName, trauma: (R.putDown as Record<string, number>)[tier] ?? 0 };
-    })
-    .filter((g) => g.trauma > 0);
+  return griefFor(state, human, PUT_DOWN_GRIEF).map(({ name, trauma }) => ({ name, trauma }));
 }
 
 /**
  * Puts an infected survivor down (instant): they die ("Put down after a
  * bite"), their belongings stay where they fell, and those at the same place
- * who were close to them take trauma (INFECTION_RULES.putDown). Unchanged if
+ * who were close to them take trauma (INFECTION_RULES.putDown; half, rounded
+ * down, for those elsewhere). Unchanged if
  * refused.
  */
 export function putDown(state: GameState, humanId: HumanId): GameState {
@@ -346,17 +348,12 @@ export function putDown(state: GameState, humanId: HumanId): GameState {
   return produce(state, (draft) => {
     const human = draft.humans.find((h) => h.id === humanId);
     if (!human) return;
-    for (const other of draft.humans) {
-      if (other.id === human.id || placeOf(draft, other.id) !== placeOf(draft, human.id)) continue;
-      const tier = relationshipTier(other.info.relationships[human.id] ?? 0).name;
-      const trauma = (R.putDown as Record<string, number>)[tier] ?? 0;
-      other.stats.trauma = Math.min(maxTrauma(other), other.stats.trauma + trauma);
-    }
     removeSurvivor(
       draft,
       human,
       PUT_DOWN_CAUSE,
       (name, place) => `${name} was put down after a bite at ${place}.`,
+      PUT_DOWN_GRIEF,
     );
   });
 }

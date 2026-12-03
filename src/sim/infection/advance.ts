@@ -1,6 +1,7 @@
-import { INFECTION_RULES } from '@/content';
+import { GRIEF_RULES, INFECTION_RULES } from '@/content';
+import { placeOf } from '../grief';
 import { removeSurvivor } from '../deaths';
-import { maxStress, maxTrauma, relationshipTier, type Human } from '../humans';
+import { maxStress, relationshipTier, type Human } from '../humans';
 import { addLog } from '../log';
 import type { GameState } from '../state';
 import { timeLeftText } from './bite';
@@ -22,9 +23,7 @@ import { infectionClock, stageForElapsed } from './clock';
 /** The cause written to `fallen` for an exile. */
 export const EXILED_CAUSE = 'Exiled after a bite';
 
-/** Where a survivor is, for "at the same place": their mission's group, or the base. */
-export const placeOf = (draft: GameState, id: string) =>
-  draft.missions.find((m) => m.humanIds.includes(id))?.id ?? 'base';
+export { placeOf } from '../grief';
 
 export function advanceInfections(draft: GameState): void {
   const now = draft.turnsElapsed;
@@ -90,7 +89,7 @@ function shakeFriends(draft: GameState, sick: Human): void {
 /** True if `human` feels Friend or better towards `towards`. */
 function isCloseTo(human: Human, towards: string): boolean {
   const tier = relationshipTier(human.info.relationships[towards] ?? 0).name;
-  return tier in INFECTION_RULES.grief;
+  return tier in GRIEF_RULES.loss;
 }
 
 /** Takes a survivor off the builder, cook, crafter and trainee jobs at the base. */
@@ -102,20 +101,11 @@ function relieveOfJobs(draft: GameState, id: string): void {
 }
 
 /**
- * The countdown has run out: they turn. Those at the same place grieve by how
- * close they were (INFECTION_RULES.grief), then the survivor is exiled: gone
- * for good, belongings left behind, recorded in `fallen`.
+ * The countdown has run out: they turn, and are exiled: gone for good,
+ * belongings left behind, recorded in `fallen`. Those close to them grieve
+ * as for a death (removeSurvivor, grief.ts).
  */
 function turn(draft: GameState, sick: Human): void {
-  const grief = INFECTION_RULES.grief;
-  for (const other of draft.humans) {
-    if (other.id === sick.id || placeOf(draft, other.id) !== placeOf(draft, sick.id)) continue;
-    const tier = relationshipTier(other.info.relationships[sick.id] ?? 0).name;
-    if (!(tier in grief)) continue;
-    const felt = grief[tier as keyof typeof grief];
-    other.stats.trauma = Math.min(maxTrauma(other), other.stats.trauma + felt.trauma);
-    other.stats.stress = Math.min(maxStress(other), other.stats.stress + felt.stress);
-  }
   removeSurvivor(
     draft,
     sick,

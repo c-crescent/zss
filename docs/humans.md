@@ -75,6 +75,21 @@ yet). This file covers humans.
   every relationship between group members adds its tier's `teamwork`
   (Distant 0 … Partners 4; a pair counts both ways) to the group fight score
   and flee target, and takes it off the alert chance.
+- **Grief** (`src/sim/grief.ts`, numbers in `GRIEF_RULES`,
+  `src/content/humans/relationships.ts`): when a survivor is lost (any death,
+  turning and exile, or being put down), everyone who felt **Friend or
+  better** towards them takes trauma and stress by that tier (`GRIEF_RULES.loss`:
+  Friend +1/+1, Close Friend and Partners +2 trauma/+1 stress; putting
+  down uses `INFECTION_RULES.putDown`, trauma only). Those at the same place
+  (`placeOf`) feel all of it; those elsewhere `awayShare` (half), rounded
+  down, straight away (so a Friend away feels nothing). It's applied in
+  `removeSurvivor` (`deaths.ts`), before relationships to the lost are
+  cleared, and capped at each stat's maximum. **No chains in one turn:**
+  `removeDead` finds everyone dead before removing anyone, and
+  `advanceInfections` runs after `removeDead`, so grief that brings someone
+  to their stress or trauma limit kills them at the next turn's death check,
+  leaving the player a turn to act. Grief from deaths in an attack (at the
+  start of a turn) likewise waits for the next check.
 - **Renaming** (cosmetic): `renameHuman()` (instant, `src/sim/rename.ts`) gives
   a survivor any free-text name (trimmed, 1–`HUMAN_RULES.maxNameLength` (30)
   characters, not another survivor's, ignoring capitals). It's stored as the

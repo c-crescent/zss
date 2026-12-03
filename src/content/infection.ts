@@ -87,16 +87,7 @@ export const INFECTION_RULES = {
     feverishStressForFriends: 1,
   },
 
-  /**
-   * When a survivor turns they are exiled; those at the same place who were
-   * close to them grieve. Keys are relationship tier names (see
-   * RELATIONSHIP_TIERS); a tier not listed is unmoved.
-   */
-  grief: {
-    Friend: { trauma: 1, stress: 1 },
-    'Close Friend': { trauma: 2, stress: 1 },
-    Partners: { trauma: 2, stress: 1 },
-  },
+  // Turning (exile) grieves like any death: GRIEF_RULES.loss (humans/relationships.ts).
 
   /** Putting a survivor down: trauma for those at the same place who were close (tier names as in `grief`). */
   putDown: {

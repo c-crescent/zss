@@ -316,19 +316,26 @@ export function lookAfterThemselves(draft: GameState): void {
   }
 }
 
+/** Extra say over what eatWhile picks: only stacks that `fits`, ranked by `order` before the usual order. */
+export interface EatChoice {
+  fits?: (stack: InventoryStack) => boolean;
+  order?: (a: InventoryStack, b: InventoryStack) => number;
+}
+
 /**
  * Eats or drinks for `need`, one item at a time, while `keepGoing()` says so
  * and something that helps is left: own inventory first, then the base's if
  * they're there. Food that spoils soonest goes first, then whatever restores
  * the most. Each item restores what it does (more at a Dining Area), gives a
  * meal's stamina and stress relief, and is logged. Mutates the draft; returns
- * how many items were used.
+ * how many items were used. `choice` narrows or reorders the pick.
  */
 export function eatWhile(
   draft: GameState,
   human: Human,
   need: 'hunger' | 'thirst',
   keepGoing: () => boolean,
+  choice: EatChoice = {},
 ): number {
   const supplies = suppliesFor(draft, human);
   const atBase = whereabouts(draft, [], human.id).type === 'base';
@@ -337,8 +344,9 @@ export function eatWhile(
   while (keepGoing()) {
     const item = takeBest(
       supplies,
-      (stack) => restores(stack, need) > 0,
+      (stack) => restores(stack, need) > 0 && (choice.fits?.(stack) ?? true),
       (a, b) =>
+        (choice.order?.(a, b) ?? 0) ||
         (a.expiresAtTurn ?? Infinity) - (b.expiresAtTurn ?? Infinity) ||
         restores(b, need) - restores(a, need),
     );

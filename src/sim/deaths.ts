@@ -1,3 +1,4 @@
+import { grieve, type GriefTable } from './grief';
 import { addStack, fullName, maxStress, maxTrauma, type Human } from './humans';
 import { addLog } from './log';
 import { whereabouts } from './missions';
@@ -40,7 +41,9 @@ export function causeOfDeath(human: Human): string | null {
 /**
  * Turn phase: removes everyone who has died. Their items go into the
  * inventory of where they were (a location, or the base); they're taken off
- * missions, constructions and everyone's relationships.
+ * missions, constructions and everyone's relationships. Those close to them
+ * grieve (grief.ts). Everyone dead is found first, so grief that pushes
+ * someone over their limit kills them at the next check, not now.
  */
 export function removeDead(draft: GameState): void {
   const dead = draft.humans.filter((h) => causeOfDeath(h) !== null);
@@ -54,15 +57,19 @@ export function removeDead(draft: GameState): void {
  * Takes a survivor out of the game for good: their items stay where they
  * were (the location, or base storage), they join `fallen` with `cause`, and
  * `message` is logged (in `danger`). They're taken off missions, jobs and
- * everyone's relationships. Used for the dead (removeDead) and the exiled
- * (see src/sim/infection).
+ * everyone's relationships. Those close to them grieve first, by `grief`
+ * (grief.ts; GRIEF_RULES.loss unless given). Used for the dead (removeDead),
+ * the exiled and the put down (see src/sim/infection).
  */
 export function removeSurvivor(
   draft: GameState,
   human: Human,
   cause: string,
   message: (name: string, place: string) => string,
+  grief?: GriefTable,
 ): void {
+  grieve(draft, human, grief);
+
   const where = whereabouts(draft, [], human.id);
   const location =
     where.type === 'mission' ? draft.locations.find((l) => l.id === where.location.id) : undefined;

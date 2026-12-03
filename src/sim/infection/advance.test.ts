@@ -1,4 +1,4 @@
-import { CONSTRUCTION_MATERIALS, INFECTION_RULES } from '@/content';
+import { CONSTRUCTION_MATERIALS, GRIEF_RULES, INFECTION_RULES } from '@/content';
 import { startBuilding, canAssignBuilder } from '../base/building';
 import { canStartCooking } from '../base/cooking';
 import { canTrain } from '../base/training';
@@ -163,8 +163,8 @@ describe('turning: exile', () => {
     expect(countItem(play(loaded, 9).baseInventory, 'serum')).toBe(before + 2);
   });
 
-  it('grieves by how close they were, for those at the same place only', () => {
-    const grief = INFECTION_RULES.grief;
+  it('grieves by how close they were', () => {
+    const grief = GRIEF_RULES.loss;
     const bonds = { h2: 50, h3: 70, h4: 90, h5: 30 };
     const g = sick({ incubation: 8 }, bonds);
     const ctrl = play({ ...healthyTwin(g), humans: healthyTwin(g).humans.map((h) => h) }, 9);
@@ -180,7 +180,7 @@ describe('turning: exile', () => {
     if (human(after, 'h5')) expect(delta('h5', 'trauma')).toBe(0);
   });
 
-  it('on a visit: the group grieves, the location keeps their things, and the base is spared', () => {
+  it('on a visit: the group grieves in full, those at base by half, and the location keeps their things', () => {
     const game = newGame(SEED);
     const first = game.locations[0];
     if (!first) throw new Error('no location');
@@ -210,10 +210,10 @@ describe('turning: exile', () => {
     const before = countItem(g.locations[0]?.hidden.items ?? [], 'bandages');
     const after = resolveTurn(g);
     expect(human(after, 'h1')).toBeUndefined();
-    expect(human(after, 'h2')?.stats.trauma).toBe(
-      partnerTrauma + INFECTION_RULES.grief.Partners.trauma,
+    expect(human(after, 'h2')?.stats.trauma).toBe(partnerTrauma + GRIEF_RULES.loss.Partners.trauma);
+    expect(human(after, 'h3')?.stats.trauma).toBe(
+      baseTrauma + Math.floor(GRIEF_RULES.loss.Partners.trauma * GRIEF_RULES.awayShare),
     );
-    expect(human(after, 'h3')?.stats.trauma).toBe(baseTrauma);
     expect(countItem(after.locations[0]?.hidden.items ?? [], 'bandages')).toBe(before + 2);
     expect(after.missions[0]?.humanIds).toEqual(['h2']);
   });

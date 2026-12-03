@@ -40,9 +40,15 @@ changes.
   they're full). **Eat/drink until full** in one click (clicking the hunger
   or thirst number on a survivor's card, or the bar in their panel;
   `fillNeed`, `src/sim/fillNeed.ts`, instant): the same loop as looking
-  after themselves (`eatWhile` in `needs.ts`: soonest-to-spoil first, then
-  whatever restores most; their inventory, plus base storage when at the
-  base), until the need is at its maximum or nothing restores it; refused
+  after themselves (`eatWhile` in `needs.ts`; their inventory, plus base
+  storage when at the base), but picking to waste as little as possible:
+  for thirst, drinks before food that also fills hunger (and food before
+  drinks for hunger); then items that fit in what's missing, soonest-to-spoil
+  first, then whatever restores most; once every item would overshoot, the
+  smallest. After the first item they stop instead of using one that would
+  lose more than half of what it restores to the cap, so they may end a few
+  points short of full. Otherwise it goes on until the need is at its
+  maximum or nothing restores it; refused
   when already full or there's nothing to eat/drink (`canFillNeed`). The log says "drank" for food marked `drink` in content
   (water, juice, milk…) and "ate" for everything else, meals included,
   whatever need it was eaten for (`consumedVerb`). Then `stressFromLowNeeds` (+1 stress if any of health,
@@ -71,7 +77,8 @@ changes.
   never asks; the button still shows yellow until everyone has an order, and
   anyone idle somewhere unsafe just idles.
 - **Deaths** (`src/sim/deaths.ts`, turn phase `removeDead`): health, hunger
-  or thirst at 0, or stress/trauma at max. Items stay where they died;
+  or thirst at 0, or stress/trauma at max. Those close to them grieve
+  (trauma and stress; see Grief in [humans.md](humans.md)). Items stay where they died;
   they're recorded in `GameState.fallen`. Notable events go in
   `GameState.log` (`addLog`, last 100). The header shows the latest one,
   left of End turn (`HistoryLog`); its log icon opens the full history in a

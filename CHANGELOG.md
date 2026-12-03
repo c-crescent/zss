@@ -14,6 +14,11 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 
 ### New
 
+- **Grief:** when a survivor dies, is exiled or is put down, everyone who was
+  a Friend or closer to them gains trauma, and, except when someone is put
+  down, stress. Those somewhere else at
+  the time feel half as much. Someone pushed to their limit by grief holds on
+  until the next turn.
 - **Latrine & Showers** can now be built. Survivors resting at the base ease
   1 more stress, and the Garden gives its first harvest 2 days sooner.
   - At level 2 (needs a Generator, and works while the power is on), survivors
@@ -23,6 +28,13 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
   "Bare-handed".
 - A survivor's **Resting** status now has its own colour, different from Idle.
 - Hovering a revealed **zombie density** shows the strength of its horde.
+
+### Changed
+
+- **Eat or drink until full** wastes less. For thirst, survivors drink before
+  eating salad vegetables, and the other way round for hunger. They pick items
+  that fit what's missing, and stop a few points short instead of opening an
+  item that would mostly go to waste.
 
 ## 0.2.2 - 2026-12-03
 

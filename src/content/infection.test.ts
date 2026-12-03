@@ -1,4 +1,4 @@
-import { RELATIONSHIP_TIERS } from './humans';
+import { GRIEF_RULES, RELATIONSHIP_TIERS } from './humans';
 import { INFECTION_RULES, INFECTION_SITES } from './infection';
 
 describe('INFECTION_RULES', () => {
@@ -49,9 +49,9 @@ describe('INFECTION_RULES', () => {
     expect(r.stages.feverishRestMultiplier).toBeLessThan(1);
   });
 
-  it('only names real relationship tiers in grief and put-down', () => {
+  it('only names real relationship tiers in put-down and grief', () => {
     const names: string[] = RELATIONSHIP_TIERS.map((t) => t.name);
-    for (const key of [...Object.keys(r.grief), ...Object.keys(r.putDown)]) {
+    for (const key of [...Object.keys(GRIEF_RULES.loss), ...Object.keys(r.putDown)]) {
       expect(names).toContain(key);
     }
   });

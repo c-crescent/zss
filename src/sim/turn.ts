@@ -87,8 +87,8 @@ export function resolveTurn(
     finishTraining(draft, rng, trainee !== null && activities[trainee] === 'training'); // maybe +1 attribute
     lookAfterThemselves(draft); // eat, drink, use medicine before it's too late
     stressFromLowNeeds(draft);
-    advanceInfections(draft); // countdowns, fevers, and the exile of those who turn
-    removeDead(draft);
+    removeDead(draft); // the dead are found first, then removed; grief can't kill until next turn
+    advanceInfections(draft); // countdowns, fevers, and the exile of those who turn (after deaths: grief from an exile waits too)
     bondTogether(draft); // time together brings people closer
     selfRepairWeapons(draft); // self-mending weapons get durability back
 
