@@ -213,7 +213,7 @@ trauma })`; `damageContext(human, turn)` builds the context. Tier weights are
 - **Moving items** (`src/sim/transfer.ts`, instant actions): a survivor puts
   down any amount of a stack where they are (`transferStack`; the base, or a
   location they're visiting; never while travelling, and never as a scout), and a survivor at base
-  takes any amount from the base (`takeFromBase`). A move that would break a
+  takes any amount from the base (`takeFromBase`). "Give all similar" / "Move all similar" (`takeAllFromBase`, `dropAllOf`) move every stack of one item at once, as much as fits. A move that would break a
   rule is refused, never partly done: `canReceive()` checks one vehicle,
   carry weight and the 99 stack cap; `canDrop()` checks a location's
   stack cap (the base overflows into a new stack, but refuses what won't fit

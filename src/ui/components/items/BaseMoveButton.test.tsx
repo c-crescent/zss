@@ -67,6 +67,15 @@ describe('BaseMoveButton', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('gives every stack of that item to the chosen survivor with Give all similar', async () => {
+    use({ ...state(), baseInventory: [...state().baseInventory, ...addItem([], 'cookbook', 2)] });
+    renderFor(0);
+    const dialog = await open('Cookbook');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Give all similar' }));
+    expect(countItem(state().baseInventory, 'cookbook')).toBe(0);
+    expect(countItem(human('h1').inventory, 'cookbook')).toBe(6); // the first who can carry it
+  });
+
   it('skips survivors who can’t carry it when picking who gets it', async () => {
     use({ ...state(), baseInventory: addItem([], 'familySedan') });
     renderFor(0);
@@ -96,7 +105,7 @@ describe('BaseMoveButton', () => {
     const dialog = await open('Cookbook');
     expect(within(dialog).queryAllByRole('radio')).toHaveLength(0);
     expect(within(dialog).getByRole('alert')).toHaveTextContent('Nobody is at the base.');
-    expect(within(dialog).getByRole('button', { name: /^Give/ })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: /^Give( \d+)?$/ })).toBeDisabled();
   });
 
   it('resets the amount and choice each time it opens', async () => {

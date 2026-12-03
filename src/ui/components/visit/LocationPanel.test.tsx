@@ -79,6 +79,20 @@ describe('Location panel', () => {
     expect(countItem(state().locations[0]?.hidden.items ?? [], 'cookbook')).toBe(2);
   });
 
+  it('takes all similar items at once when nothing can be alerted', async () => {
+    useGameStore.setState({ game: arriveAt('none'), orders: [], survivorPanel: null, tactics: {} });
+    render(<App />);
+    const panel = openPanel();
+    const row = within(within(panel).getByRole('list', { name: 'Location items' }))
+      .getAllByRole('listitem')
+      .find((li) => li.textContent?.startsWith('Cookbook')) as HTMLElement;
+    fireEvent.click(within(row).getByRole('button', { name: 'Take Cookbook' }));
+    const popover = await screen.findByRole('dialog', { name: 'Take Cookbook' });
+    fireEvent.click(within(popover).getByRole('button', { name: 'Take all similar' }));
+    expect(countItem(state().humans[0]?.inventory ?? [], 'cookbook')).toBe(5);
+    expect(countItem(state().locations[0]?.hidden.items ?? [], 'cookbook')).toBe(0);
+  });
+
   it('shows Return home, not Commit, once the horde is dealt with', () => {
     useGameStore.setState({ game: arriveAt('none'), orders: [], survivorPanel: null, tactics: {} });
     render(<App />);

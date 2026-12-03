@@ -1,9 +1,10 @@
 import { produce } from 'immer';
-import { COMBAT_RULES, ITEMS } from '@/content';
+import { COMBAT_RULES, ITEMS, type ItemId } from '@/content';
 import {
   addStack,
   canReceive,
   ensureEquipped,
+  maxReceivable,
   takeFromStack,
   tooHeavyToTravel,
   type Human,
@@ -101,6 +102,82 @@ export function lootStack(
     }
   });
   return { state: next, alerted };
+}
+
+/**
+ * True when nothing done at this location can alert the horde (none there,
+ * cleared out, or the group is stealthy enough for a 0% chance). Then there's
+ * no roll to take, so moving a whole kind of item at once is safe.
+ */
+export function visitIsQuiet(state: GameState, locationId: string): boolean {
+  const visit = activeVisitAt(state, locationId);
+  if (!visit || visit.mission.encounter) return false;
+  return alertChance(visit.location.hidden.zombies, visit.party, state.turnsElapsed).result === 0;
+}
+
+/**
+ * Why `humanId` can't take every stack of `item` from the location at once,
+ * or null if they can take something. They take as much as they can carry,
+ * so this only refuses when the visit isn't quiet or they can carry none.
+ */
+export function canLootAll(
+  state: GameState,
+  locationId: string,
+  humanId: HumanId,
+  item: ItemId,
+): string | null {
+  const over = gameOverBlock(state);
+  if (over) return over;
+  const visit = activeVisitAt(state, locationId);
+  if (!visit) return 'Nobody is at this location.';
+  if (visit.mission.encounter) return 'The horde is alerted: fight it off or flee first.';
+  if (!visitIsQuiet(state, locationId)) return 'Taking items here could alert the horde.';
+  const human = visit.party.find((h) => h.id === humanId);
+  if (!human) return 'That survivor isn’t here.';
+  const stacks = visit.location.hidden.items.filter((s) => s.item === item);
+  if (stacks.length === 0) return 'That item is gone.';
+  if (!stacks.some((s) => maxReceivable(human, s) > 0)) {
+    return `${human.info.firstName} can't carry any more of this.`;
+  }
+  return null;
+}
+
+/**
+ * Moves every stack of `item` from a quiet location to a survivor, as much
+ * as they can carry. No alert roll (the chance is 0), so the random stream
+ * is untouched. Returns the state unchanged if it isn't allowed.
+ */
+export function lootAllOf(
+  state: GameState,
+  locationId: string,
+  humanId: HumanId,
+  item: ItemId,
+): GameState {
+  if (canLootAll(state, locationId, humanId, item)) return state;
+  return produce(state, (draft) => {
+    const location = draft.locations.find((l) => l.id === locationId);
+    const human = draft.humans.find((h) => h.id === humanId);
+    if (!location || !human) return;
+    let i = 0;
+    while (i < location.hidden.items.length) {
+      const stack = location.hidden.items[i];
+      if (!stack || stack.item !== item) {
+        i++;
+        continue;
+      }
+      const n = maxReceivable(human, stack);
+      if (n === 0) {
+        i++;
+        continue;
+      }
+      const { taken, rest } = takeFromStack(location.hidden.items, i, n);
+      if (!taken) return;
+      location.hidden.items = rest;
+      human.inventory = ensureEquipped(addStack(human.inventory, taken));
+      recordLooted(draft, taken.item);
+      if (n < stack.quantity) i++; // a partial take leaves the stack in place
+    }
+  });
 }
 
 /** Why the group can't head home right now, or null if they can. */

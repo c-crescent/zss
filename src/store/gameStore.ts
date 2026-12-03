@@ -64,6 +64,7 @@ import {
   recruitCandidates,
   startingPackageOffer,
   leaveLocation,
+  lootAllOf,
   lootStack,
   newGame,
   resolveTurn,
@@ -73,7 +74,9 @@ import {
   startUpgrade,
   canDemolish,
   startDemolition,
+  takeAllFromBase,
   takeFromBase,
+  dropAllOf,
   transferStack,
   unassignFromOrders,
   type GameState,
@@ -130,6 +133,8 @@ export interface GameStore {
   setTactic: (missionId: string, tactic: Tactic) => void;
   /** Takes items from a location the survivor is visiting. Instant; may alert the horde. */
   loot: (locationId: string, stackIndex: number, humanId: HumanId, quantity: number) => boolean;
+  /** Takes every stack of an item from a quiet location (no alert roll). Instant. */
+  lootAll: (locationId: string, humanId: HumanId, item: ItemId) => void;
   /** Accepts (true) or turns down (false) a friendly survivor's offer to join. Instant. */
   answerNpcOffer: (locationId: string, accept: boolean) => void;
   /** Takes in (true) or turns away (false) the survivor who answered the radio tower. Instant. */
@@ -190,6 +195,8 @@ export interface GameStore {
   closeSurvivor: () => void;
   /** Moves items from a survivor's stack to wherever they are (base or location). Instant. */
   transferItem: (humanId: HumanId, stackIndex: number, quantity: number) => void;
+  /** Puts down every stack of an item a survivor carries, at a quiet location. Instant. */
+  transferAll: (humanId: HumanId, item: ItemId) => void;
   /** Starts building a facility (uses its materials now; needs a builder to progress). */
   build: (facility: FacilityId) => void;
   /** Starts upgrading a built facility to its next level (half the materials and time). Returns why not, or null. */
@@ -208,6 +215,8 @@ export interface GameStore {
   cancelBuild: (facility: FacilityId) => void;
   /** Moves items from a base stack to a survivor at base. Instant. */
   takeFromBase: (stackIndex: number, humanId: HumanId, quantity: number) => void;
+  /** Moves every base stack of an item to a survivor at base. Instant. */
+  takeAllFromBase: (humanId: HumanId, item: ItemId) => void;
   endTurn: () => void;
   /**
    * Starts a new run straight away, with a default group and the first
@@ -319,6 +328,12 @@ export const useGameStore = create<GameStore>()((set, get) =>
       set({ game: state });
       void saveGame(AUTOSAVE_SLOT, state);
       return alerted;
+    },
+
+    lootAll: (locationId, humanId, item) => {
+      const game = lootAllOf(get().game, locationId, humanId, item);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
     },
 
     spendSkills: (humanId, allocation) => {
@@ -561,6 +576,12 @@ export const useGameStore = create<GameStore>()((set, get) =>
       void saveGame(AUTOSAVE_SLOT, game);
     },
 
+    transferAll: (humanId, item) => {
+      const game = dropAllOf(get().game, humanId, item);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+    },
+
     build: (facility) => {
       const game = startBuilding(get().game, facility);
       set({ game });
@@ -631,6 +652,12 @@ export const useGameStore = create<GameStore>()((set, get) =>
 
     cancelBuild: (facility) => {
       const game = cancelConstruction(get().game, facility);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+    },
+
+    takeAllFromBase: (humanId, item) => {
+      const game = takeAllFromBase(get().game, humanId, item);
       set({ game });
       void saveGame(AUTOSAVE_SLOT, game);
     },

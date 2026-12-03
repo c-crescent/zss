@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { itemDef } from '@/content';
 import {
+  canTakeAllFromBase,
   canTakeFromBase,
   GAME_OVER_REASON,
   humansAtBase,
@@ -28,6 +29,7 @@ interface BaseMoveButtonProps {
 export function BaseMoveButton({ stack, stackIndex }: BaseMoveButtonProps) {
   const game = useGameStore((s) => s.game);
   const takeFromBase = useGameStore((s) => s.takeFromBase);
+  const takeAllFromBase = useGameStore((s) => s.takeAllFromBase);
   const over = useGameOver();
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(() => middleAmount(stack.quantity));
@@ -101,6 +103,15 @@ export function BaseMoveButton({ stack, stackIndex }: BaseMoveButtonProps) {
       <MoveFooter
         error={error}
         label={stack.quantity > 1 ? `Give ${amount}` : 'Give'}
+        extra={{
+          label: 'Give all similar',
+          error: chosen ? canTakeAllFromBase(game, chosen, stack.item) : error,
+          onClick: () => {
+            if (!chosen) return;
+            takeAllFromBase(chosen, stack.item);
+            setOpen(false);
+          },
+        }}
         onConfirm={() => {
           if (!chosen) return;
           takeFromBase(stackIndex, chosen, stack.quantity > 1 ? amount : 1);

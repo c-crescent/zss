@@ -10,6 +10,15 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 (What's new), so keep to headings, short paragraphs and "- " lists.
 -->
 
+## Unreleased
+
+### New
+
+- **Take all similar / Move all similar / Give all similar:** the item pop-ups
+  have a button to move every stack of that item at once. At the base it's
+  always there. On a visit it appears when nothing can alert the horde (none
+  there, cleared out, or no chance of being heard).
+
 ## 0.3.0-beta - 2026-12-03
 
 The game is now in beta.

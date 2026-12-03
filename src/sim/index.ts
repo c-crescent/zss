@@ -239,6 +239,9 @@ export {
   canLeave,
   partyTooHeavy,
   canLoot,
+  canLootAll,
+  lootAllOf,
+  visitIsQuiet,
   chanceBelow,
   dodgeTarget,
   fightScore,
@@ -333,7 +336,11 @@ export {
 } from './time';
 export {
   canDrop,
+  canDropAll,
+  dropAllOf,
   canTakeFromBase,
+  canTakeAllFromBase,
+  takeAllFromBase,
   canTransfer,
   humansAtBase,
   itemDestination,
