@@ -35,7 +35,7 @@ import { addLog } from './log';
 import { missionProgress, whereabouts } from './missions';
 import type { GameState } from './state';
 import { thirstExtraFor, travelStaminaExtraFor } from './weather';
-import { placeOf } from './bonds';
+import { bondOverMeal, placeOf } from './bonds';
 
 /**
  * The survival system: every turn costs hunger and thirst; being busy costs
@@ -392,6 +392,7 @@ export function eatWhile(
     s.hunger = Math.min(statMax(human, 'hunger'), s.hunger + gained.hunger);
     s.thirst = Math.min(statMax(human, 'thirst'), s.thirst + gained.thirst);
     applyFoodRelief(human, foodRelief(draft, atBase, def.relief, human)); // meals only
+    bondOverMeal(draft, human); // Mess Hall
     used++;
     addLog(draft, {
       turn: draft.turnsElapsed,

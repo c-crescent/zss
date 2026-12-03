@@ -89,6 +89,41 @@ describe('recipes', () => {
   });
 });
 
+describe('the Forge (Workshop level 2)', () => {
+  const forge = (): GameState => {
+    const g = workshopGame();
+    return { ...g, base: { ...g.base, levels: { workshop: 2 } } };
+  };
+
+  it('takes a turn less on every recipe, never under 1', () => {
+    for (const item of craftableItems()) {
+      const plain = recipeFor(item, 1)?.turns ?? 0;
+      expect(recipeFor(item, 2)?.turns).toBe(Math.max(1, plain - 1));
+    }
+    expect(craftTime('assaultRifle', null, 2).result).toBe(
+      craftTime('assaultRifle', null).result - 1,
+    );
+  });
+
+  it('makes 50% more supplies, and still one weapon', () => {
+    expect(recipeFor('ammo', 2)?.makes).toBe(9);
+    expect(recipeFor('whetstone', 2)?.makes).toBe(6);
+    expect(recipeFor('assaultRifle', 2)?.makes).toBe(1);
+    const before = count(forge(), 'ammo');
+    const g = resolveTurn(startCrafting(forge(), 'h1', 'ammo'));
+    expect(count(g, 'ammo') - before).toBe(9);
+  });
+
+  it('finishes sooner in play, at the same cost', () => {
+    expect(recipeFor('assaultRifle', 2)?.cost).toEqual(recipeFor('assaultRifle', 1)?.cost);
+    let g = startCrafting(forge(), 'h1', 'assaultRifle');
+    const plain = craftTime('assaultRifle', g.humans[0] ?? null, 1).result;
+    for (let i = 0; i < plain - 1; i++) g = resolveTurn(g);
+    expect(g.base.crafting).toBeNull();
+    expect(count(g, 'assaultRifle')).toBe(1);
+  });
+});
+
 describe('starting to craft', () => {
   it('needs a Workshop, materials and a free survivor at the base', () => {
     expect(canStartCrafting(workshopGame({ workshop: false }), 'h1', 'ammo')).toBe(

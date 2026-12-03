@@ -2,6 +2,7 @@
 import 'fake-indexeddb/auto';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { FacilityId } from '@/content';
+import { FACILITIES } from '@/content';
 import { addItem, newGame, type GameState } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { UpgradeButton } from './UpgradeButton';
@@ -34,9 +35,17 @@ const show = (game: GameState, facility: FacilityId = 'kitchen') => {
 
 describe('UpgradeButton', () => {
   it('shows nothing for a facility with only one level', () => {
-    show(withKitchen(1), 'diningArea');
-    expect(screen.queryByTestId('level-diningArea')).toBeNull();
-    expect(screen.queryByRole('button')).toBeNull();
+    // Every real facility has an upgrade now, so take one away for the test.
+    const dining: { maxLevel?: number | undefined } = FACILITIES.diningArea;
+    const real = dining.maxLevel;
+    dining.maxLevel = undefined;
+    try {
+      show(withKitchen(1), 'diningArea');
+      expect(screen.queryByTestId('level-diningArea')).toBeNull();
+      expect(screen.queryByRole('button')).toBeNull();
+    } finally {
+      dining.maxLevel = real;
+    }
   });
 
   it('shows the level and starts an upgrade at half the cost and time', () => {

@@ -6,6 +6,7 @@ import { addLog } from '../log';
 import type { GameState } from '../state';
 import { TURNS_PER_DAY } from '../time';
 import { humansAtBase } from '../transfer';
+import { facilityLevel } from './building';
 import { hasFacility } from './facilityEffects';
 
 /**
@@ -20,8 +21,11 @@ import { hasFacility } from './facilityEffects';
 
 const RULES = FACILITY_EFFECTS.generator;
 
-/** Turns of running one fuel item gives. */
-export const TURNS_PER_FUEL = RULES.daysPerFuel * TURNS_PER_DAY;
+/** Turns of running one fuel item gives, more from the efficient engine (level 2). */
+export function turnsPerFuel(state: Pick<GameState, 'base'>): number {
+  const efficient = facilityLevel(state, 'generator') >= RULES.efficientLevel;
+  return (efficient ? RULES.efficientDaysPerFuel : RULES.daysPerFuel) * TURNS_PER_DAY;
+}
 
 /** Whether the base has electricity: a built Generator, switched on, with fuel. */
 export function hasElectricity(state: Pick<GameState, 'base'>): boolean {
@@ -75,7 +79,7 @@ export function fuelGenerator(state: GameState, quantity = 1): GameState {
       human.inventory = removeItem(human.inventory, RULES.fuelItem, fromHuman);
       left -= fromHuman;
     }
-    draft.base.generator.fuelTurns += quantity * TURNS_PER_FUEL;
+    draft.base.generator.fuelTurns += quantity * turnsPerFuel(draft);
   });
 }
 

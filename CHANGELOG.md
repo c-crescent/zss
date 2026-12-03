@@ -10,6 +10,17 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 (What's new), so keep to headings, short paragraphs and "- " lists.
 -->
 
+## 0.5.0-beta - 2026-12-03
+
+### New
+
+- **Three more upgrades:** the Workshop, Dining Area and Generator now have a second level. The **Forge** (Workshop, needs a Generator) makes every craft a turn quicker and supplies 50% more plentiful. The **Mess Hall** (Dining Area) brings survivors closer: whenever someone eats or drinks at the base, they grow a little fonder of everyone else there, which helps them fight together but makes a loss hurt more. The **efficient engine** (Generator) makes each Gas Can last 3 days instead of 2.
+
+### Changed
+
+- **Cheaper Wood-heavy buildings:** Static Defence, Watchtower, Sleeping Area, Parking Area and Dining Area need a little less Wood to build.
+- **A breather in the middle weeks:** horde attacks on the base are a little weaker in weeks 3 to 5, after that they grow faster than before.
+
 ## 0.4.1-beta - 2026-12-03
 
 ### Changed
@@ -19,8 +30,6 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 - **Weapon damage rebalanced:** early weapons hit harder, and each tier now adds more than the one before it, so the climb to the best weapons is steeper. Tier 4 weapons hit about 20% harder on average, and unique weapons were raised to stay on top. Weapon prices rose with their damage, so trade values are higher.
 - **Safer saves:** the game keeps a backup of your save, refreshed every ten minutes. If your save can't be read (for example after an update), it is no longer thrown away silently: the backup is loaded if there is one, you're told what happened, and the unreadable save can be downloaded.
 - **Stronger repair supplies:** Whetstones, Projectiles and Ammo now restore twice as much durability, enough to fully mend most weapons in two uses.
-- **Cheaper Wood-heavy buildings:** Static Defence, Watchtower, Sleeping Area, Parking Area and Dining Area need a little less Wood to build.
-- **A breather in the middle weeks:** horde attacks on the base are a little weaker in weeks 3 to 5, after that they grow faster than before.
 - **Steeper late game:** horde sizes at locations now grow faster week by week, horde attacks on the base grow faster, and raids get much stronger every week after week 4.
 
 - **Bigger hordes are harder to sneak past:** the chance of alerting a horde can no longer drop to nothing at a location with zombies. The more zombies there are, the higher the lowest it can go, from 2% for a few up to 20% for an overwhelming horde. Cleared locations stay silent.

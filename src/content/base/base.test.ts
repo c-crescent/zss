@@ -21,7 +21,7 @@ describe('base content', () => {
     expect(Number.isInteger(buildTurns) && buildTurns > 0).toBe(true);
   });
 
-  it('makes the Generator well above average to build, with no upgrades', () => {
+  it('makes the Generator well above average to build', () => {
     const units = (id: FacilityId) =>
       Object.values(FACILITIES[id].cost as Record<string, number>).reduce((a, b) => a + b, 0);
     const others = FACILITY_IDS.filter((id) => id !== 'generator');
@@ -32,7 +32,7 @@ describe('base content', () => {
     expect(FACILITIES.generator.buildTurns).toBeGreaterThan(
       average((id) => FACILITIES[id].buildTurns),
     );
-    expect('maxLevel' in FACILITIES.generator).toBe(false);
+    expect(FACILITIES.generator.maxLevel).toBe(2);
   });
 
   it('uses construction materials that are real resource items', () => {

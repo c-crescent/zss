@@ -17,6 +17,7 @@ import {
   humansAtBase,
   materialsAtBase,
   recipeFor,
+  workshopLevel,
   sortForJob,
   takeOffJobs,
   type Recipe,
@@ -30,10 +31,10 @@ const SELECT =
   'rounded border border-line bg-raised px-1.5 py-0.5 text-xs text-ink disabled:cursor-not-allowed disabled:text-faint';
 
 /** Craftable items grouped as the dialog lists them: weapon tiers, then supplies. */
-function groups(): { name: string; recipe: Recipe; items: ItemId[] }[] {
+function groups(level: number): { name: string; recipe: Recipe; items: ItemId[] }[] {
   const out: { name: string; recipe: Recipe; items: ItemId[] }[] = [];
   for (const item of craftableItems()) {
-    const recipe = recipeFor(item);
+    const recipe = recipeFor(item, level);
     if (!recipe) continue;
     const group = out.find((g) => g.name === recipe.group);
     if (group) group.items.push(item);
@@ -69,7 +70,7 @@ export function WorkshopDialog() {
 
   const crafters = sortForJob(game, orders, humansAtBase(game), 'engineering');
   const crafter = crafters.find((c) => c.human.id === crafterId)?.human ?? null;
-  const recipe = item ? recipeFor(item) : null;
+  const recipe = item ? recipeFor(item, workshopLevel(game)) : null;
   const reason = over
     ? GAME_OVER_REASON
     : !item
@@ -126,7 +127,7 @@ export function WorkshopDialog() {
           </ul>
 
           <div className="mt-3 min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
-            {groups().map((group) => (
+            {groups(workshopLevel(game)).map((group) => (
               <section
                 key={group.name}
                 aria-label={group.name}
@@ -143,7 +144,7 @@ export function WorkshopDialog() {
                 </div>
                 <ul className="grid gap-1 sm:grid-cols-2" aria-label={`${group.name} items`}>
                   {group.items.map((id) => {
-                    const r = recipeFor(id);
+                    const r = recipeFor(id, workshopLevel(game));
                     if (!r) return null;
                     const picked = id === item;
                     return (
@@ -190,7 +191,7 @@ export function WorkshopDialog() {
                   recipe &&
                   crafter &&
                   `${ITEMS[item].name}${recipe.makes > 1 ? ` ×${recipe.makes}` : ''}: ready in ${duration(
-                    craftTime(item, crafter).result,
+                    craftTime(item, crafter, workshopLevel(game)).result,
                   )}.`)}
             </span>
             {error && (

@@ -8,6 +8,7 @@ import {
   hasWorkshop,
   humansAtBase,
   recipeFor,
+  workshopLevel,
   sortForJob,
   takeOffJobs,
 } from '@/sim';
@@ -62,7 +63,7 @@ export function WorkshopSection() {
 
   const crafter = crafterOf(game);
   const left = craftingTurnsLeft(game);
-  const makes = recipeFor(job.item)?.makes ?? 1;
+  const makes = recipeFor(job.item, workshopLevel(game))?.makes ?? 1;
   const what = `${ITEMS[job.item].name}${makes > 1 ? ` ×${makes}` : ''}`;
   const candidates = crafter
     ? []

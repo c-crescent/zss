@@ -81,7 +81,7 @@ and replace them after any balance change.
   (survivors only look after themselves at 20, which keeps them near the
   low-needs stress line).
 - **Baselines** (`balance/average.json`, `balance/skilled.json`, 300 seeds
-  `BASE-0..299`, build 0.4.1-beta). Share of runs lost by day 14 / 21 / 28 /
+  `BASE-0..299`, build 0.5.0-beta). Share of runs lost by day 14 / 21 / 28 /
   35 / 40 / 49, and the median loss day:
 
   |         | 14  | 21  | 28  | 35  | 40  | 49  | median   |
@@ -113,6 +113,11 @@ and replace them after any balance change.
   points under the curve at day 28 to 35) remain: the gap between the bots
   is wider than the band the targets sit in, and closing it takes a change
   that rewards a stronger base less, not just a steeper curve.
+- **Upgrades for the Workshop, Dining Area and Generator** (Forge, Mess
+  Hall, efficient engine; see [base.md](base.md)) were added after the
+  ramp. The Skilled bot's plan now ends with them, but its runs never get
+  that far (the numbers above did not move), so no balance effect was
+  measured.
 - **Lesson from building the bots:** the first versions lost 35 to 60% of
   runs to "Broke under the stress" and looked far too hard. The cause was the
   bots, not the game: a rest order does nothing to a survivor who is building

@@ -74,7 +74,9 @@ yet). This file covers humans.
   **Teamwork** (`teamwork()`, `src/sim/encounters/chances.ts`): on a visit,
   every relationship between group members adds its tier's `teamwork`
   (Distant 0 … Partners 4; a pair counts both ways) to the group fight score
-  and flee target, and takes it off the alert chance.
+  and flee target, and takes it off the alert chance. A **Mess Hall** (Dining
+  Area level 2) adds +1 towards everyone else at the base each time a survivor
+  eats or drinks there (`bondOverMeal`, see [base.md](base.md)).
 - **Grief** (`src/sim/grief.ts`, numbers in `GRIEF_RULES`,
   `src/content/humans/relationships.ts`): when a survivor is lost (any death,
   turning and exile, or being put down), everyone who felt **Friend or

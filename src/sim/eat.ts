@@ -1,5 +1,6 @@
 import { produce } from 'immer';
 import { itemDef, type ItemId } from '@/content';
+import { bondOverMeal } from './bonds';
 import { foodRelief, foodRestores } from './base/facilityEffects';
 import { gameOverBlock } from './gameOver';
 import { statMax, takeFromStack, type Human, type HumanId } from './humans';
@@ -100,6 +101,7 @@ export function eatFood(state: GameState, humanId: HumanId, stackIndex: number):
     s.hunger = Math.min(statMax(human, 'hunger'), s.hunger + gain.hunger);
     s.thirst = Math.min(statMax(human, 'thirst'), s.thirst + gain.thirst);
     applyFoodRelief(human, relief);
+    bondOverMeal(draft, human); // Mess Hall
     const parts = [
       gain.hunger > 0 ? `+${gain.hunger} hunger` : null,
       gain.thirst > 0 ? `+${gain.thirst} thirst` : null,

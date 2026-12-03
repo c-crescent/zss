@@ -1,5 +1,9 @@
 import { RELATIONSHIP_RULES } from '@/content';
-import { placeOf } from './bonds';
+import { addItem } from './humans';
+import { bondOverMeal, placeOf } from './bonds';
+import { eatFood } from './eat';
+import { fillNeed } from './fillNeed';
+import { withoutTraits } from './testing';
 import { newGame } from './newGame';
 import type { GameState } from './state';
 import { resolveTurn } from './turn';
@@ -66,5 +70,65 @@ describe('time together', () => {
     let game = setup(0);
     for (let i = 0; i < 10; i++) game = resolveTurn(game);
     expect(rel(game, 'h1', 'h2')).toBe(10);
+  });
+});
+
+describe('Mess Hall (Dining Area level 2)', () => {
+  /** Everyone at the base, traits off, h1 holding two Water Bottles and thirsty; Dining Area at `level`. */
+  function mess(level: number): GameState {
+    const game = withoutTraits(setup(10));
+    return {
+      ...game,
+      humans: game.humans.map((h) =>
+        h.id === 'h1'
+          ? { ...h, inventory: addItem([], 'waterBottle', 2), stats: { ...h.stats, thirst: 10 } }
+          : h,
+      ),
+      base: {
+        ...game.base,
+        facilities: [...game.base.facilities, 'diningArea'],
+        levels: { ...game.base.levels, diningArea: level },
+      },
+    };
+  }
+
+  it('grows the eater closer to everyone else at the base, one way, +1 a meal', () => {
+    const g = eatFood(mess(2), 'h1', 0);
+    expect(rel(g, 'h1', 'h2')).toBe(11);
+    expect(rel(g, 'h1', 'h3')).toBe(11);
+    expect(rel(g, 'h2', 'h1')).toBe(10); // the others' feelings only grow when they eat
+    expect(rel(g, 'h2', 'h3')).toBe(10);
+  });
+
+  it('counts every drink when filling a need up', () => {
+    const g = fillNeed(mess(2), 'h1', 'thirst');
+    const drinks = 2 - (g.humans.find((h) => h.id === 'h1')?.inventory[0]?.quantity ?? 0);
+    expect(drinks).toBeGreaterThan(0);
+    expect(rel(g, 'h1', 'h2')).toBe(10 + drinks);
+  });
+
+  it('needs level 2, and the eater at the base', () => {
+    expect(rel(eatFood(mess(1), 'h1', 0), 'h1', 'h2')).toBe(10);
+    const away = mess(2);
+    const locationId = away.locations[0]?.id ?? '';
+    const sent = resolveTurn(away, [{ kind: 'visit', locationId, humanIds: ['h1'] }]);
+    const before = rel(sent, 'h1', 'h2');
+    const draft = structuredClone(sent);
+    const h1 = draft.humans.find((h) => h.id === 'h1');
+    if (h1) bondOverMeal(draft, h1);
+    expect(rel(draft, 'h1', 'h2')).toBe(before); // away from the base: nothing
+  });
+
+  it('never goes over 100', () => {
+    const full = mess(2);
+    const capped = {
+      ...full,
+      humans: full.humans.map((h) =>
+        h.id === 'h1'
+          ? { ...h, info: { ...h.info, relationships: { ...h.info.relationships, h2: 100 } } }
+          : h,
+      ),
+    };
+    expect(rel(eatFood(capped, 'h1', 0), 'h1', 'h2')).toBe(RELATIONSHIP_RULES.max);
   });
 });

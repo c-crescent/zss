@@ -83,9 +83,10 @@ export const FACILITIES = {
   workshop: {
     name: 'Workshop',
     description:
-      'Craft weapons (better ones cost more materials and time), Whetstones, Projectiles and Ammo. Needs a Generator to build.',
+      'Craft weapons (better ones cost more materials and time), Whetstones, Projectiles and Ammo. Needs a Generator to build. Level 2 (needs a Generator) is a Forge: every craft takes a turn less, and supplies come out 50% more plentiful.',
     cost: { wood: 8, components: 8, machineParts: 4 },
     buildTurns: 10,
+    maxLevel: 2,
   },
   watchtower: {
     name: 'Watchtower',
@@ -106,9 +107,10 @@ export const FACILITIES = {
   diningArea: {
     name: 'Dining Area',
     description:
-      'Eating together: food eaten at the base restores 20% more hunger and thirst, and meals 20% more stamina.',
+      'Eating together: food eaten at the base restores 20% more hunger and thirst, and meals 20% more stamina. Level 2 is a Mess Hall: whenever a survivor eats or drinks at the base, they grow a little closer to everyone else there.',
     cost: { wood: 8, components: 2 },
     buildTurns: 4,
+    maxLevel: 2,
   },
   garden: {
     name: 'Garden',
@@ -137,10 +139,11 @@ export const FACILITIES = {
   generator: {
     name: 'Generator',
     description:
-      'Electricity for the whole base while it runs: each Gas Can fed in keeps it going 2 days (fuel can’t be taken back out). Can be switched off to save fuel. Costly to build, no upgrades.',
+      'Electricity for the whole base while it runs: each Gas Can fed in keeps it going 2 days (fuel can’t be taken back out). Can be switched off to save fuel. Costly to build. Level 2 is an efficient engine: each Gas Can keeps it going 3 days.',
     // Deliberately the most expensive facility: well above the average cost and build time.
     cost: { wood: 6, components: 8, machineParts: 12, electronicParts: 10 },
     buildTurns: 14,
+    maxLevel: 2,
   },
   latrine: {
     name: 'Latrine & Showers',
@@ -173,6 +176,7 @@ export const FACILITY_UPGRADE_NEEDS: Partial<Record<FacilityId, FacilityId>> = {
   kitchen: 'generator',
   watchtower: 'generator',
   latrine: 'generator',
+  workshop: 'generator',
 };
 
 /**
@@ -199,9 +203,10 @@ export const FACILITY_EFFECTS = {
   staticDefence: { pointsPerLevel: 100, repairPerTurn: 100, repairPointsPerMaterial: 10 },
   /**
    * Generator: runs on `fuelItem` fed in at the base; each one keeps it
-   * running `daysPerFuel` days. Fuel fed in can't be taken back out.
+   * running `daysPerFuel` days (`efficientDaysPerFuel` from `efficientLevel`).
+   * Fuel fed in can't be taken back out.
    */
-  generator: { fuelItem: 'gasCan', daysPerFuel: 2 },
+  generator: { fuelItem: 'gasCan', daysPerFuel: 2, efficientLevel: 2, efficientDaysPerFuel: 3 },
   /**
    * Kitchen: from `refrigerationLevel`, while the base has electricity, food
    * in base storage doesn't spoil (its spoil-by turn is pushed back a turn
@@ -263,7 +268,12 @@ export const FACILITY_EFFECTS = {
     showerWater: 1,
   },
   /** Food eaten at the base restores this many times its hunger and thirst (rounded). */
-  diningArea: { foodRestoresMultiplier: 1.2 },
+  diningArea: { foodRestoresMultiplier: 1.2, messHallLevel: 2, bondPerMeal: 1 },
+  /**
+   * Workshop: from `forgeLevel`, every craft takes `turnsSaved` fewer turns
+   * (never under 1) and supply crafts make `supplyMultiplier` times as many (rounded).
+   */
+  workshop: { forgeLevel: 2, turnsSaved: 1, supplyMultiplier: 1.5 },
   /**
    * From `firstHarvestAfterDays` after it's finished, the garden adds
    * `cropsPerTurn` × its level random vegetables from `crops` to base storage every turn.
@@ -288,7 +298,12 @@ export const FACILITY_EFFECTS = {
   well: { item: ItemId; perTurn: number };
   clinic: { healthMultiplier: number; extraTraumaLevel: number; extraTrauma: number };
   staticDefence: { pointsPerLevel: number; repairPerTurn: number; repairPointsPerMaterial: number };
-  generator: { fuelItem: ItemId; daysPerFuel: number };
+  generator: {
+    fuelItem: ItemId;
+    daysPerFuel: number;
+    efficientLevel: number;
+    efficientDaysPerFuel: number;
+  };
   kitchen: { refrigerationLevel: number };
   trainingArea: {
     staminaMultiplier: number;
@@ -313,6 +328,7 @@ export const FACILITY_EFFECTS = {
     showerItem: ItemId;
     showerWater: number;
   };
-  diningArea: { foodRestoresMultiplier: number };
+  diningArea: { foodRestoresMultiplier: number; messHallLevel: number; bondPerMeal: number };
+  workshop: { forgeLevel: number; turnsSaved: number; supplyMultiplier: number };
   garden: { firstHarvestAfterDays: number; cropsPerTurn: number; crops: readonly ItemId[] };
 };
