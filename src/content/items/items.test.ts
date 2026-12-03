@@ -157,14 +157,25 @@ describe('items', () => {
     for (const r of repairs) expect(r.amount).toBeGreaterThan(0);
   });
 
-  it('has 15 weapons of each type in tiers 1–4, and 10 vehicles and 11 medicines', () => {
-    for (const t of WEAPON_TYPE_IDS) {
-      const ofType = ITEM_IDS.filter((id) => {
+  it('lets two weapon repair supplies mend any non-unique weapon of up to 100 durability', () => {
+    for (const type of WEAPON_TYPE_IDS) {
+      const supply = ITEM_IDS.flatMap((id) => {
         const d = itemDef(id);
-        return d.category === 'weapon' && d.weaponType === t && d.tier <= 4;
+        return d.category === 'consumable' && d.repairs?.target === type ? [d.repairs.amount] : [];
       });
-      expect(ofType).toHaveLength(15);
+      expect(supply).toHaveLength(1);
+      const mendable = ITEM_IDS.filter((id) => {
+        const d = itemDef(id);
+        return d.category === 'weapon' && d.weaponType === type && d.tier < 5;
+      }).filter((id) => {
+        const d = ITEMS[id];
+        return d.category === 'weapon' && d.durability <= 2 * (supply[0] ?? 0);
+      });
+      expect(mendable.length).toBeGreaterThanOrEqual(14); // all but the odd tough one
     }
+  });
+
+  it('has 10 vehicles and 11 medicines', () => {
     expect(ITEM_IDS.filter((id) => ITEMS[id].category === 'vehicle')).toHaveLength(10);
     expect(ITEM_IDS.filter((id) => ITEMS[id].category === 'medicine')).toHaveLength(11);
   });
@@ -294,5 +305,13 @@ describe('infection medicine', () => {
     expect(Object.keys(CACHES)).toContain(MEDICINE_ITEMS.serum.cacheOnly);
     const cacheOnly = ITEM_IDS.filter((id) => 'cacheOnly' in ITEMS[id]);
     expect(cacheOnly).toEqual(['serum']);
+  });
+});
+
+describe('weapon repair supplies', () => {
+  it('are found 30% more often than the Gas Can', () => {
+    for (const id of ['whetstone', 'projectiles', 'ammo'] as const) {
+      expect(ITEMS[id].findWeight).toBeCloseTo(ITEMS.gasCan.findWeight * 1.3);
+    }
   });
 });

@@ -1,5 +1,11 @@
-import { COMBAT_RULES, INFECTION_RULES, INFECTION_SITES, type InfectionSite } from '@/content';
-import { skillValue, type Human } from '../humans';
+import {
+  COMBAT_RULES,
+  HORDE_TRAIT_RULES,
+  INFECTION_RULES,
+  INFECTION_SITES,
+  type InfectionSite,
+} from '@/content';
+import { skillValue, traitMod, withPercent, type Human } from '../humans';
 import { addLog } from '../log';
 import { createRng } from '../rng';
 import { deriveSeed, STREAMS } from '../seed';
@@ -23,6 +29,8 @@ export interface Wound {
   damage: number;
   /** True if they fought bare-handed: up close, so likelier. */
   closeQuarters?: boolean;
+  /** True if the horde carried plague: bites 50% more likely (HORDE_TRAIT_RULES.plague). */
+  plague?: boolean;
   /** Where it happened, if at a location (for the log). */
   locationId?: string;
 }
@@ -38,15 +46,27 @@ export function biteChance(human: Human, wound: Wound): number {
   const raw =
     tierPoints * r.tierRisk +
     Math.floor(wound.damage / r.damagePerPoint) +
-    (wound.closeQuarters ? r.closeQuarters : 0) -
-    Math.floor(skillValue(human, 'endurance') / r.enduranceDivisor);
-  return Math.min(r.maxChance, Math.max(r.minChance, Math.floor(raw)));
+    // Keeps Distance: fighting bare-handed adds nothing.
+    (wound.closeQuarters && traitMod(human, 'ignoreCloseQuarters') === 0 ? r.closeQuarters : 0) -
+    Math.floor(skillValue(human, 'endurance') / r.enduranceDivisor) +
+    traitMod(human, 'biteChance'); // Strong and Weak Immune
+  const scaled = wound.plague ? raw * HORDE_TRAIT_RULES.plague.biteMultiplier : raw;
+  return Math.min(r.maxChance, Math.max(r.minChance, Math.floor(scaled)));
 }
 
 /** Incubation in turns for a bite on `site`, from a base roll and the survivor's Endurance. */
-export function incubationTurns(roll: number, endurance: number, site: InfectionSite): number {
+export function incubationTurns(
+  roll: number,
+  endurance: number,
+  site: InfectionSite,
+  /** The survivor's trait change (Strong and Weak Immune), in percent. */
+  percent = 0,
+): number {
   const i = INFECTION_RULES.incubation;
-  const turns = roll + Math.floor(endurance / i.enduranceDivisor);
+  const turns = Math.max(
+    1,
+    withPercent(roll + Math.floor(endurance / i.enduranceDivisor), percent),
+  );
   if (site !== 'body') return turns;
   const kept = Math.floor(Math.round(turns * (1 - i.bodyReduction) * 1e6) / 1e6);
   return Math.max(i.minIncubation, kept);
@@ -79,7 +99,12 @@ export function rollBite(draft: GameState, human: Human, wound: Wound): boolean 
 
   const site = rng.pickWeighted(INFECTION_SITES, (s) => INFECTION_RULES.siteWeights[s]);
   const i = INFECTION_RULES.incubation;
-  const incubation = incubationTurns(rng.int(i.min, i.max), skillValue(human, 'endurance'), site);
+  const incubation = incubationTurns(
+    rng.int(i.min, i.max),
+    skillValue(human, 'endurance'),
+    site,
+    traitMod(human, 'incubationPercent'),
+  );
   human.infection = {
     bittenAtTurn: turn,
     incubation,

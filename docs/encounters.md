@@ -8,9 +8,9 @@ changes.
 
 - **Looting and hordes** (`src/sim/encounters/`; numbers in
   `src/content/combat.ts` and the zombie tiers' `tier` / `stealthChance`):
-  `lootStack()` (instant) moves items to a survivor on site, then rolls a
-  d100 against `alertChance()` = (100% − tier stealth chance) − average
-  Stealth. On an alert, `Mission.encounter = { threat: 50 × tier }`; looting
+  `lootAllOf()` / `dropAllOf()` (instant, no alert roll) move every stack of one item when the visit is quiet (`visitIsQuiet`: alert chance 0%); `lootStack()` (instant) moves items to a survivor on site, then rolls a
+  d100 against `alertChance()` = max(tier `minAlertChance`, (100% − tier stealth chance) − average
+  Stealth − teamwork − luck − dark). A bigger horde has a higher floor (Few 2% up to Overwhelming 20%), so stealth alone can't make a big site silent. On an alert, `Mission.encounter = { threat: 50 × tier }`; looting
   and leaving are blocked. Each turn the player picks a `Tactic` per mission
   (store `tactics`, passed to `resolveTurn(state, orders, tactics)`; default
   fight). `resolveEncounters()` (turn phase): flee = d100 below
@@ -31,6 +31,24 @@ changes.
   average Luck of everyone there (`groupLuck`); personal rolls (a dodge, a
   cook's meal) add the survivor's own Luck. (Not Luck-based: the world's
   own rolls, such as event schedules, loot and caravan stock.) All rolls use the turn stream (`GameState.rng`), so they're repeatable.
+- **Horde traits** (`src/content/locations/hordeTraits.ts`: `HORDE_TRAITS` and the numbers in
+  `HORDE_TRAIT_RULES`; rules in `src/sim/encounters/horde.ts`): what sets one horde apart from
+  another of its size. A horde at a location rolls 0 to 2 of them when the location is made
+  (`Location.hidden.traits`, from its own stream `hordeTraits/loc/<id>`, so nothing else about the
+  location moves; chance by zombie tier: Few 20% up to Overwhelming 70%, a second trait 30% of the
+  time, never two of a kind, never Siege); they show on the location once scouted
+  (`HordeTraitChips`) and go when the horde is wiped out. The formulas take an optional `Foe`
+  (`{ traits, weather, base? }`, `foeAt(state, location)`), so the numbers on screen match the
+  rolls. The ten (each also has an effect on the base, see [events.md](events.md)):
+  **Runners** (flee target −25); **Brutes** (weapon wear ×2); **Screamers** (each fight turn a
+  chance of +50 threat, 30% less 1 per average Stealth, at least 5%); **Plague carriers** (bite
+  chance ×1.5, the infection itself normal: `Wound.plague`); **Night stalkers** (the dark's alert bonus becomes a
+  penalty, and fight scores ×0.9 more at night); **Armoured** (bare hands do 0, a weapon under 20
+  damage does half); **Swarmers** (Endurance counts half, dodge target −20); **Lurkers** (the alert
+  chance never drops under 20% less 1 per 4 average Awareness, min 5%, so the site is never
+  "quiet"); **Weather-bound** (flee target +15 in rain, fight scores ×0.9 in a heat wave); and
+  **Siege**, only at the base. Armour, night stalkers and weather-bound change `fightScore`; the
+  weapon wear, swarmers and screamers rules are in `combat.ts`.
 - **Sickness** (`fightScore`, [infection.md](infection.md)): after the dark rule, a Feverish survivor's
   fight score is ×0.75 (rounded) and a Critical one's is 0, so they add nothing to a fight or to the base's
   defence. A Critical survivor can't be sent on a mission (`canAssign`), but a group already out keeps them.

@@ -174,7 +174,7 @@ describe('distance and horde guarantees and weights', () => {
 
   it('spawns more overwhelming hordes and far locations in later weeks (over many seeds)', () => {
     // 50 seeds × 30 unguaranteed locations a week is plenty: week 12 is ~7× likelier
-    // than week 1 to roll an overwhelming horde (the weights drift 1.2× a week).
+    // than week 1 to roll an overwhelming horde (the weights drift 1.35× a week).
     const rest = (week: number) =>
       SEEDS.slice(0, 50).flatMap((seed) => generateLocations(seed, week, 40).slice(10));
     const share = (locs: ReturnType<typeof rest>, f: (l: (typeof locs)[number]) => boolean) =>
@@ -206,7 +206,7 @@ describe('materials found', () => {
 });
 
 describe('consumables found', () => {
-  it('are about half fuel and weapon supplies, half skill items', () => {
+  it('are over half fuel and weapon supplies, the rest skill items', () => {
     let supplies = 0;
     let all = 0;
     for (const l of allLocations()) {
@@ -217,7 +217,9 @@ describe('consumables found', () => {
         if ('repairs' in def) supplies += s.quantity;
       }
     }
-    expect(supplies / all).toBeCloseTo(16 / 31, 1);
+    // Gas Can 4 + three weapon supplies at 4 × 1.3, against 15 skill items at 1.
+    const supplyWeight = 4 + 3 * 4 * 1.3;
+    expect(supplies / all).toBeCloseTo(supplyWeight / (supplyWeight + 15), 1);
   });
 });
 

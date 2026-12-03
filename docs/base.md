@@ -31,9 +31,9 @@ changes.
   (`canAssign` refuses). `cancelConstruction()` (instant; the UI asks first)
   returns everything in `spent` to the base inventory.
 - **Facility levels and upgrades** (the Clinic, the Kitchen,
-  the Sleeping Area, the Training Area, the Watchtower, the Well and the Latrine & Showers have `maxLevel` 2, the Parking Area and the Garden 3, the Storage Area 5, the Static Defence 10;
-  the rest 1). Some upgrades need another facility built first
-  (`FACILITY_UPGRADE_NEEDS`: the Kitchen, the Watchtower and the Latrine & Showers need a
+  the Sleeping Area, the Training Area, the Watchtower, the Well, the Latrine & Showers, the Workshop, the Dining Area and the Generator have `maxLevel` 2, the Parking Area and the Garden 3, the Storage Area 5, the Static Defence 10;
+  every facility has an upgrade). Some upgrades need another facility built first
+  (`FACILITY_UPGRADE_NEEDS`: the Kitchen, the Watchtower, the Workshop and the Latrine & Showers need a
   Generator; `canUpgrade` refuses "Upgrading the Kitchen needs a Generator
   first."). `FacilityDef.maxLevel`
   (default 1); `base.levels` holds each finished facility's level (1 when
@@ -71,7 +71,7 @@ changes.
   shows like any construction ("Kitchen · demolishing", builder status
   "Demolishing Kitchen"). `SAVE_VERSION` 78.
 - **Static Defence** (`src/sim/base/staticDefence.ts`; numbers in
-  `FACILITY_EFFECTS.staticDefence`): the base's own fortification. Cost 20
+  `FACILITY_EFFECTS.staticDefence`): the base's own fortification. Cost 15
   Wood + 10 Components, 8 turns (upgrades half, like any facility), max
   level 10. Each level built or upgraded adds 100 points
   (`pointsPerLevel`) to `base.staticDefence`, at full strength; full
@@ -236,7 +236,10 @@ changes.
   base stack's spoil-by turn back by one, so the time it has left holds
   still and runs on once the power goes. Food survivors carry isn't
   protected.
-- **Workshop crafting** (`src/sim/base/crafting.ts`; recipes in
+- **Workshop crafting** (`src/sim/base/crafting.ts`; Workshop max level 2, the **Forge**, whose
+  upgrade needs a Generator like the Kitchen's: from level 2 every craft takes 1 turn less, never
+  under 1, and supplies come out ×1.5, rounded; `recipeFor(item, level)`, `craftTime(item,
+crafter, level)`, `workshopLevel(state)`, `FACILITY_EFFECTS.workshop`; recipes in
   `WORKSHOP_RULES`, `src/content/workshop.ts`): needs the Workshop (which
   needs a Generator to build; no power needed to craft). One job at a time,
   `base.crafting = { crafterId, item, workDone, spent }`. **Weapons:** every
@@ -285,9 +288,14 @@ changes.
   Automatic, no order: each survivor resting at the base with trauma, who
   hasn't showered in 8 turns (`base.showeredAtTurn`, pruned of survivors
   who are gone), eases 1 trauma and uses 1 Water Bottle from base storage;
-  with no water there, no shower (logged when it happens). **Dining Area:** food eaten at the
+  with no water there, no shower (logged when it happens). **Dining Area** (max level 2): food eaten at the
   base restores 20% more hunger and thirst, rounded (`foodRestores`, used by
-  `lookAfterThemselves`). **Garden:** from 5 days after it's finished
+  `lookAfterThemselves`). **Level 2, the Mess Hall:** whenever a survivor
+  eats or drinks at the base (on their own, by `eatFood` or `fillNeed`; every
+  item counts), they gain `bondPerMeal` (1) relationship towards each other
+  survivor at the base, one way (`bondOverMeal`, `bonds.ts`, hooked into
+  `eatWhile` and `eatFood`; the same trait effects as the per-turn bond
+  apply). It builds teamwork, and also grief when someone is lost. **Garden:** from 5 days after it's finished
   (`gardenFirstHarvestTurn`), the `growGarden` phase (after `cookMeals`)
   adds a random vegetable (one of 10, `FACILITY_EFFECTS.garden.crops`;
   turn stream) to base storage every turn, one more per level (max level 3,
@@ -300,7 +308,7 @@ changes.
   heals 25% more health (`FACILITY_EFFECTS.clinic`, rounded) and the best
   Medicine skill among all survivors at the base counts instead of the
   user's own; at level 2 it also heals 1 more trauma. No effect away from
-  the base. **Generator** (`src/sim/base/generator.ts`; no upgrades): the costliest
+  the base. **Generator** (`src/sim/base/generator.ts`; max level 2): the costliest
   facility to build (6 Wood, 8 Components, 12 Machine Parts, 10 Electronic
   Parts, 14 turns: over twice the average materials, nearly twice the
   average time). It supplies electricity to the whole base while it runs
@@ -309,7 +317,9 @@ changes.
   (on, 0 at the start of a run). `fuelGenerator(state, n)` (instant;
   `canFuelGenerator` needs it built and n Gas Cans at the base, taken from
   storage first, then survivors at the base) adds 2 days (8 turns,
-  `FACILITY_EFFECTS.generator.daysPerFuel`) per Gas Can; fuel can't be
+  `FACILITY_EFFECTS.generator.daysPerFuel`) per Gas Can, or 3 days (12 turns,
+  `efficientDaysPerFuel`) at **level 2, the efficient engine** (`turnsPerFuel(state)`; fuel
+  already in isn't changed by the upgrade); fuel can't be
   taken back out. `setGeneratorOn` switches it (off keeps its fuel). The
   `runGenerator` phase (after `drawWater`) uses 1 turn of fuel each turn
   it runs, and logs running dry. In the base panel, beside the Generator:

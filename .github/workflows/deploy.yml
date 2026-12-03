@@ -16,7 +16,38 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Static checks and the two test projects run side by side; a failure in any
+  # of them stops the deploy, so a broken build never reaches GitHub Pages.
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [sim, app]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run --project ${{ matrix.project }}
+
   build:
+    needs: [static, test]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,10 +58,6 @@ jobs:
           cache: npm
 
       - run: npm ci
-
-      # Typecheck, lint, format check and unit tests: a failure stops the
-      # deploy, so a broken build never reaches GitHub Pages.
-      - run: npm run check
 
       - run: npm run build
 

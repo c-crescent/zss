@@ -1,5 +1,6 @@
 import {
   FACILITY_EFFECTS,
+  HUMAN_RULES,
   INFECTION_RULES,
   ITEM_RULES,
   itemDef,
@@ -10,6 +11,8 @@ import {
 import {
   gainExperience,
   needsDrain,
+  traitMod,
+  withPercent,
   skillValue,
   statMax,
   takeFromStack,
@@ -32,7 +35,10 @@ import { infectionStage, tryCleanWound } from './infection';
 import { addLog } from './log';
 import { missionProgress, whereabouts } from './missions';
 import type { GameState } from './state';
-import { thirstExtra, travelStaminaExtra } from './weather';
+import { thirstExtraFor, travelStaminaExtraFor } from './weather';
+import { bondOverMeal, placeOf } from './bonds';
+import { createRng } from './rng';
+import { deriveSeed, STREAMS } from './seed';
 
 /**
  * The survival system: every turn costs hunger and thirst; being busy costs
@@ -117,25 +123,38 @@ export function applyNeeds(
   for (const human of draft.humans) {
     const s = human.stats;
     // A weapon that slows the needs (Bird of Prey) takes only a share of each loss.
-    s.hunger = Math.max(0, s.hunger - needsDrain(human, r.hungerPerTurn, draft.turnsElapsed));
-    s.thirst = Math.max(
+    // Traits (Hearty Appetite, Camel…) change the base loss; then the weapon's share applies.
+    const hungerLoss = Math.max(0, r.hungerPerTurn + traitMod(human, 'hungerPerTurn'));
+    const thirstLoss = Math.max(
       0,
-      s.thirst - needsDrain(human, r.thirstPerTurn + thirstExtra(draft), draft.turnsElapsed), // more in a heat wave
+      r.thirstPerTurn + traitMod(human, 'thirstPerTurn') + thirstExtraFor(draft, human), // more in a heat wave
     );
+    s.hunger = Math.max(0, s.hunger - needsDrain(human, hungerLoss, draft.turnsElapsed));
+    s.thirst = Math.max(0, s.thirst - needsDrain(human, thirstLoss, draft.turnsElapsed));
 
     const activity = activities[human.id] ?? 'idle';
-    if (activity === 'idle') continue;
+    if (activity === 'idle') {
+      // Adrenaline Junkie: nothing to do is stressful.
+      const bored = traitMod(human, 'idleStress');
+      if (bored > 0) s.stress = Math.min(statMax(human, 'stress'), s.stress + bored);
+      continue;
+    }
     if (activity === 'resting') {
       const atBase = whereabouts(draft, [], human.id).type === 'base';
-      const rested = restStamina(draft, atBase, r.restStaminaGain);
+      const rested = restStamina(
+        draft,
+        atBase,
+        Math.max(0, r.restStaminaGain + traitMod(human, 'restStamina')),
+      );
       // A fever halves what rest gives back.
       const stage = infectionStage(human, draft.turnsElapsed);
       const sick = stage === 'feverish' || stage === 'critical';
-      gainStamina(
-        human,
-        sick ? Math.floor(rested * INFECTION_RULES.stages.feverishRestMultiplier) : rested,
-      );
-      s.stress = Math.max(0, s.stress - r.restStressRelief - restExtraStressRelief(draft, atBase));
+      gainStamina(human, sick ? Math.floor(rested * feverRestFactor(human)) : rested);
+      const relief =
+        r.restStressRelief +
+        restExtraStressRelief(draft, atBase) +
+        (atBase ? traitMod(human, 'homeRestStress') : 0); // Homebody, Restless
+      s.stress = Math.max(0, s.stress - Math.max(0, relief));
     } else {
       // Effort: stamina spent becomes experience. Fighting costs (and earns) double;
       // rain makes travelling (on foot or driving) cost more.
@@ -148,14 +167,22 @@ export function applyNeeds(
           : activity === 'training'
             ? training.staminaMultiplier
             : 1;
-      const cost =
-        (activity === 'driving' ? r.drivingStaminaCost : r.busyStaminaCost * multiplier) +
-        (travel ? travelStaminaExtra(draft) : 0);
+      const away = whereabouts(draft, [], human.id).type !== 'base';
+      const cost = Math.max(
+        0,
+        (activity === 'driving'
+          ? r.drivingStaminaCost + traitMod(human, 'drivingStamina')
+          : r.busyStaminaCost * multiplier + traitMod(human, 'busyStamina')) +
+          (travel ? travelStaminaExtraFor(draft, human) : 0) +
+          (away ? traitMod(human, 'awayStamina') : 0),
+      );
       const spent = Math.min(s.stamina, cost);
       s.stamina -= spent;
       const perPoint =
         PROGRESSION_RULES.experiencePerStamina *
-        (activity === 'training' ? training.experienceMultiplier : 1);
+        (activity === 'training'
+          ? training.experienceMultiplier * (1 + traitMod(human, 'trainingXp') / 100)
+          : 1);
       const levels = gainExperience(human, spent * perPoint);
       if (levels > 0) {
         addLog(draft, {
@@ -179,14 +206,23 @@ export function medicineBaseHealth(traumaHealed: number): number {
  */
 export function medicineHealth(
   traumaHealed: number,
-  user: Pick<Human, 'attributes' | 'trainedSkills'>,
+  user: Pick<Human, 'attributes' | 'trainedSkills' | 'traits'>,
 ): Worked {
   const perTrauma = ITEM_RULES.medicineHealthPerTrauma;
   const skill = skillValue(user, 'medicine');
+  const percent = traitMod(user, 'medicinePercent'); // Fast Healer, Slow to Heal
+  const plain = medicineBaseHealth(traumaHealed) + skill;
+  if (percent === 0) {
+    return {
+      formula: `${perTrauma} × trauma healed + Medicine`,
+      working: `${perTrauma} × ${traumaHealed} + ${skill}`,
+      result: plain,
+    };
+  }
   return {
-    formula: `${perTrauma} × trauma healed + Medicine`,
-    working: `${perTrauma} × ${traumaHealed} + ${skill}`,
-    result: medicineBaseHealth(traumaHealed) + skill,
+    formula: `(${perTrauma} × trauma healed + Medicine) × traits`,
+    working: `(${perTrauma} × ${traumaHealed} + ${skill}) × ${100 + percent}%`,
+    result: withPercent(plain, percent),
   };
 }
 
@@ -217,11 +253,12 @@ export function medicineEffect(
   const base = medicineBaseHealth(heals);
   const boosted = Math.round(base * rules.healthMultiplier);
   const extra = facilityLevel(state, 'clinic') >= rules.extraTraumaLevel ? rules.extraTrauma : 0;
+  const percent = traitMod(user, 'medicinePercent');
   return {
     trauma: heals + extra,
-    health: boosted + skill,
-    formula: `${rules.healthMultiplier} × 15 × trauma healed + best Medicine at the base (Clinic)`,
-    working: `${rules.healthMultiplier} × ${base} → ${boosted}, + ${skill}`,
+    health: withPercent(boosted + skill, percent),
+    formula: `${rules.healthMultiplier} × 15 × trauma healed + best Medicine at the base (Clinic)${percent ? ', × traits' : ''}`,
+    working: `${rules.healthMultiplier} × ${base} → ${boosted}, + ${skill}${percent ? `, × ${100 + percent}%` : ''}`,
   };
 }
 
@@ -354,10 +391,11 @@ export function eatWhile(
     const def = itemDef(item);
     if (def.category !== 'food') break;
     // More at a base with a Dining Area.
-    const gained = foodRestores(draft, atBase, def.restores);
+    const gained = foodRestores(draft, atBase, def.restores, human);
     s.hunger = Math.min(statMax(human, 'hunger'), s.hunger + gained.hunger);
     s.thirst = Math.min(statMax(human, 'thirst'), s.thirst + gained.thirst);
-    applyFoodRelief(human, foodRelief(draft, atBase, def.relief)); // meals only
+    applyFoodRelief(human, foodRelief(draft, atBase, def.relief, human)); // meals only
+    bondOverMeal(draft, human); // Mess Hall
     used++;
     addLog(draft, {
       turn: draft.turnsElapsed,
@@ -392,16 +430,54 @@ const heals = (stack: InventoryStack) => {
   return def.category === 'medicine' ? def.heals : 0;
 };
 
+/** The share of rest a fever leaves: half, or more for someone Fever-Proof. */
+function feverRestFactor(human: Human): number {
+  const lost = 1 - INFECTION_RULES.stages.feverishRestMultiplier;
+  return 1 - (lost * (100 + traitMod(human, 'feverPenalty'))) / 100;
+}
+
 /**
  * Turn phase, after survivors have looked after themselves: anyone with
  * health, stamina, hunger or thirst still below 20 gains 1 stress (once,
  * however many are low).
  */
+/**
+ * Discipline: at the base, the others' Intimidate (the best of them) may spare
+ * a survivor the stress (SURVIVAL_RULES.discipline), by a roll from its own stream.
+ */
+function spared(draft: GameState, human: Human): boolean {
+  if (placeOf(draft, human.id) !== 'base') return false;
+  const { chancePerPoint, max } = SURVIVAL_RULES.discipline;
+  const best = Math.max(
+    0,
+    ...draft.humans
+      .filter((o) => o.id !== human.id && placeOf(draft, o.id) === 'base')
+      .map((o) => skillValue(o, 'intimidate') - HUMAN_RULES.skills.min),
+  );
+  const chance = Math.min(max, best * chancePerPoint);
+  if (chance <= 0) return false;
+  const rng = createRng(
+    deriveSeed(draft.seed, `${STREAMS.discipline}/turn${draft.turnsElapsed}/${human.id}`),
+  );
+  return rng.chance(chance);
+}
+
 export function stressFromLowNeeds(draft: GameState): void {
   const r = SURVIVAL_RULES;
   for (const human of draft.humans) {
     if (WATCHED.some((stat) => human.stats[stat] < r.lowStatThreshold)) {
+      if (spared(draft, human)) continue;
       human.stats.stress = Math.min(statMax(human, 'stress'), human.stats.stress + r.stressWhenLow);
     }
+  }
+  // Hypochondriac: someone else at their place is infected.
+  for (const human of draft.humans) {
+    const fear = traitMod(human, 'infectedStress');
+    if (fear <= 0) continue;
+    const place = placeOf(draft, human.id);
+    const near = draft.humans.some(
+      (other) => other.id !== human.id && other.infection && placeOf(draft, other.id) === place,
+    );
+    if (near) human.stats.stress = Math.min(statMax(human, 'stress'), human.stats.stress + fear);
   }
 }

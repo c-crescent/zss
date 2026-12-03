@@ -6,6 +6,7 @@ import type {
   ItemId,
   OccupationId,
   SkillId,
+  TraitId,
 } from '@/content';
 
 /** Stable id of a human within a run, e.g. "h1". Never reused. */
@@ -36,7 +37,13 @@ export interface Human {
     relationships: Record<HumanId, number>;
   };
 
-  /** 1–20 each. Already includes the occupation's changes. */
+  /**
+   * Innate traits, rolled at creation and never changed (src/content/humans/traits.ts,
+   * docs/traits.md). Read their effects with traitMod() and traitSkill().
+   */
+  traits: TraitId[];
+
+  /** 1–20 each. Already includes the occupation's and traits' changes. */
   attributes: Record<AttributeId, number>;
 
   stats: {

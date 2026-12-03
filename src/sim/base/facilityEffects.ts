@@ -1,7 +1,9 @@
 import { FACILITY_EFFECTS, ITEMS, type FacilityId, type FoodRestores } from '@/content';
-import { addItem } from '../humans';
+import { addItem, traitMod, type Human } from '../humans';
 import { addLog } from '../log';
-import type { Rng } from '../rng';
+import { createRng, type Rng } from '../rng';
+import { deriveSeed, STREAMS } from '../seed';
+import { whereabouts } from '../missions';
 import type { GameState } from '../state';
 import { facilityLevel } from './building';
 import { fitsInStorage } from '../storage';
@@ -55,13 +57,15 @@ export function foodRelief(
   state: Pick<GameState, 'base'>,
   atBase: boolean,
   relief: { stamina: number; stress: number } | undefined,
+  eater?: Pick<Human, 'traits'>,
 ): { stamina: number; stress: number } {
   if (!relief) return { stamina: 0, stress: 0 };
   const m =
     atBase && hasFacility(state, 'diningArea')
       ? FACILITY_EFFECTS.diningArea.foodRestoresMultiplier
       : 1;
-  return { stamina: Math.round(relief.stamina * m), stress: relief.stress };
+  const comfort = eater ? traitMod(eater, 'mealStress') : 0; // Comfort Eater
+  return { stamina: Math.round(relief.stamina * m), stress: Math.max(0, relief.stress + comfort) };
 }
 
 /** What food restores when eaten: its own amounts, more (rounded) at a base with a Dining Area. */
@@ -69,14 +73,17 @@ export function foodRestores(
   state: Pick<GameState, 'base'>,
   atBase: boolean,
   restores: FoodRestores,
+  eater?: Pick<Human, 'traits'>,
 ): { hunger: number; thirst: number } {
   const m =
     atBase && hasFacility(state, 'diningArea')
       ? FACILITY_EFFECTS.diningArea.foodRestoresMultiplier
       : 1;
+  // Good Digestion and Picky Eater scale it on top of the Dining Area.
+  const t = 1 + (eater ? traitMod(eater, 'foodPercent') : 0) / 100;
   return {
-    hunger: Math.round((restores.hunger ?? 0) * m),
-    thirst: Math.round((restores.thirst ?? 0) * m),
+    hunger: Math.round((restores.hunger ?? 0) * m * t),
+    thirst: Math.round((restores.thirst ?? 0) * m * t),
   };
 }
 
@@ -119,6 +126,18 @@ export function growGarden(draft: GameState, rng: Rng): void {
   const { crops } = FACILITY_EFFECTS.garden;
   const cropsPerTurn = FACILITY_EFFECTS.garden.cropsPerTurn * facilityLevel(draft, 'garden');
   const picked = Array.from({ length: cropsPerTurn }, () => rng.pick(crops));
+  // Green Thumb: someone at the base with the knack may coax out one more (own stream, so
+  // runs without the trait roll exactly as before).
+  const knack = Math.max(
+    0,
+    ...draft.humans
+      .filter((h) => whereabouts(draft, [], h.id).type === 'base')
+      .map((h) => traitMod(h, 'gardenChance')),
+  );
+  if (knack > 0) {
+    const extra = createRng(deriveSeed(draft.seed, `${STREAMS.garden}/turn${draft.turnsElapsed}`));
+    if (extra.int(0, 99) < knack) picked.push(extra.pick(crops));
+  }
   for (const item of picked) {
     // Rolled either way (so a full store doesn't shift later rolls), kept only if it fits.
     if (!fitsInStorage(draft, item, 1)) continue;

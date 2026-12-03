@@ -22,8 +22,9 @@ function makeHuman(
   overrides: {
     attributes?: Partial<Human['attributes']>;
     trained?: Partial<Human['trainedSkills']>;
+    traits?: Human['traits'];
   } = {},
-): Pick<Human, 'attributes' | 'trainedSkills'> {
+): Pick<Human, 'attributes' | 'trainedSkills' | 'traits'> {
   const attributes = Object.fromEntries(
     ATTRIBUTE_IDS.map((a) => [a, attribute]),
   ) as Human['attributes'];
@@ -31,6 +32,7 @@ function makeHuman(
   return {
     attributes: { ...attributes, ...overrides.attributes },
     trainedSkills: { ...trainedSkills, ...overrides.trained },
+    traits: overrides.traits ?? [],
   };
 }
 

@@ -44,6 +44,10 @@ export default defineConfig(({ command }) => ({
           // module state (the Zustand store, fake IndexedDB). UI tests opt
           // into jsdom with a `// @vitest-environment jsdom` comment.
           name: 'app',
+          // vmThreads runs each file in its own VM context on shared threads:
+          // still isolated (own module state per file) but far cheaper than a
+          // worker per file, which halves this project's time with jsdom.
+          pool: 'vmThreads',
           include: ['src/**/*.test.{ts,tsx}'],
           exclude: ['src/sim/**', 'src/content/**'],
           setupFiles: ['./src/test-setup.ts'],

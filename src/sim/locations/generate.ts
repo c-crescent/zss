@@ -17,6 +17,7 @@ import {
   type LocationTypeId,
   type ZombieTierId,
 } from '@/content';
+import { rollHordeTraits, traitChanceFor } from '../encounters/horde';
 import { itemFindWeight } from '../findWeight';
 import { addItem, fullName, generateHuman, type InventoryStack } from '../humans';
 import { distanceWeight, zombieWeight } from './difficulty';
@@ -63,6 +64,13 @@ export function generateLocations(
       distance: distances[i - 1],
       zombies: hordes[i - 1],
     });
+    // A horde's traits come from their own stream, so the rest of the location is as it was.
+    const traits = rollHordeTraits(
+      createRng(deriveSeed(seed, `${STREAMS.hordeTraits}/loc/${id}`)),
+      traitChanceFor(location.hidden.zombies),
+      false,
+    );
+    if (traits.length > 0) location.hidden.traits = traits;
     names.add(location.name);
     if (location.hidden.npc) {
       names.add(fullName(location.hidden.npc.human));

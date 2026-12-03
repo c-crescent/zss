@@ -5,6 +5,8 @@ import {
   compareWeapons,
   ensureEquipped,
   takeFromStack,
+  traitMod,
+  withPercent,
   type Human,
   type HumanId,
   type InventoryStack,
@@ -81,7 +83,12 @@ export function repairWeapon(state: GameState, humanId: HumanId, stackIndex: num
     if (fDef.category !== 'weapon' && fDef.category !== 'vehicle') return;
 
     const before = fixed.durability ?? fDef.durability;
-    const after = Math.min(fDef.durability, before + sDef.repairs.amount);
+    // Careful Armourer: weapon supplies restore more in their hands.
+    const amount =
+      fDef.category === 'weapon'
+        ? withPercent(sDef.repairs.amount, traitMod(human, 'repairPercent'))
+        : sDef.repairs.amount;
+    const after = Math.min(fDef.durability, before + amount);
     const repaired = human.inventory.map((s, i) =>
       i === target ? { ...s, durability: after } : s,
     );

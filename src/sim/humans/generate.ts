@@ -25,6 +25,7 @@ import type { Human, HumanId, InventoryStack } from './human';
 import { addItem } from './inventory';
 import { ensureEquipped, WEAPON_TYPE_ORDER, weaponFindWeight } from './weapons';
 import { skillValue } from './formulas';
+import { rollTraits, startingBond, withTraitAttributes } from './traits';
 
 /**
  * The candidates offered when starting a run: `recruitment.rounds` rounds of
@@ -65,7 +66,7 @@ export function startingGroup(seed: string, picks: readonly Human[]): Human[] {
       const pairRng = createRng(
         deriveSeed(seed, `${STREAMS.relationships}/${human.id}/${other.id}`),
       );
-      human.info.relationships[other.id] = pairRng.int(min, max);
+      human.info.relationships[other.id] = startingBond(pairRng.int(min, max), other);
     }
   }
   return humans;
@@ -83,6 +84,9 @@ export function generateSurvivors(seed: string): Human[] {
       .filter((h): h is Human => h !== undefined),
   );
 }
+
+/** Mixed into the survivor's starting state to seed their traits' own stream. */
+const TRAITS_SALT = 0x7a17c0de;
 
 /**
  * Rolls one human. Draws from `rng` only, in a fixed order. `turn` is when
@@ -118,22 +122,32 @@ export function generateHuman(
   // linked attribute; see skillValue() in formulas.ts.)
   const trainedSkills = spreadPoints(rng, SKILL_IDS, HUMAN_RULES.skills.startingSpread);
 
+  // Traits come from their own stream, derived from where `rng` starts (so
+  // they don't take a single draw from it: names, attributes, skills and the
+  // kit's rolls keep their order). They are known before the kit so a survivor
+  // is armed for what they're actually good at; their attribute changes apply
+  // here, before the starting stats.
+  const traits = rollTraits(createRng((rng.state() ^ TRAITS_SALT) >>> 0));
+  const traited = withTraitAttributes(attributes, traits);
+  const body = { attributes: traited, trainedSkills, traits };
+
   // Inventory: a starting kit, drawn last so that changing items doesn't
   // alter the rest of a seed's survivors (see startingKit).
-  const inventory = startingKit(rng, attributes, trainedSkills, turn);
+  const inventory = startingKit(rng, body, turn);
 
   return {
     id,
     info: { firstName, lastName, age, gender, occupation, relationships: {} },
-    attributes,
+    traits,
+    attributes: traited,
     stats: {
-      health: maxHealth({ attributes, trainedSkills }),
+      health: maxHealth(body),
       level: HUMAN_RULES.startingLevel,
       experience: 0,
       skillPoints: 0,
-      stamina: maxStamina({ attributes, trainedSkills }),
-      hunger: maxHunger({ attributes, trainedSkills }),
-      thirst: maxThirst({ attributes, trainedSkills }),
+      stamina: maxStamina(body),
+      hunger: maxHunger(body),
+      thirst: maxThirst(body),
       stress: 0,
       trauma: 0,
     },
@@ -187,11 +201,9 @@ export function rollAttributes(
  */
 function startingKit(
   rng: Rng,
-  attributes: Human['attributes'],
-  trainedSkills: Human['trainedSkills'],
+  skilled: Pick<Human, 'attributes' | 'trainedSkills' | 'traits'>,
   turn: number,
 ): InventoryStack[] {
-  const skilled = { attributes, trainedSkills };
   const weaponType = [...WEAPON_TYPE_ORDER].sort(
     (a, b) =>
       skillValue(skilled, WEAPON_TYPES[b].skill) - skillValue(skilled, WEAPON_TYPES[a].skill),

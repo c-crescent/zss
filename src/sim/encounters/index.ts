@@ -10,14 +10,26 @@ export {
   partyFightScore,
   teamwork,
 } from './chances';
+export {
+  foeAt,
+  hasTrait,
+  rollHordeTraits,
+  traitChanceFor,
+  traitNames,
+  traitsOf,
+  type Foe,
+} from './horde';
 export { resolveEncounters, type Tactic, type Tactics } from './combat';
 export {
   canLeave,
   canLoot,
   lootBlock,
+  canLootAll,
   leaveLocation,
+  lootAllOf,
   lootStack,
   partyTooHeavy,
+  visitIsQuiet,
   type LootResult,
 } from './loot';
 export { activeVisitAt, activeVisitOf, partyOf, type ActiveVisit } from './party';

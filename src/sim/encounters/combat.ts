@@ -1,16 +1,20 @@
-import { COMBAT_RULES, ITEMS } from '@/content';
+import { COMBAT_RULES, HORDE_TRAIT_RULES, ITEMS, itemDef } from '@/content';
 import {
   ensureEquipped,
   equippedWeapon,
   healFromFighting,
+  maxStress,
   maxTrauma,
   skillValue,
+  traitMod,
   type Human,
+  type InventoryStack,
 } from '../humans';
 import { rollBite } from '../infection';
 import { addLog } from '../log';
 import type { Rng } from '../rng';
 import type { GameState } from '../state';
+import { foeAt, hasTrait, type Foe } from './horde';
 import { chanceBelow, dodgeTarget, fightScore, fleeTarget, partyFightScore } from './chances';
 import { partyTooHeavy } from './loot';
 import { activeVisitAt } from './party';
@@ -51,18 +55,25 @@ export function resolveEncounters(draft: GameState, rng: Rng, tactics: Tactics):
     const visit = activeVisitAt(draft, mission.locationId);
     if (!visit || visit.mission.id !== mission.id || visit.party.length === 0) continue;
     const { location } = visit;
+    const foe = foeAt(draft, location);
     const party = visit.party
       .map((p) => draft.humans.find((h) => h.id === p.id))
       .filter((h) => h !== undefined);
     const log = (message: string, tone: 'info' | 'success' | 'warn' | 'danger') =>
       addLog(draft, { turn: draft.turnsElapsed, tone, locationId: location.id, message });
 
+    // Jumpy survivors are shaken by an alerted horde, every turn it's there.
+    for (const h of party) {
+      const fear = traitMod(h, 'hordeStress');
+      if (fear > 0) h.stats.stress = Math.min(maxStress(h), h.stats.stress + fear);
+    }
+
     // Flee? Not with someone carrying too much: they stay and fight.
     const tooHeavy = partyTooHeavy(party);
     if ((tactics[mission.id] ?? 'fight') === 'flee' && tooHeavy) {
       log(`The group couldn’t flee: ${tooHeavy.split(' (')[0]}. They had to fight.`, 'warn');
     } else if ((tactics[mission.id] ?? 'fight') === 'flee') {
-      const target = fleeTarget(party, draft.turnsElapsed).result;
+      const target = fleeTarget(party, draft.turnsElapsed, foe).result;
       const roll = d100();
       if (roll < target) {
         delete mission.encounter;
@@ -80,29 +91,45 @@ export function resolveEncounters(draft: GameState, rng: Rng, tactics: Tactics):
     }
 
     // Fight. Anyone who loses health to the dead may be bitten, once, after all of it (see biteSurvivors).
-    const fight = partyFightScore(party, draft.turnsElapsed).result;
+    const fight = partyFightScore(party, draft.turnsElapsed, foe).result;
     const hordeThreat = mission.encounter.threat;
     const healthBefore = new Map(party.map((h) => [h.id, h.stats.health]));
-    const bareHanded = wearWeapons(party, draft.turnsElapsed, log);
+    const bareHanded = wearWeapons(party, draft.turnsElapsed, log, foe);
     const threat = Math.max(0, hordeThreat - fight);
     if (threat === 0) {
       delete mission.encounter;
       location.hidden.zombies = 'none';
+      delete location.hidden.traits;
       log(`The group fought off the horde at ${location.name}!`, 'success');
-      biteSurvivors(draft, party, healthBefore, bareHanded, hordeThreat, location.id);
+      biteSurvivors(draft, party, healthBefore, bareHanded, hordeThreat, location.id, foe);
       continue;
     }
     mission.encounter.threat = threat;
+    // Screamers call more of the dead, unless the group is quiet enough.
+    if (hasTrait(foe, 'screamers')) {
+      const sc = HORDE_TRAIT_RULES.screamers;
+      const stealth =
+        party.reduce((sum, h) => sum + skillValue(h, 'stealth'), 0) / Math.max(1, party.length);
+      const chance = Math.max(sc.minChance, sc.chance - Math.floor(stealth / sc.stealthPerPoint));
+      if (d100() <= chance) {
+        mission.encounter.threat += sc.extraThreat;
+        log('Screams echo through the dead: more are coming.', 'danger');
+      }
+    }
 
     const share = Math.floor(threat / party.length);
     for (const human of party) {
-      const dodge = dodgeTarget(human).result; // their own Dodge + Luck
+      const dodge = dodgeTarget(human, foe).result; // their own Dodge + Luck
       const roll = d100();
       if (roll < dodge) {
         log(`${human.info.firstName} dodged the attack (rolled ${roll}, under ${dodge}).`, 'info');
         continue;
       }
-      const damage = Math.max(0, share - skillValue(human, 'endurance'));
+      const toughness = Math.floor(
+        skillValue(human, 'endurance') /
+          (hasTrait(foe, 'swarmers') ? HORDE_TRAIT_RULES.swarmers.enduranceDivisor : 1),
+      );
+      const damage = Math.max(0, share - toughness);
       if (damage === 0) {
         log(`${human.info.firstName} shrugged off the attack.`, 'info');
         continue;
@@ -111,9 +138,9 @@ export function resolveEncounters(draft: GameState, rng: Rng, tactics: Tactics):
       human.stats.trauma = Math.min(maxTrauma(human), human.stats.trauma + 1);
       log(`${human.info.firstName} took ${damage} damage (+1 trauma).`, 'danger');
     }
-    biteSurvivors(draft, party, healthBefore, bareHanded, hordeThreat, location.id);
+    biteSurvivors(draft, party, healthBefore, bareHanded, hordeThreat, location.id, foe);
     log(
-      `The horde has ${threat} threat left (${chanceBelow(fleeTarget(party, draft.turnsElapsed).result)}% chance to flee).`,
+      `The horde has ${mission.encounter.threat} threat left (${chanceBelow(fleeTarget(party, draft.turnsElapsed, foe).result)}% chance to flee).`,
       'warn',
     );
   }
@@ -131,6 +158,7 @@ function biteSurvivors(
   bareHanded: ReadonlySet<string>,
   threat: number,
   locationId: string,
+  foe: Foe,
 ): void {
   for (const human of party) {
     rollBite(draft, human, {
@@ -138,8 +166,27 @@ function biteSurvivors(
       damage: (healthBefore.get(human.id) ?? 0) - human.stats.health,
       closeQuarters: bareHanded.has(human.id),
       locationId,
+      ...(hasTrait(foe, 'plague') ? { plague: true } : {}),
     });
   }
+}
+
+/**
+ * How much durability a fight costs a weapon: the fight score, changed by its
+ * wielder's traits (Edge Keeper, Rough Hands, Trigger Happy's firearms),
+ * rounded up, and at least 1 if they dealt any.
+ */
+function weaponWear(human: Human, weapon: InventoryStack, score: number, foe: Foe): number {
+  const def = itemDef(weapon.item);
+  const percent =
+    traitMod(human, 'weaponWear') +
+    (def.category === 'weapon' && def.weaponType === 'firearm'
+      ? traitMod(human, 'firearmWear')
+      : 0);
+  const brutes = hasTrait(foe, 'brutes') ? HORDE_TRAIT_RULES.brutes.wearMultiplier : 1;
+  if (score <= 0) return score;
+  if (percent === 0 && brutes === 1) return score;
+  return Math.max(1, Math.ceil((score * (100 + percent) * brutes) / 100));
 }
 
 /**
@@ -153,13 +200,14 @@ function wearWeapons(
   party: Human[],
   turn: number,
   log: (message: string, tone: 'warn' | 'danger' | 'success') => void,
+  foe: Foe,
 ): Set<string> {
   const bareHanded = new Set<string>();
   for (const human of party) {
     const weapon = equippedWeapon(human);
     if (!weapon) {
       bareHanded.add(human.id);
-      const hurt = fightScore(human, turn).result;
+      const hurt = fightScore(human, turn, foe).result;
       const health = human.stats.health;
       human.stats.health = health <= 1 ? 0 : Math.max(1, health - hurt);
       log(
@@ -178,7 +226,11 @@ function wearWeapons(
       );
     }
     const index = human.inventory.indexOf(weapon);
-    const left = Math.max(0, (weapon.durability ?? 0) - fightScore(human, turn).result);
+    const left = Math.max(
+      0,
+      (weapon.durability ?? 0) -
+        weaponWear(human, weapon, fightScore(human, turn, foe).result, foe),
+    );
     human.inventory = human.inventory.map((s, i) => (i === index ? { ...s, durability: left } : s));
     if (left > 0) continue;
     human.inventory = ensureEquipped(human.inventory);

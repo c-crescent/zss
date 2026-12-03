@@ -13,10 +13,14 @@ import {
   OCCUPATION_IDS,
   RELATIONSHIP_RULES,
   SKILL_IDS,
+  TRAIT_IDS,
+  TRAIT_RULES,
+  traitDef,
   type ColourTagId,
   type GenderId,
   type ItemId,
   type OccupationId,
+  type TraitId,
 } from '@/content';
 import { cleanText, isPngDataUrl } from '../text';
 import { CAPPED_STATS, MAX_TRAINED_RANKS, statMax } from './formulas';
@@ -83,6 +87,12 @@ export const InventorySchema = z
     }
   }) as z.ZodType<InventoryStack[]>;
 
+/** The most extra turns of pause any trait gives an Antibiotic dose (Good Responder). */
+const MOST_EXTRA_PAUSE = Math.max(
+  0,
+  ...TRAIT_IDS.map((id) => traitDef(id).mods?.antibioticTurns ?? 0),
+);
+
 /** A bite's countdown. The pause can never be longer than the cap allows. */
 export const InfectionSchema: z.ZodType<Infection> = z
   .object({
@@ -96,7 +106,7 @@ export const InfectionSchema: z.ZodType<Infection> = z
   })
   .refine(
     (i) =>
-      i.suppressedFor <= INFECTION_RULES.antibiotics.suppressTurns &&
+      i.suppressedFor <= INFECTION_RULES.antibiotics.suppressTurns + MOST_EXTRA_PAUSE &&
       i.suppressedTotal <= INFECTION_RULES.antibiotics.maxSuppressedTotal,
     { message: 'Paused for longer than antibiotics allow' },
   );
@@ -121,6 +131,14 @@ export const HumanSchema: z.ZodType<Human> = z
       occupation: z.enum(OCCUPATION_IDS as unknown as [OccupationId, ...OccupationId[]]),
       relationships: z.record(z.string(), z.number().min(relationships.min).max(relationships.max)),
     }),
+    traits: z
+      .array(z.enum(TRAIT_IDS as unknown as [TraitId, ...TraitId[]]))
+      .max(TRAIT_RULES.perSurvivor)
+      .refine((ids) => new Set(ids).size === ids.length, 'Duplicate trait')
+      .refine(
+        (ids) => ids.every((a) => ids.every((b) => !traitDef(a).excludes?.includes(b))),
+        'Traits that exclude each other',
+      ),
     attributes: scores(ATTRIBUTE_IDS, attributes.min, attributes.max),
     stats: z.object({
       health: z.number().min(0),

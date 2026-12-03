@@ -21,7 +21,9 @@ line here, for a new system).
 - [encounters.md](docs/encounters.md): Looting, alerts, horde fights, teamwork and Luck, other survivors (NPCs).
 - [events.md](docs/events.md): Caravans, horde attacks, raids, the Watchtower, trading.
 - [weather.md](docs/weather.md): Random weather (rain, heat waves): when it comes, what it does, the badge by the clock.
-- [infection.md](docs/infection.md): **Proposed, not built.** Bites, the infection countdown, treatment, turning (exile).
+- [infection.md](docs/infection.md): **Being built** (bites, countdown and treatment exist). Bites, the infection countdown, treatment, turning (exile).
+- [traits.md](docs/traits.md): Innate survivor traits (since 0.4.0-beta): the pool of 89, generation, modifiers, UI.
+- [balance.md](docs/balance.md): **Harness, Average and Skilled bots built, first tuning round done.** The plan and results of the simulation-driven rebalance: safe early, 10% lost by day 14, 80% by day 40.
 - [ui-layout.md](docs/ui-layout.md): Board layout, survivor list and panels, bar colours, inventory and skill display order.
 
 The order of the turn phases across all systems is set in `runPhases`
@@ -62,7 +64,7 @@ counts save-format changes and goes up much more often.
 > with `ss -ltnp | grep :5173`), and never stop one the developer started.
 
 - `npm run dev`: dev server at http://localhost:5173 (the AI may also start it to check the UI)
-- `npm run check`: typecheck + lint + format check + unit tests (the full suite).
+- `npm run check`: format check + lint + typecheck + unit tests (the full suite, cheapest first). `npm run build` does not typecheck; CI runs the static checks and the `sim` and `app` test projects as parallel jobs before building.
 
 > **AI: run only the tests relevant to a change** (e.g.
 > `npx vitest run src/sim/encounters`), after updating them. Don't run the
@@ -72,10 +74,11 @@ counts save-format changes and goes up much more often.
 - `npm test` / `npm run test:watch`: Vitest unit tests
 - `npm run test:sim` / `npm run test:app`: one Vitest project. `sim` is
   `src/sim` + `src/content` (Node, shared workers, ~6s); `app` is UI, store and
-  persistence (isolated per file, jsdom where a file asks for it, slower).
+  persistence (isolated per file via the `vmThreads` pool, jsdom where a file asks for it).
 - `npm run test:changed`: only tests affected by uncommitted changes.
 - Typecheck, lint and Prettier cache their results in `node_modules/.cache`,
   so repeat runs only redo changed files.
+- `npm run balance -- --seeds 300 --prefix BAL`: plays whole runs with the Average or Skilled bot (`--bot`) in worker threads and prints the survival report against the targets in [balance.md](docs/balance.md) (~10 s). Not part of `npm test`.
 - `npm run e2e`: Playwright browser tests. They start and stop their own throwaway
   server on port 5174 and never touch the dev server on 5173. **AI: don't run
   them unless the developer asks** (update them when needed, but leave running

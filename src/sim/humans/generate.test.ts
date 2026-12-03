@@ -28,6 +28,7 @@ import {
   startingGroup,
 } from './generate';
 import { totalItems } from './inventory';
+import { traitMod } from './traits';
 import { HumanSchema } from './schema';
 
 const SEEDS = Array.from({ length: 200 }, (_, i) => `TEST-${i}`);
@@ -115,8 +116,12 @@ describe('generateSurvivors', () => {
   it('rolls starting relationships between 0 and 29', () => {
     const seen = new Set<number>();
     for (const seed of SEEDS) {
-      for (const human of survivorsOf(seed)) {
-        for (const points of Object.values(human.info.relationships)) {
+      const group = survivorsOf(seed);
+      for (const human of group) {
+        for (const [id, points] of Object.entries(human.info.relationships)) {
+          // Well Liked and Bad Reputation move what others feel towards them.
+          const target = group.find((h) => h.id === id);
+          if (target && traitMod(target, 'startingBond') !== 0) continue;
           expect(Number.isInteger(points)).toBe(true);
           expect(points).toBeGreaterThanOrEqual(RELATIONSHIP_RULES.starting.min);
           expect(points).toBeLessThanOrEqual(RELATIONSHIP_RULES.starting.max);
@@ -153,7 +158,7 @@ describe('skillValue', () => {
     const trained = { ...human.trainedSkills, unarmed: 2 };
     const at = (strength: number) =>
       skillValue(
-        { attributes: { ...human.attributes, strength }, trainedSkills: trained },
+        { attributes: { ...human.attributes, strength }, trainedSkills: trained, traits: [] },
         'unarmed',
       );
     expect(at(6)).toBe(8);

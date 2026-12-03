@@ -104,7 +104,7 @@ describe('eventsBetween', () => {
   it('starts the horde cycle on day 8: none in week 1, then one in each two-week window', () => {
     const start = (EVENT_RULES.horde.startDay - 1) * TURNS_PER_DAY;
     for (const seed of SEEDS) {
-      const hordes = yearOf(seed).filter((e) => e.kind === 'horde');
+      const hordes = yearOf(seed).filter((e) => e.kind === 'horde' && (e.wave?.number ?? 1) === 1);
       expect(hordes[0]?.turn).toBeGreaterThanOrEqual(start);
       expect(hordes[0]?.turn).toBeLessThan(start + PERIOD);
       hordes.forEach((h, i) => {
@@ -164,12 +164,33 @@ describe('eventsBetween', () => {
 
 describe('escalating attacks', () => {
   const week = 7 * TURNS_PER_DAY;
-  it('grows a horde’s min and max by 75 every week from the start', () => {
+  it('grows a horde’s min and max by 100 every week from the start', () => {
     const { min, max } = EVENT_RULES.horde.strength;
     expect(attackStrengthRange('horde', 1)).toEqual({ min, max });
     expect(attackStrengthRange('horde', week - 1)).toEqual({ min, max });
-    expect(attackStrengthRange('horde', week)).toEqual({ min: min + 75, max: max + 75 });
-    expect(attackStrengthRange('horde', 3 * week + 5)).toEqual({ min: min + 225, max: max + 225 });
+    expect(attackStrengthRange('horde', week)).toEqual({ min: min + 100, max: max + 100 });
+  });
+
+  it('holds hordes back by `perWeek` more each week for `weeks` weeks, then gives it back', () => {
+    const { min } = EVENT_RULES.horde.strength;
+    const { perWeek, weeks, afterWeek } = EVENT_RULES.horde.breather;
+    const ramp = EVENT_RULES.horde.ramp;
+    const rampBy = (w: number) => Math.max(0, w - ramp.afterWeek) * ramp.perWeek;
+    const held = (w: number) =>
+      min + 100 * w + rampBy(w) - attackStrengthRange('horde', w * week).min;
+    expect(held(afterWeek)).toBe(0);
+    expect(held(afterWeek + 1)).toBe(perWeek);
+    expect(held(afterWeek + weeks)).toBe(perWeek * weeks); // the deepest dip
+    expect(held(afterWeek + weeks + 1)).toBe(perWeek * (weeks - 1));
+  });
+
+  it('climbs faster than the plain 100 a week once the ramp starts', () => {
+    const { afterWeek, perWeek } = EVENT_RULES.horde.ramp;
+    const { afterWeek: from, weeks, perWeek: dip } = EVENT_RULES.horde.breather;
+    const w = from + 2 * weeks + 2; // past the breather
+    const plain = 100 * w + EVENT_RULES.horde.strength.min;
+    expect(attackStrengthRange('horde', w * week).min).toBe(plain + (w - afterWeek) * perWeek);
+    expect(dip).toBeGreaterThan(0);
   });
 
   it('grows raids by 25 a week counted from when raids start', () => {
@@ -177,16 +198,32 @@ describe('escalating attacks', () => {
     const start = (EVENT_RULES.raid.startDay - 1) * TURNS_PER_DAY;
     expect(attackStrengthRange('raid', start)).toEqual({ min, max });
     expect(attackStrengthRange('raid', start + week)).toEqual({ min: min + 25, max: max + 25 });
+    expect(attackStrengthRange('raid', start + 1.5 * week)).toEqual({
+      min: min + 25,
+      max: max + 25,
+    });
+  });
+
+  it('adds 50 more a week to raids for every full week after week 4', () => {
+    const { min, max } = EVENT_RULES.raid.strength;
+    const start = (EVENT_RULES.raid.startDay - 1) * TURNS_PER_DAY;
+    // Week 5 has begun (turn 4 weeks): two weeks of raid growth so far, no late bonus yet.
+    expect(attackStrengthRange('raid', 4 * week)).toEqual({ min: min + 50, max: max + 50 });
+    // One full week after week 4: 3 weeks of raid growth + 1 late week.
+    expect(attackStrengthRange('raid', 5 * week)).toEqual({
+      min: min + 75 + 50,
+      max: max + 75 + 50,
+    });
     expect(attackStrengthRange('raid', start + 4 * week)).toEqual({
-      min: min + 100,
-      max: max + 100,
+      min: min + 100 + 100,
+      max: max + 100 + 100,
     });
   });
 
   it('is applied to scheduled attacks without moving them', () => {
     for (const seed of SEEDS) {
       for (const e of yearOf(seed)) {
-        if (e.kind === 'caravan') continue;
+        if (e.kind === 'caravan' || e.wave) continue; // a siege's waves split a stronger total
         const { min, max } = attackStrengthRange(e.kind, e.turn);
         expect(e.strength).toBeGreaterThanOrEqual(min);
         expect(e.strength).toBeLessThanOrEqual(max);
@@ -218,7 +255,7 @@ describe('raid spacing', () => {
     for (const seed of SEEDS) {
       const all = yearOf(seed);
       for (const raid of all.filter((e) => e.kind === 'raid')) {
-        for (const e of all.filter((x) => x.kind !== 'raid')) {
+        for (const e of all.filter((x) => x.kind !== 'raid' && (x.wave?.number ?? 1) === 1)) {
           const end = e.leavesAtTurn ?? e.turn;
           expect(raid.turn < e.turn - spacing || raid.turn > end + spacing).toBe(true);
         }

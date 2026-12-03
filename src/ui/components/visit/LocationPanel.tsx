@@ -1,4 +1,14 @@
-import { alertChance, canLeave, fullName, statMax, teamwork, type ActiveVisit } from '@/sim';
+import {
+  alertChance,
+  canLeave,
+  foeAt,
+  fullName,
+  statMax,
+  teamwork,
+  traitsOf,
+  type ActiveVisit,
+} from '@/sim';
+import { HordeTraitChips } from '../locations/HordeTraitChips';
 import { useGameStore } from '@/store/gameStore';
 import { duration } from '../../format';
 import { ZombieDensity } from '../locations/ZombieDensity';
@@ -37,7 +47,12 @@ export function LocationPanel({ visit, open, onOpenChange }: LocationPanelProps)
   const game = useGameStore((s) => s.game);
   const leave = useGameStore((s) => s.leave);
   const { location, party } = visit;
-  const alert = alertChance(location.hidden.zombies, party, game.turnsElapsed);
+  const alert = alertChance(
+    location.hidden.zombies,
+    party,
+    game.turnsElapsed,
+    foeAt(game, location),
+  );
   const team = teamwork(party);
   const leaveBlocked = canLeave(game, location.id);
   const horde = visit.mission.encounter !== undefined;
@@ -54,7 +69,8 @@ export function LocationPanel({ visit, open, onOpenChange }: LocationPanelProps)
       subtitle={
         <span className="flex flex-wrap gap-x-4">
           <span>
-            Zombie density: <ZombieDensity zombies={location.hidden.zombies} />
+            Zombie density: <ZombieDensity zombies={location.hidden.zombies} />{' '}
+            <HordeTraitChips traits={traitsOf(location)} />
           </span>
           <Tip
             content={

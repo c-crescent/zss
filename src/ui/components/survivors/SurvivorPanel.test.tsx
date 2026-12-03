@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { fullName, newGame, skillValue, type GameState, type Human } from '@/sim';
+import { fullName, newGame, withoutTraits, skillValue, type GameState, type Human } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { App } from '../../App';
 
 /** h1 (and optionally h2) are 5 XP from levelling and leave on a long trip (busy: +5 XP). */
 function aboutToLevel(ids: string[]): void {
-  const game = newGame('UI-LEVELS');
+  const game = withoutTraits(newGame('UI-LEVELS')); // traits would change the XP earned
   const g: GameState = {
     ...game,
     locations: game.locations.map((l, i) => (i === 0 ? { ...l, distance: 5 } : l)),

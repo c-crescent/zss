@@ -1,11 +1,13 @@
 import { z } from 'zod';
 import {
   CACHE_IDS,
+  HORDE_TRAIT_IDS,
   LOCATION_RULES,
   LOCATION_TYPE_IDS,
   NPC_ATTITUDE_IDS,
   ZOMBIE_TIER_IDS,
   type CacheId,
+  type HordeTraitId,
   type LocationTypeId,
   type NpcAttitudeId,
   type ZombieTierId,
@@ -28,6 +30,7 @@ export const LocationSchema = z
     scouted: z.boolean(),
     hidden: z.object({
       zombies: oneOf<ZombieTierId>(ZOMBIE_TIER_IDS),
+      traits: z.array(oneOf<HordeTraitId>(HORDE_TRAIT_IDS)).optional(),
       items: InventorySchema,
       npc: z
         .object({

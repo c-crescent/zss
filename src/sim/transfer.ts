@@ -1,9 +1,10 @@
 import { produce } from 'immer';
-import { ITEM_RULES, itemDef, type ItemCategoryId } from '@/content';
+import { ITEM_RULES, itemDef, type ItemCategoryId, type ItemId } from '@/content';
 import {
   ensureEquipped,
   addStack,
   canReceive,
+  maxReceivable,
   spaceFor,
   takeFromStack,
   type Human,
@@ -11,6 +12,7 @@ import {
   type InventoryStack,
 } from './humans';
 import type { Location } from './locations';
+import { visitIsQuiet } from './encounters/loot';
 import { whereabouts } from './missions';
 import type { GameState } from './state';
 import { gameOverBlock } from './gameOver';
@@ -127,6 +129,39 @@ export function transferStack(
   });
 }
 
+/**
+ * Why a survivor can't put down every stack of `item` they carry at once, or
+ * null if they can. Only at a quiet location visit (nothing there can hear
+ * it), and only when at least one stack fits.
+ */
+export function canDropAll(state: GameState, humanId: HumanId, item: ItemId): string | null {
+  const over = gameOverBlock(state);
+  if (over) return over;
+  const destination = itemDestination(state, humanId);
+  if (!destination) return canTransfer(state, humanId);
+  if (destination.type === 'location' && !visitIsQuiet(state, destination.location.id)) {
+    return 'Putting things down here could alert the horde.';
+  }
+  const human = state.humans.find((h) => h.id === humanId);
+  const fits = human?.inventory.some(
+    (s, i) => s.item === item && canDrop(state, humanId, i, s.quantity) === null,
+  );
+  return fits ? null : 'There is nothing of this to put down here.';
+}
+
+/** Puts down every stack of `item` a survivor carries that fits, at the base or a quiet location. */
+export function dropAllOf(state: GameState, humanId: HumanId, item: ItemId): GameState {
+  if (canDropAll(state, humanId, item)) return state;
+  let next = state;
+  // Walk back to front so a stack that leaves doesn't shift the ones still to check.
+  const count = state.humans.find((h) => h.id === humanId)?.inventory.length ?? 0;
+  for (let i = count - 1; i >= 0; i--) {
+    const stack = next.humans.find((h) => h.id === humanId)?.inventory[i];
+    if (stack?.item === item) next = transferStack(next, humanId, i, stack.quantity);
+  }
+  return next;
+}
+
 /** Survivors at the base right now (the only ones who can take items from it). */
 export function humansAtBase(state: GameState): Human[] {
   return state.humans.filter((h) => itemDestination(state, h.id)?.type === 'base');
@@ -172,6 +207,53 @@ export function takeFromBase(
     if (!human || !taken) return;
     draft.baseInventory = rest;
     human.inventory = ensureEquipped(addStack(human.inventory, taken));
+  });
+}
+
+/**
+ * Why a survivor can't take every base stack of `item` at once, or null if
+ * they can take something (as much as they can carry).
+ */
+export function canTakeAllFromBase(
+  state: GameState,
+  humanId: HumanId,
+  item: ItemId,
+): string | null {
+  const over = gameOverBlock(state);
+  if (over) return over;
+  const human = state.humans.find((h) => h.id === humanId);
+  if (!human) return 'Unknown survivor.';
+  if (itemDestination(state, humanId)?.type !== 'base') {
+    return `${human.info.firstName} isn't at the base.`;
+  }
+  const stacks = state.baseInventory.filter((s) => s.item === item);
+  if (stacks.length === 0) return 'That item is gone.';
+  if (!stacks.some((s) => maxReceivable(human, s) > 0)) {
+    return `${human.info.firstName} can't carry any more of this.`;
+  }
+  return null;
+}
+
+/** Moves every base stack of `item` to a survivor at base, as much as they can carry. */
+export function takeAllFromBase(state: GameState, humanId: HumanId, item: ItemId): GameState {
+  if (canTakeAllFromBase(state, humanId, item)) return state;
+  return produce(state, (draft) => {
+    const human = draft.humans.find((h) => h.id === humanId);
+    if (!human) return;
+    let i = 0;
+    while (i < draft.baseInventory.length) {
+      const stack = draft.baseInventory[i];
+      const n = stack && stack.item === item ? maxReceivable(human, stack) : 0;
+      if (!stack || n === 0) {
+        i++;
+        continue;
+      }
+      const { taken, rest } = takeFromStack(draft.baseInventory, i, n);
+      if (!taken) return;
+      draft.baseInventory = rest;
+      human.inventory = ensureEquipped(addStack(human.inventory, taken));
+      if (n < stack.quantity) i++; // a partial take leaves the stack in place
+    }
   });
 }
 

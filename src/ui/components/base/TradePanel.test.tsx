@@ -12,8 +12,8 @@ beforeEach(async () => {
   useGameStore.setState({
     game: {
       ...game,
-      baseInventory: addItem([], 'crowbar', 7), // 7 × $38 = $266
-      caravan: { arrivedAtTurn: 0, leavesAtTurn: 12, stock: addItem([], 'pistol', 1) }, // $240
+      baseInventory: addItem([], 'crowbar', 7), // 7 × $45 = $315
+      caravan: { arrivedAtTurn: 0, leavesAtTurn: 12, stock: addItem([], 'pistol', 1) }, // $264
     },
     orders: [],
     tactics: {},
@@ -44,17 +44,17 @@ describe('Trade screen', () => {
     expect(tradeButton).toBeDisabled();
     const crowbars = within(panel).getAllByLabelText('Pay with Crowbar from Base storage');
     for (const box of crowbars) fireEvent.change(box, { target: { value: '1' } });
-    // The best barterer at the base haggles the $240 asking price down.
+    // The best barterer at the base haggles the $264 asking price down.
     const game0 = useGameStore.getState().game;
     const discount = barterDiscount(game0);
     if (!discount) throw new Error('nobody at the base');
     const asking = tradeTotals(game0, { buy: [{ index: 0, quantity: 1 }], pay: [] }).buy;
-    expect(asking).toBe(Math.round(240 * (1 - discount.percent / 100)));
+    expect(asking).toBe(Math.round(264 * (1 - discount.percent / 100)));
     expect(within(panel).getByTestId('barter')).toHaveTextContent(
       `${fullName(discount.barterer)} haggles (Barter ${discount.skill}): ${discount.percent}% off`,
     );
     expect(within(panel).getByTestId('trade-totals')).toHaveTextContent(
-      `You get $240 for $${asking} · you give $266`,
+      `You get $264 for $${asking} · you give $315`,
     );
     expect(tradeButton).toBeEnabled();
 

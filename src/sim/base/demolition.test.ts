@@ -1,6 +1,7 @@
 import { SKILL_IDS, type ConstructionMaterial } from '@/content';
 import { addItem, countItem, statMax, type Human } from '../humans';
 import { newGame } from '../newGame';
+import { withoutTraits } from '../testing';
 import { deserialize, serialize } from '../save';
 import type { GameState } from '../state';
 import { resolveTurn } from '../turn';
@@ -33,7 +34,7 @@ function withEngineering(h: Human, value: number): Human {
  * survivors with Engineering `engineering`.
  */
 function withKitchen(kitchenLevel = 1, engineering = 1): GameState {
-  const game = newGame('DEMOLISH');
+  const game = withoutTraits(newGame('DEMOLISH'));
   const materials: string[] = ['wood', 'components', 'machineParts', 'electronicParts'];
   return {
     ...game,
@@ -75,8 +76,8 @@ describe('demolitionRefund', () => {
       components: 4,
       machineParts: 1,
     });
-    // Static Defence 20 Wood + 10 Components, upgrade 10 + 5: 30/15 → 15/7.
-    expect(demolitionRefund(withKitchen(), 'staticDefence')).toEqual({ wood: 15, components: 7 });
+    // Static Defence 15 Wood + 10 Components, upgrade 8 + 5: 23/15 → 11/7.
+    expect(demolitionRefund(withKitchen(), 'staticDefence')).toEqual({ wood: 11, components: 7 });
   });
 
   it('is nothing for a facility that isn’t built', () => {

@@ -99,7 +99,7 @@ describe('infection in saves and a new game', () => {
       HumanSchema.safeParse({ ...first, infection: bite(over) }).success;
     expect(rejects({ incubation: 0 })).toBe(false);
     expect(rejects({ bittenAtTurn: -1 })).toBe(false);
-    expect(rejects({ suppressedFor: INFECTION_RULES.antibiotics.suppressTurns + 1 })).toBe(false);
+    expect(rejects({ suppressedFor: INFECTION_RULES.antibiotics.suppressTurns + 5 })).toBe(false);
     expect(rejects({ suppressedTotal: INFECTION_RULES.antibiotics.maxSuppressedTotal + 1 })).toBe(
       false,
     );

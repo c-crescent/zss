@@ -13,6 +13,7 @@ import {
   type ItemCategoryId,
   type ItemId,
 } from '@/content';
+import { rollHordeTraits, traitChanceFor } from '../encounters/horde';
 import { itemFindWeight } from '../findWeight';
 import { addItem, weaponWeightByTier, type InventoryStack } from '../humans';
 import { createRng, type Rng } from '../rng';
@@ -80,6 +81,12 @@ export function generateSpecialLocation(
   );
   const items = rollCache(rng, cache, weekStartTurn(week), existingUniques);
 
+  const traits = rollHordeTraits(
+    createRng(deriveSeed(seed, `${STREAMS.hordeTraits}/loc/${specialLocationId(week)}`)),
+    traitChanceFor(zombies),
+    false,
+  );
+
   return {
     id: specialLocationId(week),
     name: uniqueName(r.unknownName, takenNames),
@@ -88,7 +95,7 @@ export function generateSpecialLocation(
     week,
     distance,
     scouted: false,
-    hidden: { zombies, items, npc: null },
+    hidden: { zombies, ...(traits.length > 0 ? { traits } : {}), items, npc: null },
   };
 }
 

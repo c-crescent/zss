@@ -1,6 +1,11 @@
 import { create } from 'zustand';
 import type { ColourTagId, FacilityId, ItemId, MissionKindId, StartingPackageId } from '@/content';
-import { AUTOSAVE_SLOT, loadGame, saveGame } from '@/persistence/db';
+import {
+  AUTOSAVE_SLOT,
+  loadAutosaveWithRecovery,
+  saveGame,
+  type LoadNotice,
+} from '@/persistence/db';
 import { journalActions } from './journal';
 import {
   acceptNpc,
@@ -64,6 +69,7 @@ import {
   recruitCandidates,
   startingPackageOffer,
   leaveLocation,
+  lootAllOf,
   lootStack,
   newGame,
   resolveTurn,
@@ -73,7 +79,9 @@ import {
   startUpgrade,
   canDemolish,
   startDemolition,
+  takeAllFromBase,
   takeFromBase,
+  dropAllOf,
   transferStack,
   unassignFromOrders,
   type GameState,
@@ -118,8 +126,11 @@ export interface GameStore {
   survivorPanel: { queue: HumanId[]; levelUp: boolean } | null;
   /** The game-over popup: shown once the run is over, until the player closes it. Not saved. */
   gameOverOpen: boolean;
+  /** Set when the autosave couldn't be read on load (see persistence/db.ts); cleared by the player. Not saved. */
+  saveNotice: LoadNotice | null;
   /** Opens or closes the game-over popup (it only shows while the run is over). */
   setGameOverOpen: (open: boolean) => void;
+  dismissSaveNotice: () => void;
 
   /** Assigns a survivor to a mission. Returns why it isn't allowed, or null. */
   assign: (humanId: HumanId, locationId: LocationId, kind: MissionKindId) => string | null;
@@ -130,6 +141,8 @@ export interface GameStore {
   setTactic: (missionId: string, tactic: Tactic) => void;
   /** Takes items from a location the survivor is visiting. Instant; may alert the horde. */
   loot: (locationId: string, stackIndex: number, humanId: HumanId, quantity: number) => boolean;
+  /** Takes every stack of an item from a quiet location (no alert roll). Instant. */
+  lootAll: (locationId: string, humanId: HumanId, item: ItemId) => void;
   /** Accepts (true) or turns down (false) a friendly survivor's offer to join. Instant. */
   answerNpcOffer: (locationId: string, accept: boolean) => void;
   /** Takes in (true) or turns away (false) the survivor who answered the radio tower. Instant. */
@@ -190,6 +203,8 @@ export interface GameStore {
   closeSurvivor: () => void;
   /** Moves items from a survivor's stack to wherever they are (base or location). Instant. */
   transferItem: (humanId: HumanId, stackIndex: number, quantity: number) => void;
+  /** Puts down every stack of an item a survivor carries, at a quiet location. Instant. */
+  transferAll: (humanId: HumanId, item: ItemId) => void;
   /** Starts building a facility (uses its materials now; needs a builder to progress). */
   build: (facility: FacilityId) => void;
   /** Starts upgrading a built facility to its next level (half the materials and time). Returns why not, or null. */
@@ -208,6 +223,8 @@ export interface GameStore {
   cancelBuild: (facility: FacilityId) => void;
   /** Moves items from a base stack to a survivor at base. Instant. */
   takeFromBase: (stackIndex: number, humanId: HumanId, quantity: number) => void;
+  /** Moves every base stack of an item to a survivor at base. Instant. */
+  takeAllFromBase: (humanId: HumanId, item: ItemId) => void;
   endTurn: () => void;
   /**
    * Starts a new run straight away, with a default group and the first
@@ -271,6 +288,7 @@ export const useGameStore = create<GameStore>()((set, get) =>
     tactics: {},
     survivorPanel: null,
     gameOverOpen: true,
+    saveNotice: null,
     autoRest: readAutoRest(),
 
     setAutoRest: (on) => {
@@ -279,6 +297,7 @@ export const useGameStore = create<GameStore>()((set, get) =>
     },
 
     setGameOverOpen: (open) => set({ gameOverOpen: open }),
+    dismissSaveNotice: () => set({ saveNotice: null }),
 
     assign: (humanId, locationId, kind) => {
       const { orders } = get();
@@ -319,6 +338,12 @@ export const useGameStore = create<GameStore>()((set, get) =>
       set({ game: state });
       void saveGame(AUTOSAVE_SLOT, state);
       return alerted;
+    },
+
+    lootAll: (locationId, humanId, item) => {
+      const game = lootAllOf(get().game, locationId, humanId, item);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
     },
 
     spendSkills: (humanId, allocation) => {
@@ -561,6 +586,12 @@ export const useGameStore = create<GameStore>()((set, get) =>
       void saveGame(AUTOSAVE_SLOT, game);
     },
 
+    transferAll: (humanId, item) => {
+      const game = dropAllOf(get().game, humanId, item);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+    },
+
     build: (facility) => {
       const game = startBuilding(get().game, facility);
       set({ game });
@@ -631,6 +662,12 @@ export const useGameStore = create<GameStore>()((set, get) =>
 
     cancelBuild: (facility) => {
       const game = cancelConstruction(get().game, facility);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+    },
+
+    takeAllFromBase: (humanId, item) => {
+      const game = takeAllFromBase(get().game, humanId, item);
       set({ game });
       void saveGame(AUTOSAVE_SLOT, game);
     },
@@ -708,8 +745,14 @@ export const useGameStore = create<GameStore>()((set, get) =>
     },
 
     loadAutosave: async () => {
-      // A save that fails validation (e.g. from an older dev build) is ignored.
-      const saved = await loadGame(AUTOSAVE_SLOT).catch(() => null);
+      // A save that can't be read (e.g. from an older build) is kept aside and
+      // the backup is tried; either way the player is told, never left to
+      // find an empty game with no explanation.
+      const { state: saved, notice } = await loadAutosaveWithRecovery().catch(() => ({
+        state: null,
+        notice: null,
+      }));
+      if (notice) set({ saveNotice: notice });
       if (saved) {
         set({
           game: saved,
@@ -729,3 +772,6 @@ export const useGameStore = create<GameStore>()((set, get) =>
 
 /** True once everyone has died: the UI disables every action button. */
 export const useGameOver = () => useGameStore((s) => isGameOver(s.game));
+
+/** The kept text of an autosave that couldn't be read, for the player to download. */
+export { readUnreadableSave } from '@/persistence/db';

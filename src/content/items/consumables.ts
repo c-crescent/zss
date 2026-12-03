@@ -11,9 +11,11 @@ import type { ConsumableItemDef } from './itemTypes';
 /**
  * How often the Gas Can and each weapon supply come up in location loot,
  * against 1 for each skill item: 4 supplies × 4 = 16 against 15 skill items,
- * so supplies are about half of the consumables found.
+ * so supplies are about half of the consumables found. Weapon repair
+ * supplies are 30% more common than that (`WEAPON_SUPPLY_FIND_WEIGHT`).
  */
 const SUPPLY_FIND_WEIGHT = 4;
+const WEAPON_SUPPLY_FIND_WEIGHT = SUPPLY_FIND_WEIGHT * 1.3;
 
 export const CONSUMABLE_ITEMS = {
   // Skill items: using one adds 1 trained point to the user's skill (`teaches`).
@@ -165,7 +167,8 @@ export const CONSUMABLE_ITEMS = {
     findWeight: SUPPLY_FIND_WEIGHT,
   },
 
-  // Repair supplies: each restores durability to one kind of weapon.
+  // Repair supplies: each restores durability to one kind of weapon. 50 mends
+  // a weapon of up to 100 durability (all but the toughest) from broken in 2 uses.
   whetstone: {
     name: 'Whetstone',
     category: 'consumable',
@@ -173,8 +176,8 @@ export const CONSUMABLE_ITEMS = {
     weight: 0.3,
     value: 8,
     startingItem: true,
-    repairs: { target: 'melee', amount: 25 },
-    findWeight: SUPPLY_FIND_WEIGHT,
+    repairs: { target: 'melee', amount: 50 },
+    findWeight: WEAPON_SUPPLY_FIND_WEIGHT,
   },
   projectiles: {
     name: 'Projectiles',
@@ -183,8 +186,8 @@ export const CONSUMABLE_ITEMS = {
     weight: 0.5,
     value: 6,
     startingItem: false,
-    repairs: { target: 'ranged', amount: 25 },
-    findWeight: SUPPLY_FIND_WEIGHT,
+    repairs: { target: 'ranged', amount: 50 },
+    findWeight: WEAPON_SUPPLY_FIND_WEIGHT,
   },
   ammo: {
     name: 'Ammo',
@@ -193,7 +196,7 @@ export const CONSUMABLE_ITEMS = {
     weight: 0.4,
     value: 15,
     startingItem: false,
-    repairs: { target: 'firearm', amount: 25 },
-    findWeight: SUPPLY_FIND_WEIGHT,
+    repairs: { target: 'firearm', amount: 50 },
+    findWeight: WEAPON_SUPPLY_FIND_WEIGHT,
   },
 } as const satisfies Record<string, ConsumableItemDef>;

@@ -43,7 +43,9 @@ describe('event schedule', () => {
           hordeStart + p * PERIOD,
           hordeStart + (p + 1) * PERIOD - 1,
         );
-        expect(hordes.filter((e) => e.kind === 'horde')).toHaveLength(1);
+        expect(
+          hordes.filter((e) => e.kind === 'horde' && (e.wave?.number ?? 1) === 1),
+        ).toHaveLength(1);
       }
       expect(eventsBetween(seed, 0, hordeStart - 1).some((e) => e.kind === 'horde')).toBe(false);
     }
@@ -54,7 +56,10 @@ describe('event schedule', () => {
       const events = year(seed);
       const caravans = events.filter((e) => e.kind === 'caravan');
       const hordes = events.filter((e) => e.kind === 'horde');
-      for (const attack of events.filter((e) => e.kind !== 'caravan')) {
+      // A siege's later waves follow its first; only the first is placed clear of a caravan.
+      for (const attack of events.filter(
+        (e) => e.kind !== 'caravan' && (e.wave?.number ?? 1) === 1,
+      )) {
         for (const c of caravans) {
           const clear =
             attack.turn < c.turn - SPACING || attack.turn > (c.leavesAtTurn ?? c.turn) + SPACING;
@@ -85,6 +90,7 @@ describe('event schedule', () => {
       for (const e of year(seed)) {
         expect(e.turn).toBeGreaterThan(0);
         if (e.kind === 'caravan') continue;
+        if (e.wave) continue; // a siege's waves split a stronger total
         const { min, max } = attackStrengthRange(e.kind, e.turn);
         expect(e.strength).toBeGreaterThanOrEqual(min);
         expect(e.strength).toBeLessThanOrEqual(max);
@@ -210,18 +216,13 @@ describe('horde attacks and raids', () => {
     game.humans.find((x) => x.id === id)?.stats.health;
 
   it('take what’s left out of an unarmed defender’s health instead of a weapon', () => {
-    // A seed whose first horde leaves between 1 and 98 to spare after their Unarmed + Strength.
-    const seed = Array.from({ length: 50 }, (_, i) => `ATTACK-${i}`).find((sd) => {
-      const horde = first(sd, 'horde');
-      const spare =
-        (horde.strength ?? 0) -
-        defence(onlyHome(unarmedWith(justBefore(sd, horde.turn, 0), ['h1'], 100), ['h1']));
-      return spare > 0 && spare < 99;
-    });
-    if (!seed) throw new Error('no suitable seed');
+    // Static Defence set so that exactly 50 is left after it and the Unarmed + Strength defence.
+    const seed = 'ATTACK';
     const h = first(seed, 'horde');
-    const start = onlyHome(unarmedWith(justBefore(seed, h.turn, 0), ['h1'], 100), ['h1']);
-    const spare = (h.strength ?? 0) - defence(start);
+    const bare = onlyHome(unarmedWith(justBefore(seed, h.turn, 0), ['h1'], 100), ['h1']);
+    const wall = (h.strength ?? 0) - defence(bare) - 50;
+    const start = { ...bare, base: { ...bare.base, staticDefence: wall } };
+    const spare = 50;
     const traumaBefore = start.humans.find((x) => x.id === 'h1')?.stats.trauma ?? 0;
     const game = resolveTurn(start);
     expect(game.fallen).toEqual([]);
@@ -441,6 +442,54 @@ describe('trading', () => {
 
   it('rolls the same goods for the same caravan', () => {
     expect(caravanStock('GOODS', 20)).toEqual(caravanStock('GOODS', 20));
+  });
+});
+
+describe('rare caravan stock', () => {
+  const rare = EVENT_RULES.caravan.rare;
+  const isRare = (item: string) =>
+    item === 'serum' ||
+    (ITEMS[item as ItemId].category === 'weapon' &&
+      (ITEMS[item as ItemId] as { tier: number }).tier >= rare.minWeaponTier);
+
+  it('adds one rare item per perPoints of Barter, up to max, without changing the usual goods', () => {
+    for (let i = 0; i < 40; i++) {
+      const plain = caravanStock(`RARE-${i}`, 20);
+      for (const [barter, extra] of [
+        [rare.perPoints - 1, 0],
+        [rare.perPoints, 1],
+        [rare.perPoints * 2, 2],
+        [1000, rare.max],
+      ] as const) {
+        const stock = caravanStock(`RARE-${i}`, 20, barter);
+        expect(stock.slice(0, plain.length)).toEqual(plain);
+        const added = stock.slice(plain.length);
+        expect(added.length).toBeLessThanOrEqual(extra);
+        for (const s of added) expect(isRare(s.item)).toBe(true);
+        expect(new Set(stock.map((s) => s.item)).size).toBe(stock.length);
+      }
+    }
+  });
+
+  it('only brings a Serum from serumBarter points', () => {
+    let low = 0;
+    let high = 0;
+    for (let i = 0; i < 300; i++) {
+      const plain = caravanStock(`RARE-${i}`, 20).length;
+      const at = (b: number) => caravanStock(`RARE-${i}`, 20, b).slice(plain);
+      low += at(rare.serumBarter - 1).filter((s) => s.item === 'serum').length;
+      high += at(rare.max * rare.perPoints).filter((s) => s.item === 'serum').length;
+    }
+    expect(low).toBe(0);
+    expect(high).toBeGreaterThan(0);
+  });
+
+  it('brings the extras in most caravans', () => {
+    const counts = Array.from({ length: 40 }, (_, i) => {
+      const plain = caravanStock(`RARE-${i}`, 20).length;
+      return caravanStock(`RARE-${i}`, 20, rare.perPoints * 2).length - plain;
+    });
+    expect(counts.filter((n) => n === 2).length).toBeGreaterThan(30);
   });
 });
 

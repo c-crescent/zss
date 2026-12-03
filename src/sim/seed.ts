@@ -97,4 +97,10 @@ export const STREAMS = {
   special: 'special',
   /** Bites (`infection/turn12/h3`) and treatment rolls (`infection/clean/h3/turn12`); never the turns stream. */
   infection: 'infection',
+  /** Green Thumb's extra vegetable: one sub-stream per turn, `garden/turn12` (never the turns stream). */
+  garden: 'garden',
+  /** Horde traits: `hordeTraits/loc/w2-3` for a location's horde, `hordeTraits/base/turn40` for an attack (never the turns stream). */
+  hordeTraits: 'hordeTraits',
+  /** Discipline sparing someone stress: one sub-stream per turn and survivor, `discipline/turn12/h3` (never the turns stream). */
+  discipline: 'discipline',
 } as const;

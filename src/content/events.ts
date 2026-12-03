@@ -37,6 +37,12 @@ export const EVENT_RULES = {
      * off the caravan's asking price: 0.005 = 0.5% a point (Barter 40 → 20% off; the most, 100 → 50%).
      */
     barterDiscountPerPoint: 0.005,
+    /**
+     * Rare stock: when a caravan arrives, the best Barter at the base brings
+     * one more rare item (a Tier 3 or 4 weapon, or from `serumBarter` a Serum)
+     * for every `perPoints` points, up to `max`. They come on top of the usual stock.
+     */
+    rare: { perPoints: 20, max: 3, minWeaponTier: 3, serumBarter: 40 },
   },
 
   horde: {
@@ -45,7 +51,16 @@ export const EVENT_RULES = {
     /** Taken off the base's fortification (Static Defence, then defenders) when it arrives (in the first week). */
     strength: { min: 50, max: 150 },
     /** Both ends of the strength grow by this much for every full week since the run began. */
-    growthPerWeek: 75,
+    growthPerWeek: 100,
+    /**
+     * A breather in the middle weeks: starting after full week `afterWeek`, the
+     * strength is held back `perWeek` more each full week for `weeks` weeks (weeks 3 to
+     * 5 with the values below), then given back at the same rate over the next
+     * `weeks`, so by week 8 it is back on the plain line.
+     */
+    breather: { afterWeek: 1, weeks: 3, perWeek: 40 },
+    /** After the breather, from the end of this week each full week adds `perWeek` more on top of the plain growth. */
+    ramp: { afterWeek: 3, perWeek: 60 },
   },
 
   raid: {
@@ -54,11 +69,14 @@ export const EVENT_RULES = {
     /** Raids are at least this many days apart (an earlier raid wins over a later one too close). */
     minGapDays: 3,
     /** Chance of a raid on any given day (unless it's too close to another event). */
-    dailyChance: 0.1,
+    dailyChance: 0.19,
     /** Taken off the base's fortification (Static Defence, then defenders) when it arrives (in the first week of raids). */
     strength: { min: 10, max: 50 },
     /** Both ends of the strength grow by this much for every full week since raids started (`startDay`). */
     growthPerWeek: 25,
+    /** From the end of this week of the run, raids grow by `lateGrowthPerWeek` more each full week (on top of `growthPerWeek`). */
+    lateAfterWeek: 4,
+    lateGrowthPerWeek: 50,
   },
 
   /** With this facility built, the base sees events coming this many turns ahead. */

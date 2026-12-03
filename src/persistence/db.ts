@@ -18,13 +18,47 @@ const db = new Dexie('zss') as Dexie & { saves: EntityTable<SaveSlot, 'id'> };
 db.version(1).stores({ saves: 'id, savedAt' });
 
 export const AUTOSAVE_SLOT = 'autosave';
+/** A copy of the autosave from some minutes earlier, kept so one bad write or update can't cost the whole run. */
+export const BACKUP_SLOT = 'autosave-backup';
+/** The raw text of an autosave that could not be read, kept (never deleted by the game) so it can be exported. */
+export const UNREADABLE_SLOT = 'autosave-unreadable';
+
+/** The backup is refreshed from the autosave at most this often. */
+export const BACKUP_EVERY_MS = 10 * 60 * 1000;
+
+const readable = (data: string): boolean => {
+  try {
+    deserialize(data);
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 export async function saveGame(slot: string, state: GameState): Promise<void> {
-  await db.saves.put({
+  const row: SaveSlot = {
     id: slot,
     savedAt: Date.now(),
     turnsElapsed: state.turnsElapsed,
     data: serialize(state),
+  };
+  if (slot !== AUTOSAVE_SLOT) {
+    await db.saves.put(row);
+    return;
+  }
+  await db.transaction('rw', db.saves, async () => {
+    const [current, backup] = await Promise.all([db.saves.get(slot), db.saves.get(BACKUP_SLOT)]);
+    // Roll the previous autosave into the backup, but only a readable one (an
+    // unreadable save must never replace a good backup) and not on every turn
+    // (or the backup would only ever be one turn old).
+    if (
+      current &&
+      (!backup || current.savedAt - backup.savedAt >= BACKUP_EVERY_MS) &&
+      readable(current.data)
+    ) {
+      await db.saves.put({ ...current, id: BACKUP_SLOT });
+    }
+    await db.saves.put(row);
   });
 }
 
@@ -35,4 +69,43 @@ export async function loadGame(slot: string): Promise<GameState | null> {
 
 export async function deleteSave(slot: string): Promise<void> {
   await db.saves.delete(slot);
+}
+
+/**
+ * What loading the autosave turned up besides the game itself:
+ * - `backup`: the autosave couldn't be read, so the backup was loaded instead.
+ * - `unreadable`: it couldn't be read and there was no usable backup.
+ * In both cases the unreadable autosave is kept (see `readUnreadableSave`).
+ */
+export type LoadNotice = 'backup' | 'unreadable';
+
+export interface AutosaveLoad {
+  state: GameState | null;
+  notice: LoadNotice | null;
+}
+
+/** Loads the autosave; if it can't be read, keeps its raw text aside and falls back to the backup. */
+export async function loadAutosaveWithRecovery(): Promise<AutosaveLoad> {
+  const row = await db.saves.get(AUTOSAVE_SLOT);
+  if (!row) return { state: null, notice: null };
+  try {
+    return { state: deserialize(row.data), notice: null };
+  } catch {
+    await db.saves.put({ ...row, id: UNREADABLE_SLOT });
+  }
+  const backup = await db.saves.get(BACKUP_SLOT);
+  if (backup) {
+    try {
+      return { state: deserialize(backup.data), notice: 'backup' };
+    } catch {
+      // The backup is unreadable too; fall through.
+    }
+  }
+  return { state: null, notice: 'unreadable' };
+}
+
+/** The kept text of an unreadable autosave, for the player to export, or null. */
+export async function readUnreadableSave(): Promise<{ data: string; savedAt: number } | null> {
+  const row = await db.saves.get(UNREADABLE_SLOT);
+  return row ? { data: row.data, savedAt: row.savedAt } : null;
 }

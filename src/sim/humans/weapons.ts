@@ -12,6 +12,7 @@ import {
 } from '@/content';
 import { isDaytime } from '../time';
 import { skillValue, statMax } from './formulas';
+import { traitMod } from './traits';
 import type { Human, InventoryStack } from './human';
 
 /**
@@ -39,6 +40,18 @@ export type WeaponDef = Extract<ItemDef, { category: 'weapon' }>;
 function weaponDef(stack: InventoryStack): WeaponDef | null {
   const def = itemDef(stack.item);
   return def.category === 'weapon' ? def : null;
+}
+
+/** Whether a weapon is a Unique (Tier 5) one. */
+export const isUniqueWeapon = (def: WeaponDef): boolean => def.tier === WEAPON_TIERS.length;
+
+/**
+ * How much stronger a Unique weapon's special effects are in this survivor's
+ * hands (Chosen One: 1.5), 1 for any other weapon or survivor.
+ */
+export function uniqueScale(human: Pick<Human, 'traits'>, def: WeaponDef): number {
+  if (!isUniqueWeapon(def)) return 1;
+  return 1 + traitMod(human, 'uniqueBonus') / 100;
 }
 
 /** A weapon's tier (1–4), or null if it isn't a weapon. */
@@ -95,10 +108,11 @@ export function weaponFindWeight(item: ItemId): number {
  * fleeing, dodging, recruiting, cooking, training): their Luck attribute
  * plus their equipped weapon's `luckBonus`, with no maximum.
  */
-export function effectiveLuck(human: Pick<Human, 'attributes' | 'inventory'>): number {
+export function effectiveLuck(human: Pick<Human, 'attributes' | 'inventory' | 'traits'>): number {
   const weapon = equippedWeapon(human);
   const def = weapon ? weaponDef(weapon) : null;
-  return human.attributes.luck + (def?.luckBonus ?? 0);
+  const bonus = def ? Math.round((def.luckBonus ?? 0) * uniqueScale(human, def)) : 0;
+  return human.attributes.luck + bonus;
 }
 
 /**
@@ -108,14 +122,15 @@ export function effectiveLuck(human: Pick<Human, 'attributes' | 'inventory'>): n
  * skill maximum (100).
  */
 export function effectiveSkill(
-  human: Pick<Human, 'attributes' | 'trainedSkills' | 'inventory'>,
+  human: Pick<Human, 'attributes' | 'trainedSkills' | 'traits' | 'inventory'>,
   skill: SkillId,
 ): number {
   const weapon = equippedWeapon(human);
   const def = weapon ? weaponDef(weapon) : null;
   return Math.min(
     HUMAN_RULES.skills.max,
-    skillValue(human, skill) + (def?.skillBonus?.[skill] ?? 0),
+    skillValue(human, skill) +
+      (def ? Math.round((def.skillBonus?.[skill] ?? 0) * uniqueScale(human, def)) : 0),
   );
 }
 
@@ -127,7 +142,8 @@ export function effectiveSkill(
  */
 export function healFromFighting(human: Human): number {
   const weapon = equippedWeapon(human);
-  const heal = (weapon ? weaponDef(weapon)?.healPerFight : undefined) ?? 0;
+  const def = weapon ? weaponDef(weapon) : null;
+  const heal = def ? Math.round((def.healPerFight ?? 0) * uniqueScale(human, def)) : 0;
   if (heal === 0) return 0;
   const before = human.stats.health;
   human.stats.health = Math.min(statMax(human, 'health'), before + heal);
@@ -141,9 +157,16 @@ export function healFromFighting(human: Human): number {
  * numbers, so the fraction is shared out over turns (a drain of 7 at 0.5
  * costs 3, then 4, then 3…), never losing or gaining a point over time.
  */
-export function needsDrain(human: Pick<Human, 'inventory'>, drain: number, turn: number): number {
+export function needsDrain(
+  human: Pick<Human, 'inventory' | 'traits'>,
+  drain: number,
+  turn: number,
+): number {
   const weapon = equippedWeapon(human);
-  const multiplier = (weapon ? weaponDef(weapon)?.needsDrainMultiplier : undefined) ?? 1;
+  const def = weapon ? weaponDef(weapon) : null;
+  // Chosen One makes a Unique weapon's saving bigger (0.5 → 0.25 at +50%).
+  const saved = 1 - (def?.needsDrainMultiplier ?? 1);
+  const multiplier = def ? Math.max(0, 1 - saved * uniqueScale(human, def)) : 1;
   if (multiplier === 1) return drain;
   const through = (t: number) => Math.floor(drain * multiplier * t + 1e-9);
   return through(turn + 1) - through(turn);
@@ -202,40 +225,62 @@ export interface DamageContext {
   age?: number | undefined;
   /** The wielder's trauma. */
   trauma?: number | undefined;
+  /** How much stronger a Unique weapon's effects are for them (1 = not at all). */
+  unique?: number | undefined;
+  /** The wielder's trait changes to melee and firearm damage, in percent. */
+  meleePercent?: number | undefined;
+  firearmPercent?: number | undefined;
 }
 
 /** The context for `human` using a weapon at `turn`. */
 export const damageContext = (
-  human: Pick<Human, 'info' | 'stats'>,
+  human: Pick<Human, 'info' | 'stats' | 'traits'>,
   turn?: number,
-): DamageContext => ({ turn, age: human.info.age, trauma: human.stats.trauma });
+): DamageContext => ({
+  turn,
+  age: human.info.age,
+  trauma: human.stats.trauma,
+  unique: 1 + traitMod(human, 'uniqueBonus') / 100,
+  meleePercent: traitMod(human, 'meleeDamage'),
+  firearmPercent: traitMod(human, 'firearmDamage'),
+});
 
 /**
  * The parts of a weapon's damage in `context`: `day` multiplies its `damage`
  * (1 when it doesn't apply: `dayDamageMultiplier` by day, see isDaytime),
- * and `trauma` (`damagePerTrauma` × the wielder's trauma) and `age` (+1 per
- * `ageDamageYears` years, rounded down) are added after.
+ * `trauma` (`damagePerTrauma` × the wielder's trauma) and `age` (+1 per
+ * `ageDamageYears` years, rounded down) are added after, and `percent` is
+ * the wielder's trait change to damage with this kind of weapon (Heavy Hitter,
+ * Trigger Happy). A Unique weapon's day, trauma and age parts are stronger
+ * for a Chosen One.
  */
 export function damageFactors(
   def: WeaponDef,
   context: DamageContext = {},
-): { day: number; trauma: number; age: number } {
+): { day: number; trauma: number; age: number; percent: number } {
   const { turn, age, trauma } = context;
   const byDay = turn !== undefined && isDaytime(turn);
+  const scale = isUniqueWeapon(def) ? (context.unique ?? 1) : 1;
+  const day = byDay ? (def.dayDamageMultiplier ?? 1) : 1;
   return {
-    day: byDay ? (def.dayDamageMultiplier ?? 1) : 1,
-    trauma: (def.damagePerTrauma ?? 0) * (trauma ?? 0),
+    day: 1 + (day - 1) * scale,
+    trauma: Math.round((def.damagePerTrauma ?? 0) * (trauma ?? 0) * scale),
     age:
       def.ageDamageYears !== undefined && age !== undefined
-        ? Math.floor(age / def.ageDamageYears)
+        ? Math.floor((age / def.ageDamageYears) * scale)
         : 0,
+    percent:
+      (def.weaponType === 'melee' ? context.meleePercent : 0) ||
+      (def.weaponType === 'firearm' ? context.firearmPercent : 0) ||
+      0,
   };
 }
 
-/** A weapon's damage in `context`: `damage` × the day multiplier + the trauma and age bonuses (see damageFactors). */
+/** A weapon's damage in `context`: `damage` × the day multiplier + the trauma and age bonuses, then the wielder's trait change (see damageFactors). */
 export function damageAt(def: WeaponDef, context: DamageContext = {}): number {
   const f = damageFactors(def, context);
-  return def.damage * f.day + f.trauma + f.age;
+  const raw = def.damage * f.day + f.trauma + f.age;
+  return f.percent === 0 ? raw : Math.round((raw * (100 + f.percent)) / 100);
 }
 
 /**
@@ -244,7 +289,7 @@ export function damageAt(def: WeaponDef, context: DamageContext = {}): number {
  * with it (before night's penalty).
  */
 export function weaponDamage(
-  human: Pick<Human, 'attributes' | 'trainedSkills' | 'info' | 'stats'>,
+  human: Pick<Human, 'attributes' | 'trainedSkills' | 'traits' | 'info' | 'stats'>,
   stack: InventoryStack,
   turn?: number,
 ): { base: number; skill: number; total: number } | null {

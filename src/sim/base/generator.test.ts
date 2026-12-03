@@ -12,8 +12,10 @@ import {
   generatorStatus,
   hasElectricity,
   setGeneratorOn,
-  TURNS_PER_FUEL,
+  turnsPerFuel,
 } from './generator';
+
+const TURNS_PER_FUEL_1 = 2 * TURNS_PER_DAY;
 
 /** A safe run with a built Generator (unless `built` is false) and `cans` Gas Cans in storage. */
 function powered(cans: number, built = true): GameState {
@@ -38,7 +40,20 @@ function powered(cans: number, built = true): GameState {
 describe('Generator fuel', () => {
   it('runs 2 days on a Gas Can', () => {
     expect(FACILITY_EFFECTS.generator.fuelItem).toBe('gasCan');
-    expect(TURNS_PER_FUEL).toBe(2 * TURNS_PER_DAY);
+    expect(TURNS_PER_FUEL_1).toBe(2 * TURNS_PER_DAY);
+  });
+
+  it('runs 3 days on a Gas Can from level 2 (the efficient engine)', () => {
+    const g = powered(2);
+    const upgraded = { ...g, base: { ...g.base, levels: { generator: 2 } } };
+    expect(turnsPerFuel(g)).toBe(2 * TURNS_PER_DAY);
+    expect(turnsPerFuel(upgraded)).toBe(3 * TURNS_PER_DAY);
+    expect(fuelGenerator(upgraded, 2).base.generator.fuelTurns).toBe(6 * TURNS_PER_DAY);
+    // Fuel already in doesn't change when the upgrade comes.
+    const fed = fuelGenerator(g, 1);
+    expect(
+      { ...fed, base: { ...fed.base, levels: { generator: 2 } } }.base.generator.fuelTurns,
+    ).toBe(2 * TURNS_PER_DAY);
   });
 
   it('starts switched on with no fuel: no electricity until fed', () => {
@@ -47,7 +62,7 @@ describe('Generator fuel', () => {
     expect(generatorStatus(g)).toBe('empty');
     expect(hasElectricity(g)).toBe(false);
     const fed = fuelGenerator(g, 1);
-    expect(fed.base.generator.fuelTurns).toBe(TURNS_PER_FUEL);
+    expect(fed.base.generator.fuelTurns).toBe(TURNS_PER_FUEL_1);
     expect(countItem(fed.baseInventory, 'gasCan')).toBe(1);
     expect(hasElectricity(fed)).toBe(true);
     expect(deserialize(serialize(fed))).toEqual(fed);
@@ -64,7 +79,7 @@ describe('Generator fuel', () => {
     const fed = fuelGenerator(g, 2);
     expect(countItem(fed.baseInventory, 'gasCan')).toBe(0);
     expect(countItem(fed.humans.find((h) => h.id === 'h1')?.inventory ?? [], 'gasCan')).toBe(1);
-    expect(fed.base.generator.fuelTurns).toBe(2 * TURNS_PER_FUEL);
+    expect(fed.base.generator.fuelTurns).toBe(2 * TURNS_PER_FUEL_1);
   });
 
   it('refuses without a Generator, or without enough Gas Cans', () => {
@@ -76,7 +91,7 @@ describe('Generator fuel', () => {
 
   it('uses a turn of fuel each turn it runs, and logs running dry', () => {
     let g = fuelGenerator(powered(1), 1);
-    for (let i = 0; i < TURNS_PER_FUEL - 1; i++) g = resolveTurn(g);
+    for (let i = 0; i < TURNS_PER_FUEL_1 - 1; i++) g = resolveTurn(g);
     expect(g.base.generator.fuelTurns).toBe(1);
     expect(hasElectricity(g)).toBe(true);
     g = resolveTurn(g);
@@ -90,9 +105,9 @@ describe('Generator fuel', () => {
     let g = setGeneratorOn(fuelGenerator(powered(1), 1), false);
     expect(generatorStatus(g)).toBe('off');
     for (let i = 0; i < 10; i++) g = resolveTurn(g);
-    expect(g.base.generator.fuelTurns).toBe(TURNS_PER_FUEL);
+    expect(g.base.generator.fuelTurns).toBe(TURNS_PER_FUEL_1);
     g = resolveTurn(setGeneratorOn(g, true));
-    expect(g.base.generator.fuelTurns).toBe(TURNS_PER_FUEL - 1);
+    expect(g.base.generator.fuelTurns).toBe(TURNS_PER_FUEL_1 - 1);
   });
 
   it('can’t be switched before it’s built', () => {

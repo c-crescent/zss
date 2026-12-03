@@ -58,6 +58,7 @@ export {
   craftingTurnsLeft,
   craftTime,
   hasWorkshop,
+  workshopLevel,
   isCrafting,
   recipeFor,
   startCrafting,
@@ -85,7 +86,7 @@ export {
   hasElectricity,
   runGenerator,
   setGeneratorOn,
-  TURNS_PER_FUEL,
+  turnsPerFuel,
 } from './generator';
 export {
   acceptRadioRecruit,

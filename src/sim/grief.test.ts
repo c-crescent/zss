@@ -4,6 +4,7 @@ import { griefFor } from './grief';
 import { maxStress, type Human } from './humans';
 import { newGame } from './newGame';
 import type { GameState } from './state';
+import { withoutTraits } from './testing';
 import { resolveTurn } from './turn';
 
 const L = GRIEF_RULES.loss;
@@ -12,7 +13,7 @@ const human = (g: GameState, id: string) => g.humans.find((h) => h.id === id) as
 
 /** A safe base where h2–h5 feel `bonds[id]` towards h1, everyone calm. */
 function group(bonds: Record<string, number>): GameState {
-  const g = newGame('GRIEF');
+  const g = withoutTraits(newGame('GRIEF'));
   return {
     ...g,
     base: { ...g.base, staticDefence: 100_000 },

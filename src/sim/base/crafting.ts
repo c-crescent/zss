@@ -2,6 +2,7 @@ import { produce } from 'immer';
 import {
   BASE_RULES,
   FACILITIES,
+  FACILITY_EFFECTS,
   ITEMS,
   SKILLS,
   WEAPON_TIERS,
@@ -13,7 +14,15 @@ import {
   type ItemId,
 } from '@/content';
 import { gameOverBlock } from '../gameOver';
-import { addItem, skillValue, weaponTier, type Human, type HumanId, type Worked } from '../humans';
+import {
+  addItem,
+  skillValue,
+  traitMod,
+  weaponTier,
+  type Human,
+  type HumanId,
+  type Worked,
+} from '../humans';
 import { addLog } from '../log';
 import { humansOnMissions } from '../missions';
 import type { GameState } from '../state';
@@ -46,8 +55,27 @@ export const hasWorkshop = (state: Pick<GameState, 'base'>) =>
 export const isCrafting = (state: Pick<GameState, 'base'>, humanId: HumanId) =>
   state.base.crafting?.crafterId === humanId;
 
-/** What it takes to craft `item`, or null if it can't be crafted. */
-export function recipeFor(item: ItemId): Recipe | null {
+/** The Workshop's level (0 if not built), which is what `recipeFor` and `craftTime` take. */
+export const workshopLevel = (state: Pick<GameState, 'base'>) =>
+  facilityLevel(state, WORKSHOP_RULES.facility);
+
+/**
+ * What it takes to craft `item`, or null if it can't be crafted. From the
+ * Forge level (Workshop level 2) it takes fewer turns and supplies make more.
+ */
+export function recipeFor(item: ItemId, level = 1): Recipe | null {
+  const recipe = baseRecipeFor(item);
+  const forge = FACILITY_EFFECTS.workshop;
+  if (!recipe || level < forge.forgeLevel) return recipe;
+  const isSupply = recipe.group === 'Supplies';
+  return {
+    ...recipe,
+    turns: Math.max(1, recipe.turns - forge.turnsSaved),
+    makes: isSupply ? Math.round(recipe.makes * forge.supplyMultiplier) : recipe.makes,
+  };
+}
+
+function baseRecipeFor(item: ItemId): Recipe | null {
   if (UNIQUE_ITEM_IDS.includes(item)) return null; // one of a kind: never crafted
   const tier = weaponTier(item);
   if (tier !== null) {
@@ -81,16 +109,18 @@ export function craftableItems(): ItemId[] {
  */
 export function craftTime(
   item: ItemId,
-  crafter: Pick<Human, 'attributes' | 'trainedSkills'> | null,
+  crafter: Pick<Human, 'attributes' | 'trainedSkills' | 'traits'> | null,
+  level = 1,
 ): Worked {
-  const base = recipeFor(item)?.turns ?? 0;
+  const base = recipeFor(item, level)?.turns ?? 0;
   if (!crafter) return { formula: 'craft time', working: `${base}`, result: base };
   const engineering = skillValue(crafter, 'engineering');
   const per = BASE_RULES.engineeringPerTurnSaved;
+  const trait = traitMod(crafter, 'workTurns'); // Quick Hands, Slow Hands, Perfectionist
   return {
-    formula: `craft time − ${SKILLS.engineering.name} ÷ ${per}, rounded down`,
-    working: `${base} − ⌊${engineering} ÷ ${per}⌋`,
-    result: Math.max(BASE_RULES.minimumBuildTurns, base - Math.floor(engineering / per)),
+    formula: `craft time − ${SKILLS.engineering.name} ÷ ${per}, rounded down${trait ? ' + traits' : ''}`,
+    working: `${base} − ⌊${engineering} ÷ ${per}⌋${trait ? ` ${trait > 0 ? '+' : '−'} ${Math.abs(trait)}` : ''}`,
+    result: Math.max(BASE_RULES.minimumBuildTurns, base - Math.floor(engineering / per) + trait),
   };
 }
 
@@ -105,7 +135,7 @@ export function craftingTurnsLeft(state: Pick<GameState, 'base' | 'humans'>): nu
   const job = state.base.crafting;
   const crafter = crafterOf(state);
   if (!job || !crafter) return null;
-  return Math.max(0, craftTime(job.item, crafter).result - job.workDone);
+  return Math.max(0, craftTime(job.item, crafter, workshopLevel(state)).result - job.workDone);
 }
 
 /** Why a survivor can't be the crafter (whatever the job), or null if they can. */
@@ -186,8 +216,9 @@ export function advanceCrafting(draft: GameState): void {
   const crafter = crafterOf(draft);
   if (!job || !crafter || humansOnMissions(draft).has(crafter.id)) return;
   job.workDone += 1;
-  if (job.workDone < craftTime(job.item, crafter).result) return;
-  const makes = recipeFor(job.item)?.makes ?? 1;
+  const level = workshopLevel(draft);
+  if (job.workDone < craftTime(job.item, crafter, level).result) return;
+  const makes = recipeFor(job.item, level)?.makes ?? 1;
   draft.baseInventory = addItem(draft.baseInventory, job.item, makes, draft.turnsElapsed);
   draft.base.crafting = null;
   const name = ITEMS[job.item].name;

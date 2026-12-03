@@ -1,7 +1,14 @@
 import { produce } from 'immer';
 import { FACILITY_EFFECTS, RELATIONSHIP_RULES } from '@/content';
 import { gameOverBlock } from '../gameOver';
-import { ensureEquipped, fullName, generateHuman, type Human } from '../humans';
+import {
+  ensureEquipped,
+  fullName,
+  generateHuman,
+  startingBond,
+  traitMod,
+  type Human,
+} from '../humans';
 import { addLog } from '../log';
 import { createRng } from '../rng';
 import { deriveSeed, STREAMS } from '../seed';
@@ -51,7 +58,9 @@ export function radioCall(draft: GameState, underAttack: boolean): void {
   }
   const turn = draft.turnsElapsed;
   const rng = createRng(deriveSeed(draft.seed, `${STREAMS.radio}/turn${turn}`));
-  if (!rng.chance(RULES.recruitChance)) return;
+  // Radio Voice: the best at the base adds to the chance (points, not a share).
+  const voice = Math.max(0, ...humansAtBase(draft).map((h) => traitMod(h, 'radioChance')));
+  if (!rng.chance(RULES.recruitChance + voice / 100)) return;
   const taken = new Set([...draft.humans.map(fullName), ...draft.fallen.map((f) => f.name)]);
   const recruit = generateHuman(`radio-${turn}`, rng, taken, turn);
   draft.radioRecruit = recruit;
@@ -90,8 +99,8 @@ export function acceptRadioRecruit(state: GameState): GameState {
     };
     recruit.info.relationships = {};
     for (const other of draft.humans) {
-      recruit.info.relationships[other.id] = roll(recruit.id, other.id);
-      other.info.relationships[recruit.id] = roll(other.id, recruit.id);
+      recruit.info.relationships[other.id] = startingBond(roll(recruit.id, other.id), other);
+      other.info.relationships[recruit.id] = startingBond(roll(other.id, recruit.id), recruit);
       // Everyone home to welcome them gets to know them a little.
       if (home.has(other.id)) {
         raise(recruit, other, RULES.relationshipBonus);

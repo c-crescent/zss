@@ -15,7 +15,7 @@ changes.
   run on the same two-week cycle but start a week later, on day 8
   (`EVENT_RULES.horde.startDay`): week 1 never has one, and each horde falls in days
   8–21, 22–35 and so on (random turn at least a day clear of any caravan's stay); from day 15,
-  each day has a 10% chance of a raid (dropped if within a day of a
+  each day has a 19% chance of a raid (`raid.dailyChance`; after the filters below that is about one raid every 14 days on average, never forced: some stretches have none, some two close together) (dropped if within a day of a
   caravan's stay or a horde, or less than `raid.minGapDays` (3) after an earlier raid). `runEvents()` (start-of-turn phase, after the
   clock moves on) handles arrivals: a caravan sets `GameState.caravan`
   (goods from `caravanStock()`, stream `events/caravan/<turn>`: 10–20
@@ -53,10 +53,31 @@ changes.
   far it has warned, so a range that shrinks and grows back neither repeats
   nor skips a warning). (Tests that play many turns give the base a huge `staticDefence`
   so an attack can't end the run mid-test.)
+  **Horde traits at the base** (see [encounters.md](encounters.md)): each horde attack rolls 0 to 2
+  traits (60%, then 30% for a second; stream `hordeTraits/base/turn<n>`, never moving the turn or
+  strength) that are part of the schedule (`ScheduledEvent.traits`). The Watchtower's list and
+  warning show them (`HordeTraitChips`, "From the watchtower: horde attack (runners) in 18
+  hours"). At the base: Runners make each defender's fight score ×0.85; Brutes make the Static
+  Defence lose 1.5 points for each it absorbs and weapons lose 2 durability a point; Screamers make
+  the attack ×1.25 as strong; Plague carriers make bites 50% likelier; Night
+  stalkers cost defenders ×0.9 more at night; Armoured makes bare-handed defenders count for
+  nothing and weak weapons half; Swarmers let a quarter of the attack past the Static Defence;
+  Weather-bound attacks are ×0.85 in rain and ×1.1 in a heat wave (and ×0.9 defenders' score in
+  heat); **Lurkers** are never shown by the Watchtower (no list entry, no warning); and **Siege**
+  (base only) splits the attack into 2 or 3 waves on consecutive turns (`ScheduledEvent.wave`) that
+  total 1.2× one attack, so the player can repair between waves; raids keep clear of the whole
+  siege (`nearHorde`). `SAVE_VERSION` 84.
   **Escalating difficulty** (`attackStrengthRange`, `schedule.ts`): both
   ends of a horde's strength range grow by `EVENT_RULES.horde.growthPerWeek`
-  (75) for every full week since the run began; a raid's by
-  `raid.growthPerWeek` (25) for every full week since raids started (day 15).
+  (100) for every full week since the run began; a raid's by
+  `raid.growthPerWeek` (25) for every full week since raids started (day 15),
+  plus `raid.lateGrowthPerWeek` (50) for every full week after week 4
+  (`lateAfterWeek`), so late raids climb about three times as fast.
+  **Breather:** `horde.breather` holds a horde's strength back by 40 more
+  each full week in weeks 3 to 5 (up to 120 less in week 5), then gives it
+  back at the same rate. **Ramp:** from the end of week 3 (`horde.ramp`) each
+  full week adds 60 more on top of the 100, so late hordes climb faster
+  than the plain line and the breather is paid back by week 6.
   It only shifts the range of the strength draw, so when events happen and
   the draws are unchanged.
   **Trading** (`trade.ts`, instant; `TradePanel`, opened from the Base card
@@ -73,6 +94,10 @@ changes.
   here for one deal"), in the trade panel (a warning line), and by a
   confirm step ("Make this deal? … this is your only trade with it.";
   "Keep choosing" or "Trade, and they leave"), after which the panel closes.
+  **Rare stock:** when a caravan arrives, the best Barter at the base adds one
+  rare item (a Tier 3 or 4 weapon, or a Serum from Barter 40) per 20 points, at most 3
+  (`EVENT_RULES.caravan.rare`, `caravanStock`'s `barter`), on top of the usual
+  goods, which stay the same. Rolled after them from the same stream.
   **Bartering** (`barterDiscount`): the survivor at
   the base with the best Barter skill (busy building or cooking
   or not; first in the roster on a tie; nobody if everyone is away) takes

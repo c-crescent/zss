@@ -14,6 +14,7 @@ import {
 } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { OccupationTag } from '../survivors/OccupationTag';
+import { TraitTags } from '../survivors/TraitTags';
 import { itemList } from '../../itemLabels';
 import { ItemNameList } from '../items/ItemNameList';
 
@@ -104,6 +105,7 @@ function PackageCard({
             <span className="text-muted">
               · {h.info.age} · <OccupationTag occupation={h.info.occupation} />
             </span>
+            <TraitTags traits={h.traits} />
           </li>
         ))}
       </ul>

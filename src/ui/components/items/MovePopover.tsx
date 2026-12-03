@@ -36,10 +36,13 @@ export function MoveFooter({
   error,
   label,
   onConfirm,
+  extra,
 }: {
   error: string | null;
   label: string;
   onConfirm: () => void;
+  /** A second button (e.g. "Take all similar"), shown beside the confirm. */
+  extra?: { label: string; error: string | null; onClick: () => void } | undefined;
 }) {
   return (
     <>
@@ -48,7 +51,18 @@ export function MoveFooter({
           {error}
         </p>
       )}
-      <div className="flex justify-end">
+      <div className="flex justify-end gap-2">
+        {extra && (
+          <button
+            type="button"
+            disabled={extra.error !== null}
+            onClick={extra.onClick}
+            title={extra.error ?? undefined}
+            className="rounded border border-accent px-3 py-1 text-xs font-medium text-accent hover:bg-accent/15 disabled:cursor-not-allowed disabled:border-line disabled:text-faint disabled:hover:bg-transparent"
+          >
+            {extra.label}
+          </button>
+        )}
         <button
           type="button"
           disabled={error !== null}

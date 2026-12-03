@@ -4,6 +4,7 @@ import { addItem, countItem, skillValue, statMax, type Human } from './humans';
 import { newGame } from './newGame';
 import { activityOf, medicineHealth } from './needs';
 import type { GameState } from './state';
+import { withoutTraits } from './testing';
 import { resolveTurn } from './turn';
 
 const R = SURVIVAL_RULES;
@@ -13,13 +14,19 @@ const R = SURVIVAL_RULES;
  * eats unless a test says so).
  */
 function bare(): GameState {
-  const game = newGame('NEEDS');
+  const game = withoutTraits(newGame('NEEDS'));
   const supplies = (s: { item: keyof typeof ITEMS }) =>
     ['food', 'medicine'].includes(ITEMS[s.item].category);
   return {
     ...game,
     baseInventory: game.baseInventory.filter((s) => !supplies(s)),
-    humans: game.humans.map((h) => ({ ...h, inventory: h.inventory.filter((s) => !supplies(s)) })),
+    humans: game.humans.map((h) => ({
+      ...h,
+      // No Intimidate to spare anyone's stress (Discipline), so these tests see the plain rules.
+      attributes: { ...h.attributes, mental: 1 },
+      trainedSkills: { ...h.trainedSkills, intimidate: 0 },
+      inventory: h.inventory.filter((s) => !supplies(s)),
+    })),
   };
 }
 

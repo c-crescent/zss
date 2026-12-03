@@ -31,7 +31,7 @@ export const LOCATION_RULES = {
    * (and the reverse for each week before it). So early weeks have easier
    * hordes and closer locations, later ones harder and further.
    */
-  difficulty: { tippingWeek: 6, growthPerWeek: 1.2 },
+  difficulty: { tippingWeek: 6, growthPerWeek: 1.35 },
 
   /** How many of the location type's item categories a location has, inclusive. */
   categories: { min: 1, max: 3 },

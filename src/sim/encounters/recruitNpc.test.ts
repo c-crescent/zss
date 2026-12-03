@@ -13,7 +13,7 @@ import { newGame } from '../newGame';
 import { createRng } from '../rng';
 import type { GameState } from '../state';
 import { resolveTurn } from '../turn';
-import { canLeave, canLoot, leaveLocation, lootBlock, lootStack } from './loot';
+import { canLeave, canLoot, canLootAll, leaveLocation, lootBlock, lootStack } from './loot';
 import { activeVisitAt } from './party';
 import {
   acceptNpc,
@@ -194,6 +194,9 @@ describe('recruiting other survivors', () => {
       expect(lootBlock(game, locationId)).toMatch(/hostile/);
       expect(canLoot(game, locationId, 0, 'h1', 1)).toMatch(/hostile/);
       expect(lootStack(game, locationId, 0, 'h1', 1).state).toBe(game);
+      expect(canLootAll(game, locationId, 'h1', 'cookbook')).toMatch(/hostile/);
+      const { state } = intimidateNpc(game, locationId);
+      expect(canLootAll(state, locationId, 'h1', 'cookbook')).toBeNull(); // no zombies: quiet
     });
 
     it('stops the group leaving until they are scared off', () => {

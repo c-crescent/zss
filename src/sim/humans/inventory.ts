@@ -186,7 +186,7 @@ export function canCarry(
  * over 99. Returns the reason they can't, or null.
  */
 export function canReceive(
-  human: Pick<Human, 'attributes' | 'trainedSkills' | 'inventory' | 'info'>,
+  human: Pick<Human, 'attributes' | 'trainedSkills' | 'traits' | 'inventory' | 'info'>,
   stack: InventoryStack,
   quantity: number,
 ): string | null {
@@ -208,7 +208,7 @@ export function canReceive(
 
 /** The most items from `stack` a survivor could take without breaking a rule (0 if none). */
 export function maxReceivable(
-  human: Pick<Human, 'attributes' | 'trainedSkills' | 'inventory' | 'info'>,
+  human: Pick<Human, 'attributes' | 'trainedSkills' | 'traits' | 'inventory' | 'info'>,
   stack: InventoryStack,
 ): number {
   for (let n = stack.quantity; n > 0; n--) {

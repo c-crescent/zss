@@ -3,8 +3,11 @@ import { itemDef } from '@/content';
 import {
   alertChance,
   canLoot,
+  canLootAll,
+  foeAt,
   lootBlock,
   maxReceivable,
+  visitIsQuiet,
   type ActiveVisit,
   type InventoryStack,
 } from '@/sim';
@@ -30,6 +33,7 @@ interface LootButtonProps {
 export function LootButton({ visit, stack, stackIndex }: LootButtonProps) {
   const game = useGameStore((s) => s.game);
   const loot = useGameStore((s) => s.loot);
+  const lootAll = useGameStore((s) => s.lootAll);
   const over = useGameOver();
   const turn = useGameStore((s) => s.game.turnsElapsed);
   const [open, setOpen] = useState(false);
@@ -40,7 +44,12 @@ export function LootButton({ visit, stack, stackIndex }: LootButtonProps) {
   const locationId = visit.location.id;
   const firstAble = visit.party.find((h) => maxReceivable(h, stack) > 0)?.id ?? null;
   const chosen = humanId ?? firstAble;
-  const alert = alertChance(visit.location.hidden.zombies, visit.party, turn);
+  const alert = alertChance(
+    visit.location.hidden.zombies,
+    visit.party,
+    turn,
+    foeAt(game, visit.location),
+  );
   const quantity = stack.quantity > 1 ? amount : 1;
 
   // An alerted horde or a hostile survivor stops all looting; game over is
@@ -125,6 +134,21 @@ export function LootButton({ visit, stack, stackIndex }: LootButtonProps) {
       <MoveFooter
         error={error}
         label={stack.quantity > 1 ? `Take ${amount}` : 'Take'}
+        extra={
+          visitIsQuiet(game, locationId)
+            ? {
+                label: 'Take all similar',
+                error: !chosen
+                  ? 'Nobody here can carry this.'
+                  : canLootAll(game, locationId, chosen, stack.item),
+                onClick: () => {
+                  if (!chosen) return;
+                  lootAll(locationId, chosen, stack.item);
+                  setOpen(false);
+                },
+              }
+            : undefined
+        }
         onConfirm={() => {
           if (!chosen) return;
           loot(locationId, stackIndex, chosen, quantity);

@@ -11,7 +11,14 @@ import {
   type ZombieTierId,
 } from '@/content';
 import { gameOverBlock } from '../gameOver';
-import { effectiveSkill, ensureEquipped, fullName, type Human, type Worked } from '../humans';
+import {
+  effectiveSkill,
+  ensureEquipped,
+  fullName,
+  startingBond,
+  type Human,
+  type Worked,
+} from '../humans';
 import { addLog } from '../log';
 import { createRng } from '../rng';
 import { deriveSeed, STREAMS } from '../seed';
@@ -34,7 +41,7 @@ import { activeVisitAt } from './party';
  * (persuadeRelationshipBonus). Rolls use the turn stream (GameState.rng).
  */
 
-type Talker = Pick<Human, 'attributes' | 'trainedSkills' | 'inventory'>;
+type Talker = Pick<Human, 'attributes' | 'trainedSkills' | 'traits' | 'inventory'>;
 
 /**
  * The group's best `skill` plus its luck (the average Luck of everyone
@@ -113,8 +120,8 @@ function join(
   const recruit = npc.human;
   recruit.info.relationships = {};
   for (const other of draft.humans) {
-    recruit.info.relationships[other.id] = roll(recruit.id, other.id);
-    other.info.relationships[recruit.id] = roll(other.id, recruit.id);
+    recruit.info.relationships[other.id] = startingBond(roll(recruit.id, other.id), other);
+    other.info.relationships[recruit.id] = startingBond(roll(other.id, recruit.id), recruit);
   }
 
   // Joining builds bonds both ways: a little with everyone in the visiting

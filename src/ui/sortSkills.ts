@@ -8,7 +8,9 @@ import { skillValue, type Human } from '@/sim';
  *   2. within a group, highest value first;
  *   3. ties broken alphabetically by skill name.
  */
-export function sortSkills(human: Pick<Human, 'attributes' | 'trainedSkills'>): SkillId[] {
+export function sortSkills(
+  human: Pick<Human, 'attributes' | 'trainedSkills' | 'traits'>,
+): SkillId[] {
   return [...SKILL_IDS].sort(
     (a, b) =>
       ATTRIBUTE_IDS.indexOf(SKILLS[a].attribute) - ATTRIBUTE_IDS.indexOf(SKILLS[b].attribute) ||

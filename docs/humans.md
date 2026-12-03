@@ -68,13 +68,20 @@ yet). This file covers humans.
   random 0–29 (own random stream per direction). At the end of each
   turn, survivors in the same place (`placeOf`: the base, a group
   travelling together, or the same location) gain +1 towards each other,
-  both ways, up to 100 (`bondTogether`, `src/sim/bonds.ts`). Tiers
+  both ways, up to 100 (`bondTogether`, `src/sim/bonds.ts`). **Charm** speeds
+  this up in both directions (`charmBonus`): every 20 points of Charm, in the
+  one warming or the one warmed to, adds +1 to what they gain towards the
+  other (also for the Mess Hall's meal bonus). **Intimidate** is the price of
+  its Discipline (see [survival.md](survival.md)): every 10 points takes 1 off
+  what the others gain towards that survivor (never below 0). Tiers
   (Distant, Acquaintance, Friend, Close Friend, Partners) are in
   `src/content/humans/relationships.ts`; read one with `relationshipTier()`.
   **Teamwork** (`teamwork()`, `src/sim/encounters/chances.ts`): on a visit,
   every relationship between group members adds its tier's `teamwork`
   (Distant 0 … Partners 4; a pair counts both ways) to the group fight score
-  and flee target, and takes it off the alert chance.
+  and flee target, and takes it off the alert chance. A **Mess Hall** (Dining
+  Area level 2) adds +1 towards everyone else at the base each time a survivor
+  eats or drinks there (`bondOverMeal`, see [base.md](base.md)).
 - **Grief** (`src/sim/grief.ts`, numbers in `GRIEF_RULES`,
   `src/content/humans/relationships.ts`): when a survivor is lost (any death,
   turning and exile, or being put down), everyone who felt **Friend or
@@ -114,3 +121,7 @@ yet). This file covers humans.
   oldest picture nobody uses). Any survivor can reuse a library picture;
   clearing a survivor's picture keeps it in the library; `removeThumbnail()`
   deletes it from the library and from every survivor using it.
+
+## Traits
+
+Every survivor has two innate traits (a boon slot and a flaw slot), rolled at generation and never changed. See [traits.md](traits.md); `traitMod(human, key)` reads their live modifiers.

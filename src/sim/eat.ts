@@ -1,5 +1,6 @@
 import { produce } from 'immer';
 import { itemDef, type ItemId } from '@/content';
+import { bondOverMeal } from './bonds';
 import { foodRelief, foodRestores } from './base/facilityEffects';
 import { gameOverBlock } from './gameOver';
 import { statMax, takeFromStack, type Human, type HumanId } from './humans';
@@ -24,28 +25,31 @@ export function isDrink(item: ItemId): boolean {
 /** "ate" or "drank", for the log. */
 export const consumedVerb = (item: ItemId) => (isDrink(item) ? 'drank' : 'ate');
 
+const eaterOf = (state: Pick<GameState, 'humans'>, humanId: HumanId) =>
+  state.humans.find((h) => h.id === humanId);
+
 /** What one of this food restores for `humanId` right now (more at a base with a Dining Area). */
 export function foodGain(
-  state: Pick<GameState, 'base' | 'missions' | 'locations' | 'turnsElapsed'>,
+  state: Pick<GameState, 'base' | 'missions' | 'locations' | 'turnsElapsed' | 'humans'>,
   humanId: HumanId,
   item: ItemId,
 ): { hunger: number; thirst: number } {
   const def = itemDef(item);
   if (def.category !== 'food') return { hunger: 0, thirst: 0 };
   const atBase = whereabouts(state, [], humanId).type === 'base';
-  return foodRestores(state, atBase, def.restores);
+  return foodRestores(state, atBase, def.restores, eaterOf(state, humanId));
 }
 
 /** What one of this food gives `humanId` right now beyond hunger and thirst: stamina restored, stress eased (meals only). */
 export function foodReliefFor(
-  state: Pick<GameState, 'base' | 'missions' | 'locations' | 'turnsElapsed'>,
+  state: Pick<GameState, 'base' | 'missions' | 'locations' | 'turnsElapsed' | 'humans'>,
   humanId: HumanId,
   item: ItemId,
 ): { stamina: number; stress: number } {
   const def = itemDef(item);
   if (def.category !== 'food') return { stamina: 0, stress: 0 };
   const atBase = whereabouts(state, [], humanId).type === 'base';
-  return foodRelief(state, atBase, def.relief);
+  return foodRelief(state, atBase, def.relief, eaterOf(state, humanId));
 }
 
 /** Gives a meal's stamina and stress relief to a survivor (mutates `human`; a stamina overflow eases stress too, see gainStamina). */
@@ -97,6 +101,7 @@ export function eatFood(state: GameState, humanId: HumanId, stackIndex: number):
     s.hunger = Math.min(statMax(human, 'hunger'), s.hunger + gain.hunger);
     s.thirst = Math.min(statMax(human, 'thirst'), s.thirst + gain.thirst);
     applyFoodRelief(human, relief);
+    bondOverMeal(draft, human); // Mess Hall
     const parts = [
       gain.hunger > 0 ? `+${gain.hunger} hunger` : null,
       gain.thirst > 0 ? `+${gain.thirst} thirst` : null,

@@ -181,7 +181,8 @@ describe('rollBite', () => {
 });
 
 const hordes = (seed: string) => eventsBetween(seed, 0, 60 * 4).filter((e) => e.kind === 'horde');
-const raids = (seed: string) => eventsBetween(seed, 0, 365 * 4).filter((e) => e.kind === 'raid');
+// Only the first raid is used, and a longer schedule is slow to roll now raids are frequent.
+const raids = (seed: string) => eventsBetween(seed, 0, 90 * 4).filter((e) => e.kind === 'raid');
 
 /** Just before `turn`: h1 alone at home, bare-handed, at full health; no Static Defence. */
 function homeAlone(seed: string, turn: number, staticDefence = 0): GameState {

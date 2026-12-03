@@ -3,6 +3,7 @@ import { fullName, skillValue, statMax, type Human } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { PopupPanel } from '../PopupPanel';
 import { OccupationTag } from '../survivors/OccupationTag';
+import { TraitTags } from '../survivors/TraitTags';
 import { ItemNameList } from '../items/ItemNameList';
 import { PackageChoice } from './PackageChoice';
 
@@ -79,6 +80,9 @@ function CandidateCard({ human, onPick }: { human: Human; onPick: () => void }) 
       <p className="text-sm text-muted">
         {info.age} · {GENDERS[info.gender].name} · <OccupationTag occupation={info.occupation} />
       </p>
+      <div className="mt-1">
+        <TraitTags traits={human.traits} />
+      </div>
 
       <ul className="mt-2 grid grid-cols-6 gap-1 text-center" aria-label="Attributes">
         {ATTRIBUTE_IDS.map((id) => (

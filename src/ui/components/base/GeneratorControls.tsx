@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { FACILITY_EFFECTS, ITEMS } from '@/content';
-import { canFuelGenerator, fuelAtBase, hasElectricity, TURNS_PER_FUEL } from '@/sim';
+import { canFuelGenerator, fuelAtBase, hasElectricity, turnsPerFuel } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
 import { duration } from '../../format';
 
@@ -34,7 +34,7 @@ export function GeneratorControls() {
         disabled={over || blocked !== null}
         title={
           blocked ??
-          `Put in a ${FUEL} (${fuelAtBase(game)} at the base): +${duration(TURNS_PER_FUEL)} of power. It can't be taken back out.`
+          `Put in a ${FUEL} (${fuelAtBase(game)} at the base): +${duration(turnsPerFuel(game))} of power. It can't be taken back out.`
         }
         aria-label={`Fuel the Generator with a ${FUEL}`}
         onClick={() => setError(fuel(1))}
