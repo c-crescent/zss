@@ -95,8 +95,8 @@ describe('upgrading', () => {
     expect(BASE_RULES.upgradeDivisor).toBe(2);
     expect(constructionCost('kitchen')).toEqual({ wood: 6, components: 6, machineParts: 2 });
     expect(constructionCost('kitchen', 2)).toEqual({ wood: 3, components: 3, machineParts: 1 });
-    // Odd amounts round up: the Watchtower (15 wood, 4 components) would need 8 and 2.
-    expect(constructionCost('watchtower', 2)).toEqual({ wood: 8, components: 2 });
+    // Odd amounts round up: the Parking Area (8 wood, 5 components) would need 4 and 3.
+    expect(constructionCost('parkingArea', 2)).toEqual({ wood: 4, components: 3 });
     expect(baseBuildTurns('kitchen')).toBe(8);
     expect(baseBuildTurns('kitchen', 2)).toBe(4);
     expect(baseBuildTurns('sleepingArea', 2)).toBe(3); // 6 → 3

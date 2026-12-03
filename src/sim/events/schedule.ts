@@ -55,6 +55,14 @@ export function attackStrengthRange(
   const rules = EVENT_RULES[kind];
   const since = kind === 'raid' ? (EVENT_RULES.raid.startDay - 1) * TURNS_PER_DAY : 0;
   let bonus = Math.max(0, Math.floor((turn - since) / WEEK)) * rules.growthPerWeek;
+  if (kind === 'horde') {
+    const { afterWeek, weeks, perWeek } = EVENT_RULES.horde.breather;
+    const w = Math.floor(turn / WEEK) - afterWeek;
+    const held = Math.min(Math.max(w, 0), weeks) - Math.min(Math.max(w - weeks, 0), weeks);
+    bonus -= held * perWeek;
+    const ramp = EVENT_RULES.horde.ramp;
+    bonus += Math.max(0, Math.floor(turn / WEEK) - ramp.afterWeek) * ramp.perWeek;
+  }
   if (kind === 'raid') {
     const { lateAfterWeek, lateGrowthPerWeek } = EVENT_RULES.raid;
     bonus += Math.max(0, Math.floor(turn / WEEK) - lateAfterWeek) * lateGrowthPerWeek;

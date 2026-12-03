@@ -46,6 +46,15 @@ export const EVENT_RULES = {
     strength: { min: 50, max: 150 },
     /** Both ends of the strength grow by this much for every full week since the run began. */
     growthPerWeek: 100,
+    /**
+     * A breather in the middle weeks: starting after full week `afterWeek`, the
+     * strength is held back `perWeek` more each full week for `weeks` weeks (weeks 3 to
+     * 5 with the values below), then given back at the same rate over the next
+     * `weeks`, so by week 8 it is back on the plain line.
+     */
+    breather: { afterWeek: 1, weeks: 3, perWeek: 40 },
+    /** After the breather, from the end of this week each full week adds `perWeek` more on top of the plain growth. */
+    ramp: { afterWeek: 3, perWeek: 60 },
   },
 
   raid: {

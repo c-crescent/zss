@@ -71,7 +71,7 @@ changes.
   shows like any construction ("Kitchen · demolishing", builder status
   "Demolishing Kitchen"). `SAVE_VERSION` 78.
 - **Static Defence** (`src/sim/base/staticDefence.ts`; numbers in
-  `FACILITY_EFFECTS.staticDefence`): the base's own fortification. Cost 20
+  `FACILITY_EFFECTS.staticDefence`): the base's own fortification. Cost 15
   Wood + 10 Components, 8 turns (upgrades half, like any facility), max
   level 10. Each level built or upgraded adds 100 points
   (`pointsPerLevel`) to `base.staticDefence`, at full strength; full

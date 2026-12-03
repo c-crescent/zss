@@ -169,7 +169,28 @@ describe('escalating attacks', () => {
     expect(attackStrengthRange('horde', 1)).toEqual({ min, max });
     expect(attackStrengthRange('horde', week - 1)).toEqual({ min, max });
     expect(attackStrengthRange('horde', week)).toEqual({ min: min + 100, max: max + 100 });
-    expect(attackStrengthRange('horde', 3 * week + 5)).toEqual({ min: min + 300, max: max + 300 });
+  });
+
+  it('holds hordes back by `perWeek` more each week for `weeks` weeks, then gives it back', () => {
+    const { min } = EVENT_RULES.horde.strength;
+    const { perWeek, weeks, afterWeek } = EVENT_RULES.horde.breather;
+    const ramp = EVENT_RULES.horde.ramp;
+    const rampBy = (w: number) => Math.max(0, w - ramp.afterWeek) * ramp.perWeek;
+    const held = (w: number) =>
+      min + 100 * w + rampBy(w) - attackStrengthRange('horde', w * week).min;
+    expect(held(afterWeek)).toBe(0);
+    expect(held(afterWeek + 1)).toBe(perWeek);
+    expect(held(afterWeek + weeks)).toBe(perWeek * weeks); // the deepest dip
+    expect(held(afterWeek + weeks + 1)).toBe(perWeek * (weeks - 1));
+  });
+
+  it('climbs faster than the plain 100 a week once the ramp starts', () => {
+    const { afterWeek, perWeek } = EVENT_RULES.horde.ramp;
+    const { afterWeek: from, weeks, perWeek: dip } = EVENT_RULES.horde.breather;
+    const w = from + 2 * weeks + 2; // past the breather
+    const plain = 100 * w + EVENT_RULES.horde.strength.min;
+    expect(attackStrengthRange('horde', w * week).min).toBe(plain + (w - afterWeek) * perWeek);
+    expect(dip).toBeGreaterThan(0);
   });
 
   it('grows raids by 25 a week counted from when raids start', () => {

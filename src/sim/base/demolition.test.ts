@@ -76,8 +76,8 @@ describe('demolitionRefund', () => {
       components: 4,
       machineParts: 1,
     });
-    // Static Defence 20 Wood + 10 Components, upgrade 10 + 5: 30/15 → 15/7.
-    expect(demolitionRefund(withKitchen(), 'staticDefence')).toEqual({ wood: 15, components: 7 });
+    // Static Defence 15 Wood + 10 Components, upgrade 8 + 5: 23/15 → 11/7.
+    expect(demolitionRefund(withKitchen(), 'staticDefence')).toEqual({ wood: 11, components: 7 });
   });
 
   it('is nothing for a facility that isn’t built', () => {

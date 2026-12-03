@@ -53,14 +53,14 @@ export const FACILITIES = {
     name: 'Static Defence',
     description:
       'Walls and barricades: 100 fortification per level (up to level 10). Attacks wear it down first; a builder can repair up to 100 a turn, using construction materials.',
-    cost: { wood: 20, components: 10 },
+    cost: { wood: 15, components: 10 },
     buildTurns: 8,
     maxLevel: 10,
   },
   parkingArea: {
     name: 'Parking Area',
     description: 'Room for 3 more vehicles at the base with each level.',
-    cost: { wood: 10, components: 5 },
+    cost: { wood: 8, components: 5 },
     buildTurns: 8,
     maxLevel: 3,
   },
@@ -76,7 +76,7 @@ export const FACILITIES = {
     name: 'Sleeping Area',
     description:
       'Proper beds: survivors resting at the base regain stamina twice as fast. Level 2: 20% more again, and 1 more stress eased each rest.',
-    cost: { wood: 12, components: 4 },
+    cost: { wood: 10, components: 4 },
     buildTurns: 6,
     maxLevel: 2,
   },
@@ -91,7 +91,7 @@ export const FACILITIES = {
     name: 'Watchtower',
     description:
       'See hordes, raids and caravans coming 36 hours ahead (half as far in rain). Level 2 adds a radio tower (needs a Generator; works while the power is on): now and then a friendly survivor answers its call.',
-    cost: { wood: 15, components: 4 },
+    cost: { wood: 12, components: 4 },
     buildTurns: 8,
     maxLevel: 2,
   },
@@ -107,7 +107,7 @@ export const FACILITIES = {
     name: 'Dining Area',
     description:
       'Eating together: food eaten at the base restores 20% more hunger and thirst, and meals 20% more stamina.',
-    cost: { wood: 10, components: 2 },
+    cost: { wood: 8, components: 2 },
     buildTurns: 4,
   },
   garden: {
