@@ -6,6 +6,7 @@ import { GameMenu } from './components/GameMenu';
 import { GameOverPanel } from './components/gameover/GameOverPanel';
 import { HistoryLog } from './components/HistoryLog';
 import { MainBoard } from './components/MainBoard';
+import { SaveNotice } from './components/SaveNotice';
 import { RecruitPanel } from './components/recruit/RecruitPanel';
 import { SurvivorPanel } from './components/survivors/SurvivorPanel';
 import { Tip } from './components/Tip';
@@ -62,6 +63,7 @@ export function App() {
             </div>
           </div>
         </header>
+        <SaveNotice />
         {/* Locations are the main game area; survivors a side list (tabs on a phone). */}
         <MainBoard />
         <SurvivorPanel />

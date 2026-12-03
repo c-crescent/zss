@@ -1,6 +1,11 @@
 import { create } from 'zustand';
 import type { ColourTagId, FacilityId, ItemId, MissionKindId, StartingPackageId } from '@/content';
-import { AUTOSAVE_SLOT, loadGame, saveGame } from '@/persistence/db';
+import {
+  AUTOSAVE_SLOT,
+  loadAutosaveWithRecovery,
+  saveGame,
+  type LoadNotice,
+} from '@/persistence/db';
 import { journalActions } from './journal';
 import {
   acceptNpc,
@@ -121,8 +126,11 @@ export interface GameStore {
   survivorPanel: { queue: HumanId[]; levelUp: boolean } | null;
   /** The game-over popup: shown once the run is over, until the player closes it. Not saved. */
   gameOverOpen: boolean;
+  /** Set when the autosave couldn't be read on load (see persistence/db.ts); cleared by the player. Not saved. */
+  saveNotice: LoadNotice | null;
   /** Opens or closes the game-over popup (it only shows while the run is over). */
   setGameOverOpen: (open: boolean) => void;
+  dismissSaveNotice: () => void;
 
   /** Assigns a survivor to a mission. Returns why it isn't allowed, or null. */
   assign: (humanId: HumanId, locationId: LocationId, kind: MissionKindId) => string | null;
@@ -280,6 +288,7 @@ export const useGameStore = create<GameStore>()((set, get) =>
     tactics: {},
     survivorPanel: null,
     gameOverOpen: true,
+    saveNotice: null,
     autoRest: readAutoRest(),
 
     setAutoRest: (on) => {
@@ -288,6 +297,7 @@ export const useGameStore = create<GameStore>()((set, get) =>
     },
 
     setGameOverOpen: (open) => set({ gameOverOpen: open }),
+    dismissSaveNotice: () => set({ saveNotice: null }),
 
     assign: (humanId, locationId, kind) => {
       const { orders } = get();
@@ -735,8 +745,14 @@ export const useGameStore = create<GameStore>()((set, get) =>
     },
 
     loadAutosave: async () => {
-      // A save that fails validation (e.g. from an older dev build) is ignored.
-      const saved = await loadGame(AUTOSAVE_SLOT).catch(() => null);
+      // A save that can't be read (e.g. from an older build) is kept aside and
+      // the backup is tried; either way the player is told, never left to
+      // find an empty game with no explanation.
+      const { state: saved, notice } = await loadAutosaveWithRecovery().catch(() => ({
+        state: null,
+        notice: null,
+      }));
+      if (notice) set({ saveNotice: notice });
       if (saved) {
         set({
           game: saved,
@@ -756,3 +772,6 @@ export const useGameStore = create<GameStore>()((set, get) =>
 
 /** True once everyone has died: the UI disables every action button. */
 export const useGameOver = () => useGameStore((s) => isGameOver(s.game));
+
+/** The kept text of an autosave that couldn't be read, for the player to download. */
+export { readUnreadableSave } from '@/persistence/db';

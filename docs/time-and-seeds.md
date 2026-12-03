@@ -22,6 +22,13 @@ changes.
   `buildRunReport`): a JSON file `zss-<seed>-day<n>.json` with the seed, game version
   (`gameVersion`), save version, export time, the log and the **run journal** as dated lines, and the whole
   game state (as in a save), so a player's run can be sent in and reviewed.
+  **Saves** (`src/persistence/db.ts`, IndexedDB): one `autosave` slot, written
+  after every action. A `autosave-backup` slot gets a copy of the previous
+  readable autosave at most every 10 minutes (never an unreadable one). If the
+  autosave can't be read on load (an older save version, a failed schema, a
+  newer build), its raw text is kept in `autosave-unreadable` (never deleted by
+  the game), the backup is loaded if there is one, and `SaveNotice` tells the
+  player and offers the kept file to download. Nothing is lost silently.
   **Run journal** (`GameState.journal`, `src/sim/journal.ts`; written by
   `src/store/journal.ts`): what the player did, one plain sentence per action
   ("Ann works on the Garden", "Ends the turn: Ann → Scavenge at Old Mill"),

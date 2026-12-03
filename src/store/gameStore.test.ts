@@ -135,3 +135,20 @@ describe('auto-rest', () => {
     expect(useGameStore.getState().rests).toEqual([]);
   });
 });
+
+describe('an unreadable autosave', () => {
+  it('starts a fresh run and sets a notice instead of failing silently', async () => {
+    const { saveGame, deleteSave, BACKUP_SLOT } = await import('@/persistence/db');
+    await saveGame(AUTOSAVE_SLOT, newGame('BROKEN'));
+    await deleteSave(BACKUP_SLOT); // an earlier test's autosave may have rolled into it
+    const Dexie = (await import('dexie')).default;
+    const db = new Dexie('zss');
+    db.version(1).stores({ saves: 'id, savedAt' });
+    await db.table('saves').put({ id: AUTOSAVE_SLOT, savedAt: 1, turnsElapsed: 0, data: '{}' });
+    db.close();
+    useGameStore.setState({ saveNotice: null, recruit: null });
+    await useGameStore.getState().loadAutosave();
+    expect(useGameStore.getState().saveNotice).toBe('unreadable');
+    await deleteSave(AUTOSAVE_SLOT);
+  });
+});
