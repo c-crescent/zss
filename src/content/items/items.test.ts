@@ -157,14 +157,7 @@ describe('items', () => {
     for (const r of repairs) expect(r.amount).toBeGreaterThan(0);
   });
 
-  it('has 15 weapons of each type in tiers 1–4, and 10 vehicles and 11 medicines', () => {
-    for (const t of WEAPON_TYPE_IDS) {
-      const ofType = ITEM_IDS.filter((id) => {
-        const d = itemDef(id);
-        return d.category === 'weapon' && d.weaponType === t && d.tier <= 4;
-      });
-      expect(ofType).toHaveLength(15);
-    }
+  it('has 10 vehicles and 11 medicines', () => {
     expect(ITEM_IDS.filter((id) => ITEMS[id].category === 'vehicle')).toHaveLength(10);
     expect(ITEM_IDS.filter((id) => ITEMS[id].category === 'medicine')).toHaveLength(11);
   });

@@ -63,7 +63,7 @@ counts save-format changes and goes up much more often.
 > with `ss -ltnp | grep :5173`), and never stop one the developer started.
 
 - `npm run dev`: dev server at http://localhost:5173 (the AI may also start it to check the UI)
-- `npm run check`: typecheck + lint + format check + unit tests (the full suite).
+- `npm run check`: format check + lint + typecheck + unit tests (the full suite, cheapest first). `npm run build` does not typecheck; CI runs the static checks and the `sim` and `app` test projects as parallel jobs before building.
 
 > **AI: run only the tests relevant to a change** (e.g.
 > `npx vitest run src/sim/encounters`), after updating them. Don't run the
@@ -73,7 +73,7 @@ counts save-format changes and goes up much more often.
 - `npm test` / `npm run test:watch`: Vitest unit tests
 - `npm run test:sim` / `npm run test:app`: one Vitest project. `sim` is
   `src/sim` + `src/content` (Node, shared workers, ~6s); `app` is UI, store and
-  persistence (isolated per file, jsdom where a file asks for it, slower).
+  persistence (isolated per file via the `vmThreads` pool, jsdom where a file asks for it).
 - `npm run test:changed`: only tests affected by uncommitted changes.
 - Typecheck, lint and Prettier cache their results in `node_modules/.cache`,
   so repeat runs only redo changed files.

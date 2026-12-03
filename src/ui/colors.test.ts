@@ -24,11 +24,13 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe('UI colours', () => {
-  it.each(sourceFiles(UI_DIR).map((f) => [relative(process.cwd(), f), f]))(
-    '%s uses only design-token colours',
-    (_, file) => {
+  // One test for the whole folder (listing offenders by file), not one per file.
+  it('uses only design-token colours', () => {
+    const offenders = sourceFiles(UI_DIR).flatMap((file) => {
       const src = readFileSync(file, 'utf8');
-      expect([...(src.match(STOCK_COLOUR) ?? []), ...(src.match(RAW_HEX) ?? [])]).toEqual([]);
-    },
-  );
+      const bad = [...(src.match(STOCK_COLOUR) ?? []), ...(src.match(RAW_HEX) ?? [])];
+      return bad.length ? [`${relative(process.cwd(), file)}: ${bad.join(', ')}`] : [];
+    });
+    expect(offenders).toEqual([]);
+  });
 });

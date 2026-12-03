@@ -20,7 +20,7 @@ Then open http://localhost:5173.
 | Command              | What it does                                                         |
 | -------------------- | -------------------------------------------------------------------- |
 | `npm run dev`        | Start the dev server with hot reload                                 |
-| `npm run build`      | Typecheck and build a production bundle into `dist/`                 |
+| `npm run build`      | Build a production bundle into `dist/` (no typecheck)                |
 | `npm run check`      | Typecheck, lint, format check and unit tests (run before committing) |
 | `npm test`           | Unit tests (Vitest)                                                  |
 | `npm run test:watch` | Unit tests in watch mode                                             |
