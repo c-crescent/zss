@@ -1,3 +1,0 @@
-- [ ] Simulation harness for difficulty.
-- [ ] Difficulties.
-- [ ] Upgrade Branches.
