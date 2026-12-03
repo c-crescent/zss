@@ -1,4 +1,4 @@
-import { duration, formatKg, signed } from './format';
+import { duration, formatKg, signed, whole, wholeXp } from './format';
 
 describe('formatKg', () => {
   it.each([
@@ -29,5 +29,13 @@ describe('duration', () => {
     [16, '4 days'],
   ])('%i turns is %s', (turnCount, text) => {
     expect(duration(turnCount)).toBe(text);
+  });
+});
+
+describe('whole numbers on screen', () => {
+  it('rounds stats and chances, and rounds experience down', () => {
+    expect(whole(15.050000000000054)).toBe(15);
+    expect(whole(7.5)).toBe(8);
+    expect(wholeXp(99.9)).toBe(99);
   });
 });

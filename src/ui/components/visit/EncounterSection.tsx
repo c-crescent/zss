@@ -15,6 +15,7 @@ import {
 import { useGameStore } from '@/store/gameStore';
 import { HordeTraitChips } from '../locations/HordeTraitChips';
 import { Tip } from '../Tip';
+import { whole } from '../../format';
 
 const TACTICS: { id: Tactic; label: string; help: string }[] = [
   {
@@ -73,7 +74,7 @@ export function EncounterSection({ visit }: { visit: ActiveVisit }) {
                 const s = fightScore(h, turn, foe);
                 return (
                   <li key={h.id}>
-                    {h.info.firstName}: {s.formula} = {s.working} = {s.result}
+                    {h.info.firstName}: {s.formula} = {s.working} = {whole(s.result)}
                   </li>
                 );
               })}
@@ -84,7 +85,7 @@ export function EncounterSection({ visit }: { visit: ActiveVisit }) {
           <div tabIndex={0} className="cursor-help">
             <dt className="text-xs text-muted underline decoration-dotted">Group fight score</dt>
             <dd className="text-lg font-semibold tabular-nums" data-testid="fight-score">
-              {fight.result}
+              {whole(fight.result)}
             </dd>
           </div>
         </Tip>
@@ -94,7 +95,7 @@ export function EncounterSection({ visit }: { visit: ActiveVisit }) {
               <p className="text-muted">Escape if a d100 rolls under</p>
               <p>= {flee.formula}</p>
               <p>
-                = {flee.working} = {flee.result}
+                = {flee.working} = {whole(flee.result)}
               </p>
             </div>
           }

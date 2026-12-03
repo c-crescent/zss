@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import { INFECTION_RULES, itemDef, SKILLS, UNIQUE_ITEM_IDS, type SkillId } from '@/content';
 import { medicineBaseHealth, type InventoryStack } from '@/sim';
-import { duration, formatKg } from '../../format';
+import { duration, formatKg, whole } from '../../format';
 import { categoryLabel, formatDollars, restoresLabel } from '../../itemLabels';
 import { SLOT_LABEL } from '../../labels';
 
@@ -80,7 +80,7 @@ export function ItemTip({ stack, turnsLeft }: ItemTipProps) {
           <>
             <dt>Durability</dt>
             <dd className="text-ink">
-              {stack.durability ?? def.durability} / {def.durability}
+              {whole(stack.durability ?? def.durability)} / {def.durability}
             </dd>
           </>
         )}

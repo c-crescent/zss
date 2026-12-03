@@ -15,7 +15,7 @@ import {
   type Location,
 } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
-import { duration } from '../../format';
+import { duration, whole } from '../../format';
 import { Tip } from '../Tip';
 import { BusyMark } from '../survivors/BusyMark';
 import { SurvivorName } from '../survivors/SurvivorName';
@@ -100,8 +100,8 @@ export function AssignSlot({ location, kind }: AssignSlotProps) {
               {driving.vehicles > 0 && (
                 <p className={`mt-1 tabular-nums ${driving.drives ? 'text-success' : 'text-warn'}`}>
                   {driving.drives
-                    ? `By vehicle: half the travel time. Uses ${driving.needed} durability per turn travelling (${driving.durability} left).`
-                    : `Not driving: the vehicles have ${driving.durability} durability, and the group needs ${driving.needed}.`}
+                    ? `By vehicle: half the travel time. Uses ${driving.needed} durability per turn travelling (${whole(driving.durability)} left).`
+                    : `Not driving: the vehicles have ${whole(driving.durability)} durability, and the group needs ${driving.needed}.`}
                 </p>
               )}
               {blocked && <p className="mt-1 text-warn">{blocked}</p>}

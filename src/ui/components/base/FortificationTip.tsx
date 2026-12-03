@@ -1,5 +1,6 @@
 import { totalFortification } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
+import { whole } from '../../format';
 
 /** How the base's total fortification adds up, and what attacks do to it. */
 export function FortificationTip() {
@@ -9,7 +10,7 @@ export function FortificationTip() {
     <div className="space-y-1 tabular-nums">
       <p>= {total.formula}</p>
       <p>
-        = {total.working} = {total.result}
+        = {total.working} = {whole(total.result)}
       </p>
       <p className="text-muted">
         Attacks hit the Static Defence first (that loss stays until it’s repaired), then the

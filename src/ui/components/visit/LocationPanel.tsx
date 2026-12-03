@@ -10,7 +10,7 @@ import {
 } from '@/sim';
 import { HordeTraitChips } from '../locations/HordeTraitChips';
 import { useGameStore } from '@/store/gameStore';
-import { duration } from '../../format';
+import { duration, whole } from '../../format';
 import { ZombieDensity } from '../locations/ZombieDensity';
 import { stackKey } from '../../itemLabels';
 import { sortInventory } from '../../sortItems';
@@ -77,7 +77,7 @@ export function LocationPanel({ visit, open, onOpenChange }: LocationPanelProps)
               <div className="space-y-0.5 tabular-nums">
                 <p>= {alert.formula}</p>
                 <p>
-                  = {alert.working} = {alert.result}%
+                  = {alert.working} = {whole(alert.result)}%
                 </p>
               </div>
             }
@@ -85,7 +85,7 @@ export function LocationPanel({ visit, open, onOpenChange }: LocationPanelProps)
             <span tabIndex={0} className="cursor-help underline decoration-dotted">
               Chance to alert the horde per item taken:{' '}
               <span className="text-ink" data-testid="alert-chance">
-                {alert.result}%
+                {whole(alert.result)}%
               </span>
             </span>
           </Tip>
@@ -94,7 +94,7 @@ export function LocationPanel({ visit, open, onOpenChange }: LocationPanelProps)
               <div className="space-y-0.5 tabular-nums">
                 <p>{team.formula}</p>
                 <p>
-                  = {team.working} = {team.result}
+                  = {team.working} = {whole(team.result)}
                 </p>
                 <p className="text-muted">
                   Adds to fighting and fleeing, and lowers the chance of alerting the horde.
@@ -105,7 +105,7 @@ export function LocationPanel({ visit, open, onOpenChange }: LocationPanelProps)
             <span tabIndex={0} className="cursor-help underline decoration-dotted">
               Teamwork:{' '}
               <span className="text-success" data-testid="teamwork">
-                +{team.result}
+                +{whole(team.result)}
               </span>
             </span>
           </Tip>
@@ -184,8 +184,8 @@ export function LocationPanel({ visit, open, onOpenChange }: LocationPanelProps)
                       <SurvivorName human={h} />
                     </span>
                     <span className="text-xs text-muted tabular-nums">
-                      HP {h.stats.health}/{statMax(h, 'health')} · Trauma {h.stats.trauma}/
-                      {statMax(h, 'trauma')}
+                      HP {whole(h.stats.health)}/{statMax(h, 'health')} · Trauma{' '}
+                      {whole(h.stats.trauma)}/{statMax(h, 'trauma')}
                     </span>
                   </div>
                   <SickWarning human={h} now={game.turnsElapsed} />

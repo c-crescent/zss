@@ -14,6 +14,7 @@ import {
 import { useGameOver, useGameStore } from '@/store/gameStore';
 import { BUSY_TITLE } from '../survivors/BusyMark';
 import { SurvivorName } from '../survivors/SurvivorName';
+import { whole, wholeXp } from '../../format';
 
 const SELECT =
   'rounded border border-line bg-raised px-1.5 py-0.5 text-xs text-ink disabled:cursor-not-allowed disabled:text-faint';
@@ -59,7 +60,8 @@ export function TrainingSection() {
           <SurvivorName human={trainee} />
           <span className="text-muted">
             is training
-            {chance && ` · ${chance.result}% chance of +1 attribute a turn (${chance.formula})`}
+            {chance &&
+              ` · ${whole(chance.result)}% chance of +1 attribute a turn (${chance.formula})`}
           </span>
           <button
             type="button"
@@ -96,7 +98,7 @@ export function TrainingSection() {
             <option value="">{candidates.length === 0 ? 'Nobody free' : 'Pick a survivor…'}</option>
             {candidates.map(({ human: h, free }) => (
               <option key={h.id} value={h.id} title={free ? undefined : BUSY_TITLE}>
-                {fullName(h)} · Lv {h.stats.level} · {h.stats.experience}/
+                {fullName(h)} · Lv {h.stats.level} · {wholeXp(h.stats.experience)}/
                 {experienceToNextLevel(h.stats.level)} XP
                 {free ? '' : ' *'}
               </option>

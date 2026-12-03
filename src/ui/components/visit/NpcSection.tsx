@@ -12,6 +12,7 @@ import { NpcAttitudeTag } from '../NpcAttitudeTag';
 import { OccupationTag } from '../survivors/OccupationTag';
 import { TraitTags } from '../survivors/TraitTags';
 import { Tip } from '../Tip';
+import { whole } from '../../format';
 
 /** A chance's working, for its tooltip. */
 function ChanceTip({ chance }: { chance: Worked }) {
@@ -19,7 +20,7 @@ function ChanceTip({ chance }: { chance: Worked }) {
     <div className="space-y-0.5 tabular-nums">
       <p>= {chance.formula}</p>
       <p>
-        = {chance.working} = {chance.result}%
+        = {chance.working} = {whole(chance.result)}%
       </p>
     </div>
   );
@@ -94,7 +95,7 @@ export function NpcSection({ visit }: { visit: ActiveVisit }) {
                 onClick={() => persuade(locationId)}
                 className={PRIMARY}
               >
-                Ask {first} to join ({chance.result}%)
+                Ask {first} to join ({whole(chance.result)}%)
               </button>
             </span>
           </Tip>
@@ -119,7 +120,7 @@ export function NpcSection({ visit }: { visit: ActiveVisit }) {
                 onClick={() => intimidate(locationId)}
                 className={PRIMARY}
               >
-                Scare {first} off ({chance.result}%)
+                Scare {first} off ({whole(chance.result)}%)
               </button>
             </span>
           </Tip>

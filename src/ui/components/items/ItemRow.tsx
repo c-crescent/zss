@@ -26,7 +26,7 @@ import {
   type InventoryStack,
 } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
-import { duration, formatKg } from '../../format';
+import { duration, formatKg, whole } from '../../format';
 import { barTone } from '../../barTone';
 import { categoryLabel, SPOILING_SOON_TURNS, tierTextClass } from '../../itemLabels';
 import { Tip } from '../Tip';
@@ -136,10 +136,10 @@ export function ItemRow({ stack, compact = false, action, usableBy }: ItemRowPro
         <span
           className={`text-xs whitespace-nowrap tabular-nums ${barTone(stack.durability ?? def.durability, def.durability) === 'ok' ? 'text-muted' : 'text-warn'}`}
           data-testid="durability"
-          aria-label={`Durability ${stack.durability ?? def.durability} of ${def.durability}`}
+          aria-label={`Durability ${whole(stack.durability ?? def.durability)} of ${def.durability}`}
           title="Durability: current / max"
         >
-          {stack.durability ?? def.durability}/{def.durability}
+          {whole(stack.durability ?? def.durability)}/{def.durability}
         </span>
       ) : (
         <span className="text-xs text-muted tabular-nums" aria-label={`Quantity ${stack.quantity}`}>

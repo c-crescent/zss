@@ -2,6 +2,7 @@ import { ATTRIBUTES, ITEMS, SKILLS } from '@/content';
 import { effectiveSkill, equippedWeapon, skillValue, type Human } from '@/sim';
 import { sortSkills } from '../../sortSkills';
 import { Tip } from '../Tip';
+import { whole } from '../../format';
 
 /** Skills sorted by attribute, then value, then name; fills each column top to bottom. */
 export function SkillList({ human }: { human: Human }) {
@@ -11,7 +12,7 @@ export function SkillList({ human }: { human: Human }) {
         const skill = SKILLS[id];
         const trained = human.trainedSkills[id];
         // A skill counts the equipped weapon's bonus (e.g. Sharkha, 1st Amendment).
-        const value = effectiveSkill(human, id);
+        const value = whole(effectiveSkill(human, id));
         const bonus = value - skillValue(human, id);
         const weapon = equippedWeapon(human);
         return (

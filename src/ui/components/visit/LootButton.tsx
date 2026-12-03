@@ -17,6 +17,7 @@ import { AmountPicker } from '../items/AmountPicker';
 import { MoveFooter, MovePopover } from '../items/MovePopover';
 import { Tip } from '../Tip';
 import { SurvivorName } from '../survivors/SurvivorName';
+import { whole } from '../../format';
 
 interface LootButtonProps {
   visit: ActiveVisit;
@@ -129,7 +130,7 @@ export function LootButton({ visit, stack, stackIndex }: LootButtonProps) {
         <AmountPicker max={stack.quantity} value={amount} onChange={setAmount} />
       )}
       <p className={`text-xs ${alert.result > 0 ? 'text-warn' : 'text-success'}`}>
-        {alert.result}% chance to alert the horde
+        {whole(alert.result)}% chance to alert the horde
       </p>
       <MoveFooter
         error={error}

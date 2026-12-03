@@ -5,6 +5,20 @@ export function formatKg(kg: number): string {
   return `${Number(kg.toFixed(2))} kg`;
 }
 
+/**
+ * A game number as players see it: a whole number. Stats, durability,
+ * chances and relationships can pick up fractions from percentage effects
+ * (traits, food, fever); the game keeps them, the screen rounds them.
+ */
+export function whole(n: number): number {
+  return Math.round(n);
+}
+
+/** Experience shown on screen: rounded down, so it never reads full before the level-up. */
+export function wholeXp(n: number): number {
+  return Math.floor(n);
+}
+
 /** Formats a signed change, e.g. 2 → "+2", -1 → "−1". */
 export function signed(n: number): string {
   return n < 0 ? `−${Math.abs(n)}` : `+${n}`;

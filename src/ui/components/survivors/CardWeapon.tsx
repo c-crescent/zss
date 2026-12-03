@@ -1,6 +1,7 @@
 import { ITEMS } from '@/content';
 import { equippedWeapon, type Human } from '@/sim';
 import { tierTextClass } from '../../itemLabels';
+import { whole } from '../../format';
 
 /**
  * The weapon a survivor fights with, for the condensed survivor card: its
@@ -23,9 +24,9 @@ export function CardWeapon({ human }: { human: Human }) {
       {weapon.durability !== undefined && max !== undefined && (
         <span
           className="text-muted tabular-nums"
-          aria-label={`Durability ${weapon.durability} of ${max}`}
+          aria-label={`Durability ${whole(weapon.durability)} of ${max}`}
         >
-          {weapon.durability}/{max}
+          {whole(weapon.durability)}/{max}
         </span>
       )}
     </p>

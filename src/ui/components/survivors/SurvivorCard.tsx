@@ -7,6 +7,7 @@ import { CardWeapon } from './CardWeapon';
 import { QuickStats } from './QuickStats';
 import { RestButton } from './RestButton';
 import { SurvivorStatus } from './SurvivorStatus';
+import { whole } from '../../format';
 
 interface SurvivorCardProps {
   human: Human;
@@ -104,8 +105,8 @@ export function SurvivorCard({ human }: SurvivorCardProps) {
             <CardWeapon human={human} />
           </div>
           <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 pr-16" data-testid="threat-pips">
-            <Pips stat="stress" value={stats.stress} max={statMax(human, 'stress')} />
-            <Pips stat="trauma" value={stats.trauma} max={statMax(human, 'trauma')} />
+            <Pips stat="stress" value={whole(stats.stress)} max={statMax(human, 'stress')} />
+            <Pips stat="trauma" value={whole(stats.trauma)} max={statMax(human, 'trauma')} />
           </div>
           {human.infection && (
             <div className="mt-1.5 pr-16" data-testid="card-infection">

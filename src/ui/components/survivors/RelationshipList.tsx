@@ -1,5 +1,6 @@
 import { relationshipTier, type Human } from '@/sim';
 import { SurvivorName } from './SurvivorName';
+import { whole } from '../../format';
 
 interface RelationshipListProps {
   human: Human;
@@ -16,7 +17,7 @@ export function RelationshipList({ human, group }: RelationshipListProps) {
   return (
     <ul className="space-y-0.5 text-sm" aria-label="Relationships">
       {others.map((other) => {
-        const points = human.info.relationships[other.id] ?? 0;
+        const points = whole(human.info.relationships[other.id] ?? 0);
         return (
           <li key={other.id} className="flex justify-between gap-2">
             <span>

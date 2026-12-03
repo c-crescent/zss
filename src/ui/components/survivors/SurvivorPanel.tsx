@@ -11,6 +11,7 @@ import { RenameSurvivor } from './RenameSurvivor';
 import { SkillAllocator } from './SkillAllocator';
 import { SurvivorDetails } from './SurvivorDetails';
 import { SurvivorStatus } from './SurvivorStatus';
+import { wholeXp } from '../../format';
 
 /**
  * The survivor panel: a pop-up with everything about one survivor. It also
@@ -67,7 +68,7 @@ export function SurvivorPanel() {
             {STAT_LABEL.level} {stats.level}
           </span>
           <span className="tabular-nums" data-testid="experience">
-            {stats.experience}/{experienceToNextLevel(stats.level)} {STAT_LABEL.experience}
+            {wholeXp(stats.experience)}/{experienceToNextLevel(stats.level)} {STAT_LABEL.experience}
           </span>
           <SurvivorStatus humanId={human.id} />
         </span>

@@ -15,6 +15,7 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 ### Changed
 
 - A hostile survivor at a location now stops your group from taking anything there or leaving until they are scared off.
+- Experience, stats, durability, skills, relationships and chances are shown as whole numbers.
 
 ## 0.6.1-beta - 2026-12-03
 

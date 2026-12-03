@@ -2,6 +2,7 @@ import { canFillNeed, statMax, type Human } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { barTone, type BarTone } from '../../barTone';
 import { STAT_LABEL } from '../../labels';
+import { whole } from '../../format';
 
 const STATS = [
   { stat: 'health', short: 'HP' },
@@ -30,7 +31,7 @@ export function QuickStats({ human }: { human: Human }) {
   return (
     <dl className="grid grid-cols-4 gap-1 text-xs" aria-label="Vital stats">
       {STATS.map(({ stat, short }) => {
-        const value = human.stats[stat];
+        const value = whole(human.stats[stat]);
         const max = statMax(human, stat);
         const fillable = stat === 'hunger' || stat === 'thirst';
         const blocked = fillable ? canFillNeed(game, human.id, stat) : null;

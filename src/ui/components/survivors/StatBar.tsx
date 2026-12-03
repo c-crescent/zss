@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { barTone, loadTone, type BarTone } from '../../barTone';
 import { StatName, StatTip } from './StatTip';
+import { whole } from '../../format';
 
 const FILL: Record<BarTone, string> = {
   ok: 'bg-accent',
@@ -39,7 +40,7 @@ export function StatBar({
   value,
   max,
   fillMeansBad = false,
-  format = String,
+  format = (n) => String(whole(n)),
   tip,
   action,
 }: StatBarProps) {

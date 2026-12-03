@@ -1,4 +1,5 @@
 import type { Worked } from '@/sim';
+import { whole } from '../../format';
 
 /** Tooltip body explaining how a maximum is worked out, with real numbers. */
 export function FormulaTip({ label, worked }: { label: string; worked: Worked }) {
@@ -11,7 +12,7 @@ export function FormulaTip({ label, worked }: { label: string; worked: Worked })
       <p className="tabular-nums">
         = {trivial ? '' : `${worked.working} = `}
         <span className="font-semibold text-accent">
-          {worked.result}
+          {whole(worked.result)}
           {unit}
         </span>
       </p>

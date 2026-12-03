@@ -15,6 +15,7 @@ import { useGameOver, useGameStore } from '@/store/gameStore';
 import { infectionSummary } from '../../infectionText';
 import { Tip } from '../Tip';
 import { InfectionBar } from './InfectionBar';
+import { whole } from '../../format';
 
 /**
  * The survivor panel's Infection section, shown only while they're infected:
@@ -202,7 +203,7 @@ function AmputateButton({ human, blocked }: { human: Human; blocked: string | nu
             <p>At the Clinic this is safe: it always works.</p>
           ) : (
             <p>
-              Without a Clinic it is a gamble: {plan.chance?.result}% to succeed (
+              Without a Clinic it is a gamble: {whole(plan.chance?.result ?? 0)}% to succeed (
               {plan.chance?.formula} = {plan.chance?.working}). On a miss {name} loses{' '}
               {plan.botchedHealth} health and gains 2 trauma, the infection stays, and only a Clinic
               can try again.
