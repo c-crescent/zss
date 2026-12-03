@@ -10,6 +10,7 @@ import {
 import { useGameStore } from '@/store/gameStore';
 import { NpcAttitudeTag } from '../NpcAttitudeTag';
 import { OccupationTag } from '../survivors/OccupationTag';
+import { TraitTags } from '../survivors/TraitTags';
 import { Tip } from '../Tip';
 
 /** A chance's working, for its tooltip. */
@@ -138,6 +139,7 @@ export function NpcSection({ visit }: { visit: ActiveVisit }) {
         </span>
         <NpcAttitudeTag attitude={attitude} />
       </p>
+      <TraitTags traits={human.traits} />
       <div className="mt-1">{body}</div>
     </section>
   );

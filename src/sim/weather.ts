@@ -4,6 +4,7 @@ import { createRng } from './rng';
 import { deriveSeed, STREAMS } from './seed';
 import type { GameState } from './state';
 import { TURNS_PER_DAY } from './time';
+import { traitMod, type Human } from './humans';
 
 /**
  * Weather (numbers in WEATHER_RULES, kinds in WEATHER, src/content/weather.ts).
@@ -97,4 +98,27 @@ export function runWeather(draft: GameState): void {
     tone: 'warn',
     message: `${WEATHER[kind].emoji} ${WEATHER[kind].name}: ${WEATHER[kind].description}`,
   });
+}
+
+/**
+ * The extra stamina a survivor spends travelling in rain: the usual cost, none
+ * for someone Weatherproof, plus what Thin-Skinned adds. 0 when it isn't raining.
+ */
+export function travelStaminaExtraFor(
+  state: Pick<GameState, 'weather' | 'turnsElapsed'>,
+  human: Pick<Human, 'traits'>,
+): number {
+  const rain = travelStaminaExtra(state);
+  if (rain === 0 || traitMod(human, 'ignoreRain') > 0) return 0;
+  return Math.max(0, rain + traitMod(human, 'rainStamina'));
+}
+
+/** The extra thirst a survivor loses in a heat wave, with their traits (0 when it isn't hot). */
+export function thirstExtraFor(
+  state: Pick<GameState, 'weather' | 'turnsElapsed'>,
+  human: Pick<Human, 'traits'>,
+): number {
+  const heat = thirstExtra(state);
+  if (heat === 0 || traitMod(human, 'ignoreHeat') > 0) return 0;
+  return Math.max(0, heat + traitMod(human, 'heatThirst'));
 }

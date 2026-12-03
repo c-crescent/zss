@@ -355,3 +355,4 @@ export {
   type StoreFilter,
 } from './transfer';
 export { resolveTurn } from './turn';
+export { withoutTraits } from './testing';

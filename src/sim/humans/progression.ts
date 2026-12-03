@@ -4,6 +4,7 @@ import type { GameState } from '../state';
 import { experienceToNextLevel, MAX_TRAINED_RANKS, skillValue } from './formulas';
 import type { Human, HumanId } from './human';
 import { gameOverBlock } from '../gameOver';
+import { traitMod } from './traits';
 
 /**
  * Experience, levels and skill points (numbers in PROGRESSION_RULES).
@@ -17,12 +18,12 @@ import { gameOverBlock } from '../gameOver';
  */
 export function gainExperience(human: Human, amount: number): number {
   const s = human.stats;
-  s.experience += amount;
+  s.experience += amount * (1 + traitMod(human, 'xpPercent') / 100); // Quick and Slow Learner
   let levels = 0;
   while (s.experience >= experienceToNextLevel(s.level)) {
     s.experience -= experienceToNextLevel(s.level);
     s.level += 1;
-    s.skillPoints += PROGRESSION_RULES.skillPointsPerLevel;
+    s.skillPoints += PROGRESSION_RULES.skillPointsPerLevel + traitMod(human, 'skillPoints'); // Photographic Memory
     levels++;
   }
   return levels;
@@ -33,7 +34,7 @@ export type SkillAllocation = Partial<Record<SkillId, number>>;
 
 /** How many more trained ranks a skill can take before hitting a limit. */
 export function roomInSkill(
-  human: Pick<Human, 'attributes' | 'trainedSkills'>,
+  human: Pick<Human, 'attributes' | 'trainedSkills' | 'traits'>,
   skill: SkillId,
 ): number {
   const byRanks = MAX_TRAINED_RANKS - human.trainedSkills[skill];

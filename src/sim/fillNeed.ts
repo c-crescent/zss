@@ -49,7 +49,7 @@ export function fillNeed(state: GameState, humanId: HumanId, need: FillableNeed)
     const atBase = whereabouts(draft, [], human.id).type === 'base';
     const gain = (stack: InventoryStack) => {
       const def = itemDef(stack.item);
-      return def.category === 'food' ? foodRestores(draft, atBase, def.restores)[need] : 0;
+      return def.category === 'food' ? foodRestores(draft, atBase, def.restores, human)[need] : 0;
     };
     // Drinks for thirst, food for hunger.
     const suits = (stack: InventoryStack) => {

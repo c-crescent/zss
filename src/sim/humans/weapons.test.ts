@@ -185,11 +185,17 @@ describe('trauma damage', () => {
 
   it('leaves other weapons alone, and adds to the daytime boost rather than doubling with it', () => {
     expect(damageAt(ITEMS.crowbar, { trauma: 5 })).toBe(ITEMS.crowbar.damage);
-    expect(damageFactors(gun, { turn: 0, trauma: 2 })).toEqual({ day: 1, trauma: 20, age: 0 });
+    expect(damageFactors(gun, { turn: 0, trauma: 2 })).toEqual({
+      day: 1,
+      trauma: 20,
+      age: 0,
+      percent: 0,
+    });
     expect(damageFactors(ITEMS.galatine, { turn: 0, trauma: 9 })).toEqual({
       day: 2,
       trauma: 0,
       age: 0,
+      percent: 0,
     });
   });
 });
@@ -231,7 +237,9 @@ describe('needsDrain', () => {
 
   it('halves a drain over time with the weapon equipped, whole points each turn', () => {
     const over = (drain: number, turns: number) =>
-      Array.from({ length: turns }, (_, t) => needsDrain({ inventory: tomahawk }, drain, t));
+      Array.from({ length: turns }, (_, t) =>
+        needsDrain({ inventory: tomahawk, traits: [] }, drain, t),
+      );
     expect(over(7, 4)).toEqual([3, 4, 3, 4]);
     expect(over(1, 4)).toEqual([0, 1, 0, 1]);
     expect(over(10, 3)).toEqual([5, 5, 5]);
@@ -242,9 +250,13 @@ describe('needsDrain', () => {
   });
 
   it('is the full drain without it, or when it is only carried', () => {
-    expect(needsDrain({ inventory: [] }, 7, 3)).toBe(7);
+    expect(needsDrain({ inventory: [], traits: [] }, 7, 3)).toBe(7);
     expect(
-      needsDrain({ inventory: [{ ...tomahawk[0], equipped: undefined } as never] }, 7, 3),
+      needsDrain(
+        { inventory: [{ ...tomahawk[0], equipped: undefined } as never], traits: [] },
+        7,
+        3,
+      ),
     ).toBe(7);
   });
 });

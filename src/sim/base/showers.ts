@@ -1,5 +1,5 @@
 import { FACILITY_EFFECTS, ITEMS } from '@/content';
-import { countItem, removeItem, type HumanId } from '../humans';
+import { countItem, removeItem, traitMod, type HumanId } from '../humans';
 import { addLog } from '../log';
 import type { GameState } from '../state';
 import { humansAtBase } from '../transfer';
@@ -42,7 +42,10 @@ export function takeShowers(draft: GameState, resting: ReadonlySet<HumanId>): vo
     if (now < nextShowerTurn(draft, human.id)) continue;
     if (countItem(draft.baseInventory, RULES.showerItem) < RULES.showerWater) break;
     draft.baseInventory = removeItem(draft.baseInventory, RULES.showerItem, RULES.showerWater);
-    human.stats.trauma = Math.max(0, human.stats.trauma - RULES.showerTrauma);
+    human.stats.trauma = Math.max(
+      0,
+      human.stats.trauma - (RULES.showerTrauma + traitMod(human, 'showerTrauma')), // Fastidious
+    );
     draft.base.showeredAtTurn[human.id] = now;
     addLog(draft, {
       turn: now,

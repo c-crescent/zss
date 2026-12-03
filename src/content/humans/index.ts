@@ -7,3 +7,4 @@ export * from './relationships';
 export * from './rules';
 export * from './skills';
 export * from './thumbnails';
+export * from './traits';

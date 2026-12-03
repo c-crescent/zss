@@ -1,7 +1,8 @@
 import { FACILITIES, FACILITY_EFFECTS, RELATIONSHIP_RULES } from '@/content';
 import { attackAt } from '../events';
-import { addItem, fullName } from '../humans';
+import { addItem, fullName, traitMod, type Human } from '../humans';
 import { newGame } from '../newGame';
+import { withoutTraits } from '../testing';
 import { createRng } from '../rng';
 import { deserialize, serialize } from '../save';
 import { deriveSeed, STREAMS } from '../seed';
@@ -21,7 +22,7 @@ const RULES = FACILITY_EFFECTS.watchtower;
 
 /** A safe run with a Watchtower at `level` and a Generator (on, with `fuel` turns). */
 function tower(level: number, fuel = 1000, seed = 'RADIO'): GameState {
-  const g = newGame(seed);
+  const g = withoutTraits(newGame(seed));
   return {
     ...g,
     base: {
@@ -131,11 +132,14 @@ describe('answering the radio', () => {
     const capped = (n: number) => Math.min(RELATIONSHIP_RULES.max, n);
     for (const other of g.humans) {
       const bonus = other.id === 'h1' ? 0 : RULES.relationshipBonus; // h1 is away
+      // Traits shift what's felt towards someone (Well Liked), within the limits.
+      const feel = (rolled: number, target: Human) =>
+        Math.max(0, Math.min(RELATIONSHIP_RULES.max, rolled + traitMod(target, 'startingBond')));
       expect(recruit?.info.relationships[other.id]).toBe(
-        capped(roll(g.seed, id, other.id) + bonus),
+        capped(feel(roll(g.seed, id, other.id), other) + bonus),
       );
       const back = next.humans.find((h) => h.id === other.id)?.info.relationships[id];
-      expect(back).toBe(capped(roll(g.seed, other.id, id) + bonus));
+      expect(back).toBe(capped(feel(roll(g.seed, other.id, id), recruit as Human) + bonus));
     }
     if (!recruit) throw new Error('no recruit');
     expect(next.log.at(-1)?.message).toBe(`${fullName(recruit)} joined the group at Base.`);

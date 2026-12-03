@@ -114,3 +114,7 @@ yet). This file covers humans.
   oldest picture nobody uses). Any survivor can reuse a library picture;
   clearing a survivor's picture keeps it in the library; `removeThumbnail()`
   deletes it from the library and from every survivor using it.
+
+## Traits
+
+Every survivor has two innate traits (a boon slot and a flaw slot), rolled at generation and never changed. See [traits.md](traits.md); `traitMod(human, key)` reads their live modifiers.

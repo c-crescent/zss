@@ -7,6 +7,7 @@ import { gameOverBlock } from '../gameOver';
 import {
   CAPPED_STATS,
   effectiveLuck,
+  traitMod,
   maxTrauma,
   skillValue,
   statMax,
@@ -71,11 +72,12 @@ export function cleanChance(state: GameState, human: Human): Worked {
   const skill = medicSkill(state, human);
   const luck = effectiveLuck(human);
   const body = human.infection?.site === 'body' ? R.clean.bodyPenalty : 0;
-  const raw = Math.min(R.clean.max, R.clean.base + skill + luck) - body;
+  const patient = traitMod(human, 'patientChance'); // Easy and Bad Patient
+  const raw = Math.min(R.clean.max, R.clean.base + skill + luck) - body + patient;
   return {
-    formula: `${R.clean.base} + Medicine + Luck, at most ${R.clean.max}${body ? `, less ${body} for a body bite` : ''}`,
-    working: `${R.clean.base} + ${skill} + ${luck}${body ? ` − ${body}` : ''}`,
-    result: Math.max(0, raw),
+    formula: `${R.clean.base} + Medicine + Luck, at most ${R.clean.max}${body ? `, less ${body} for a body bite` : ''}${patient ? ', + traits' : ''}`,
+    working: `${R.clean.base} + ${skill} + ${luck}${body ? ` − ${body}` : ''}${patient ? ` ${patient > 0 ? '+' : '−'} ${Math.abs(patient)}` : ''}`,
+    result: Math.min(100, Math.max(0, raw)),
     unit: '%',
   };
 }
@@ -113,6 +115,11 @@ export function tryCleanWound(draft: GameState, human: Human): void {
 // ── Antibiotics ─────────────────────────────────────────────
 
 /** Why Antibiotics can't be used on `human` now, or null. */
+/** Turns one Antibiotic pauses the countdown for this survivor: the usual dose, changed by their traits (Good Responder, Allergic), at least 4. */
+export function antibioticDose(human: Pick<Human, 'traits'>): number {
+  return Math.max(4, R.antibiotics.suppressTurns + traitMod(human, 'antibioticTurns'));
+}
+
 export function antibioticsBlock(human: Human): string | null {
   const i = human.infection;
   const name = human.info.firstName;
@@ -121,7 +128,8 @@ export function antibioticsBlock(human: Human): string | null {
   if (i.suppressedTotal >= rules.maxSuppressedTotal) {
     return `${name}’s infection can’t be held back any longer.`;
   }
-  if (i.suppressedFor >= rules.suppressTurns) return `${name} is already as protected as it gets.`;
+  if (i.suppressedFor >= antibioticDose(human))
+    return `${name} is already as protected as it gets.`;
   return null;
 }
 
@@ -134,7 +142,7 @@ export function applyAntibiotics(draft: GameState, human: Human): void {
   if (!i) return;
   const rules = R.antibiotics;
   const room = rules.maxSuppressedTotal - i.suppressedTotal;
-  i.suppressedFor = Math.min(Math.max(i.suppressedFor, rules.suppressTurns), room);
+  i.suppressedFor = Math.min(Math.max(i.suppressedFor, antibioticDose(human)), room);
   addLog(draft, {
     turn: draft.turnsElapsed,
     tone: 'warn',
@@ -191,21 +199,34 @@ export function amputationPlan(state: GameState, humanId: HumanId): AmputationPl
   const price = R.amputation.price[i.site];
   const a = R.amputation;
   const extraTrauma = clinic ? 0 : a.improvised.extraTrauma;
-  const health = Math.ceil(human.stats.health * price.healthShare);
+  const health = Math.ceil(
+    (human.stats.health * price.healthShare * (100 + traitMod(human, 'amputationHealth'))) / 100,
+  ); // Pain Tolerant
   const body = i.site === 'body' ? a.improvised.bodyPenalty : 0;
   const skill = skillValue(human, 'medicine');
   const luck = effectiveLuck(human);
+  const patient = traitMod(human, 'patientChance');
   return {
     kind: clinic ? 'clinic' : 'improvised',
     chance: clinic
       ? null
       : {
-          formula: `${a.improvised.base} + Medicine + Luck, at most ${a.improvised.max}${body ? `, less ${body} for a body bite` : ''}`,
-          working: `${a.improvised.base} + ${skill} + ${luck}${body ? ` − ${body}` : ''}`,
-          result: Math.max(0, Math.min(a.improvised.max, a.improvised.base + skill + luck) - body),
+          formula: `${a.improvised.base} + Medicine + Luck, at most ${a.improvised.max}${body ? `, less ${body} for a body bite` : ''}${patient ? ', + traits' : ''}`,
+          working: `${a.improvised.base} + ${skill} + ${luck}${body ? ` − ${body}` : ''}${patient ? ` ${patient > 0 ? '+' : '−'} ${Math.abs(patient)}` : ''}`,
+          result: Math.min(
+            100,
+            Math.max(
+              0,
+              Math.min(a.improvised.max, a.improvised.base + skill + luck) - body + patient,
+            ),
+          ),
           unit: '%',
         },
-    price: { health, trauma: price.trauma + extraTrauma, loses: price.loses },
+    price: {
+      health,
+      trauma: Math.max(0, price.trauma + extraTrauma + traitMod(human, 'amputationTrauma')),
+      loses: price.loses,
+    },
     botchedHealth: clinic ? null : Math.ceil(human.stats.health * a.botched.healthShare),
   };
 }

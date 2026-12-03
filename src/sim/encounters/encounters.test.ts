@@ -3,6 +3,7 @@ import { addItem, countItem, ensureEquipped, skillValue, statMax, type Human } f
 import type { Location } from '../locations';
 import { missionProgress, whereabouts } from '../missions';
 import { newGame } from '../newGame';
+import { withoutTraits } from '../testing';
 import { deserialize, serialize } from '../save';
 import type { GameState } from '../state';
 import { resolveTurn } from '../turn';
@@ -59,7 +60,7 @@ function arrived(
   seed = 'VISIT',
   startTurn = 0,
 ) {
-  const game = { ...newGame(seed), turnsElapsed: startTurn };
+  const game = { ...withoutTraits(newGame(seed)), turnsElapsed: startTurn };
   const first = game.locations[0];
   if (!first) throw new Error('no location');
   const location: Location = {

@@ -1,5 +1,5 @@
 import { RELATIONSHIP_RULES } from '@/content';
-import type { HumanId } from './humans';
+import { traitMod, type HumanId } from './humans';
 import { whereabouts } from './missions';
 import type { GameState } from './state';
 
@@ -34,8 +34,17 @@ export function bondTogether(draft: GameState): void {
     const together = places.get(placeOf(draft, human.id)) ?? [];
     for (const otherId of together) {
       if (otherId === human.id) continue;
+      const other = draft.humans.find((h) => h.id === otherId);
+      // Sentimental, Social Butterfly and Loner change how fast they warm to others;
+      // Cold Fish changes how fast others warm to them.
+      const gain = Math.max(
+        0,
+        perTurnTogether +
+          traitMod(human, 'bondPerTurn') +
+          (other ? traitMod(other, 'bondTowards') : 0),
+      );
       const current = human.info.relationships[otherId] ?? RELATIONSHIP_RULES.min;
-      human.info.relationships[otherId] = Math.min(max, current + perTurnTogether);
+      human.info.relationships[otherId] = Math.min(max, current + gain);
     }
   }
 }

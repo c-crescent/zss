@@ -17,6 +17,7 @@ import {
   countItem,
   removeItem,
   skillValue,
+  traitMod,
   type Human,
   type HumanId,
   type Worked,
@@ -160,7 +161,7 @@ export function baseBuildTurns(facility: FacilityId, toLevel = 1): number {
  */
 export function buildTime(
   facility: FacilityId,
-  builder: Pick<Human, 'attributes' | 'trainedSkills'> | null,
+  builder: Pick<Human, 'attributes' | 'trainedSkills' | 'traits'> | null,
   toLevel = 1,
 ): Worked {
   const base = baseBuildTurns(facility, toLevel);
@@ -168,10 +169,11 @@ export function buildTime(
   const engineering = skillValue(builder, 'engineering');
   const per = BASE_RULES.engineeringPerTurnSaved;
   const saved = Math.floor(engineering / per);
+  const trait = traitMod(builder, 'workTurns'); // Quick Hands, Slow Hands, Perfectionist
   return {
-    formula: `build time − ${SKILLS.engineering.name} ÷ ${per}, rounded down`,
-    working: `${base} − ⌊${engineering} ÷ ${per}⌋`,
-    result: Math.max(BASE_RULES.minimumBuildTurns, base - saved),
+    formula: `build time − ${SKILLS.engineering.name} ÷ ${per}, rounded down${trait ? ' + traits' : ''}`,
+    working: `${base} − ⌊${engineering} ÷ ${per}⌋${trait ? ` ${trait > 0 ? '+' : '−'} ${Math.abs(trait)}` : ''}`,
+    result: Math.max(BASE_RULES.minimumBuildTurns, base - saved + trait),
   };
 }
 
@@ -182,7 +184,7 @@ export function buildTime(
  */
 export function constructionTime(
   c: Construction,
-  builder: Pick<Human, 'attributes' | 'trainedSkills'> | null,
+  builder: Pick<Human, 'attributes' | 'trainedSkills' | 'traits'> | null,
 ): Worked {
   return buildTime(c.facility, builder, c.demolish ? 1 : c.toLevel);
 }

@@ -21,7 +21,8 @@ line here, for a new system).
 - [encounters.md](docs/encounters.md): Looting, alerts, horde fights, teamwork and Luck, other survivors (NPCs).
 - [events.md](docs/events.md): Caravans, horde attacks, raids, the Watchtower, trading.
 - [weather.md](docs/weather.md): Random weather (rain, heat waves): when it comes, what it does, the badge by the clock.
-- [infection.md](docs/infection.md): **Proposed, not built.** Bites, the infection countdown, treatment, turning (exile).
+- [infection.md](docs/infection.md): **Being built** (bites, countdown and treatment exist). Bites, the infection countdown, treatment, turning (exile).
+- [traits.md](docs/traits.md): Innate survivor traits (since 0.4.0-beta): the pool of 89, generation, modifiers, UI.
 - [ui-layout.md](docs/ui-layout.md): Board layout, survivor list and panels, bar colours, inventory and skill display order.
 
 The order of the turn phases across all systems is set in `runPhases`

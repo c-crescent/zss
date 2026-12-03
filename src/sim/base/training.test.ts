@@ -152,6 +152,7 @@ describe('attribute gains (level 2)', () => {
     const luck = (n: number) => ({
       attributes: { ...h1(gym()).attributes, luck: n },
       inventory: [],
+      traits: [],
     });
     expect(attributeChance(luck(0)).result).toBe(5);
     expect(attributeChance(luck(10)).result).toBe(10);

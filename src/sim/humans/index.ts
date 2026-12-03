@@ -47,6 +47,14 @@ export {
   vehicleCount,
   withoutSpoiled,
 } from './inventory';
+export {
+  rollTraits,
+  startingBond,
+  traitMod,
+  traitSkill,
+  withPercent,
+  withTraitAttributes,
+} from './traits';
 export { relationshipTier } from './relationships';
 export {
   canSpendSkillPoints,
@@ -72,6 +80,8 @@ export {
   weaponFindWeight,
   effectiveLuck,
   effectiveSkill,
+  isUniqueWeapon,
+  uniqueScale,
   weaponTier,
   weaponWeightByTier,
   WEAPON_TYPE_ORDER,

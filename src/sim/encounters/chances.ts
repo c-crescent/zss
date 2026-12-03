@@ -10,7 +10,7 @@ import {
   type ZombieTierId,
 } from '@/content';
 import { infectionStage } from '../infection';
-import { getClock } from '../time';
+import { getClock, isDaytime } from '../time';
 import {
   damageAt,
   damageContext,
@@ -20,6 +20,7 @@ import {
   equippedWeapon,
   relationshipTier,
   skillValue,
+  traitMod,
   type Human,
   type Worked,
 } from '../humans';
@@ -32,7 +33,7 @@ import {
 
 type Fighter = Pick<
   Human,
-  'attributes' | 'trainedSkills' | 'inventory' | 'info' | 'stats' | 'infection'
+  'attributes' | 'trainedSkills' | 'traits' | 'inventory' | 'info' | 'stats' | 'infection'
 >;
 /** A member of a visiting group: a fighter whose relationships count too. */
 type Member = Fighter & Pick<Human, 'id' | 'info'>;
@@ -56,7 +57,11 @@ export function teamwork(party: readonly Member[]): Worked {
   for (const a of party) {
     for (const b of party) {
       if (a.id === b.id) continue;
-      const bonus = relationshipTier(a.info.relationships[b.id] ?? 0).teamwork;
+      // Natural Leader adds to every relationship with them, even a distant one.
+      const bonus =
+        relationshipTier(a.info.relationships[b.id] ?? 0).teamwork +
+        traitMod(a, 'teamworkFlat') +
+        traitMod(b, 'teamworkFlat');
       if (bonus > 0) parts.push(bonus);
     }
   }
@@ -72,7 +77,9 @@ export function teamwork(party: readonly Member[]): Worked {
  * the average Luck of everyone there. (Dodging uses each survivor's own
  * Luck instead; see dodgeTarget.)
  */
-export function groupLuck(party: readonly Pick<Human, 'attributes' | 'inventory'>[]): Worked {
+export function groupLuck(
+  party: readonly Pick<Human, 'attributes' | 'inventory' | 'traits'>[],
+): Worked {
   const values = party.map(effectiveLuck);
   return {
     formula: `average ${ATTRIBUTES[COMBAT_RULES.luckAttribute].name} of everyone there`,
@@ -122,8 +129,30 @@ export function hordeThreat(zombies: ZombieTierId): Worked {
  */
 export function fightScore(human: Fighter, turn: number): Worked {
   const base = baseFightScore(human, turn);
-  const dark = isNight(turn) ? nightAdjusted(base) : base;
-  return sickAdjusted(human, turn, dark);
+  const dark =
+    isNight(turn) && traitMod(human, 'noNightFightPenalty') === 0 ? nightAdjusted(base) : base;
+  return sickAdjusted(human, turn, traitAdjusted(human, turn, dark));
+}
+
+/**
+ * Traits that change a fight score in percent: Reckless, Cautious, Adrenaline
+ * Junkie, Pacifist and the like (always), Early Bird and Night Owl (by day or
+ * by night). Applied after the night penalty and before a fever.
+ */
+function traitAdjusted(human: Fighter, turn: number, score: Worked): Worked {
+  const percent =
+    traitMod(human, 'fightPercent') +
+    (isNight(turn)
+      ? traitMod(human, 'nightFight')
+      : isDaytime(turn)
+        ? traitMod(human, 'dayFight')
+        : 0);
+  if (percent === 0) return score;
+  return {
+    formula: `(${score.formula}) × traits`,
+    working: `(${score.working}) × ${100 + percent}%`,
+    result: Math.max(0, Math.round((score.result * (100 + percent)) / 100)),
+  };
 }
 
 function nightAdjusted(base: Worked): Worked {
@@ -142,7 +171,9 @@ function sickAdjusted(human: Fighter, turn: number, score: Worked): Worked {
     return { formula: `(${score.formula}), but 0 when critically ill`, working: '0', result: 0 };
   }
   if (stage !== 'feverish') return score;
-  const factor = INFECTION_RULES.stages.feverishFightMultiplier;
+  // Fever-Proof: the fever takes only part of what it would (a 25% loss becomes 12.5%).
+  const lost = 1 - INFECTION_RULES.stages.feverishFightMultiplier;
+  const factor = 1 - (lost * (100 + traitMod(human, 'feverPenalty'))) / 100;
   return {
     formula: `(${score.formula}) × ${factor} with a fever`,
     working: `(${score.working}) × ${factor}`,
@@ -159,24 +190,33 @@ function baseFightScore(human: Fighter, turn: number): Worked {
     const damage = damageAt(def, damageContext(human, turn));
     // A weapon stronger by day (Galatine), with its wielder's trauma
     // (Post-Trauma) or age (Lyudmila) shows how in the working.
-    const parts = [
+    const sum = [
       [`${def.damage}`, ...(f.day > 1 ? [`× ${f.day}`] : [])].join(' '),
       ...(f.trauma > 0 ? [`${f.trauma} for trauma ${human.stats.trauma}`] : []),
       ...(f.age > 0 ? [`${f.age} for age ${human.info.age}`] : []),
     ].join(' + ');
-    const notes = `${f.day > 1 ? ' (by day)' : ''}${f.trauma > 0 ? ' + trauma' : ''}${f.age > 0 ? ' + age' : ''}`;
-    return {
+    const parts = f.percent !== 0 ? `(${sum}) × ${100 + f.percent}%` : sum;
+    const notes = `${f.day > 1 ? ' (by day)' : ''}${f.trauma > 0 ? ' + trauma' : ''}${f.age > 0 ? ' + age' : ''}${f.percent !== 0 ? ' (traits)' : ''}`;
+    const armed = {
       formula: `${ITEMS[weapon.item].name} damage${notes} + ${SKILLS[skill].name}`,
       working: `${parts} + ${skillValue(human, skill)}`,
       result: damage + skillValue(human, skill),
     };
+    const awkward = traitMod(human, 'armedFightPercent'); // Bare Knuckle
+    if (awkward === 0) return armed;
+    return {
+      formula: `(${armed.formula}) × traits`,
+      working: `(${armed.working}) × ${100 + awkward}%`,
+      result: Math.max(0, Math.round((armed.result * (100 + awkward)) / 100)),
+    };
   }
   const unarmed = skillValue(human, COMBAT_RULES.unarmedSkill);
   const strength = human.attributes[COMBAT_RULES.unarmedBonusAttribute];
+  const knuckles = traitMod(human, 'bareFightFlat'); // Bare Knuckle
   return {
-    formula: `${SKILLS[COMBAT_RULES.unarmedSkill].name} + ${ATTRIBUTES[COMBAT_RULES.unarmedBonusAttribute].name} (bare hands)`,
-    working: `${unarmed} + ${strength}`,
-    result: unarmed + strength,
+    formula: `${SKILLS[COMBAT_RULES.unarmedSkill].name} + ${ATTRIBUTES[COMBAT_RULES.unarmedBonusAttribute].name} (bare hands)${knuckles ? ' + traits' : ''}`,
+    working: `${unarmed} + ${strength}${knuckles ? ` + ${knuckles}` : ''}`,
+    result: unarmed + strength + knuckles,
   };
 }
 
@@ -202,7 +242,8 @@ function fleeTotal(human: Fighter): number {
  * roll comes up lower. At night it is higher by COMBAT_RULES.night.fleeBonus.
  */
 export function fleeTarget(party: readonly Member[], turn: number): Worked {
-  const totals = party.map(fleeTotal);
+  // Reckless and Cautious change what each survivor brings to a flee.
+  const totals = party.map((h) => fleeTotal(h) + traitMod(h, 'fleeFlat'));
   const team = teamwork(party).result;
   const luck = groupLuck(party).result;
   const names = COMBAT_RULES.fleeSkills.map((s) => SKILLS[s].name);
@@ -222,7 +263,7 @@ export function fleeTarget(party: readonly Member[], turn: number): Worked {
  * Lower on a d100 and they take no damage.
  */
 export function dodgeTarget(
-  human: Pick<Human, 'attributes' | 'trainedSkills' | 'inventory'>,
+  human: Pick<Human, 'attributes' | 'trainedSkills' | 'traits' | 'inventory'>,
 ): Worked {
   const dodge = skillValue(human, COMBAT_RULES.dodgeSkill);
   const luck = effectiveLuck(human);

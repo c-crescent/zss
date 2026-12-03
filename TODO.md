@@ -1,4 +1,3 @@
 - [ ] Simulation harness for difficulty.
 - [ ] Difficulties.
 - [ ] Upgrade Branches.
-- [ ] Random traits for survivors.

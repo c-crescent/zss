@@ -97,4 +97,6 @@ export const STREAMS = {
   special: 'special',
   /** Bites (`infection/turn12/h3`) and treatment rolls (`infection/clean/h3/turn12`); never the turns stream. */
   infection: 'infection',
+  /** Green Thumb's extra vegetable: one sub-stream per turn, `garden/turn12` (never the turns stream). */
+  garden: 'garden',
 } as const;

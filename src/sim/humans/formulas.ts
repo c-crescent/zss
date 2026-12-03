@@ -1,5 +1,14 @@
-import { ATTRIBUTES, HUMAN_RULES, ITEMS, PROGRESSION_RULES, SKILLS, type SkillId } from '@/content';
+import {
+  ATTRIBUTES,
+  HUMAN_RULES,
+  ITEMS,
+  PROGRESSION_RULES,
+  SKILLS,
+  type SkillId,
+  type TraitMod,
+} from '@/content';
 import type { Human } from './human';
+import { traitMod, traitSkill } from './traits';
 
 /**
  * Formulas for human values that are calculated rather than stored.
@@ -12,7 +21,7 @@ import type { Human } from './human';
  * skill value (1–100: attribute + up to 80 trained points; see skillValue()).
  */
 
-type Skilled = Pick<Human, 'attributes' | 'trainedSkills'>;
+type Skilled = Pick<Human, 'attributes' | 'trainedSkills' | 'traits'>;
 
 /** A calculated value, plus how it was worked out (shown in tooltips). */
 export interface Worked {
@@ -39,7 +48,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 // exhausted, starving or dehydrated. Everyone starts with them full.
 // Stress and trauma count UP from 0 to their max (breaking point).
 
-export const MAX_FORMULAS = {
+const BASE_MAX = {
   /** 52 at Strength 1, 90 at Strength 20. */
   health: (h: Skilled): Worked => {
     const strength = h.attributes.strength;
@@ -112,6 +121,34 @@ export const MAX_FORMULAS = {
   },
 } as const;
 
+/**
+ * A maximum with the survivor's traits added (their `mod`, a flat number):
+ * the working shows it as one more term, and the result never drops below 1.
+ */
+const withTraits =
+  (stat: keyof typeof BASE_MAX, mod?: TraitMod) =>
+  (h: Skilled): Worked => {
+    const base = BASE_MAX[stat](h);
+    const delta = mod ? Math.max(1 - base.result, traitMod(h, mod)) : 0;
+    if (delta === 0) return base;
+    return {
+      ...base,
+      formula: `${base.formula} + traits`,
+      working: `${base.working} ${delta > 0 ? '+' : '−'} ${Math.abs(delta)}`,
+      result: base.result + delta,
+    };
+  };
+
+export const MAX_FORMULAS = {
+  health: withTraits('health', 'maxHealth'),
+  stamina: withTraits('stamina', 'maxStamina'),
+  hunger: withTraits('hunger'),
+  thirst: withTraits('thirst'),
+  stress: withTraits('stress', 'maxStress'),
+  trauma: withTraits('trauma', 'maxTrauma'),
+  encumbrance: withTraits('encumbrance', 'carry'),
+} as const;
+
 export type MaxFormula = keyof typeof MAX_FORMULAS;
 
 /** Statistics stored on a human that have a maximum. */
@@ -157,12 +194,15 @@ export function experienceToNextLevel(_level: number): number {
 }
 
 /**
- * A skill's value: its linked attribute plus the ranks trained in it,
- * kept within HUMAN_RULES.skills min–max (1–100).
+ * A skill's value: its linked attribute plus the ranks trained in it, plus
+ * the survivor's traits, kept within HUMAN_RULES.skills min–max (1–100).
  */
 export function skillValue(human: Skilled, skill: SkillId): number {
   const { min, max } = HUMAN_RULES.skills;
-  const value = human.attributes[SKILLS[skill].attribute] + human.trainedSkills[skill];
+  const value =
+    human.attributes[SKILLS[skill].attribute] +
+    human.trainedSkills[skill] +
+    traitSkill(human, skill);
   return Math.min(max, Math.max(min, value));
 }
 
@@ -182,14 +222,14 @@ export function carriedWeight(human: Pick<Human, 'inventory'>): number {
  * down, but can still rest and build at the base.
  */
 export function isOverEncumbered(
-  human: Pick<Human, 'inventory' | 'attributes' | 'trainedSkills'>,
+  human: Pick<Human, 'inventory' | 'attributes' | 'trainedSkills' | 'traits'>,
 ): boolean {
   return carriedWeight(human) > encumbranceCapacity(human);
 }
 
 /** Why a survivor can't travel because of their load, or null if they can. */
 export function tooHeavyToTravel(
-  human: Pick<Human, 'inventory' | 'attributes' | 'trainedSkills' | 'info'>,
+  human: Pick<Human, 'inventory' | 'attributes' | 'trainedSkills' | 'traits' | 'info'>,
 ): string | null {
   if (!isOverEncumbered(human)) return null;
   return `${human.info.firstName} is carrying too much to travel (${carriedWeight(human)}/${encumbranceCapacity(human)} kg).`;

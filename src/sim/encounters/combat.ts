@@ -1,11 +1,14 @@
-import { COMBAT_RULES, ITEMS } from '@/content';
+import { COMBAT_RULES, ITEMS, itemDef } from '@/content';
 import {
   ensureEquipped,
   equippedWeapon,
   healFromFighting,
+  maxStress,
   maxTrauma,
   skillValue,
+  traitMod,
   type Human,
+  type InventoryStack,
 } from '../humans';
 import { rollBite } from '../infection';
 import { addLog } from '../log';
@@ -56,6 +59,12 @@ export function resolveEncounters(draft: GameState, rng: Rng, tactics: Tactics):
       .filter((h) => h !== undefined);
     const log = (message: string, tone: 'info' | 'success' | 'warn' | 'danger') =>
       addLog(draft, { turn: draft.turnsElapsed, tone, locationId: location.id, message });
+
+    // Jumpy survivors are shaken by an alerted horde, every turn it's there.
+    for (const h of party) {
+      const fear = traitMod(h, 'hordeStress');
+      if (fear > 0) h.stats.stress = Math.min(maxStress(h), h.stats.stress + fear);
+    }
 
     // Flee? Not with someone carrying too much: they stay and fight.
     const tooHeavy = partyTooHeavy(party);
@@ -143,6 +152,22 @@ function biteSurvivors(
 }
 
 /**
+ * How much durability a fight costs a weapon: the fight score, changed by its
+ * wielder's traits (Edge Keeper, Rough Hands, Trigger Happy's firearms),
+ * rounded up, and at least 1 if they dealt any.
+ */
+function weaponWear(human: Human, weapon: InventoryStack, score: number): number {
+  const def = itemDef(weapon.item);
+  const percent =
+    traitMod(human, 'weaponWear') +
+    (def.category === 'weapon' && def.weaponType === 'firearm'
+      ? traitMod(human, 'firearmWear')
+      : 0);
+  if (percent === 0 || score <= 0) return score;
+  return Math.max(1, Math.ceil((score * (100 + percent)) / 100));
+}
+
+/**
  * After the group's blows land: each fighter's equipped weapon loses their
  * fight score in durability (broken ones are swapped). Fighting bare-handed
  * costs that much health instead, but never below 1, unless they were
@@ -178,7 +203,10 @@ function wearWeapons(
       );
     }
     const index = human.inventory.indexOf(weapon);
-    const left = Math.max(0, (weapon.durability ?? 0) - fightScore(human, turn).result);
+    const left = Math.max(
+      0,
+      (weapon.durability ?? 0) - weaponWear(human, weapon, fightScore(human, turn).result),
+    );
     human.inventory = human.inventory.map((s, i) => (i === index ? { ...s, durability: left } : s));
     if (left > 0) continue;
     human.inventory = ensureEquipped(human.inventory);

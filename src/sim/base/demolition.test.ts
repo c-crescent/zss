@@ -1,6 +1,7 @@
 import { SKILL_IDS, type ConstructionMaterial } from '@/content';
 import { addItem, countItem, statMax, type Human } from '../humans';
 import { newGame } from '../newGame';
+import { withoutTraits } from '../testing';
 import { deserialize, serialize } from '../save';
 import type { GameState } from '../state';
 import { resolveTurn } from '../turn';
@@ -33,7 +34,7 @@ function withEngineering(h: Human, value: number): Human {
  * survivors with Engineering `engineering`.
  */
 function withKitchen(kitchenLevel = 1, engineering = 1): GameState {
-  const game = newGame('DEMOLISH');
+  const game = withoutTraits(newGame('DEMOLISH'));
   const materials: string[] = ['wood', 'components', 'machineParts', 'electronicParts'];
   return {
     ...game,

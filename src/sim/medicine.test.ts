@@ -4,10 +4,11 @@ import { applyMedicine, canApplyMedicine } from './medicine';
 import { newGame } from './newGame';
 import { medicineHealth } from './needs';
 import type { GameState } from './state';
+import { withoutTraits } from './testing';
 
 /** h1 carrying 2 bandages and a water bottle, hurt as given. */
 function hurt(stats: Partial<Human['stats']>): GameState {
-  const game = newGame('MEDICINE');
+  const game = withoutTraits(newGame('MEDICINE'));
   return {
     ...game,
     humans: game.humans.map((h) =>

@@ -2,6 +2,7 @@ import { GENDERS } from '@/content';
 import { canAcceptRadioRecruit, fullName } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
 import { OccupationTag } from '../survivors/OccupationTag';
+import { TraitTags } from '../survivors/TraitTags';
 import { Tip } from '../Tip';
 
 /**
@@ -32,6 +33,7 @@ export function RadioRecruitOffer() {
         </span>{' '}
         is at the gate, asking to join.
       </p>
+      <TraitTags traits={recruit.traits} />
       <div className="mt-1.5 flex items-center gap-3">
         <Tip content={blocked ?? `${first} joins and gets to know everyone at the base.`}>
           <span tabIndex={0} className="inline-flex">

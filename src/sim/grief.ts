@@ -1,5 +1,12 @@
 import { GRIEF_RULES, type GriefFelt } from '@/content';
-import { maxStress, maxTrauma, relationshipTier, type Human, type HumanId } from './humans';
+import {
+  maxStress,
+  maxTrauma,
+  relationshipTier,
+  traitMod,
+  type Human,
+  type HumanId,
+} from './humans';
 import type { GameState } from './state';
 
 /**
@@ -45,8 +52,10 @@ export function griefFor(
     if (!felt) continue;
     const present = placeOf(state, other.id) === where;
     const share = present ? 1 : GRIEF_RULES.awayShare;
-    const trauma = Math.floor(felt.trauma * share);
-    const stress = Math.floor(felt.stress * share);
+    // Thick-Skinned, Sentimental, Loner: how hard this survivor takes a loss.
+    const hardness = Math.max(0, 100 + traitMod(other, 'griefPercent')) / 100;
+    const trauma = Math.floor(felt.trauma * share * hardness);
+    const stress = Math.floor(felt.stress * share * hardness);
     if (trauma > 0 || stress > 0) {
       out.push({ id: other.id, name: other.info.firstName, trauma, stress, present });
     }

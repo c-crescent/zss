@@ -10,10 +10,16 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 (What's new), so keep to headings, short paragraphs and "- " lists.
 -->
 
-## Unreleased
+## 0.4.0-beta - 2026-12-03
 
 ### New
 
+- **Traits:** every survivor now has two innate traits, one that helps and one
+  that costs (some do both). They are fixed for life and shown on the survivor
+  panel and on recruits before you choose. Traits change things like health,
+  stamina, hunger, thirst, stress, fighting, fleeing, bites and fever, how
+  fast they learn, build, craft and repair, how others feel about them, and
+  how hard grief hits.
 - **Take all similar / Move all similar / Give all similar:** the item pop-ups
   have a button to move every stack of that item at once. At the base it's
   always there. On a visit it appears when nothing can alert the horde (none

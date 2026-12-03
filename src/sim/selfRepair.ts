@@ -1,5 +1,5 @@
 import { itemDef } from '@/content';
-import { ensureEquipped, type InventoryStack } from './humans';
+import { ensureEquipped, uniqueScale, type Human, type InventoryStack } from './humans';
 import type { GameState } from './state';
 
 /**
@@ -11,7 +11,7 @@ import type { GameState } from './state';
  */
 
 /** The stacks with any mended (a new array), or the same array if none needed it. */
-function mend(inventory: InventoryStack[]): InventoryStack[] {
+function mend(inventory: InventoryStack[], holder?: Pick<Human, 'traits'>): InventoryStack[] {
   let changed = false;
   const out = inventory.map((s) => {
     const def = itemDef(s.item);
@@ -19,7 +19,9 @@ function mend(inventory: InventoryStack[]): InventoryStack[] {
     const now = s.durability ?? def.durability;
     if (now >= def.durability) return s;
     changed = true;
-    return { ...s, durability: Math.min(def.durability, now + def.selfRepairPerTurn) };
+    // A Chosen One's Unique weapon mends faster.
+    const amount = Math.round(def.selfRepairPerTurn * (holder ? uniqueScale(holder, def) : 1));
+    return { ...s, durability: Math.min(def.durability, now + amount) };
   });
   return changed ? out : inventory;
 }
@@ -27,7 +29,7 @@ function mend(inventory: InventoryStack[]): InventoryStack[] {
 /** Turn phase: every self-mending weapon in the run gets its durability back for the turn. */
 export function selfRepairWeapons(draft: GameState): void {
   for (const human of draft.humans) {
-    const mended = mend(human.inventory);
+    const mended = mend(human.inventory, human);
     if (mended !== human.inventory) human.inventory = ensureEquipped(mended);
   }
   draft.baseInventory = mend(draft.baseInventory);

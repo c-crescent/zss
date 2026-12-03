@@ -13,7 +13,15 @@ import {
   type ItemId,
 } from '@/content';
 import { gameOverBlock } from '../gameOver';
-import { addItem, skillValue, weaponTier, type Human, type HumanId, type Worked } from '../humans';
+import {
+  addItem,
+  skillValue,
+  traitMod,
+  weaponTier,
+  type Human,
+  type HumanId,
+  type Worked,
+} from '../humans';
 import { addLog } from '../log';
 import { humansOnMissions } from '../missions';
 import type { GameState } from '../state';
@@ -81,16 +89,17 @@ export function craftableItems(): ItemId[] {
  */
 export function craftTime(
   item: ItemId,
-  crafter: Pick<Human, 'attributes' | 'trainedSkills'> | null,
+  crafter: Pick<Human, 'attributes' | 'trainedSkills' | 'traits'> | null,
 ): Worked {
   const base = recipeFor(item)?.turns ?? 0;
   if (!crafter) return { formula: 'craft time', working: `${base}`, result: base };
   const engineering = skillValue(crafter, 'engineering');
   const per = BASE_RULES.engineeringPerTurnSaved;
+  const trait = traitMod(crafter, 'workTurns'); // Quick Hands, Slow Hands, Perfectionist
   return {
-    formula: `craft time − ${SKILLS.engineering.name} ÷ ${per}, rounded down`,
-    working: `${base} − ⌊${engineering} ÷ ${per}⌋`,
-    result: Math.max(BASE_RULES.minimumBuildTurns, base - Math.floor(engineering / per)),
+    formula: `craft time − ${SKILLS.engineering.name} ÷ ${per}, rounded down${trait ? ' + traits' : ''}`,
+    working: `${base} − ⌊${engineering} ÷ ${per}⌋${trait ? ` ${trait > 0 ? '+' : '−'} ${Math.abs(trait)}` : ''}`,
+    result: Math.max(BASE_RULES.minimumBuildTurns, base - Math.floor(engineering / per) + trait),
   };
 }
 

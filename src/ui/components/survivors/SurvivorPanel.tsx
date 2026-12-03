@@ -6,6 +6,7 @@ import { STAT_LABEL } from '../../labels';
 import { PopupPanel } from '../PopupPanel';
 import { ColourTagPicker } from './ColourTagPicker';
 import { OccupationTag } from './OccupationTag';
+import { TraitTags } from './TraitTags';
 import { RenameSurvivor } from './RenameSurvivor';
 import { SkillAllocator } from './SkillAllocator';
 import { SurvivorDetails } from './SurvivorDetails';
@@ -61,6 +62,7 @@ export function SurvivorPanel() {
             {info.age} · {GENDERS[info.gender].name} ·{' '}
             <OccupationTag occupation={info.occupation} />
           </span>
+          <TraitTags traits={human.traits} />
           <span className="text-accent">
             {STAT_LABEL.level} {stats.level}
           </span>
