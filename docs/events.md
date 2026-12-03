@@ -55,8 +55,10 @@ changes.
   so an attack can't end the run mid-test.)
   **Escalating difficulty** (`attackStrengthRange`, `schedule.ts`): both
   ends of a horde's strength range grow by `EVENT_RULES.horde.growthPerWeek`
-  (75) for every full week since the run began; a raid's by
-  `raid.growthPerWeek` (25) for every full week since raids started (day 15).
+  (100) for every full week since the run began; a raid's by
+  `raid.growthPerWeek` (25) for every full week since raids started (day 15),
+  plus `raid.lateGrowthPerWeek` (50) for every full week after week 4
+  (`lateAfterWeek`), so late raids climb about three times as fast.
   It only shifts the range of the strength draw, so when events happen and
   the draws are unchanged.
   **Trading** (`trade.ts`, instant; `TradePanel`, opened from the Base card

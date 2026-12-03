@@ -174,7 +174,7 @@ describe('distance and horde guarantees and weights', () => {
 
   it('spawns more overwhelming hordes and far locations in later weeks (over many seeds)', () => {
     // 50 seeds × 30 unguaranteed locations a week is plenty: week 12 is ~7× likelier
-    // than week 1 to roll an overwhelming horde (the weights drift 1.2× a week).
+    // than week 1 to roll an overwhelming horde (the weights drift 1.35× a week).
     const rest = (week: number) =>
       SEEDS.slice(0, 50).flatMap((seed) => generateLocations(seed, week, 40).slice(10));
     const share = (locs: ReturnType<typeof rest>, f: (l: (typeof locs)[number]) => boolean) =>

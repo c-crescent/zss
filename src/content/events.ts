@@ -45,7 +45,7 @@ export const EVENT_RULES = {
     /** Taken off the base's fortification (Static Defence, then defenders) when it arrives (in the first week). */
     strength: { min: 50, max: 150 },
     /** Both ends of the strength grow by this much for every full week since the run began. */
-    growthPerWeek: 75,
+    growthPerWeek: 100,
   },
 
   raid: {
@@ -59,6 +59,9 @@ export const EVENT_RULES = {
     strength: { min: 10, max: 50 },
     /** Both ends of the strength grow by this much for every full week since raids started (`startDay`). */
     growthPerWeek: 25,
+    /** From the end of this week of the run, raids grow by `lateGrowthPerWeek` more each full week (on top of `growthPerWeek`). */
+    lateAfterWeek: 4,
+    lateGrowthPerWeek: 50,
   },
 
   /** With this facility built, the base sees events coming this many turns ahead. */

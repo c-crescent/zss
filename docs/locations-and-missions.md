@@ -26,7 +26,7 @@ changes.
   by `LOCATION_RULES.distanceWeights`. The weights drift with the week
   (`src/sim/locations/difficulty.ts`, `LOCATION_RULES.difficulty`): exactly as
   written at the tipping week (6); each week later overwhelming hordes and
-  far locations are `growthPerWeek` (1.2) times likelier and none/near ones
+  far locations are `growthPerWeek` (1.35) times likelier and none/near ones
   that much rarer (in proportion in between); earlier weeks the reverse. The
   guarantee needs at least 6 new locations in a map; kept locations don't
   count towards it.

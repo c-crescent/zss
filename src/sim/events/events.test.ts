@@ -210,18 +210,13 @@ describe('horde attacks and raids', () => {
     game.humans.find((x) => x.id === id)?.stats.health;
 
   it('take what’s left out of an unarmed defender’s health instead of a weapon', () => {
-    // A seed whose first horde leaves between 1 and 98 to spare after their Unarmed + Strength.
-    const seed = Array.from({ length: 50 }, (_, i) => `ATTACK-${i}`).find((sd) => {
-      const horde = first(sd, 'horde');
-      const spare =
-        (horde.strength ?? 0) -
-        defence(onlyHome(unarmedWith(justBefore(sd, horde.turn, 0), ['h1'], 100), ['h1']));
-      return spare > 0 && spare < 99;
-    });
-    if (!seed) throw new Error('no suitable seed');
+    // Static Defence set so that exactly 50 is left after it and the Unarmed + Strength defence.
+    const seed = 'ATTACK';
     const h = first(seed, 'horde');
-    const start = onlyHome(unarmedWith(justBefore(seed, h.turn, 0), ['h1'], 100), ['h1']);
-    const spare = (h.strength ?? 0) - defence(start);
+    const bare = onlyHome(unarmedWith(justBefore(seed, h.turn, 0), ['h1'], 100), ['h1']);
+    const wall = (h.strength ?? 0) - defence(bare) - 50;
+    const start = { ...bare, base: { ...bare.base, staticDefence: wall } };
+    const spare = 50;
     const traumaBefore = start.humans.find((x) => x.id === 'h1')?.stats.trauma ?? 0;
     const game = resolveTurn(start);
     expect(game.fallen).toEqual([]);

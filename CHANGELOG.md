@@ -14,6 +14,8 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 
 ### Changed
 
+- **Steeper late game:** horde sizes at locations now grow faster week by week, horde attacks on the base grow faster, and raids get much stronger every week after week 4.
+
 - **Bigger hordes are harder to sneak past:** the chance of alerting a horde can no longer drop to nothing at a location with zombies. The more zombies there are, the higher the lowest it can go, from 2% for a few up to 20% for an overwhelming horde. Cleared locations stay silent.
 
 ## 0.4.0-beta - 2026-12-03

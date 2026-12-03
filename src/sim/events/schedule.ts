@@ -21,7 +21,8 @@ import { DAYS_PER_WEEK, TURNS_PER_DAY } from '../time';
  *
  * Attacks escalate: a horde's strength range grows by
  * `horde.growthPerWeek` for every full week since the run began, a raid's by
- * `raid.growthPerWeek` for every full week since raids started
+ * `raid.growthPerWeek` for every full week since raids started, plus
+ * `raid.lateGrowthPerWeek` for every full week after week 4
  * (`attackStrengthRange`). Growth only moves the range, not the random draw,
  * so it never changes when anything happens.
  *
@@ -53,7 +54,11 @@ export function attackStrengthRange(
 ): { min: number; max: number } {
   const rules = EVENT_RULES[kind];
   const since = kind === 'raid' ? (EVENT_RULES.raid.startDay - 1) * TURNS_PER_DAY : 0;
-  const bonus = Math.max(0, Math.floor((turn - since) / WEEK)) * rules.growthPerWeek;
+  let bonus = Math.max(0, Math.floor((turn - since) / WEEK)) * rules.growthPerWeek;
+  if (kind === 'raid') {
+    const { lateAfterWeek, lateGrowthPerWeek } = EVENT_RULES.raid;
+    bonus += Math.max(0, Math.floor(turn / WEEK) - lateAfterWeek) * lateGrowthPerWeek;
+  }
   return { min: rules.strength.min + bonus, max: rules.strength.max + bonus };
 }
 

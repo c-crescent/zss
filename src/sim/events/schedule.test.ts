@@ -164,12 +164,12 @@ describe('eventsBetween', () => {
 
 describe('escalating attacks', () => {
   const week = 7 * TURNS_PER_DAY;
-  it('grows a horde’s min and max by 75 every week from the start', () => {
+  it('grows a horde’s min and max by 100 every week from the start', () => {
     const { min, max } = EVENT_RULES.horde.strength;
     expect(attackStrengthRange('horde', 1)).toEqual({ min, max });
     expect(attackStrengthRange('horde', week - 1)).toEqual({ min, max });
-    expect(attackStrengthRange('horde', week)).toEqual({ min: min + 75, max: max + 75 });
-    expect(attackStrengthRange('horde', 3 * week + 5)).toEqual({ min: min + 225, max: max + 225 });
+    expect(attackStrengthRange('horde', week)).toEqual({ min: min + 100, max: max + 100 });
+    expect(attackStrengthRange('horde', 3 * week + 5)).toEqual({ min: min + 300, max: max + 300 });
   });
 
   it('grows raids by 25 a week counted from when raids start', () => {
@@ -177,9 +177,25 @@ describe('escalating attacks', () => {
     const start = (EVENT_RULES.raid.startDay - 1) * TURNS_PER_DAY;
     expect(attackStrengthRange('raid', start)).toEqual({ min, max });
     expect(attackStrengthRange('raid', start + week)).toEqual({ min: min + 25, max: max + 25 });
+    expect(attackStrengthRange('raid', start + 1.5 * week)).toEqual({
+      min: min + 25,
+      max: max + 25,
+    });
+  });
+
+  it('adds 50 more a week to raids for every full week after week 4', () => {
+    const { min, max } = EVENT_RULES.raid.strength;
+    const start = (EVENT_RULES.raid.startDay - 1) * TURNS_PER_DAY;
+    // Week 5 has begun (turn 4 weeks): two weeks of raid growth so far, no late bonus yet.
+    expect(attackStrengthRange('raid', 4 * week)).toEqual({ min: min + 50, max: max + 50 });
+    // One full week after week 4: 3 weeks of raid growth + 1 late week.
+    expect(attackStrengthRange('raid', 5 * week)).toEqual({
+      min: min + 75 + 50,
+      max: max + 75 + 50,
+    });
     expect(attackStrengthRange('raid', start + 4 * week)).toEqual({
-      min: min + 100,
-      max: max + 100,
+      min: min + 100 + 100,
+      max: max + 100 + 100,
     });
   });
 
