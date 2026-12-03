@@ -201,18 +201,23 @@ describe('formulas', () => {
     const carrying = { ...fighter, inventory: addItem(addItem([], 'crowbar'), 'pistol') };
     expect(fightScore(carrying, 0).result).toBe(8);
     const armed = { ...carrying, inventory: ensureEquipped(carrying.inventory) }; // the pistol
-    expect(fightScore(armed, 0)).toMatchObject({ result: 34, working: '30 + 4' });
-    expect(partyFightScore([fighter, armed], 0).result).toBe(42);
+    const gun = ITEMS.pistol.damage;
+    expect(fightScore(armed, 0)).toMatchObject({ result: gun + 4, working: `${gun} + 4` });
+    expect(partyFightScore([fighter, armed], 0).result).toBe(8 + gun + 4);
   });
 
   it('doubles Galatine’s damage by day (morning, afternoon), not at evening or night', () => {
     const s = withSkills(h, { meleeWeapons: 8 });
     const knight = { ...s, inventory: ensureEquipped(addItem([], 'galatine')) };
     // Turns 0–3: morning, afternoon, evening, night.
-    expect(fightScore(knight, 0)).toMatchObject({ result: 80, working: '36 × 2 + 8' });
-    expect(fightScore(knight, 1).result).toBe(80);
-    expect(fightScore(knight, 2)).toMatchObject({ result: 44, working: '36 + 8' });
-    expect(fightScore(knight, 3).result).toBe(Math.round(44 * 0.9)); // night's penalty, no boost
+    const sword = ITEMS.galatine.damage;
+    expect(fightScore(knight, 0)).toMatchObject({
+      result: sword * 2 + 8,
+      working: `${sword} × 2 + 8`,
+    });
+    expect(fightScore(knight, 1).result).toBe(sword * 2 + 8);
+    expect(fightScore(knight, 2)).toMatchObject({ result: sword + 8, working: `${sword} + 8` });
+    expect(fightScore(knight, 3).result).toBe(Math.round((sword + 8) * 0.9)); // night's penalty, no boost
   });
 
   it('adds Lyudmila’s extra damage for the wielder’s age: +1 per 3 years, rounded down', () => {
@@ -230,7 +235,9 @@ describe('formulas', () => {
     expect(fightScore(rifle(65), 0).result).toBe(base + 21 + 4);
     // Other weapons ignore age.
     const crowbar = { ...rifle(65), inventory: ensureEquipped(addItem([], 'crowbar')) };
-    expect(fightScore(crowbar, 0).result).toBe(15 + skillValue(crowbar, 'meleeWeapons'));
+    expect(fightScore(crowbar, 0).result).toBe(
+      ITEMS.crowbar.damage + skillValue(crowbar, 'meleeWeapons'),
+    );
   });
 
   it('adds 10 damage per trauma to Post-Trauma, and shows why', () => {
@@ -255,7 +262,10 @@ describe('formulas', () => {
       ...s,
       inventory: inventory.map((x, i) => (i === bat ? { ...x, equipped: true as const } : x)),
     };
-    expect(fightScore(withBat, 0)).toMatchObject({ result: 20, working: '12 + 8' });
+    expect(fightScore(withBat, 0)).toMatchObject({
+      result: ITEMS.baseballBat.damage + 8,
+      working: `${ITEMS.baseballBat.damage} + 8`,
+    });
   });
 
   it('fights with the equipped weapon even when bare hands would be better', () => {
@@ -266,7 +276,10 @@ describe('formulas', () => {
       trainedSkills: { ...brawler.trainedSkills, unarmed: 10, meleeWeapons: 0 },
       inventory: ensureEquipped(addItem([], 'kitchenKnife')),
     };
-    expect(fightScore(strong, 0)).toMatchObject({ result: 16, working: '8 + 8' });
+    expect(fightScore(strong, 0)).toMatchObject({
+      result: ITEMS.kitchenKnife.damage + 8,
+      working: `${ITEMS.kitchenKnife.damage} + 8`,
+    });
   });
 
   it('flee target = average Athletics (a vehicle adds nothing, and Reflexes does not count)', () => {
@@ -604,8 +617,8 @@ describe('weapon wear in fights', () => {
 
   it('wears the equipped weapon by the fight score it dealt', () => {
     const { game } = armed([{ item: 'crowbar', quantity: 1, durability: 100 }]);
-    const score = fightScore(h1(game) as Human, 0).result; // 15 + Melee 10 = 25
-    expect(score).toBe(25);
+    const score = fightScore(h1(game) as Human, 0).result; // crowbar + Melee 10
+    expect(score).toBe(ITEMS.crowbar.damage + 10);
     const next = resolveTurn(game);
     expect(h1(next)?.inventory[0]?.durability).toBe(100 - score);
     expect(h1(next)?.inventory[0]?.equipped).toBe(true);

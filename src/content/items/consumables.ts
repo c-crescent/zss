@@ -11,9 +11,11 @@ import type { ConsumableItemDef } from './itemTypes';
 /**
  * How often the Gas Can and each weapon supply come up in location loot,
  * against 1 for each skill item: 4 supplies × 4 = 16 against 15 skill items,
- * so supplies are about half of the consumables found.
+ * so supplies are about half of the consumables found. Weapon repair
+ * supplies are 30% more common than that (`WEAPON_SUPPLY_FIND_WEIGHT`).
  */
 const SUPPLY_FIND_WEIGHT = 4;
+const WEAPON_SUPPLY_FIND_WEIGHT = SUPPLY_FIND_WEIGHT * 1.3;
 
 export const CONSUMABLE_ITEMS = {
   // Skill items: using one adds 1 trained point to the user's skill (`teaches`).
@@ -175,7 +177,7 @@ export const CONSUMABLE_ITEMS = {
     value: 8,
     startingItem: true,
     repairs: { target: 'melee', amount: 50 },
-    findWeight: SUPPLY_FIND_WEIGHT,
+    findWeight: WEAPON_SUPPLY_FIND_WEIGHT,
   },
   projectiles: {
     name: 'Projectiles',
@@ -185,7 +187,7 @@ export const CONSUMABLE_ITEMS = {
     value: 6,
     startingItem: false,
     repairs: { target: 'ranged', amount: 50 },
-    findWeight: SUPPLY_FIND_WEIGHT,
+    findWeight: WEAPON_SUPPLY_FIND_WEIGHT,
   },
   ammo: {
     name: 'Ammo',
@@ -195,6 +197,6 @@ export const CONSUMABLE_ITEMS = {
     value: 15,
     startingItem: false,
     repairs: { target: 'firearm', amount: 50 },
-    findWeight: SUPPLY_FIND_WEIGHT,
+    findWeight: WEAPON_SUPPLY_FIND_WEIGHT,
   },
 } as const satisfies Record<string, ConsumableItemDef>;

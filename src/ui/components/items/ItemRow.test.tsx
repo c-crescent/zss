@@ -3,7 +3,7 @@ import 'fake-indexeddb/auto';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import type { ReactNode } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import type { ItemId } from '@/content';
+import { ITEMS, type ItemId } from '@/content';
 import {
   GAME_OVER_REASON,
   newGame,
@@ -84,8 +84,10 @@ describe('ItemRow display', () => {
     const row = screen.getByRole('listitem');
     expect(within(row).getByTestId('durability')).toHaveTextContent('100/100');
     expect(within(row).getByTestId('durability')).toHaveClass('text-muted');
-    expect(within(row).getByTestId('damage')).toHaveTextContent('15 dmg');
-    expect(within(row).getByTestId('damage')).toHaveAccessibleName('Damage 15');
+    expect(within(row).getByTestId('damage')).toHaveTextContent(`${ITEMS.crowbar.damage} dmg`);
+    expect(within(row).getByTestId('damage')).toHaveAccessibleName(
+      `Damage ${ITEMS.crowbar.damage}`,
+    );
     expect(within(row).queryByLabelText(/^Quantity/)).toBeNull();
     expect(row).toHaveTextContent('Melee');
     // Not a survivor's own row: the name is not a button.
@@ -136,9 +138,11 @@ describe('ItemRow weapons in a survivor’s inventory', () => {
     const row = screen.getByRole('listitem');
     expect(within(row).getByTitle('Equipped: fights with this')).toHaveTextContent('(E)');
     const skill = skillValue(h, 'meleeWeapons');
-    expect(within(row).getByTestId('damage')).toHaveTextContent(`15 + ${skill} dmg`);
+    expect(within(row).getByTestId('damage')).toHaveTextContent(
+      `${ITEMS.crowbar.damage} + ${skill} dmg`,
+    );
     expect(within(row).getByTestId('damage')).toHaveAccessibleName(
-      `Damage 15 + Melee Weapons ${skill}`,
+      `Damage ${ITEMS.crowbar.damage} + Melee Weapons ${skill}`,
     );
     expect(within(row).queryByRole('button', { name: /Equip/ })).toBeNull();
   });

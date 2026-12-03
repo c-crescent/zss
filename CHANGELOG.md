@@ -14,6 +14,8 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 
 ### Changed
 
+- **Weapon repair supplies are easier to find:** Whetstones, Projectiles and Ammo turn up about 30% more often.
+- **Weapon damage rebalanced:** early weapons hit harder, and each tier now adds more than the one before it, so the climb to the best weapons is steeper. Tier 4 weapons hit about 20% harder on average, and unique weapons were raised to stay on top. Weapon prices rose with their damage, so trade values are higher.
 - **Safer saves:** the game keeps a backup of your save, refreshed every ten minutes. If your save can't be read (for example after an update), it is no longer thrown away silently: the backup is loaded if there is one, you're told what happened, and the unreadable save can be downloaded.
 - **Stronger repair supplies:** Whetstones, Projectiles and Ammo now restore twice as much durability, enough to fully mend most weapons in two uses.
 - **Steeper late game:** horde sizes at locations now grow faster week by week, horde attacks on the base grow faster, and raids get much stronger every week after week 4.

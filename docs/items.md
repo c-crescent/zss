@@ -64,15 +64,18 @@ changes.
   every item name is unique). **Weapon prices** follow their total damage
   over their life: value ≈ damage × durability ×
   `WEAPON_TYPES[type].valuePerPoint` (melee 0.025, ranged 0.06, firearm
-  0.1; a test allows 10% either way). Damage tops out around 45 so that
-  skill (up to 80) still matters in a fight score. **Weapon tiers**
+  0.1; a test allows 10% either way). Damage tops out around 75 (a unique) so that
+  skill (up to 80) still matters in a fight score. **Damage curve:** average
+  damage per tier (1 to 4, then unique) is melee and ranged 12 / 18 / 26 / 38 / ~53 and firearms
+  24 / 32 / 41 / 51 / 66, so each step up is bigger than the last and a tier 1 weapon is
+  usable; a test keeps every tier above the one below. **Weapon tiers**
   (`tier` on each weapon, `WEAPON_TIERS` in `weaponTiers.ts`): 1 (common,
   weak) to 5 (rarest, strongest); each weapon type has 6 / 4 / 3 / 2 in tiers
   1–4 (18 / 12 / 9 / 6 in all); **Tier 5 is unique** (`unique` on the
-  tier; `UNIQUE_ITEM_IDS`): 9 weapons, 3 per type (melee: Heaven’s Will (Tonkin) 38/140,
-  Galatine (Longsword) 36/180, Ame-no-Nuboko (Spear) 44/120; ranged: Sharkha (Bow) 38/90,
-  Red Rain (Flamethrower) 42/85, Bird of Prey (Tomahawk) 46/70; firearms: Lyudmila (Sniper Rifle) 38/80,
-  Post-Trauma (Diamondback DB 15) 47/120, 1st Amendment 52/90, damage/durability; a first draft
+  tier; `UNIQUE_ITEM_IDS`): 9 weapons, 3 per type (melee: Heaven’s Will (Tonkin) 50/140,
+  Galatine (Longsword) 48/180, Ame-no-Nuboko (Spear) 58/120; ranged: Sharkha (Bow) 49/90,
+  Red Rain (Flamethrower) 54/85, Bird of Prey (Tomahawk) 59/70; firearms: Lyudmila (Sniper Rifle) 55/80,
+  Post-Trauma (Diamondback DB 15) 68/120, 1st Amendment 75/90, damage/durability; a first draft
   to tune). Each turns up at most once a run: the moment a survivor loots one it goes
   into `GameState.uniquesLooted` (`recordLooted`, in `lootStack`) and leaves
   the pool for good, so putting it down or selling it never brings it back.

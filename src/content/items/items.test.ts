@@ -307,3 +307,11 @@ describe('infection medicine', () => {
     expect(cacheOnly).toEqual(['serum']);
   });
 });
+
+describe('weapon repair supplies', () => {
+  it('are found 30% more often than the Gas Can', () => {
+    for (const id of ['whetstone', 'projectiles', 'ammo'] as const) {
+      expect(ITEMS[id].findWeight).toBeCloseTo(ITEMS.gasCan.findWeight * 1.3);
+    }
+  });
+});

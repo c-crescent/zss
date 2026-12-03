@@ -9,7 +9,7 @@ import { eventsBetween } from './schedule';
 import { barterDiscount, canTrade, trade, tradeTotals, type TradeOffer } from './trade';
 
 /**
- * Prices used below: pistol $240, crowbar $38, first aid manual $15, painkillers $10,
+ * Prices used below: pistol $264, crowbar $45, first aid manual $15, painkillers $10,
  * first aid kit $40, canned beans $3.
  */
 
@@ -57,11 +57,11 @@ describe('tradeTotals', () => {
         { index: 9, quantity: 4 }, // nothing there
       ],
       pay: [
-        { from: 'base', index: 0, quantity: 2 }, // crowbar $76
+        { from: 'base', index: 0, quantity: 2 }, // crowbar $90
         { from: 'nobody', index: 0, quantity: 1 }, // not a survivor
       ],
     };
-    expect(tradeTotals(g, offer)).toEqual({ listed: 35, buy: 35, pay: 76 });
+    expect(tradeTotals(g, offer)).toEqual({ listed: 35, buy: 35, pay: 90 });
   });
 });
 
@@ -94,9 +94,9 @@ describe('bartering', () => {
     expect(discount?.skill).toBe(40);
     expect(discount?.percent).toBe(20);
     expect(EVENT_RULES.caravan.barterDiscountPerPoint).toBe(0.005);
-    expect(tradeTotals(g, offer)).toEqual({ listed: 240, buy: 192, pay: 0 });
-    expect(tradeTotals(haggling(25), offer).buy).toBe(210); // 240 × 0.875
-    expect(tradeTotals(haggling(33), offer).buy).toBe(200); // 240 × 0.835 = 200.4
+    expect(tradeTotals(g, offer)).toEqual({ listed: 264, buy: 211, pay: 0 });
+    expect(tradeTotals(haggling(25), offer).buy).toBe(231); // 264 × 0.875
+    expect(tradeTotals(haggling(33), offer).buy).toBe(220); // 264 × 0.835 = 220.4
   });
 
   it('counts survivors at the base even when busy, but not those away', () => {
@@ -112,14 +112,14 @@ describe('bartering', () => {
   });
 
   it('lets a cheaper payment through, and logs the haggling', () => {
-    const g = withInventory(haggling(40), 'h1', addItem([], 'firstAidKit', 5)); // $200
-    const pay = { ...offer, pay: [{ from: 'h1', index: 0, quantity: 5 }] };
-    expect(tradeTotals(haggling(1), pay).buy).toBe(239);
+    const g = withInventory(haggling(40), 'h1', addItem([], 'firstAidKit', 6)); // $240
+    const pay = { ...offer, pay: [{ from: 'h1', index: 0, quantity: 6 }] };
+    expect(tradeTotals(haggling(1), pay).buy).toBe(263);
     expect(canTrade(g, pay)).toBeNull();
     const next = trade(g, pay);
     expect(countItem(next.baseInventory, 'pistol')).toBe(1);
     expect(next.log.at(-1)?.message).toMatch(
-      /\$200 of goods for \$192 \(.+ haggled it down from \$240\)/,
+      /\$240 of goods for \$211 \(.+ haggled it down from \$264\)/,
     );
   });
 });

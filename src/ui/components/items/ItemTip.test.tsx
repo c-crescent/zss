@@ -45,7 +45,7 @@ describe('ItemTip', () => {
     const d = details({ item: 'crowbar', quantity: 1, durability: 40 });
     expect(d.Type).toBe('Melee');
     expect(d.Durability).toBe('40 / 100');
-    expect(d.Damage).toBe('15');
+    expect(d.Damage).toBe(String(ITEMS.crowbar.damage));
   });
 
   it('vehicle: durability and the one-per-survivor limit, but no weight', () => {

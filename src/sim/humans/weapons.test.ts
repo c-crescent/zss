@@ -60,8 +60,8 @@ describe('equipping weapons', () => {
     const crowbar = addItem([], 'crowbar')[0];
     if (!crowbar) throw new Error('no crowbar');
     const dmg = weaponDamage(human, crowbar);
-    expect(dmg?.base).toBe(15);
-    expect(dmg?.total).toBe(15 + (dmg?.skill ?? 0));
+    expect(dmg?.base).toBe(ITEMS.crowbar.damage);
+    expect(dmg?.total).toBe(ITEMS.crowbar.damage + (dmg?.skill ?? 0));
   });
 
   it('saves: only weapons can be equipped, and only one', () => {
