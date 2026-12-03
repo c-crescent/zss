@@ -35,6 +35,8 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
   eating salad vegetables, and the other way round for hunger. They pick items
   that fit what's missing, and stop a few points short instead of opening an
   item that would mostly go to waste.
+- Survivors can have many more names, including hyphenated first and last
+  names. The same seed now gives survivors different names than before.
 
 ## 0.2.2 - 2026-12-03
 
