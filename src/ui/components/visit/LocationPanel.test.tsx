@@ -240,7 +240,14 @@ describe('Location panel with an alerted horde', () => {
       }
     });
 
-    it('a hostile one can be scared off, showing the chance; they leave either way', () => {
+    it('a hostile one can be attacked instead, starting the fight', () => {
+      const { npc, panel } = meet('hostile');
+      const first = npc.human.info.firstName;
+      fireEvent.click(within(panel).getByRole('button', { name: `Attack ${first}` }));
+      expect(screen.getByRole('region', { name: 'Hostile survivor' })).toBeInTheDocument();
+    });
+
+    it('a hostile one can be scared off, showing the chance; they leave, or attack if it fails', () => {
       const { npc, panel } = meet('hostile');
       const first = npc.human.info.firstName;
       expect(npcSection()).toHaveTextContent('Hostile');
@@ -248,7 +255,10 @@ describe('Location panel with an alerted horde', () => {
       fireEvent.click(
         within(panel).getByRole('button', { name: new RegExp(`^Scare ${first} off \\(\\d+%\\)$`) }),
       );
-      expect(screen.queryByRole('region', { name: 'Survivor here' })).not.toBeInTheDocument();
+      // They either left (the section is gone) or attacked (a fight with them is shown).
+      const left = screen.queryByRole('region', { name: 'Survivor here' }) === null;
+      const attacking = screen.queryByRole('region', { name: 'Hostile survivor' }) !== null;
+      expect(left || attacking).toBe(true);
     });
   });
 });

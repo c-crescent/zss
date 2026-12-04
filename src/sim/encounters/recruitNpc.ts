@@ -6,15 +6,14 @@ import {
   SKILLS,
   type NpcAttitudeId,
   type SkillId,
-  ZOMBIE_TIER_IDS,
-  ZOMBIE_TIERS,
-  type ZombieTierId,
 } from '@/content';
 import { gameOverBlock } from '../gameOver';
 import {
   effectiveSkill,
   ensureEquipped,
   fullName,
+  maxStress,
+  maxTrauma,
   startingBond,
   type Human,
   type Worked,
@@ -23,7 +22,7 @@ import { addLog } from '../log';
 import { createRng } from '../rng';
 import { deriveSeed, STREAMS } from '../seed';
 import type { GameState } from '../state';
-import { groupLuck, hordeThreat } from './chances';
+import { fightScore, groupLuck } from './chances';
 import { activeVisitAt } from './party';
 
 /**
@@ -32,8 +31,8 @@ import { activeVisitAt } from './party';
  * can be asked once (`persuadeNpc`): a d100 below `persuadeChance()` (the
  * group's best Charm + its average Luck) and
  * they join, otherwise they refuse for good. A hostile one can be scared
- * off (`intimidateNpc`): they leave either way, but a failed roll raises
- * the zombie tier by one and alerts the horde. Hostile ones never join.
+ * off (`intimidateNpc`): they leave quietly on a good roll, and attack on a
+ * failed one (see Encounter.hostile). Hostile ones never join.
  * A new member joins the visiting group, travels home with it, and keeps
  * their own id and inventory. Joining raises relationships both ways between
  * the recruit and everyone in the visiting group (NPC_RULES.partyRelationshipBonus),
@@ -75,8 +74,22 @@ export const persuadeChance = (party: readonly Talker[]): Worked =>
   bestSkillChance(party, NPC_RULES.persuadeSkill);
 
 /** Chance (%) that a hostile survivor is scared off quietly: the group's best Intimidate + luck. */
-export const intimidateChance = (party: readonly Talker[]): Worked =>
-  bestSkillChance(party, NPC_RULES.intimidateSkill);
+export function intimidateChance(
+  party: readonly Talker[],
+  /** The hostile survivor, whose level makes it harder (omit for the plain chance). */
+  hostile?: Pick<Human, 'stats'>,
+): Worked {
+  const base = bestSkillChance(party, NPC_RULES.intimidateSkill);
+  const level = hostile?.stats.level ?? 1;
+  if (level <= 1) return base;
+  const divisor = 1 + NPC_RULES.intimidateLevelPenalty * (level - 1);
+  return {
+    formula: `${base.formula}, ÷ (1 + ${NPC_RULES.intimidateLevelPenalty} × (their level − 1))`,
+    working: `(${base.working} = ${base.result}) ÷ (1 + ${NPC_RULES.intimidateLevelPenalty} × ${level - 1})`,
+    result: Math.min(100, Math.floor(base.result / divisor)),
+    unit: '%',
+  };
+}
 
 /**
  * Why the group can't recruit the survivor at this location right now
@@ -94,7 +107,10 @@ export function canRecruitNpc(
   const npc = visit.location.hidden.npc;
   if (!npc || npc.attitude !== attitude) return `There is no ${attitude} survivor here.`;
   if (npc.declined) return `${npc.human.info.firstName} won’t join the group.`;
-  if (visit.mission.encounter) return 'The horde is alerted: fight it off or flee first.';
+  if (visit.mission.encounter)
+    return visit.mission.encounter.hostile
+      ? `${npc.human.info.firstName} is attacking: fight them off or flee first.`
+      : 'The horde is alerted: fight it off or flee first.';
   const slots = state.base.survivorSlots;
   if (state.humans.length >= slots) return `The base has no room: ${slots}/${slots} survivors.`;
   return null;
@@ -210,28 +226,39 @@ export function persuadeNpc(state: GameState, locationId: string): PersuadeResul
   return { state: next, joined };
 }
 
+/** Makes the visit a fight with the hostile survivor: their fight score times NPC_RULES.hostileThreatMultiplier is the threat. */
+function startHostileFight(
+  mission: { encounter?: { threat: number; hostile?: boolean } },
+  hostile: Human,
+  turn: number,
+): void {
+  const score = fightScore(hostile, turn).result;
+  mission.encounter = {
+    threat: Math.max(1, Math.round(score * NPC_RULES.hostileThreatMultiplier)),
+    hostile: true,
+  };
+}
+
 export interface IntimidateResult {
   state: GameState;
-  /** True if they left quietly; false if more zombies came and the horde was alerted. */
+  /** True if they left quietly; false if they attacked and the group must fight them off. */
   quietly: boolean;
 }
 
-/** The zombie tier one above `zombies` (the highest stays as it is). */
-export function nextZombieTier(zombies: ZombieTierId): ZombieTierId {
-  const tier = ZOMBIE_TIERS[zombies].tier + 1;
-  return ZOMBIE_TIER_IDS.find((id) => ZOMBIE_TIERS[id].tier === tier) ?? zombies;
-}
-
 /**
- * Scares off a hostile survivor: d100 against intimidateChance(). They leave
- * either way; on a failed roll the commotion raises the location's zombie
- * tier by one and alerts the horde.
+ * Scares off a hostile survivor: d100 against intimidateChance() (lower the
+ * higher their level). On success they leave quietly. On a failed roll they
+ * attack instead: the visit's encounter becomes their fight (`hostile`),
+ * with a threat of their fight score times NPC_RULES.hostileThreatMultiplier,
+ * and they stay until beaten (see resolveEncounters, which makes them drop
+ * their loot) or the group flees.
  */
 export function intimidateNpc(state: GameState, locationId: string): IntimidateResult {
   const visit = activeVisitAt(state, locationId);
   if (!visit || canRecruitNpc(state, locationId, 'hostile')) return { state, quietly: false };
+  const hostile = visit.location.hidden.npc?.human;
 
-  const chance = intimidateChance(visit.party).result;
+  const chance = intimidateChance(visit.party, hostile).result;
   const rng = createRng(state.rng);
   const quietly = rng.int(1, COMBAT_RULES.dieSides) <= chance;
 
@@ -241,9 +268,9 @@ export function intimidateNpc(state: GameState, locationId: string): IntimidateR
     const mission = draft.missions.find((m) => m.id === visit.mission.id);
     const npc = location?.hidden.npc;
     if (!location || !mission || !npc) return;
-    location.hidden.npc = null;
     const name = fullName(npc.human);
     if (quietly) {
+      location.hidden.npc = null;
       addLog(draft, {
         turn: draft.turnsElapsed,
         tone: 'success',
@@ -252,15 +279,49 @@ export function intimidateNpc(state: GameState, locationId: string): IntimidateR
       });
       return;
     }
-    // The commotion draws more zombies (one tier up) and alerts them.
-    location.hidden.zombies = nextZombieTier(location.hidden.zombies);
-    mission.encounter = { threat: hordeThreat(location.hidden.zombies).result };
+    // The scare failed: they attack.
+    startHostileFight(mission, npc.human, draft.turnsElapsed);
     addLog(draft, {
       turn: draft.turnsElapsed,
       tone: 'danger',
       locationId,
-      message: `${name} left ${location.name} shouting. More zombies came to the noise: the horde is coming!`,
+      message: `${name} wasn’t scared off at ${location.name}: they attack!`,
     });
   });
   return { state: next, quietly };
+}
+
+/**
+ * Attacks a hostile survivor on purpose, instead of trying to scare them off:
+ * the fight starts at once (as after a failed scare), and everyone in the
+ * visiting group pays NPC_RULES.attackStress stress and attackTrauma trauma
+ * (up to their maximums). Instant; unchanged if not allowed (the same
+ * conditions as scaring them off).
+ */
+export function attackNpc(state: GameState, locationId: string): GameState {
+  const visit = activeVisitAt(state, locationId);
+  if (!visit || canRecruitNpc(state, locationId, 'hostile')) return state;
+  return produce(state, (draft) => {
+    const location = draft.locations.find((l) => l.id === locationId);
+    const mission = draft.missions.find((m) => m.id === visit.mission.id);
+    const npc = location?.hidden.npc;
+    if (!location || !mission || !npc) return;
+    for (const member of draft.humans.filter((h) => mission.humanIds.includes(h.id))) {
+      member.stats.stress = Math.min(
+        maxStress(member),
+        member.stats.stress + NPC_RULES.attackStress,
+      );
+      member.stats.trauma = Math.min(
+        maxTrauma(member),
+        member.stats.trauma + NPC_RULES.attackTrauma,
+      );
+    }
+    startHostileFight(mission, npc.human, draft.turnsElapsed);
+    addLog(draft, {
+      turn: draft.turnsElapsed,
+      tone: 'danger',
+      locationId,
+      message: `The group attacked ${fullName(npc.human)} at ${location.name} (+${NPC_RULES.attackStress} stress, +${NPC_RULES.attackTrauma} trauma each).`,
+    });
+  });
 }

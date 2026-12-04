@@ -14,7 +14,7 @@ import {
 } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
 import { duration } from '../../format';
-import { busyTitle } from '../survivors/BusyMark';
+import { busyTitle } from '../survivors/busy';
 import { SurvivorName } from '../survivors/SurvivorName';
 import { WorkshopDialog } from './WorkshopDialog';
 

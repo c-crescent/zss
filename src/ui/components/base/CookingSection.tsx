@@ -14,7 +14,7 @@ import {
   takeOffJobs,
 } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
-import { busyTitle } from '../survivors/BusyMark';
+import { busyTitle } from '../survivors/busy';
 import { SurvivorName } from '../survivors/SurvivorName';
 
 const SELECT =

@@ -93,7 +93,11 @@ export function LocationCard({ location }: { location: Location }) {
             onClick={() => setPanelOpen(true)}
             className={`mt-2 w-full rounded px-2 py-1 text-sm font-medium ${visit.mission.encounter ? 'bg-blood text-ink' : 'bg-accent text-accent-ink'} hover:opacity-90`}
           >
-            {visit.mission.encounter ? 'Horde alerted! Open location' : 'Open location'}
+            {visit.mission.encounter
+              ? visit.mission.encounter.hostile
+                ? 'Under attack! Open location'
+                : 'Horde alerted! Open location'
+              : 'Open location'}
           </button>
           <LocationPanel visit={visit} open={panelOpen} onOpenChange={setPanelOpen} />
         </>
@@ -176,7 +180,9 @@ export function LocationCard({ location }: { location: Location }) {
               ? `arrives in ${duration(progress.turnsLeftInPhase ?? 0)}`
               : progress.turnsLeft === null
                 ? m.encounter
-                  ? 'fighting a horde!'
+                  ? m.encounter.hostile
+                    ? 'fighting a hostile survivor!'
+                    : 'fighting a horde!'
                   : 'on site'
                 : `back in ${duration(progress.turnsLeft)}`}
           </p>

@@ -36,7 +36,11 @@ export function lootBlock(state: GameState, locationId: string): string | null {
   if (over) return over;
   const visit = activeVisitAt(state, locationId);
   if (!visit) return 'Nobody is at this location.';
-  if (visit.mission.encounter) return 'The horde is alerted: fight it off or flee first.';
+  if (visit.mission.encounter) {
+    return visit.mission.encounter.hostile
+      ? 'A hostile survivor is attacking: fight them off or flee first.'
+      : 'The horde is alerted: fight it off or flee first.';
+  }
   const npc = visit.location.hidden.npc;
   if (npc?.attitude === 'hostile') {
     return `${npc.human.info.firstName} is hostile and won’t let anyone take anything: scare them off first.`;

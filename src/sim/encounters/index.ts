@@ -12,6 +12,7 @@ export {
 } from './chances';
 export {
   foeAt,
+  encounterFoe,
   hasTrait,
   rollHordeTraits,
   traitChanceFor,
@@ -39,7 +40,7 @@ export {
   declineNpc,
   intimidateChance,
   intimidateNpc,
-  nextZombieTier,
+  attackNpc,
   persuadeChance,
   persuadeNpc,
   type IntimidateResult,

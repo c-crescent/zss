@@ -1,4 +1,4 @@
-import { GENDERS } from '@/content';
+import { GENDERS, NPC_RULES } from '@/content';
 import {
   canRecruitNpc,
   fullName,
@@ -39,6 +39,7 @@ export function NpcSection({ visit }: { visit: ActiveVisit }) {
   const answer = useGameStore((s) => s.answerNpcOffer);
   const persuade = useGameStore((s) => s.persuadeNpc);
   const intimidate = useGameStore((s) => s.intimidateNpc);
+  const attack = useGameStore((s) => s.attackNpc);
   const npc = visit.location.hidden.npc;
   if (!npc) return null;
 
@@ -104,12 +105,13 @@ export function NpcSection({ visit }: { visit: ActiveVisit }) {
     );
   } else {
     const blocked = canRecruitNpc(game, locationId, 'hostile');
-    const chance = intimidateChance(visit.party);
+    const chance = intimidateChance(visit.party, human);
     body = (
       <>
         <p className="text-sm">
-          {first} wants nothing to do with you. Scare them off: they’ll leave either way, but if it
-          goes wrong the noise draws more zombies and alerts the horde.
+          {first} (level {human.stats.level}) wants nothing to do with you. Scare them off and they
+          leave; a higher level makes that harder. If it goes wrong they attack, and if you beat
+          them they drop everything they carry.
         </p>
         <div className="mt-2 flex items-center gap-3">
           <Tip content={blocked ?? <ChanceTip chance={chance} />}>
@@ -121,6 +123,23 @@ export function NpcSection({ visit }: { visit: ActiveVisit }) {
                 className={PRIMARY}
               >
                 Scare {first} off ({whole(chance.result)}%)
+              </button>
+            </span>
+          </Tip>
+          <Tip
+            content={
+              blocked ??
+              `Skip the scare and fight ${first} now. Everyone in the group takes +${NPC_RULES.attackStress} stress and +${NPC_RULES.attackTrauma} trauma. Beat them and they drop everything they carry.`
+            }
+          >
+            <span tabIndex={0} className="inline-flex">
+              <button
+                type="button"
+                disabled={blocked !== null}
+                onClick={() => attack(locationId)}
+                className="rounded border border-blood px-3 py-1 text-sm font-medium text-danger hover:bg-blood/20 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Attack {first}
               </button>
             </span>
           </Tip>

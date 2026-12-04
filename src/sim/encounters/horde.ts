@@ -39,6 +39,20 @@ export function foeAt(
 }
 
 /**
+ * The foe in an encounter: a hostile survivor has no horde traits, so only
+ * the weather counts; otherwise the location's horde (`foeAt`).
+ */
+export function encounterFoe(
+  state: Pick<GameState, 'weather'>,
+  location: Parameters<typeof traitsOf>[0],
+  encounter?: { hostile?: boolean | undefined },
+): Foe {
+  return encounter?.hostile
+    ? { traits: [], weather: state.weather.current?.kind ?? null }
+    : foeAt(state, location);
+}
+
+/**
  * Rolls a horde's traits from its own stream: none, or one, or two. `chance`
  * is the chance of any (by tier at a location, `base` for an attack); the
  * second comes with HORDE_TRAIT_RULES.second. Siege is only for the base.

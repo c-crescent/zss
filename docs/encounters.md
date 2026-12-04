@@ -75,12 +75,25 @@ changes.
   (`persuadeNpc`: d100 on the turn stream below `persuadeChance()` = the
   group's best Charm + its average Luck, at most 100). Hostile ones never
   join, but can be scared off (`intimidateNpc`: d100 below
-  `intimidateChance()` = best Intimidate + average Luck). While a hostile
+  `intimidateChance()` = best Intimidate + average Luck, divided by
+  1 + `intimidateLevelPenalty` (0.25) × (their level − 1), so a level 5
+  hostile halves it). While a hostile
   one is there, nothing can be looted (`lootBlock`, used by `canLoot` and
   the Take button) and the group can't leave (`canLeave`).
-  They leave either way; on a failed roll the location's zombie tier goes
-  up one (`nextZombieTier`, capped at the top) and the horde is alerted at
-  the new tier's threat. Turned down or refused
+  On a good roll they leave quietly (with their things). On a failed one
+  **they attack**: the visit gets an encounter marked `hostile` whose threat is
+  their own fight score times `hostileThreatMultiplier` (2), and they stay.
+  The group can also skip the scare and **attack on purpose** (`attackNpc`,
+  the Attack button): the same fight starts at once, and everyone in the
+  visiting group takes `attackStress` +1 stress and `attackTrauma` +1 trauma
+  (up to their maximums).
+  It resolves like a horde fight (`resolveEncounters`: fight or flee each
+  turn, the leftover threat dealt as damage with dodge and Endurance), except
+  there are no horde traits (`encounterFoe`), the zombie tier is left alone
+  and nobody is bitten (only the dead infect). Beating them (threat down
+  to 0) removes them and **drops everything they carry** into the location's
+  items, to loot as usual (`defeatHostile`). Fleeing leaves them at the
+  location, still blocking it. Turned down or refused
   sets `Npc.declined` (no more offers). Joining (`canRecruitNpc`: not during
   an alert, and only with a free base survivor slot) adds them to
   `GameState.humans` and the visit's `humanIds` (no party-size cap; they

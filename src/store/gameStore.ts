@@ -56,6 +56,7 @@ import {
   assignBuilder,
   declineNpc,
   intimidateNpc,
+  attackNpc,
   persuadeNpc,
   assignToOrders,
   takeOffJobs,
@@ -151,6 +152,8 @@ export interface GameStore {
   persuadeNpc: (locationId: string) => boolean;
   /** Scares off a hostile survivor. Returns false if it went wrong (horde alerted). Instant. */
   intimidateNpc: (locationId: string) => boolean;
+  /** Attacks a hostile survivor on purpose: +1 stress and +1 trauma for the group, and the fight starts. Instant. */
+  attackNpc: (locationId: string) => void;
   /** Sets a survivor to cook a meal from 1–2 base-stored ingredients this turn. Returns why not, or null. */
   startCooking: (humanId: HumanId, ingredients: ItemId[]) => string | null;
   /** Takes the cook off cooking (nothing is used). Instant. */
@@ -389,6 +392,12 @@ export const useGameStore = create<GameStore>()((set, get) =>
       set({ game: state });
       void saveGame(AUTOSAVE_SLOT, state);
       return quietly;
+    },
+
+    attackNpc: (locationId) => {
+      const game = attackNpc(get().game, locationId);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
     },
 
     startCooking: (humanId, ingredients) => {

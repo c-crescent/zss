@@ -14,14 +14,15 @@ import { createRng } from '../rng';
 import type { GameState } from '../state';
 import { resolveTurn } from '../turn';
 import { canLeave, canLoot, canLootAll, leaveLocation, lootBlock, lootStack } from './loot';
+import { fightScore } from './chances';
 import { activeVisitAt } from './party';
 import {
   acceptNpc,
   canRecruitNpc,
   declineNpc,
+  attackNpc,
   intimidateChance,
   intimidateNpc,
-  nextZombieTier,
   persuadeChance,
   persuadeNpc,
 } from './recruitNpc';
@@ -196,7 +197,7 @@ describe('recruiting other survivors', () => {
       expect(lootStack(game, locationId, 0, 'h1', 1).state).toBe(game);
       expect(canLootAll(game, locationId, 'h1', 'cookbook')).toMatch(/hostile/);
       const { state } = intimidateNpc(game, locationId);
-      expect(canLootAll(state, locationId, 'h1', 'cookbook')).toBeNull(); // no zombies: quiet
+      expect(canLootAll(state, locationId, 'h1', 'cookbook')).toBeNull(); // scared off (Intimidate 100)
     });
 
     it('stops the group leaving until they are scared off', () => {
@@ -263,24 +264,97 @@ describe('recruiting other survivors', () => {
       expect(visitAt(quiet, locationId)?.encounter).toBeUndefined();
     });
 
-    it('on a failure they still leave, the zombie tier goes up one and the horde is alerted', () => {
+    it('on a failure they attack: a fight with threat set by their fight score, and they stay', () => {
       const { locationId, loud } = scare('few');
       const location = loud.locations.find((l) => l.id === locationId);
+      const npc = location?.hidden.npc;
+      expect(npc).not.toBeNull();
+      expect(location?.hidden.zombies).toBe('few'); // no extra zombies, no horde
+      const encounter = visitAt(loud, locationId)?.encounter;
+      expect(encounter?.hostile).toBe(true);
+      const score = npc ? fightScore(npc.human, loud.turnsElapsed).result : 0;
+      expect(encounter?.threat).toBe(
+        Math.max(1, Math.round(score * NPC_RULES.hostileThreatMultiplier)),
+      );
+      expect(lootBlock(loud, locationId)).toMatch(/attacking/);
+    });
+
+    it('is harder the higher the hostile’s level (level 1 unchanged)', () => {
+      const { game } = arrived('hostile');
+      const [a] = game.humans;
+      if (!a) throw new Error('no humans');
+      const party = [withSkill(a, 'intimidate', 59)]; // plus Luck 1 = 60
+      const at = (level: number) =>
+        intimidateChance(party, { stats: { ...a.stats, level } }).result;
+      expect(intimidateChance(party).result).toBe(60);
+      expect(at(1)).toBe(60);
+      expect(at(2)).toBe(48); // 60 / 1.25
+      expect(at(5)).toBe(30); // 60 / 2
+      expect(at(9)).toBe(20); // 60 / 3
+    });
+
+    it('beating the hostile makes them drop everything, leaves the zombies alone, and ends the fight', () => {
+      const { locationId, loud } = scare('few');
+      const visit = visitAt(loud, locationId);
+      const npc = loud.locations.find((l) => l.id === locationId)?.hidden.npc;
+      if (!visit?.encounter || !npc) throw new Error('need a fight');
+      const weak: GameState = {
+        ...loud,
+        missions: loud.missions.map((m) =>
+          m.id === visit.id ? { ...m, encounter: { threat: 1, hostile: true } } : m,
+        ),
+      };
+      const after = resolveTurn(weak);
+      const location = after.locations.find((l) => l.id === locationId);
+      expect(visitAt(after, locationId)?.encounter).toBeUndefined();
       expect(location?.hidden.npc).toBeNull();
-      expect(location?.hidden.zombies).toBe('moderate');
-      expect(visitAt(loud, locationId)?.encounter?.threat).toBe(100); // 50 × tier 2
+      expect(location?.hidden.zombies).toBe('few');
+      for (const stack of npc.human.inventory) {
+        expect(location?.hidden.items.some((s) => s.item === stack.item)).toBe(true);
+      }
+      expect(location?.hidden.items.every((s) => s.equipped === undefined)).toBe(true);
+      expect(after.log.some((l) => /dropped everything/.test(l.message))).toBe(true);
+      expect(canLoot(after, locationId, 0, 'h1', 1)).toBeNull();
     });
 
-    it('brings zombies even to a location that had none', () => {
-      const { locationId, loud } = scare('none');
-      expect(loud.locations.find((l) => l.id === locationId)?.hidden.zombies).toBe('few');
-      expect(visitAt(loud, locationId)?.encounter?.threat).toBe(50);
+    it('a fight not yet won keeps the hostile there, hurts the group, and never infects', () => {
+      const { locationId, loud } = scare('few');
+      const visit = visitAt(loud, locationId);
+      if (!visit?.encounter) throw new Error('need a fight');
+      const strong: GameState = {
+        ...loud,
+        missions: loud.missions.map((m) =>
+          m.id === visit.id ? { ...m, encounter: { threat: 100000, hostile: true } } : m,
+        ),
+      };
+      const after = resolveTurn(strong);
+      expect(visitAt(after, locationId)?.encounter?.hostile).toBe(true);
+      expect(visitAt(after, locationId)?.encounter?.threat).toBeLessThan(100000);
+      expect(after.locations.find((l) => l.id === locationId)?.hidden.npc).not.toBeNull();
+      expect(after.humans.every((h) => h.infection === null)).toBe(true);
     });
 
-    it('raises tiers one step at a time, stopping at the top', () => {
-      expect(nextZombieTier('none')).toBe('few');
-      expect(nextZombieTier('excessive')).toBe('overwhelming');
-      expect(nextZombieTier('overwhelming')).toBe('overwhelming');
+    it('attacking on purpose starts the fight at once, for +1 stress and +1 trauma each', () => {
+      const { game, locationId } = arrived('hostile', 'NPC', undefined, 'few', 100);
+      const before = new Map(game.humans.map((h) => [h.id, h.stats]));
+      const next = attackNpc(game, locationId);
+      const location = next.locations.find((l) => l.id === locationId);
+      expect(location?.hidden.npc).not.toBeNull(); // they stay, to be fought
+      expect(location?.hidden.zombies).toBe('few');
+      expect(visitAt(next, locationId)?.encounter?.hostile).toBe(true);
+      const party = visitAt(next, locationId)?.humanIds ?? [];
+      expect(party).toEqual(['h1', 'h2']);
+      for (const h of next.humans) {
+        const was = before.get(h.id);
+        const inGroup = party.includes(h.id);
+        expect(h.stats.stress).toBe((was?.stress ?? 0) + (inGroup ? 1 : 0));
+        expect(h.stats.trauma).toBe((was?.trauma ?? 0) + (inGroup ? 1 : 0));
+      }
+      expect(next.log.at(-1)?.message).toMatch(/attacked/);
+      // Not allowed twice, nor against anyone but a hostile survivor.
+      expect(attackNpc(next, locationId)).toBe(next);
+      const friendly = arrived('friendly');
+      expect(attackNpc(friendly.game, friendly.locationId)).toBe(friendly.game);
     });
 
     it('only works on a hostile survivor, once', () => {

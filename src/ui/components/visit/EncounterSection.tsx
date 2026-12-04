@@ -5,7 +5,7 @@ import {
   fleeTarget,
   isNight,
   partyTooHeavy,
-  foeAt,
+  encounterFoe,
   fullName,
   partyFightScore,
   teamwork,
@@ -21,7 +21,7 @@ const TACTICS: { id: Tactic; label: string; help: string }[] = [
   {
     id: 'fight',
     label: 'Fight',
-    help: 'Wear the horde down with your group’s fight score. Whatever threat is left hits you.',
+    help: 'Wear the enemy down with your group’s fight score. Whatever threat is left hits you.',
   },
   {
     id: 'flee',
@@ -40,7 +40,9 @@ export function EncounterSection({ visit }: { visit: ActiveVisit }) {
   if (!encounter) return null;
 
   const tactic = tactics[visit.mission.id] ?? 'fight';
-  const foe = foeAt(game, visit.location);
+  const foe = encounterFoe(game, visit.location, encounter);
+  const hostile = encounter.hostile === true;
+  const attacker = visit.location.hidden.npc?.human.info.firstName ?? 'The survivor';
   const fight = partyFightScore(visit.party, turn, foe);
   const flee = fleeTarget(visit.party, turn, foe);
   const tooHeavy = partyTooHeavy(visit.party);
@@ -48,11 +50,15 @@ export function EncounterSection({ visit }: { visit: ActiveVisit }) {
 
   return (
     <section
-      aria-label="Horde"
+      aria-label={hostile ? 'Hostile survivor' : 'Horde'}
       className="rounded-lg border border-blood bg-blood/20 p-3"
       data-testid="encounter"
     >
-      <h3 className="font-semibold text-danger">The horde is alerted! Looting has stopped.</h3>
+      <h3 className="font-semibold text-danger">
+        {hostile
+          ? `${attacker} is attacking! Looting has stopped.`
+          : 'The horde is alerted! Looting has stopped.'}
+      </h3>
       <HordeTraitChips traits={foe.traits} />
       {isNight(turn) && (
         <p className="mt-1 text-xs text-muted" data-testid="night-note">
@@ -62,7 +68,9 @@ export function EncounterSection({ visit }: { visit: ActiveVisit }) {
       )}
       <dl className="mt-2 grid grid-cols-3 gap-3 text-sm">
         <div>
-          <dt className="text-xs text-muted">Horde threat</dt>
+          <dt className="text-xs text-muted">
+            {hostile ? `${attacker}’s threat` : 'Horde threat'}
+          </dt>
           <dd className="text-lg font-semibold text-danger tabular-nums" data-testid="threat">
             {encounter.threat}
           </dd>
@@ -142,9 +150,11 @@ export function EncounterSection({ visit }: { visit: ActiveVisit }) {
           })}
         </div>
         <p className="mt-2 text-xs text-muted">
-          If you fight, the horde drops to {left} threat
+          If you fight, {hostile ? attacker : 'the horde'} drops to {left} threat
           {left === 0
-            ? ' and is wiped out.'
+            ? hostile
+              ? ` and is beaten: they drop everything they carry.`
+              : ' and is wiped out.'
             : `, and the ${left} is dealt as damage split between ${visit.party
                 .map((h) => fullName(h))
                 .join(', ')}: each can dodge it, and Endurance soaks some up.`}

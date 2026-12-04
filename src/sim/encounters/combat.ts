@@ -14,7 +14,7 @@ import { rollBite } from '../infection';
 import { addLog } from '../log';
 import type { Rng } from '../rng';
 import type { GameState } from '../state';
-import { foeAt, hasTrait, type Foe } from './horde';
+import { encounterFoe, hasTrait, type Foe } from './horde';
 import { chanceBelow, dodgeTarget, fightScore, fleeTarget, partyFightScore } from './chances';
 import { partyTooHeavy } from './loot';
 import { activeVisitAt } from './party';
@@ -55,7 +55,8 @@ export function resolveEncounters(draft: GameState, rng: Rng, tactics: Tactics):
     const visit = activeVisitAt(draft, mission.locationId);
     if (!visit || visit.mission.id !== mission.id || visit.party.length === 0) continue;
     const { location } = visit;
-    const foe = foeAt(draft, location);
+    const hostile = mission.encounter.hostile === true;
+    const foe = encounterFoe(draft, location, mission.encounter);
     const party = visit.party
       .map((p) => draft.humans.find((h) => h.id === p.id))
       .filter((h) => h !== undefined);
@@ -96,6 +97,11 @@ export function resolveEncounters(draft: GameState, rng: Rng, tactics: Tactics):
     const healthBefore = new Map(party.map((h) => [h.id, h.stats.health]));
     const bareHanded = wearWeapons(party, draft.turnsElapsed, log, foe);
     const threat = Math.max(0, hordeThreat - fight);
+    if (threat === 0 && hostile) {
+      delete mission.encounter;
+      defeatHostile(location, log);
+      continue;
+    }
     if (threat === 0) {
       delete mission.encounter;
       location.hidden.zombies = 'none';
@@ -138,12 +144,38 @@ export function resolveEncounters(draft: GameState, rng: Rng, tactics: Tactics):
       human.stats.trauma = Math.min(maxTrauma(human), human.stats.trauma + 1);
       log(`${human.info.firstName} took ${damage} damage (+1 trauma).`, 'danger');
     }
-    biteSurvivors(draft, party, healthBefore, bareHanded, hordeThreat, location.id, foe);
+    // Only the dead bite: a hostile survivor never infects.
+    if (!hostile) {
+      biteSurvivors(draft, party, healthBefore, bareHanded, hordeThreat, location.id, foe);
+    }
     log(
-      `The horde has ${mission.encounter.threat} threat left (${chanceBelow(fleeTarget(party, draft.turnsElapsed, foe).result)}% chance to flee).`,
+      `${hostile ? 'The hostile survivor' : 'The horde'} has ${mission.encounter.threat} threat left (${chanceBelow(fleeTarget(party, draft.turnsElapsed, foe).result)}% chance to flee).`,
       'warn',
     );
   }
+}
+
+/**
+ * A hostile survivor beaten: they're gone from the location and everything
+ * they carried is left there to loot (their equipped weapon no longer equipped).
+ */
+function defeatHostile(
+  location: GameState['locations'][number],
+  log: (message: string, tone: 'success') => void,
+): void {
+  const npc = location.hidden.npc;
+  if (!npc) return;
+  const drops = npc.human.inventory.map((stack) => {
+    const drop = { ...stack };
+    delete drop.equipped;
+    return drop;
+  });
+  location.hidden.items = [...location.hidden.items, ...drops];
+  location.hidden.npc = null;
+  log(
+    `The group beat ${npc.human.info.firstName} at ${location.name}, and they dropped everything they carried.`,
+    'success',
+  );
 }
 
 /**

@@ -12,7 +12,7 @@ import {
   trainsAttributes,
 } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
-import { busyTitle } from '../survivors/BusyMark';
+import { busyTitle } from '../survivors/busy';
 import { SurvivorName } from '../survivors/SurvivorName';
 import { whole, wholeXp } from '../../format';
 

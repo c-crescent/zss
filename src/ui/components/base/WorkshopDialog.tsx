@@ -25,7 +25,7 @@ import {
 import { useGameOver, useGameStore } from '@/store/gameStore';
 import { duration } from '../../format';
 import { tierTextClass } from '../../itemLabels';
-import { busyTitle } from '../survivors/BusyMark';
+import { busyTitle } from '../survivors/busy';
 
 const SELECT =
   'rounded border border-line bg-raised px-1.5 py-0.5 text-xs text-ink disabled:cursor-not-allowed disabled:text-faint';

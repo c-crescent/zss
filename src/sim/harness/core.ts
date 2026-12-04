@@ -29,6 +29,7 @@ import {
   equipWeapon,
   fleeTarget,
   foeAt,
+  encounterFoe,
   traitsOf,
   humansAtBase,
   facilityLevel,
@@ -224,7 +225,7 @@ function runVisit(
   const visit = activeVisitAt(game, locationId);
   if (!visit) return game;
   if (visit.mission.encounter) {
-    const foe = foeAt(game, visit.location);
+    const foe = encounterFoe(game, visit.location, visit.mission.encounter);
     const score = partyFightScore(visit.party, game.turnsElapsed, foe).result;
     const threat = visit.mission.encounter.threat;
     // Runners make fleeing a gamble: stand and fight if the odds are decent.

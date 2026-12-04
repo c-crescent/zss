@@ -56,6 +56,7 @@ const DESCRIBE: { [K in ActionName]?: Describer<K> } = {
     `Asks the survivor at ${place(g, loc)} to join${joined ? ' (they joined)' : ' (they refused)'}`,
   intimidateNpc: (g, [loc], ok) =>
     `Scares off the hostile survivor at ${place(g, loc)}${ok ? '' : ' (it went wrong)'}`,
+  attackNpc: (g, [loc]) => `Attacks the hostile survivor at ${place(g, loc)}`,
   startCooking: (g, [human, ingredients]) => `${who(g, human)} cooks ${list(ingredients)}`,
   cancelCooking: () => 'Stops the cooking',
   startCrafting: (g, [human, item]) => `${who(g, human)} crafts ${ITEMS[item].name}`,

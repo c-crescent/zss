@@ -29,10 +29,15 @@ export interface Mission {
   encounter?: Encounter;
 }
 
-/** A horde that has noticed the survivors. Looting stops until it's dealt with. */
+/**
+ * A horde that has noticed the survivors, or a hostile survivor who attacked
+ * after a failed scare (`hostile`). Looting stops until it's dealt with.
+ */
 export interface Encounter {
-  /** What's left of the horde's threat; the group takes this as damage each turn. */
+  /** What's left of the threat; the group takes this as damage each turn. */
   threat: number;
+  /** A hostile survivor's attack (the location's `npc`), not zombies. */
+  hostile?: boolean;
 }
 
 /**

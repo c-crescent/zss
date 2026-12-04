@@ -11,5 +11,5 @@ export const MissionSchema = z.object({
   leftSiteAtTurn: z.number().int().nonnegative().optional(),
   outboundByVehicle: z.boolean().optional(),
   returnByVehicle: z.boolean().optional(),
-  encounter: z.object({ threat: z.number().min(0) }).optional(),
+  encounter: z.object({ threat: z.number().min(0), hostile: z.boolean().optional() }).optional(),
 }) as z.ZodType<Mission>;

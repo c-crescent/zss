@@ -15,8 +15,8 @@ describe('NPC attitude tag', () => {
     expect((await screen.findAllByText(NPC_ATTITUDES[id].hint)).length).toBeGreaterThan(0);
   });
 
-  it('warns of the horde, offers recruiting, or says they will ask', () => {
-    expect(NPC_ATTITUDES.hostile.hint).toMatch(/horde/);
+  it('warns of an attack, offers recruiting, or says they will ask', () => {
+    expect(NPC_ATTITUDES.hostile.hint).toMatch(/attack/);
     expect(NPC_ATTITUDES.neutral.hint).toMatch(/recruit/i);
     expect(NPC_ATTITUDES.friendly.hint).toMatch(/ask to join/);
   });
