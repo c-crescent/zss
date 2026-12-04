@@ -14,6 +14,7 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 
 ### Changed
 
+- Gas Cans turn up about twice as often in locations. Other supplies and skill items turn up at about the same rate as before.
 - Survivors you have ordered to rest are now marked with an asterisk in every survivor picker and listed after the free ones, like survivors who are busy. Picking one cancels their rest.
 
 ## 0.6.2-beta - 2026-12-03

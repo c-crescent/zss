@@ -50,8 +50,8 @@ changes.
   Store 5, Police Station 4), and every type has some;
   materials are heaviest at the Hardware Store (12), Warehouse (10), Garage
   (6) and Farm (5). Per week across the 10 locations that's about 45
-  materials, 25 food, 15 medicine, 9 weapons, 19 consumables (9 skill
-  items, 2.5 each of Gas Cans, Whetstones, Projectiles, Ammo) and 1.4
+  materials, 25 food, 15 medicine, 9 weapons, 22 consumables (9 skill
+  items, about 4.5 Gas Cans and 2.5 each of Whetstones, Projectiles, Ammo) and 1.4
   vehicles. A location
   picks `LOCATION_RULES.categories` of them without replacement, weighted,
   then for each rolls a total of 1 up to `categoryMax()` items, each a
@@ -59,12 +59,14 @@ changes.
   `rollItems`, `src/sim/locations/generate.ts`). Materials aren't equally
   likely: each is picked by its `findWeight` (`materials.ts`), Wood 5 :
   Components 3 : Machine Parts 1 : Electronic Parts 1, roughly what
-  facilities use. Consumables too: the Gas Can, Whetstone, Projectiles and
-  Ammo have `findWeight` 4 and each skill item the default 1, so supplies
-  are about half (16/31) of the consumables found. Every other category's
+  facilities use. Consumables too: the Gas Can has `findWeight` 7.7, Whetstone, Projectiles and
+  Ammo 5.2 each and each skill item the default 1. Gas Cans are found twice as
+  often as before (the Generator burns about 3.5 a week, more than the map held)
+  and the others at about their old rate: the consumable maximum went from 2 to
+  3 (about 15% more consumables), and the Gas Can's weight took all of that and more. Every other category's
   items are equally likely (caravans weight their goods the same way, see [events.md](events.md)). The maximum is the
   category's `maxPerLocation` (`src/content/items/categories.ts`: food 4,
-  material 20, medicine 4, weapon 4, consumable 2, vehicle 1) plus the type's
+  material 20, medicine 4, weapon 4, consumable 3, vehicle 1) plus the type's
   weight for it, so a Supermarket has up to 4 + 11 = 15 food and a Pharmacy
   up to 4 + 2 = 6; vehicles have `weightRaisesMax: false` and stay at 1.
   Edit the numbers by hand to rebalance; changing them changes what every

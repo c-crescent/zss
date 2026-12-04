@@ -16,6 +16,13 @@ import type { ConsumableItemDef } from './itemTypes';
  */
 const SUPPLY_FIND_WEIGHT = 4;
 const WEAPON_SUPPLY_FIND_WEIGHT = SUPPLY_FIND_WEIGHT * 1.3;
+/**
+ * The Gas Can is found twice as often as at `SUPPLY_FIND_WEIGHT`, while the
+ * consumable maximum rose from 2 to 3 (categories.ts) so the other supplies
+ * and skill items stay at about their old rate: the Generator burns about 3.5
+ * a week, more than the map held. Tuned by counting loot over many seeds.
+ */
+const GAS_CAN_FIND_WEIGHT = 7.7;
 
 export const CONSUMABLE_ITEMS = {
   // Skill items: using one adds 1 trained point to the user's skill (`teaches`).
@@ -164,7 +171,7 @@ export const CONSUMABLE_ITEMS = {
     value: 25,
     startingItem: false,
     repairs: { target: 'vehicle', amount: 40 },
-    findWeight: SUPPLY_FIND_WEIGHT,
+    findWeight: GAS_CAN_FIND_WEIGHT,
   },
 
   // Repair supplies: each restores durability to one kind of weapon. 50 mends

@@ -309,9 +309,9 @@ describe('infection medicine', () => {
 });
 
 describe('weapon repair supplies', () => {
-  it('are found 30% more often than the Gas Can', () => {
+  it('are found 30% more often than the base supply weight of 4', () => {
     for (const id of ['whetstone', 'projectiles', 'ammo'] as const) {
-      expect(ITEMS[id].findWeight).toBeCloseTo(ITEMS.gasCan.findWeight * 1.3);
+      expect(ITEMS[id].findWeight).toBeCloseTo(4 * 1.3);
     }
   });
 });

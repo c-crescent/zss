@@ -217,9 +217,29 @@ describe('consumables found', () => {
         if ('repairs' in def) supplies += s.quantity;
       }
     }
-    // Gas Can 4 + three weapon supplies at 4 × 1.3, against 15 skill items at 1.
-    const supplyWeight = 4 + 3 * 4 * 1.3;
+    // Gas Can 7.7 + three weapon supplies at 4 × 1.3, against 15 skill items at 1.
+    const supplyWeight = 7.7 + 3 * 4 * 1.3;
     expect(supplies / all).toBeCloseTo(supplyWeight / (supplyWeight + 15), 1);
+  });
+});
+
+describe('Gas Cans found', () => {
+  it('are twice as common as at the old weight, while other consumables keep their rate', () => {
+    let gas = 0;
+    let others = 0;
+    const locs = allLocations();
+    for (const l of locs) {
+      for (const s of l.hidden.items) {
+        if (ITEMS[s.item].category !== 'consumable') continue;
+        if (s.item === 'gasCan') gas += s.quantity;
+        else others += s.quantity;
+      }
+    }
+    // Measured on the old rules: 0.223 Gas Cans and 1.72 other consumables per location.
+    expect(gas / locs.length).toBeGreaterThan(0.4);
+    expect(gas / locs.length).toBeLessThan(0.5);
+    expect(others / locs.length).toBeGreaterThan(1.6);
+    expect(others / locs.length).toBeLessThan(1.9);
   });
 });
 
