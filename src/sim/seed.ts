@@ -103,4 +103,6 @@ export const STREAMS = {
   hordeTraits: 'hordeTraits',
   /** Discipline sparing someone stress: one sub-stream per turn and survivor, `discipline/turn12/h3` (never the turns stream). */
   discipline: 'discipline',
+  /** Who is behind a raid: one sub-stream per raid, `raiders/turn40` (never the events stream). */
+  raiders: 'raiders',
 } as const;

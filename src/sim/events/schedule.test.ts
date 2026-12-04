@@ -1,4 +1,4 @@
-import { EVENT_RULES } from '@/content';
+import { EVENT_RULES, RAIDER_TYPES } from '@/content';
 import { TURNS_PER_DAY } from '../time';
 import { attackStrengthRange, eventsBetween, type ScheduledEvent } from './schedule';
 
@@ -224,9 +224,10 @@ describe('escalating attacks', () => {
     for (const seed of SEEDS) {
       for (const e of yearOf(seed)) {
         if (e.kind === 'caravan' || e.wave) continue; // a siege's waves split a stronger total
-        const { min, max } = attackStrengthRange(e.kind, e.turn);
-        expect(e.strength).toBeGreaterThanOrEqual(min);
-        expect(e.strength).toBeLessThanOrEqual(max);
+        const range = attackStrengthRange(e.kind, e.turn);
+        const k = e.raiders ? RAIDER_TYPES[e.raiders].strength : 1;
+        expect(e.strength).toBeGreaterThanOrEqual(Math.round(range.min * k));
+        expect(e.strength).toBeLessThanOrEqual(Math.round(range.max * k));
       }
     }
   });

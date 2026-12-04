@@ -1,4 +1,12 @@
-import { EVENT_RULES, HORDE_TRAIT_RULES, type EventKindId, type HordeTraitId } from '@/content';
+import {
+  EVENT_RULES,
+  HORDE_TRAIT_RULES,
+  RAIDER_TYPES,
+  RAIDER_TYPE_IDS,
+  type EventKindId,
+  type HordeTraitId,
+  type RaiderTypeId,
+} from '@/content';
 import { rollHordeTraits } from '../encounters/horde';
 import { createRng } from '../rng';
 import { deriveSeed, STREAMS } from '../seed';
@@ -15,7 +23,8 @@ import { DAYS_PER_WEEK, TURNS_PER_DAY } from '../time';
  *     `horde.startDay` (the beginning of week 2), a week behind the
  *     caravans', so the first horde arrives in days 8–21.
  *   - Raids: from `raid.startDay`, each day has `raid.dailyChance` of one,
- *     at a random time of day, unless it's within `spacingDays` of a
+ *     at a random time of day, by a random type of raiders (RAIDER_TYPES;
+ *     its strength is the baseline times the type's), unless it's within `spacingDays` of a
  *     caravan's stay or a horde attack, or within `raid.minGapDays` of an
  *     earlier raid (the earlier one stays; a raid that was itself dropped
  *     doesn't count).
@@ -41,6 +50,8 @@ export interface ScheduledEvent {
   leavesAtTurn?: number;
   /** Horde attacks: what sets this horde apart (HORDE_TRAITS). Missing for none, and for raids. */
   traits?: HordeTraitId[];
+  /** Raids: who is behind it (RAIDER_TYPES), which scales its strength and says what else it does. */
+  raiders?: RaiderTypeId;
   /** A siege comes in waves, a turn apart: which one this is (from 1) and how many there are. */
   wave?: { number: number; of: number };
 }
@@ -170,9 +181,15 @@ function candidateRaidOn(seed: string, day: number): ScheduledEvent | null {
   if (!rng.chance(EVENT_RULES.raid.dailyChance)) return null;
   const turn = (day - 1) * TURNS_PER_DAY + rng.int(0, TURNS_PER_DAY - 1);
   const { min, max } = attackStrengthRange('raid', turn);
-  const strength = rng.int(min, max);
+  const baseline = rng.int(min, max);
   if (nearCaravan(seed, turn) || nearHorde(seed, turn)) return null;
-  return { kind: 'raid', turn, strength };
+  // The type has its own stream, so the day, turn and baseline above are as they were.
+  const raiders = createRng(deriveSeed(seed, `${STREAMS.raiders}/turn${turn}`)).pickWeighted(
+    RAIDER_TYPE_IDS,
+    (id) => RAIDER_TYPES[id].weight,
+  );
+  const strength = Math.round(baseline * RAIDER_TYPES[raiders].strength);
+  return { kind: 'raid', turn, strength, raiders };
 }
 
 /**

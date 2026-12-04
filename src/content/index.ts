@@ -7,6 +7,7 @@ export * from './base';
 export * from './combat';
 export * from './cooking';
 export * from './events';
+export * from './raiders';
 export * from './infection';
 export * from './weather';
 export * from './workshop';

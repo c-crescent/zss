@@ -14,10 +14,12 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 
 ### Added
 
+- Raids now come from ten kinds of raiders: Bandits, Looters, Marauders, Snipers, Arsonists, Ambushers, Night raiders, Fanatics, Mercenaries and Bikers. Each has its own strength and trick, and the Watchtower shows which are coming (except Ambushers, who come unseen). Looters steal from storage, Snipers shoot over the wall, Arsonists burn the Static Defence, and so on.
 - You can attack a hostile survivor instead of trying to scare them off. The fight starts at once, and everyone in the group takes 1 stress and 1 trauma.
 
 ### Changed
 
+- Raids start 25% stronger than before.
 - Item weights were reviewed against real life. Handguns are lighter too: the Compact Pistol and Flare Gun (0.5 kg), Service Pistol (0.7 kg), Pistol (0.8 kg), Revolver (0.9 kg), Magnum Revolver (1.3 kg) and 1st Amendment (2 kg). The Crowbar (now 1.5 kg) and Tire Iron (0.9 kg) are lighter. The Watermelon (5 kg), Bag of Oranges (1.5 kg) and Potatoes (1 kg) are heavier, and the Military Ration is lighter (0.5 kg).
 - Resting no longer eases stress by itself, or when stamina goes over its limit. A resting survivor at the base still eases 1 stress with a level 2 Sleeping Area and 1 with a Latrine & Showers. Resting still restores stamina. Homebody and Restless now change how much stamina a rest at the base restores, by 5.
 - The Garden grows much less: level 1 now feeds about 2 survivors, level 2 about 5 and level 3 about 8, instead of a vegetable a turn for every level.

@@ -70,8 +70,12 @@ export const EVENT_RULES = {
     minGapDays: 3,
     /** Chance of a raid on any given day (unless it's too close to another event). */
     dailyChance: 0.19,
-    /** Taken off the base's fortification (Static Defence, then defenders) when it arrives (in the first week of raids). */
-    strength: { min: 10, max: 50 },
+    /**
+     * The baseline strength (the old 10–50 at 125%; 12.5 and 62.5 rounded up) taken off the
+     * base's fortification (Static Defence, then defenders) when it arrives in the first week of raids.
+     * The raiders' type (src/content/raiders.ts) scales it.
+     */
+    strength: { min: 13, max: 63 },
     /** Both ends of the strength grow by this much for every full week since raids started (`startDay`). */
     growthPerWeek: 25,
     /** From the end of this week of the run, raids grow by `lateGrowthPerWeek` more each full week (on top of `growthPerWeek`). */

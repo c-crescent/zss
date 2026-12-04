@@ -5,6 +5,7 @@ import {
   HORDE_TRAIT_RULES,
   ITEM_CATEGORY_IDS,
   ITEMS,
+  RAIDER_TYPES,
   type FacilityId,
   type ItemCategoryId,
 } from '@/content';
@@ -19,7 +20,7 @@ import {
 } from '../humans';
 import { staticDefenceMax } from '../base';
 import { removeDead, turnsSurvived } from '../deaths';
-import { fightScore, hasTrait, traitNames, type Foe } from '../encounters';
+import { fightScore, hasTrait, isNight, traitNames, type Foe } from '../encounters';
 import { itemFindWeight } from '../findWeight';
 import { rollBite } from '../infection';
 import { humansAtBase } from '../transfer';
@@ -67,13 +68,21 @@ export function upcomingEvents(
   if (!canSeeEventsComing(state)) return [];
   const now = state.turnsElapsed;
   return eventsBetween(state.seed, now + 1, now + watchtowerRange(state)).filter(
-    (e) => !e.traits?.includes('lurkers'), // they come with no warning
+    (e) => !isUnseen(e), // they come with no warning
   );
 }
 
 /** How many turns ahead the watchtower sees now (EVENT_RULES.warning.turnsAhead; half in rain). */
 export function watchtowerRange(state: Pick<GameState, 'weather' | 'turnsElapsed'>): number {
   return warningTurns(state, EVENT_RULES.warning.turnsAhead);
+}
+
+/** An event the Watchtower never sees coming: lurking zombies, or ambushing raiders. */
+export function isUnseen(event: ScheduledEvent): boolean {
+  if (event.traits?.includes('lurkers')) return true;
+  return event.raiders
+    ? (RAIDER_TYPES[event.raiders] as { unseen?: boolean }).unseen === true
+    : false;
 }
 
 /** What only a skilled barterer draws out of a caravan: a Serum, and the best weapons. */
@@ -161,7 +170,7 @@ export function runEvents(draft: GameState): void {
     const horizon = now + watchtowerRange(draft);
     const from = Math.max(now, draft.warnedUntilTurn) + 1;
     for (const event of eventsBetween(draft.seed, from, horizon)) {
-      if (event.traits?.includes('lurkers')) continue; // unseen
+      if (isUnseen(event)) continue; // unseen
       const { name } = EVENT_KINDS[event.kind];
       const hours = (event.turn - now) * HOURS_PER_TURN;
       log(
@@ -195,6 +204,7 @@ function attack(draft: GameState, event: ScheduledEvent): void {
     weather: draft.weather.current?.kind ?? null,
     base: true,
   };
+  const raiders = event.raiders ? RAIDER_TYPES[event.raiders] : null;
   const strength = attackStrength(event, foe);
   const who = `${event.kind === 'horde' ? 'A horde' : 'Raiders'}${describeAttack(event)}`;
   const log = (message: string, tone: 'warn' | 'danger') =>
@@ -206,8 +216,12 @@ function attack(draft: GameState, event: ScheduledEvent): void {
     return;
   }
   // The wall: brutes tear it down faster, swarmers climb over part of it.
-  const wallLoss = hasTrait(foe, 'brutes') ? HORDE_TRAIT_RULES.brutes.baseWallLoss : 1;
-  const wallShare = hasTrait(foe, 'swarmers') ? HORDE_TRAIT_RULES.swarmers.baseWallShare : 1;
+  const wallLoss =
+    (hasTrait(foe, 'brutes') ? HORDE_TRAIT_RULES.brutes.baseWallLoss : 1) *
+    (raiders && 'wallLoss' in raiders ? raiders.wallLoss : 1);
+  const wallShare =
+    (hasTrait(foe, 'swarmers') ? HORDE_TRAIT_RULES.swarmers.baseWallShare : 1) *
+    (raiders && 'wallShare' in raiders ? raiders.wallShare : 1);
   const own = Math.min(
     Math.floor(draft.base.staticDefence / wallLoss),
     Math.floor(strength * wallShare),
@@ -221,8 +235,17 @@ function attack(draft: GameState, event: ScheduledEvent): void {
     );
     return;
   }
+  // Some raiders unsettle the defenders (all the time, or at night).
+  const unsettled =
+    (raiders && 'fightMultiplier' in raiders ? raiders.fightMultiplier : 1) *
+    (raiders && 'nightFightMultiplier' in raiders && isNight(draft.turnsElapsed)
+      ? raiders.nightFightMultiplier
+      : 1);
   const fought = Math.min(
-    defenders.reduce((sum, h) => sum + fightScore(h, draft.turnsElapsed, foe).result, 0),
+    Math.floor(
+      defenders.reduce((sum, h) => sum + fightScore(h, draft.turnsElapsed, foe).result, 0) *
+        unsettled,
+    ),
     strength - own,
   );
   let left = strength - own - fought;
@@ -239,7 +262,9 @@ function attack(draft: GameState, event: ScheduledEvent): void {
 
   // What gets past the fight scores lands on each defender: an armed one's
   // weapon takes it as wear, an unarmed one's own health takes it.
-  const wear = hasTrait(foe, 'brutes') ? HORDE_TRAIT_RULES.brutes.wearMultiplier : 1; // durability a point costs
+  const wear =
+    (hasTrait(foe, 'brutes') ? HORDE_TRAIT_RULES.brutes.wearMultiplier : 1) *
+    (raiders && 'wearMultiplier' in raiders ? raiders.wearMultiplier : 1); // durability a point costs
   const armed = defenders.filter((h) => equippedWeapon(h));
   const unarmed = defenders.filter((h) => !equippedWeapon(h));
   const takers = [
@@ -299,6 +324,7 @@ function attack(draft: GameState, event: ScheduledEvent): void {
         ` Static Defence ${draft.base.staticDefence}/${staticDefenceMax(draft)} left.`,
       'warn',
     );
+    if (raiders) aftermath(draft, event, defenders, log);
     removeDead(draft); // anyone unarmed who was already at 1 health, or overcome by trauma
     return;
   }
@@ -308,6 +334,50 @@ function attack(draft: GameState, event: ScheduledEvent): void {
     event,
     `${who} attacked the base (strength ${strength}) and broke through. The base has fallen.`,
   );
+}
+
+/**
+ * What raiders do when the base holds: the shaken defenders gain trauma, and
+ * thieves carry off whole stacks from base storage.
+ */
+function aftermath(
+  draft: GameState,
+  event: ScheduledEvent,
+  defenders: readonly (typeof draft.humans)[number][],
+  log: (message: string, tone: 'warn' | 'danger') => void,
+): void {
+  const raiders = event.raiders ? RAIDER_TYPES[event.raiders] : null;
+  if (!raiders) return;
+  if ('trauma' in raiders) {
+    for (const h of defenders) {
+      h.stats.trauma = Math.min(maxTrauma(h), h.stats.trauma + raiders.trauma);
+    }
+    log(
+      `The ${raiders.name.toLowerCase()} left the defenders shaken (+${raiders.trauma} trauma).`,
+      'warn',
+    );
+  }
+  if ('steals' in raiders) {
+    const rng = createRng(
+      deriveSeed(draft.seed, `${STREAMS.raiders}/loot/turn${draft.turnsElapsed}`),
+    );
+    const taken: string[] = [];
+    for (const [category, count] of Object.entries(raiders.steals)) {
+      const stacks = draft.baseInventory.filter((s) => ITEMS[s.item].category === category);
+      for (let i = 0; i < count && stacks.length > 0; i++) {
+        const stack = rng.pick(stacks);
+        stacks.splice(stacks.indexOf(stack), 1);
+        draft.baseInventory = draft.baseInventory.filter((s) => s !== stack);
+        taken.push(`${stack.quantity} ${ITEMS[stack.item].name}`);
+      }
+    }
+    log(
+      taken.length > 0
+        ? `The ${raiders.name.toLowerCase()} made off with ${taken.join(', ')} from storage.`
+        : `The ${raiders.name.toLowerCase()} found nothing in storage to take.`,
+      'warn',
+    );
+  }
 }
 
 /**
@@ -333,6 +403,7 @@ function attackStrength(event: ScheduledEvent, foe: Foe): number {
 /** " (runners and armoured, wave 2 of 3)" for an attack's log line, or nothing for a plain one. */
 export function describeAttack(event: ScheduledEvent): string {
   const parts = [
+    ...(event.raiders ? [RAIDER_TYPES[event.raiders].name.toLowerCase()] : []),
     ...(event.traits?.length ? [traitNames(event.traits)] : []),
     ...(event.wave ? [`wave ${event.wave.number} of ${event.wave.of}`] : []),
   ];

@@ -4,6 +4,7 @@ import { upcomingEvents } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
 import { duration } from '../../format';
 import { HordeTraitChips } from '../locations/HordeTraitChips';
+import { RaiderChip } from './RaiderChip';
 import { TradePanel } from './TradePanel';
 
 /**
@@ -47,7 +48,7 @@ export function BaseEvents() {
               {EVENT_KINDS[e.kind].icon} {EVENT_KINDS[e.kind].name} in{' '}
               {duration(e.turn - game.turnsElapsed)}
               {e.wave ? ` · wave ${e.wave.number} of ${e.wave.of}` : ''}{' '}
-              <HordeTraitChips traits={e.traits} where="base" />{' '}
+              <HordeTraitChips traits={e.traits} where="base" /> <RaiderChip type={e.raiders} />{' '}
               <span className="text-faint">(seen from the watchtower)</span>
             </li>
           ))}

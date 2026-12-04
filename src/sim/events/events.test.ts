@@ -1,4 +1,4 @@
-import { EVENT_RULES, ITEMS, type ItemId } from '@/content';
+import { EVENT_RULES, ITEMS, RAIDER_TYPES, type ItemId, type RaiderTypeId } from '@/content';
 import { fightScore } from '../encounters';
 import { addItem, countItem, weaponTier } from '../humans';
 import { humansAtBase } from '../transfer';
@@ -91,9 +91,11 @@ describe('event schedule', () => {
         expect(e.turn).toBeGreaterThan(0);
         if (e.kind === 'caravan') continue;
         if (e.wave) continue; // a siege's waves split a stronger total
-        const { min, max } = attackStrengthRange(e.kind, e.turn);
-        expect(e.strength).toBeGreaterThanOrEqual(min);
-        expect(e.strength).toBeLessThanOrEqual(max);
+        const range = attackStrengthRange(e.kind, e.turn);
+        // A raid's strength is the baseline times its raiders' multiplier.
+        const k = e.raiders ? RAIDER_TYPES[e.raiders].strength : 1;
+        expect(e.strength).toBeGreaterThanOrEqual(Math.round(range.min * k));
+        expect(e.strength).toBeLessThanOrEqual(Math.round(range.max * k));
       }
     }
   });
@@ -338,11 +340,89 @@ describe('horde attacks and raids', () => {
   });
 
   it('raiders are held off like a horde when someone is home', () => {
-    const r = first('ATTACK', 'raid');
-    const before = onlyHome(justBefore('ATTACK', r.turn, 100_000), ['h1']);
+    const r = raidOf('bandits');
+    const before = onlyHome(justBefore(r.seed, r.turn, 100_000), ['h1']);
     const game = resolveTurn(before);
     expect(game.humans).toHaveLength(before.humans.length);
     expect(game.base.staticDefence).toBe(100_000 - (r.strength ?? 0));
+  });
+});
+
+/** The first raid of this type in any of a few seeds' years. */
+function raidOf(type: RaiderTypeId): ScheduledEvent & { seed: string } {
+  for (let i = 0; i < 200; i++) {
+    const seed = `RAIDERS-${i}`;
+    const e = year(seed).find((x) => x.kind === 'raid' && x.raiders === type);
+    if (e) return { ...e, seed };
+  }
+  throw new Error(`no ${type} raid`);
+}
+
+describe('raider types', () => {
+  const home = (type: RaiderTypeId, staticDefence = 100_000) => {
+    const r = raidOf(type);
+    const game = justBefore(r.seed, r.turn, staticDefence);
+    return { r, before: { ...game, humans: game.humans.filter((x) => x.id === 'h1') } };
+  };
+
+  it('every type turns up, and each raid has one', () => {
+    const seen = new Set<string>();
+    for (const seed of SEEDS) {
+      for (const e of year(seed).filter((x) => x.kind === 'raid')) {
+        expect(e.raiders).toBeDefined();
+        seen.add(e.raiders ?? '');
+      }
+    }
+    for (const id of Object.keys(RAIDER_TYPES)) expect(seen.has(id)).toBe(true);
+  });
+
+  it('arsonists burn through twice the Static Defence', () => {
+    const { r, before } = home('arsonists');
+    const game = resolveTurn(before);
+    expect(game.base.staticDefence).toBe(100_000 - 2 * (r.strength ?? 0));
+  });
+
+  it('snipers fire over the wall: only 60% of the attack is taken by it, and the defender is shaken', () => {
+    const { r, before } = home('snipers');
+    const trauma = before.humans[0]?.stats.trauma ?? 0;
+    const game = resolveTurn(before);
+    expect(game.base.staticDefence).toBe(100_000 - Math.floor((r.strength ?? 0) * 0.6));
+    expect(game.humans.find((x) => x.id === 'h1')?.stats.trauma).toBe(trauma + 1);
+  });
+
+  it('looters carry off a weapon, a stack of medicine and two stacks of food if the base holds', () => {
+    const { before } = home('looters');
+    const stocked = {
+      ...before,
+      baseInventory: [
+        ...addItem([], 'crowbar', 1, 0),
+        ...addItem([], 'machete', 1, 0),
+        { item: 'bandages' as const, quantity: 6 },
+        { item: 'painkillers' as const, quantity: 4 },
+        { item: 'cannedBeans' as const, quantity: 10 },
+        { item: 'bread' as const, quantity: 3 },
+        { item: 'wood' as const, quantity: 5 },
+      ],
+    };
+    const game = resolveTurn(stocked);
+    const count = (g: GameState, category: string) =>
+      g.baseInventory.filter((s) => ITEMS[s.item].category === category).length;
+    expect(count(game, 'weapon')).toBe(count(stocked, 'weapon') - 1);
+    expect(count(game, 'medicine')).toBe(count(stocked, 'medicine') - 1);
+    expect(count(game, 'food')).toBe(count(stocked, 'food') - 2);
+    expect(count(game, 'material')).toBe(count(stocked, 'material'));
+    expect(game.log.some((e) => /made off with/.test(e.message))).toBe(true);
+  });
+
+  it('ambushers are never shown by the watchtower', () => {
+    const r = raidOf('ambushers');
+    const game = justBefore(r.seed, r.turn - 3, 10_000);
+    const watching = { ...game, base: { ...game.base, facilities: ['watchtower' as const] } };
+    expect(upcomingEvents(watching).some((e) => e.turn === r.turn)).toBe(false);
+    const other = raidOf('bandits');
+    const g2 = justBefore(other.seed, other.turn - 3, 10_000);
+    const w2 = { ...g2, base: { ...g2.base, facilities: ['watchtower' as const] } };
+    expect(upcomingEvents(w2).some((e) => e.turn === other.turn)).toBe(true);
   });
 });
 

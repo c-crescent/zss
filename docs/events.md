@@ -66,7 +66,21 @@ changes.
   heat); **Lurkers** are never shown by the Watchtower (no list entry, no warning); and **Siege**
   (base only) splits the attack into 2 or 3 waves on consecutive turns (`ScheduledEvent.wave`) that
   total 1.2× one attack, so the player can repair between waves; raids keep clear of the whole
-  siege (`nearHorde`). `SAVE_VERSION` 84.
+  siege (`nearHorde`).
+  **Raider types** (`RAIDER_TYPES`, `src/content/raiders.ts`): each raid
+  rolls one of 10 types by weight (stream `raiders/turn<n>`, so its turn and baseline
+  never move) and `ScheduledEvent.raiders` carries it; the Watchtower list shows a chip.
+  The baseline strength is 125% of the old 10–50 (`raid.strength` 13–63; growth is
+  unchanged) and the type multiplies it (`strength`): **Bandits** (18, ×1, plain),
+  **Looters** (15, ×0.6; if the base holds they carry off one weapon, one stack of
+  medicine and two stacks of food, whole and random, from storage), **Marauders** (11, ×1.3, weapons wear ×1.5), **Snipers** (9, 40% of the attack
+  skips the Static Defence, +1 trauma to defenders if the base holds), **Arsonists** (9,
+  the Static Defence loses ×2), **Ambushers** (9, ×0.8, unseen by the Watchtower),
+  **Night raiders** (9, defenders ×0.8 at night), **Fanatics** (6, ×1.3, +1 trauma),
+  **Mercenaries** (5, ×1.5, defenders ×0.9, weapon wear ×1.25) and **Bikers** (9, ×0.9,
+  defenders ×0.85). Weighted, the types average about 0.99× the baseline, so raids are
+  about 24% stronger than before overall. Effects stack with nothing else (raids have no
+  horde traits). `SAVE_VERSION` 87.
   **Escalating difficulty** (`attackStrengthRange`, `schedule.ts`): both
   ends of a horde's strength range grow by `EVENT_RULES.horde.growthPerWeek`
   (100) for every full week since the run began; a raid's by
