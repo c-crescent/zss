@@ -308,8 +308,9 @@ crafter, level)`, `workshopLevel(state)`, `FACILITY_EFFECTS.workshop`; recipes i
   A vegetable restores 10 hunger and a survivor loses 4 a day, so the levels
   feed **2, 5 and 8 survivors** (they spoil in 7 days, so a surplus is
   wasted). Only the first harvest is logged. **Well:** the `drawWater` phase (after `growGarden`) adds a Water
-  Bottle (40 thirst; max level 2, one more per level) to base storage every turn from the turn it's finished
-  (not logged). The Garden's tooltip in the base panel shows the time to the
+  Bottle (40 thirst; max level 2, one more per level) to base storage three turns in four
+  (it runs dry one turn in every `FACILITY_EFFECTS.well.dryEvery`, 4: turns 3, 7, 11…) from the turn it's finished
+  (not logged), and one more every turn it rains or storms (see [weather.md](weather.md)). The Garden's tooltip in the base panel shows the time to the
   first harvest, then "Harvesting". **Clinic** (max level 2): medicine used
   at the base (by hand or on their own, `medicineEffect` in `needs.ts`)
   heals 25% more health (`FACILITY_EFFECTS.clinic`, rounded) and the best

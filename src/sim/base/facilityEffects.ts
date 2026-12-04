@@ -112,13 +112,18 @@ function gardenGrowsNow(state: Pick<GameState, 'weather' | 'turnsElapsed'>): boo
 
 /**
  * Turn phase: a finished Well adds FACILITY_EFFECTS.well.perTurn Water
- * Bottles to base storage every turn (not logged: it would flood the log),
- * unless storage has no room for them.
+ * Bottles per level to base storage three turns in four (it runs dry one turn
+ * in every FACILITY_EFFECTS.well.dryEvery), and one more every turn it rains or storms (not logged: it would
+ * flood the log), unless storage has no room for them.
  */
 export function drawWater(draft: GameState): void {
   if (!hasFacility(draft, 'well')) return;
   const { item } = FACILITY_EFFECTS.well;
-  const perTurn = FACILITY_EFFECTS.well.perTurn * facilityLevel(draft, 'well');
+  // The Well itself runs dry one turn in every `dryEvery`; rain and storms fill the barrel on top.
+  const perTurn =
+    draft.turnsElapsed % FACILITY_EFFECTS.well.dryEvery !== FACILITY_EFFECTS.well.dryEvery - 1
+      ? FACILITY_EFFECTS.well.perTurn * facilityLevel(draft, 'well')
+      : 0;
   // Rain and storms fill the Well's barrel: a chance of one extra bottle (own roll per turn,
   // made either way so a full store doesn't shift later rolls).
   const barrel = weatherBarrelChance(draft);

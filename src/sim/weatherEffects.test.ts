@@ -69,13 +69,10 @@ describe('rain: noise cover and the rain barrel', () => {
     expect(dry - wet).toBeCloseTo(WEATHER_RULES.rainAlertReduction, 5);
   });
 
-  it('gives a built Well a 25% chance a turn of one extra bottle', () => {
-    const turns = 800;
-    const dry = bottlesOver(null, turns);
-    expect(dry).toBe(turns); // one a turn
-    const extra = bottlesOver('rain', turns) - turns;
-    expect(extra / turns).toBeGreaterThan(0.18);
-    expect(extra / turns).toBeLessThan(0.32);
+  it('gives a built Well one extra bottle every turn, on top of its own', () => {
+    const turns = 100;
+    expect(bottlesOver(null, turns)).toBe(turns * 0.75); // three turns in four
+    expect(bottlesOver('rain', turns)).toBe(turns * 0.75 + turns);
   });
 
   it('gives nothing without a Well', () => {
@@ -259,11 +256,9 @@ describe('storm', () => {
     expect(produce(g, (d) => runGenerator(d)).base.generator.fuelTurns).toBe(50);
   });
 
-  it('gives a built Well a 50% chance a turn of one extra bottle', () => {
-    const turns = 800;
-    const extra = bottlesOver('storm', turns) - turns;
-    expect(extra / turns).toBeGreaterThan(0.42);
-    expect(extra / turns).toBeLessThan(0.58);
+  it('gives a built Well one extra bottle every turn, on top of its own', () => {
+    const turns = 100;
+    expect(bottlesOver('storm', turns)).toBe(turns * 0.75 + turns);
   });
 
   it('wears a driven vehicle 1 more a turn', () => {

@@ -184,8 +184,8 @@ export const FACILITY_UPGRADE_NEEDS: Partial<Record<FacilityId, FacilityId>> = {
  * src/sim/base/facilityEffects.ts).
  */
 export const FACILITY_EFFECTS = {
-  /** Adds `perTurn` × its level of `item` to base storage every turn once it's built. */
-  well: { item: 'waterBottle', perTurn: 1 },
+  /** Adds `perTurn` × its level of `item` to base storage each turn once it's built, except one turn in every `dryEvery` (4: three turns in four, 25% less). */
+  well: { item: 'waterBottle', perTurn: 1, dryEvery: 4 },
   /**
    * Medicine used at the base heals `healthMultiplier` times the health
    * (rounded), plus the best Medicine skill among survivors at the base
@@ -306,7 +306,7 @@ export const FACILITY_EFFECTS = {
     ],
   },
 } as const satisfies {
-  well: { item: ItemId; perTurn: number };
+  well: { item: ItemId; perTurn: number; dryEvery: number };
   clinic: { healthMultiplier: number; extraTraumaLevel: number; extraTrauma: number };
   staticDefence: {
     pointsPerLevel: number;

@@ -30,9 +30,9 @@ changes.
   turns instead of 6), for both the upcoming list and its warnings (see
   [events.md](events.md)). The radio tower is unaffected. Rain covers the noise:
   the alert chance is 5 points lower (`alertCover`, in `alertChance`). **Rain
-  barrel:** each turn it rains, a built Well has a 25% chance of one extra Water
-  Bottle (`drawWater`; own roll from `weather/barrel/turn<n>`, made even when
-  storage is full).
+  barrel:** each turn it rains, a built Well gets one extra Water
+  Bottle (`rainBarrelChance` 1, so always: `drawWater`, still rolled from
+  `weather/barrel/turn<n>` so the chance can be tuned; nothing is added when storage is full).
 - **Heat** 🔥 (1–6 turns; the `heatWave` kind, shown as just "Heat"): everyone loses `heatWaveExtraThirst` (2) more thirst a
   turn, 9 in all (`thirstExtra`, used by `applyNeeds`). Food spoils 50% faster
   (`spoilFood`: its spoil-by turn moves one turn earlier every other turn, for
@@ -51,7 +51,7 @@ changes.
   stamina under 20 loses 1 health. Only power stops the health loss; the Sleeping Area doesn't. Survivors away from the base only
   suffer the extra hunger.
 - **Storm** ⛈️ (1–3 turns): thunder covers every sound, so the alert chance is 10 points
-  lower. A built Well has a 50% chance each turn of one extra Water Bottle (same barrel
+  lower. A built Well gets one extra Water Bottle each turn (`stormBarrelChance` 1; same barrel
   roll as rain). The base loses power while it lasts (`hasElectricity` is false: no
   fuel burned, no refrigeration, no hot showers, and the radio tower gets no
   calls). Driven vehicles lose 1 more durability a turn (`wearVehicles`, `extraVehicleWear`).

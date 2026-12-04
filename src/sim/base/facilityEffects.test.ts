@@ -210,7 +210,7 @@ describe('Garden', () => {
 });
 
 describe('Well', () => {
-  it('adds a Water Bottle (40 thirst) to base storage every turn once built', () => {
+  it('adds a Water Bottle (40 thirst) to base storage three turns in four once built', () => {
     const start = (facilities: FacilityId[]): GameState => {
       const g = withFacilities(facilities);
       return {
@@ -225,17 +225,17 @@ describe('Well', () => {
     };
     let g = start(['well']);
     for (let t = 0; t < 6; t++) g = resolveTurn(g);
-    expect(countItem(g.baseInventory, 'waterBottle')).toBe(6);
+    expect(countItem(g.baseInventory, 'waterBottle')).toBe(5); // all but turn 3
     expect(ITEMS.waterBottle.restores).toEqual({ thirst: 40 });
     // Bottles never spoil, so each turn's draw joins the same stack.
     expect(g.baseInventory.filter((s) => s.item === 'waterBottle')).toEqual([
-      { item: 'waterBottle', quantity: 6 },
+      { item: 'waterBottle', quantity: 5 },
     ]);
 
     let two = start(['well']);
     two = { ...two, base: { ...two.base, levels: { well: 2 } } };
     for (let t = 0; t < 6; t++) two = resolveTurn(two);
-    expect(countItem(two.baseInventory, 'waterBottle')).toBe(12);
+    expect(countItem(two.baseInventory, 'waterBottle')).toBe(10);
 
     let none = start([]);
     for (let t = 0; t < 6; t++) none = resolveTurn(none);

@@ -10,6 +10,12 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 (What's new), so keep to headings, short paragraphs and "- " lists.
 -->
 
+## 0.7.3-beta - 2026-12-04
+
+### Changed
+
+- The Well now gives water three turns out of four, a quarter less than before. While it rains or storms it also collects an extra Water Bottle every turn, so bad weather keeps the base in water.
+
 ## 0.7.2-beta - 2026-12-04
 
 ### Added
@@ -21,7 +27,7 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 
 ### Changed
 
-- Rain covers noise, so a horde is less likely to be alerted, and a Well has a 25% chance each turn of collecting an extra Water Bottle.
+- Rain covers noise, so a horde is less likely to be alerted, and a Well collects an extra Water Bottle.
 - Heat makes food spoil faster, halves what the Garden gives and makes rest restore less stamina.
 
 ## 0.7.1-beta - 2026-12-04

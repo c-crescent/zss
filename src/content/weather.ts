@@ -27,7 +27,7 @@ export const WEATHER = {
     name: 'Rain',
     emoji: '🌧️',
     description:
-      'Travelling costs 1 more stamina a turn, and the watchtower sees only half as far ahead. The noise is covered, so sneaking is easier, and a Well may collect a bonus Water Bottle.',
+      'Travelling costs 1 more stamina a turn, and the watchtower sees only half as far ahead. The noise is covered, so sneaking is easier, and a Well collects a bonus Water Bottle every turn.',
     weight: 3,
     turns: { min: 1, max: 6 },
   },
@@ -51,7 +51,7 @@ export const WEATHER = {
     name: 'Storm',
     emoji: '⛈️',
     description:
-      'Thunder covers every sound, so sneaking is much easier, and a Well may collect a Water Bottle. But the base loses power, the radio tower gets no calls, vehicles wear faster, and lightning may strike anyone away from the base.',
+      'Thunder covers every sound, so sneaking is much easier, and a Well collects a bonus Water Bottle every turn. But the base loses power, the radio tower gets no calls, vehicles wear faster, and lightning may strike anyone away from the base.',
     weight: 1,
     turns: { min: 1, max: 3 },
   },
@@ -81,8 +81,8 @@ export const WEATHER_RULES = {
   rainWatchtowerFactor: 0.5,
   /** Rain: points off the chance of alerting a horde. */
   rainAlertReduction: 5,
-  /** Rain: chance each turn that a built Well collects one extra Water Bottle. */
-  rainBarrelChance: 0.25,
+  /** Rain: chance each turn that a built Well collects one extra Water Bottle (1 = always). */
+  rainBarrelChance: 1,
 
   /** Heat wave: extra thirst lost by everyone each turn. */
   heatWaveExtraThirst: 2,
@@ -113,7 +113,7 @@ export const WEATHER_RULES = {
   /** Storm: points off the chance of alerting a horde. */
   stormAlertReduction: 10,
   /** Storm: chance each turn that a built Well collects one extra Water Bottle. */
-  stormBarrelChance: 0.5,
+  stormBarrelChance: 1,
   /** Storm: extra durability each driven vehicle loses a turn. */
   stormExtraVehicleWear: 1,
   /** Storm: chance each turn that lightning strikes a survivor away from the base. */
