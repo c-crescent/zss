@@ -14,6 +14,7 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 
 ### Changed
 
+- Survivors you meet at locations and at the radio now come with levels, more of them as the weeks go by (level 1 to 2 in week 1, 1 to 3 in week 2, 2 to 3 in week 3, and so on), with their skill points already spent.
 - Locations hold more loot the more dangerous they are: a location with no zombies holds far less than one overrun by a horde. Across the map the average is about the same.
 - Gas Cans turn up about twice as often in locations. Other supplies and skill items turn up at about the same rate as before.
 - Survivors you have ordered to rest are now marked with an asterisk in every survivor picker and listed after the free ones, like survivors who are busy. Picking one cancels their rest.

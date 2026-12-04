@@ -7,6 +7,7 @@ import {
   LAST_NAMES,
   OCCUPATION_IDS,
   OCCUPATIONS,
+  PROGRESSION_RULES,
   RELATIONSHIP_RULES,
   type AttributeId,
   FINDABLE_ITEM_IDS,
@@ -20,12 +21,19 @@ import {
 } from '@/content';
 import { createRng, type Rng } from '../rng';
 import { deriveSeed, STREAMS } from '../seed';
-import { MAX_TRAINED_RANKS, maxHealth, maxHunger, maxStamina, maxThirst } from './formulas';
+import {
+  MAX_TRAINED_RANKS,
+  maxHealth,
+  maxHunger,
+  maxStamina,
+  maxThirst,
+  randomSurvivorLevels,
+} from './formulas';
 import type { Human, HumanId, InventoryStack } from './human';
 import { addItem } from './inventory';
 import { ensureEquipped, WEAPON_TYPE_ORDER, weaponFindWeight } from './weapons';
 import { skillValue } from './formulas';
-import { rollTraits, startingBond, withTraitAttributes } from './traits';
+import { rollTraits, startingBond, traitMod, withTraitAttributes } from './traits';
 
 /**
  * The candidates offered when starting a run: `recruitment.rounds` rounds of
@@ -98,6 +106,12 @@ export function generateHuman(
   rng: Rng,
   takenNames = new Set<string>(),
   turn = 0,
+  /**
+   * Set for a random survivor met in this week (1-based): they get a level in
+   * that week's range (randomSurvivorLevels) and its skill points, spent at
+   * random. Left out for the starting group, who begin at level 1.
+   */
+  week?: number,
 ): Human {
   // Personal info
   const gender = rng.pickWeighted(GENDER_IDS, (g) => GENDERS[g].weight);
@@ -120,7 +134,7 @@ export function generateHuman(
   // Skills: no training to begin with, then each number in the starting
   // spread goes to a different random skill. (Skill values also include the
   // linked attribute; see skillValue() in formulas.ts.)
-  const trainedSkills = spreadPoints(rng, SKILL_IDS, HUMAN_RULES.skills.startingSpread);
+  let trainedSkills = spreadPoints(rng, SKILL_IDS, HUMAN_RULES.skills.startingSpread);
 
   // Traits come from their own stream, derived from where `rng` starts (so
   // they don't take a single draw from it: names, attributes, skills and the
@@ -129,6 +143,18 @@ export function generateHuman(
   // here, before the starting stats.
   const traits = rollTraits(createRng((rng.state() ^ TRAITS_SALT) >>> 0));
   const traited = withTraitAttributes(attributes, traits);
+
+  // A random survivor's level, drawn after the traits (their own stream) and
+  // before the kit, so the weapon fits the skills they ended up with.
+  let level: number = HUMAN_RULES.startingLevel;
+  if (week !== undefined) {
+    const range = randomSurvivorLevels(week);
+    level = rng.int(range.min, range.max);
+    // As if they had levelled up normally: each level gives the usual points (plus a trait's bonus, see gainExperience).
+    const perLevel = PROGRESSION_RULES.skillPointsPerLevel + traitMod({ traits }, 'skillPoints');
+    const points = (level - HUMAN_RULES.startingLevel) * Math.max(0, perLevel);
+    trainedSkills = spendRandomly(rng, { attributes: traited, trainedSkills, traits }, points);
+  }
   const body = { attributes: traited, trainedSkills, traits };
 
   // Inventory: a starting kit, drawn last so that changing items doesn't
@@ -142,7 +168,7 @@ export function generateHuman(
     attributes: traited,
     stats: {
       health: maxHealth(body),
-      level: HUMAN_RULES.startingLevel,
+      level,
       experience: 0,
       skillPoints: 0,
       stamina: maxStamina(body),
@@ -223,6 +249,30 @@ function startingKit(
     kit = addItem(kit, rng.pick(items), 1, turn);
   }
   return ensureEquipped(kit);
+}
+
+/**
+ * Puts `points` skill points into random skills, one at a time, skipping a
+ * skill that can't take more (trained ranks or skill value at their cap).
+ * Returns the new trained points; draws once per point placed.
+ */
+function spendRandomly(
+  rng: Rng,
+  body: Pick<Human, 'attributes' | 'trainedSkills' | 'traits'>,
+  points: number,
+): Human['trainedSkills'] {
+  const trained = { ...body.trainedSkills };
+  for (let n = 0; n < points; n++) {
+    const open = SKILL_IDS.filter(
+      (id) =>
+        trained[id] < MAX_TRAINED_RANKS &&
+        skillValue({ ...body, trainedSkills: trained }, id) < HUMAN_RULES.skills.max,
+    );
+    if (open.length === 0) break;
+    const skill = rng.pick(open);
+    trained[skill] += 1;
+  }
+  return trained;
 }
 
 /**

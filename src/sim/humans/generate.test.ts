@@ -18,10 +18,12 @@ import {
   maxHunger,
   maxStamina,
   maxThirst,
+  randomSurvivorLevels,
   skillValue,
 } from './formulas';
 import {
   fullName,
+  generateHuman,
   generateSurvivors,
   recruitCandidates,
   rollAttributes,
@@ -368,5 +370,50 @@ describe('recruitment', () => {
       .filter((h) => h !== undefined);
     expect(newGame('RECRUIT', picks)).toEqual(newGame('RECRUIT', picks));
     expect(newGame('RECRUIT', picks).humans.map(fullName)).toEqual(picks.map(fullName));
+  });
+});
+
+describe('random survivors by week', () => {
+  it('has level ranges that grow the top, then the bottom: 1–2, 1–3, 2–3, 2–4, 3–4', () => {
+    const ranges = [1, 2, 3, 4, 5, 6].map((w) => randomSurvivorLevels(w));
+    expect(ranges).toEqual([
+      { min: 1, max: 2 },
+      { min: 1, max: 3 },
+      { min: 2, max: 3 },
+      { min: 2, max: 4 },
+      { min: 3, max: 4 },
+      { min: 3, max: 5 },
+    ]);
+  });
+
+  it('rolls a level in the week’s range, with its skill points already spent', () => {
+    for (const week of [1, 2, 3, 6]) {
+      const range = randomSurvivorLevels(week);
+      const levels = new Set<number>();
+      for (let seed = 1; seed <= 80; seed++) {
+        const h = generateHuman('npc', createRng(seed), new Set(), 0, week);
+        const base = generateHuman('npc', createRng(seed));
+        levels.add(h.stats.level);
+        expect(h.stats.level).toBeGreaterThanOrEqual(range.min);
+        expect(h.stats.level).toBeLessThanOrEqual(range.max);
+        expect(h.stats.skillPoints).toBe(0);
+        expect(h.stats.experience).toBe(0);
+        const sum = (x: typeof h) => SKILL_IDS.reduce((n, id) => n + x.trainedSkills[id], 0);
+        const earned = (h.stats.level - 1) * (15 + traitMod(h, 'skillPoints'));
+        // Points go into skills with room; a few are lost only if every skill is full.
+        expect(sum(h) - sum(base)).toBe(earned);
+        expect(HumanSchema.safeParse(h).success).toBe(true);
+      }
+      // Both ends of the range turn up.
+      expect(levels.has(range.min)).toBe(true);
+      expect(levels.has(range.max)).toBe(true);
+    }
+  });
+
+  it('leaves the starting group at level 1 and is repeatable', () => {
+    expect(generateHuman('x', createRng(7)).stats.level).toBe(1);
+    expect(generateHuman('x', createRng(7), new Set(), 0, 4)).toEqual(
+      generateHuman('x', createRng(7), new Set(), 0, 4),
+    );
   });
 });

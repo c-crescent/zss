@@ -1,6 +1,7 @@
 import { FACILITIES, FACILITY_EFFECTS, RELATIONSHIP_RULES } from '@/content';
 import { attackAt } from '../events';
-import { addItem, fullName, traitMod, type Human } from '../humans';
+import { addItem, fullName, randomSurvivorLevels, traitMod, type Human } from '../humans';
+import { getClock } from '../time';
 import { newGame } from '../newGame';
 import { withoutTraits } from '../testing';
 import { createRng } from '../rng';
@@ -63,6 +64,9 @@ describe('radio tower', () => {
     const t = hitTurn('RADIO');
     const g = produce({ ...tower(2), turnsElapsed: t }, (d) => radioCall(d, false));
     expect(g.radioRecruit?.id).toBe(`radio-${t}`);
+    const range = randomSurvivorLevels(getClock(t).week);
+    expect(g.radioRecruit?.stats.level).toBeGreaterThanOrEqual(range.min);
+    expect(g.radioRecruit?.stats.level).toBeLessThanOrEqual(range.max);
     expect(g.log.at(-1)?.message).toMatch(/Answering your radio call/);
     expect(deserialize(serialize(g))).toEqual(g);
   });

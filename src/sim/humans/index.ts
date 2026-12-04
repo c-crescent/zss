@@ -4,6 +4,7 @@ export {
   isOverEncumbered,
   tooHeavyToTravel,
   experienceToNextLevel,
+  randomSurvivorLevels,
   MAX_TRAINED_RANKS,
   CAPPED_STATS,
   maxHealth,

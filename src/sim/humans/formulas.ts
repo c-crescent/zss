@@ -234,3 +234,14 @@ export function tooHeavyToTravel(
   if (!isOverEncumbered(human)) return null;
   return `${human.info.firstName} is carrying too much to travel (${carriedWeight(human)}/${encumbranceCapacity(human)} kg).`;
 }
+
+/**
+ * The levels a random survivor met in `week` (1-based) can have, inclusive:
+ * the range starts at PROGRESSION_RULES.randomSurvivorLevel in week 1 and
+ * grows one level a week, the top first, then the bottom (1–2, 1–3, 2–3, 2–4...).
+ */
+export function randomSurvivorLevels(week: number): { min: number; max: number } {
+  const start = PROGRESSION_RULES.randomSurvivorLevel;
+  const w = Math.max(1, Math.floor(week));
+  return { min: start.min + Math.floor((w - 1) / 2), max: start.max + Math.floor(w / 2) };
+}

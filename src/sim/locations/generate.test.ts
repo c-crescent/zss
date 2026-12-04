@@ -8,6 +8,7 @@ import {
   ZOMBIE_TIER_IDS,
   ZOMBIE_TIERS,
 } from '@/content';
+import { randomSurvivorLevels } from '../humans';
 import { distanceWeight, zombieWeight } from './difficulty';
 import { generateLocations, hasSignsOfSurvivors, itemCategories } from './generate';
 import { LocationSchema } from './schema';
@@ -325,5 +326,21 @@ describe('item totals per category', () => {
     expect(Math.max(...supermarkets.map((l) => total(l, 'food')))).toBeGreaterThan(10);
     for (const l of locs.filter((l) => l.type === 'policeStation'))
       expect(total(l, 'food')).toBe(0);
+  });
+});
+
+describe('survivors met at locations', () => {
+  it('have a level in their week’s range', () => {
+    for (const week of [1, 2, 3, 5]) {
+      const range = randomSurvivorLevels(week);
+      const npcs = SEEDS.flatMap((seed) => generateLocations(seed, week, LOCATION_RULES.count))
+        .map((l) => l.hidden.npc)
+        .filter((n) => n !== null);
+      expect(npcs.length).toBeGreaterThan(20);
+      for (const n of npcs) {
+        expect(n.human.stats.level).toBeGreaterThanOrEqual(range.min);
+        expect(n.human.stats.level).toBeLessThanOrEqual(range.max);
+      }
+    }
   });
 });

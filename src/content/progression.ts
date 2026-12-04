@@ -17,4 +17,13 @@ export const PROGRESSION_RULES = {
 
   /** Skill points awarded per level up, to spend on any skills. */
   skillPointsPerLevel: 15,
+
+  /**
+   * The levels a random survivor (another survivor at a location, a radio
+   * recruit) can have in week 1, inclusive. Each week after, the range grows
+   * by one level, the top then the bottom in turn: 1–2, 1–3, 2–3, 2–4, 3–4...
+   * (see randomSurvivorLevels in sim/humans/progression.ts). They arrive with
+   * the skill points those levels are worth, already spent at random.
+   */
+  randomSurvivorLevel: { min: 1, max: 2 },
 } as const;

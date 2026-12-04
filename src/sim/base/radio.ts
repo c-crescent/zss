@@ -14,6 +14,7 @@ import { createRng } from '../rng';
 import { deriveSeed, STREAMS } from '../seed';
 import type { GameState } from '../state';
 import { humansAtBase } from '../transfer';
+import { getClock } from '../time';
 import { facilityLevel } from './building';
 import { hasElectricity } from './generator';
 
@@ -62,7 +63,7 @@ export function radioCall(draft: GameState, underAttack: boolean): void {
   const voice = Math.max(0, ...humansAtBase(draft).map((h) => traitMod(h, 'radioChance')));
   if (!rng.chance(RULES.recruitChance + voice / 100)) return;
   const taken = new Set([...draft.humans.map(fullName), ...draft.fallen.map((f) => f.name)]);
-  const recruit = generateHuman(`radio-${turn}`, rng, taken, turn);
+  const recruit = generateHuman(`radio-${turn}`, rng, taken, turn, getClock(turn).week);
   draft.radioRecruit = recruit;
   addLog(draft, {
     turn,

@@ -29,6 +29,16 @@ yet). This file covers humans.
   store queues them in `survivorPanel` (`levelUp: true`) and the survivor
   panel opens for each in turn, with skill points at the top. Unspent
   points are kept and can be spent whenever the survivor's panel is opened.
+- **Random survivors' levels** (another survivor met at a location, a radio
+  recruit; `randomSurvivorLevels` in `formulas.ts`, week-1 range in
+  `PROGRESSION_RULES.randomSurvivorLevel`): they roll a level from a range that
+  grows by one a week, the top first, then the bottom (week 1: 1–2, week 2: 1–3,
+  week 3: 2–3, week 4: 2–4, week 5: 3–4...), using the week the location appears
+  or the radio call comes. Each level above 1 gives the usual skill points
+  (15, plus a trait's bonus), spent at random on skills with room, before their
+  starting kit is picked so their weapon fits (`generateHuman`'s `week`
+  argument; the starting group and the starting-package survivors stay level 1).
+  They arrive with no unspent points and no experience.
 - **Attributes** (1–20): Strength, Speed, Intelligence, Perception,
   Mental, each with exactly 3 skills (a content test checks), and Luck,
   with none. 15 skills in all (`src/content/humans/skills.ts`). Intelligence's
