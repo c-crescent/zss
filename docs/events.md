@@ -45,7 +45,11 @@ changes.
   over. **Nobody home** (nobody at the base): a raid takes the base outright
   (it falls, whatever the Static Defence: "Raiders found the base undefended
   and took it."), while a horde only wears down the Static Defence and moves
-  on, harming nobody ("A horde hit the empty base…"). The player only learns of an event when it
+  on, harming nobody ("A horde hit the empty base…"). Every attack writes its
+  own numbers into `GameState.baseAttacks` (`BaseAttack`: the strength that
+  arrived, the Static Defence and the defenders' total fight score when it
+  did, and whether it felled the base; cleared each turn) — the balance
+  harness measures with it ([balance.md](balance.md)). The player only learns of an event when it
   arrives, unless a Watchtower is built: then `upcomingEvents()` lists the
   next 6 turns (`watchtowerRange`; 3 in rain, see [weather.md](weather.md))
   on the Base card and panel, and each event is logged once as soon as it

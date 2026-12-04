@@ -4,6 +4,7 @@ export {
   runEvents,
   upcomingEvents,
   watchtowerRange,
+  type BaseAttack,
   type Caravan,
 } from './run';
 export { attackAt, attackStrengthRange, eventsBetween, type ScheduledEvent } from './schedule';

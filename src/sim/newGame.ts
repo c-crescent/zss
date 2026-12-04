@@ -59,6 +59,7 @@ export function newGame(
     journal: [],
     fallen: [],
     caravan: null,
+    baseAttacks: [],
     radioRecruit: null,
     thumbnails: [],
     weather: noWeather(),

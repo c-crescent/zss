@@ -28,6 +28,30 @@ describe('playRun', () => {
       expect(r.weeks.length).toBe(Math.floor(r.turns / (7 * TURNS_PER_DAY)));
     }
   });
+
+  it('records every attack on the base, with its strength and the defence that met it', () => {
+    // Hordes start on day 8, so a 25-day run has attacks unless it ends first.
+    for (const seed of ['HARNESS-1', 'HARNESS-2', 'HARNESS-3', 'HARNESS-4']) {
+      const r = run(seed);
+      for (const a of r.attacks) {
+        expect(a.turn).toBeGreaterThan(0);
+        expect(a.turn).toBeLessThanOrEqual(r.turns);
+        expect(['horde', 'raid']).toContain(a.kind);
+        expect(a.strength).toBeGreaterThan(0);
+        expect(a.wall).toBeGreaterThanOrEqual(0);
+        expect(a.fight).toBeGreaterThanOrEqual(0);
+        expect(a.defenders).toBeGreaterThanOrEqual(0);
+      }
+      const fell = r.attacks.filter((a) => a.fell);
+      const fellCause = r.cause?.endsWith('when the base fell') ?? false;
+      if (fellCause) {
+        expect(fell).toHaveLength(1);
+        expect(r.attacks.at(-1)?.fell).toBe(true);
+      } else {
+        expect(fell).toEqual([]);
+      }
+    }
+  });
 });
 
 describe('balancedBot', () => {
@@ -82,6 +106,7 @@ describe('summarize', () => {
     cause,
     causes: cause ? [cause] : [],
     weeks: [{ survivors: lost ? 0 : 3, staticDefence: 0, staticDefenceMax: 0, facilities: 0 }],
+    attacks: [],
   });
   const results = [
     result(10, true, 'Starved'),
@@ -111,6 +136,70 @@ describe('summarize', () => {
     expect(s.survivedPercent).toBe(25);
     expect(s.causes[0]).toEqual({ cause: 'Starved', percent: 50 });
     expect(s.medianDay).toBe(30);
+  });
+
+  it('splits the base falls by attacker, and never for a standing base', () => {
+    const hordeFell = summarize([
+      {
+        ...result(30, true, 'Consumed when the base fell'),
+        attacks: [
+          { turn: 116, kind: 'horde', strength: 200, wall: 0, fight: 0, defenders: 2, fell: true },
+        ],
+      },
+      result(40, false, null),
+    ]);
+    expect(hordeFell.baseFalls).toEqual({ horde: 50, raid: 0, undefended: 0, never: 50 });
+
+    const raidFell = summarize([
+      {
+        ...result(30, true, 'Killed when the base fell'),
+        attacks: [
+          { turn: 116, kind: 'raid', strength: 90, wall: 0, fight: 0, defenders: 0, fell: true },
+        ],
+      },
+      result(40, false, null),
+    ]);
+    expect(raidFell.baseFalls).toEqual({ horde: 0, raid: 50, undefended: 50, never: 50 });
+  });
+
+  it('averages each week’s attack strength against the capacity that met it', () => {
+    const s = summarize([
+      {
+        ...result(40, true, 'Consumed when the base fell'),
+        attacks: [
+          {
+            turn: 30,
+            kind: 'horde',
+            strength: 100,
+            wall: 20,
+            fight: 30,
+            defenders: 2,
+            fell: false,
+          },
+          { turn: 40, kind: 'horde', strength: 140, wall: 10, fight: 20, defenders: 2, fell: true },
+        ],
+      },
+      {
+        ...result(40, false, null),
+        attacks: [
+          {
+            turn: 30,
+            kind: 'horde',
+            strength: 120,
+            wall: 30,
+            fight: 50,
+            defenders: 3,
+            fell: false,
+          },
+        ],
+      },
+    ]);
+    // Turn 30 is week 2 (28 turns a week), turn 40 week 2 as well.
+    expect(s.defenceByWeek).toEqual([
+      { week: 2, attacks: 3, avgStrength: 120, avgCapacity: (50 + 30 + 80) / 3 },
+    ]);
+    expect(formatSummary(s)).toContain('Week  Attacks  Strength  Capacity');
+    expect(formatSummary(s)).toContain('Base fell to: horde 50.0%, raid 0.0%');
   });
 
   it('formats a readable report', () => {

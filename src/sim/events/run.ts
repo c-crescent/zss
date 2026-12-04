@@ -56,6 +56,23 @@ export interface Caravan {
   stock: InventoryStack[];
 }
 
+/**
+ * An attack on the base this turn, with the numbers the attack itself used
+ * (see attack()): the strength that arrived (its horde's traits and the
+ * weather included), the Static Defence and the defenders' total fight score
+ * when it arrived (before a raid's unsettling, and before the wall took its
+ * loss), and whether it felled the base. Cleared and refilled each turn by
+ * runEvents; the balance harness measures with it (docs/balance.md).
+ */
+export interface BaseAttack {
+  kind: 'horde' | 'raid';
+  strength: number;
+  wall: number;
+  fight: number;
+  defenders: number;
+  fell: boolean;
+}
+
 /** True once the base has a finished Watchtower (or whatever EVENT_RULES names). */
 export function canSeeEventsComing(state: Pick<GameState, 'base'>): boolean {
   return state.base.facilities.includes(EVENT_RULES.warning.facility as FacilityId);
@@ -139,6 +156,8 @@ export function caravanStock(seed: string, arrivedAtTurn: number, barter = 0): I
 
 export function runEvents(draft: GameState): void {
   const now = draft.turnsElapsed;
+  // This turn's attacks, for the harness to measure (the state holds only the latest turn's).
+  draft.baseAttacks = [];
   const log = (message: string, tone: 'info' | 'success' | 'warn' | 'danger') =>
     addLog(draft, { turn: now, tone, message });
 
@@ -206,12 +225,23 @@ function attack(draft: GameState, event: ScheduledEvent): void {
   };
   const raiders = event.raiders ? RAIDER_TYPES[event.raiders] : null;
   const strength = attackStrength(event, foe);
+  const record: BaseAttack = {
+    kind: event.kind === 'horde' ? 'horde' : 'raid',
+    strength,
+    wall: draft.base.staticDefence,
+    fight: 0,
+    defenders: 0,
+    fell: false,
+  };
   const who = `${event.kind === 'horde' ? 'A horde' : 'Raiders'}${describeAttack(event)}`;
   const log = (message: string, tone: 'warn' | 'danger') =>
     addLog(draft, { turn: draft.turnsElapsed, tone, message });
 
   const defenders = humansAtBase(draft);
+  record.defenders = defenders.length;
   if (defenders.length === 0 && event.kind === 'raid') {
+    record.fell = true;
+    draft.baseAttacks.push(record);
     baseFalls(draft, event, `${who} found the base undefended and took it. The base has fallen.`);
     return;
   }
@@ -228,6 +258,7 @@ function attack(draft: GameState, event: ScheduledEvent): void {
   );
   draft.base.staticDefence -= Math.min(draft.base.staticDefence, Math.ceil(own * wallLoss));
   if (defenders.length === 0) {
+    draft.baseAttacks.push(record);
     log(
       `${who} hit the empty base (strength ${strength}). The Static Defence took ${own}; finding nobody home, it moved on.` +
         ` Static Defence ${draft.base.staticDefence}/${staticDefenceMax(draft)} left.`,
@@ -241,13 +272,12 @@ function attack(draft: GameState, event: ScheduledEvent): void {
     (raiders && 'nightFightMultiplier' in raiders && isNight(draft.turnsElapsed)
       ? raiders.nightFightMultiplier
       : 1);
-  const fought = Math.min(
-    Math.floor(
-      defenders.reduce((sum, h) => sum + fightScore(h, draft.turnsElapsed, foe).result, 0) *
-        unsettled,
-    ),
-    strength - own,
+  const fight = defenders.reduce(
+    (sum, h) => sum + fightScore(h, draft.turnsElapsed, foe).result,
+    0,
   );
+  record.fight = fight;
+  const fought = Math.min(Math.floor(fight * unsettled), strength - own);
   let left = strength - own - fought;
   // Defenders fighting with a healing weapon (Red Rain) are restored for it.
   if (fought > 0) {
@@ -288,6 +318,7 @@ function attack(draft: GameState, event: ScheduledEvent): void {
   const healthBefore = new Map(unarmed.map((h) => [h.id, h.stats.health]));
   const capacity = takers.reduce((sum, t) => sum + t.left(), 0);
   if (left <= capacity) {
+    draft.baseAttacks.push(record);
     // Spread it evenly, one point at a time, over whatever can still take some.
     let weaponHits = 0;
     let wounds = 0;
@@ -329,6 +360,8 @@ function attack(draft: GameState, event: ScheduledEvent): void {
     return;
   }
 
+  record.fell = true;
+  draft.baseAttacks.push(record);
   baseFalls(
     draft,
     event,

@@ -113,6 +113,62 @@
     "survivorsByWeek": [
       3.296666666666667, 3.32, 3.12, 2.35, 1.37, 0.5633333333333334, 0.12333333333333334,
       0.016666666666666666
+    ],
+    "baseFalls": {
+      "horde": 68.66666666666667,
+      "raid": 5.666666666666667,
+      "undefended": 0,
+      "never": 25.666666666666668
+    },
+    "defenceByWeek": [
+      {
+        "week": 2,
+        "attacks": 166,
+        "avgStrength": 181.06024096385542,
+        "avgCapacity": 286.90361445783134
+      },
+      {
+        "week": 3,
+        "attacks": 330,
+        "avgStrength": 144.6030303030303,
+        "avgCapacity": 326.9787878787879
+      },
+      {
+        "week": 4,
+        "attacks": 278,
+        "avgStrength": 206.69064748201438,
+        "avgCapacity": 257.76978417266184
+      },
+      {
+        "week": 5,
+        "attacks": 204,
+        "avgStrength": 268.8578431372549,
+        "avgCapacity": 241.3578431372549
+      },
+      {
+        "week": 6,
+        "attacks": 109,
+        "avgStrength": 424.4403669724771,
+        "avgCapacity": 254.80733944954127
+      },
+      {
+        "week": 7,
+        "attacks": 66,
+        "avgStrength": 614.2878787878788,
+        "avgCapacity": 223.4090909090909
+      },
+      {
+        "week": 8,
+        "attacks": 7,
+        "avgStrength": 932.7142857142857,
+        "avgCapacity": 347.2857142857143
+      },
+      {
+        "week": 9,
+        "attacks": 4,
+        "avgStrength": 422.75,
+        "avgCapacity": 277.75
+      }
     ]
   }
 }

@@ -5,3 +5,4 @@ export { riskyBot } from './risky';
 export type { Bot, BotTurn } from './bot';
 export { CHECK_DAYS, TARGETS, formatSummary, summarize, type BatchSummary } from './report';
 export { DEFAULT_MAX_TURNS, playRun, type RunOptions, type RunResult } from './run';
+export type { AttackRecord } from './run';

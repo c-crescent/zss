@@ -55,7 +55,12 @@ and replace them after any balance change.
   `npm run balance -- --seeds 300 --prefix BASE [--bot balanced] [--max-days 70] [--json out.json]`.
   Seeds are `<prefix>-<n>`, so arguments replay the same runs; about 30 ms a
   run, so 300 runs take about 10 s on 8 threads. Unit tests in
-  `harness.test.ts` (fast, 25-day runs).
+  `harness.test.ts` (fast, 25-day runs). Every attack on the base is recorded
+  with its own numbers (`GameState.baseAttacks` → `RunResult.attacks`), so the
+  report splits the base falls by attacker (horde, raid, undefended) and
+  prints the **defence capacity curve**: per week, the average strength that
+  arrived against the average capacity (Static Defence + defenders' fight
+  score) that met it — the heart of the tuning (Step 3 below).
 - **Balanced bot:** `src/sim/harness/balanced.ts`. The reference the targets
   are measured on: a sensible, unambitious routine. Builds the Well first
   (thirst is the early killer: 7 a turn), then Static Defence, Sleeping Area,

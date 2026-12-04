@@ -4,7 +4,10 @@
       "Shell(npm:*)",
       "Shell(npx vitest run --project sim discipline bite.test treat.test)",
       "Shell(npx vitest run --project sim exile)",
-      "Shell(npx vitest run --project app ExileSurvivor)"
+      "Shell(npx vitest run --project app ExileSurvivor)",
+      "Shell(npx vitest run --project sim harness.test events.test save.test newGame.test)",
+      "Shell(npx vitest run --project sim harness.test)",
+      "Shell(npx vitest run --project sim discipline.test)"
     ],
     "deny": [],
     "defaultMode": "default"

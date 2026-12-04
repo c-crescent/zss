@@ -1,10 +1,14 @@
 import { newGame } from '../newGame';
 import { startingPackageOffer } from '../base';
+import type { BaseAttack } from '../events';
 import { isGameOver } from '../gameOver';
 import { resolveTurn } from '../turn';
 import { DAYS_PER_WEEK, TURNS_PER_DAY } from '../time';
 import { staticDefenceMax } from '../base';
 import type { Bot } from './bot';
+
+/** An attack the harness recorded: what arrived, and what met it. */
+export type AttackRecord = BaseAttack & { /** The turn it arrived. */ turn: number };
 
 /** What one simulated run came to. */
 export interface RunResult {
@@ -27,6 +31,8 @@ export interface RunResult {
     staticDefenceMax: number;
     facilities: number;
   }[];
+  /** Every attack on the base that arrived during the run, in order (GameState.baseAttacks). */
+  attacks: AttackRecord[];
 }
 
 export interface RunOptions {
@@ -42,11 +48,13 @@ export function playRun(seed: string, bot: Bot, options: RunOptions = {}): RunRe
   const [pkg] = startingPackageOffer(seed);
   let game = newGame(seed, undefined, pkg);
   const weeks: RunResult['weeks'] = [];
+  const attacks: AttackRecord[] = [];
   const weekTurns = DAYS_PER_WEEK * TURNS_PER_DAY;
 
   while (!isGameOver(game) && game.turnsElapsed < maxTurns) {
     const turn = bot.play(game);
     game = resolveTurn(turn.game, turn.orders, turn.tactics, turn.rests);
+    for (const attack of game.baseAttacks) attacks.push({ ...attack, turn: game.turnsElapsed });
     if (game.turnsElapsed % weekTurns === 0) {
       weeks.push({
         survivors: game.humans.length,
@@ -66,5 +74,6 @@ export function playRun(seed: string, bot: Bot, options: RunOptions = {}): RunRe
     cause: lost ? (game.fallen.at(-1)?.cause ?? null) : null,
     causes: game.fallen.map((f) => f.cause),
     weeks,
+    attacks,
   };
 }

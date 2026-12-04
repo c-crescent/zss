@@ -3,7 +3,7 @@ import type { BaseState } from './base';
 import type { Human, InventoryStack } from './humans';
 import type { Location } from './locations';
 import type { FallenSurvivor } from './deaths';
-import type { Caravan } from './events';
+import type { BaseAttack, Caravan } from './events';
 import type { JournalEntry } from './journal';
 import type { LogEntry } from './log';
 import type { Mission } from './missions';
@@ -46,6 +46,12 @@ export interface GameState {
   fallen: FallenSurvivor[];
   /** A caravan at the base right now, or null (see events/run.ts). */
   caravan: Caravan | null;
+  /**
+   * The attacks that arrived this turn, with the numbers the attack used
+   * (see events/run.ts): cleared and refilled each turn, so it is empty
+   * after a quiet turn. The balance harness measures with it.
+   */
+  baseAttacks: BaseAttack[];
   /** A survivor who answered the radio tower's call, waiting at the base for an answer, or null (see base/radio.ts). */
   radioRecruit: Human | null;
   /** The pictures survivors can show by their name (see thumbnail.ts), oldest first. */
