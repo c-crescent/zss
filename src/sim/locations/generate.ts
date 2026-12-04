@@ -155,6 +155,10 @@ export function generateLocation(
   );
   const distance = forced.distance ?? rolledDistance;
 
+  // Hidden: zombies first, since a more dangerous place holds more.
+  const rolledZombies = rng.pickWeighted(ZOMBIE_TIER_IDS, (z) => zombieWeight(z, week));
+  const zombies = forced.zombies ?? rolledZombies;
+
   // Hidden: items, from a few of the categories this type can hold.
   const weight = (c: ItemCategoryId) => categoryWeight(type, c);
   const categories = pickSomeWeighted(
@@ -163,11 +167,9 @@ export function generateLocation(
     rng.int(LOCATION_RULES.categories.min, LOCATION_RULES.categories.max),
     weight,
   );
-  const items = rollItems(rng, type, categories, turn);
+  const items = rollItems(rng, type, categories, turn, ZOMBIE_TIERS[zombies].loot);
 
-  // Hidden: zombies, then maybe another survivor.
-  const rolledZombies = rng.pickWeighted(ZOMBIE_TIER_IDS, (z) => zombieWeight(z, week));
-  const zombies = forced.zombies ?? rolledZombies;
+  // Hidden: maybe another survivor.
   let npc: Npc | null = null;
   if (ZOMBIE_TIERS[zombies].allowsNpc && rng.chance(LOCATION_RULES.npcChance)) {
     npc = {
@@ -192,7 +194,7 @@ export function generateLocation(
 /**
  * Rolls the items: for each chosen category, a total of 1 up to its maximum
  * at this location type (categoryMax: the category's own maximum plus the
- * type's weight), each item a random one of the category (materials
+ * type's weight, then scaled by the horde tier's `loot`), each item a random one of the category (materials
  * and consumables weighted by their `findWeight`, weapons by tier, the rest equally likely), so the total is
  * spread over item types and stacks.
  */
@@ -201,11 +203,17 @@ function rollItems(
   type: LocationTypeId,
   categories: readonly ItemCategoryId[],
   turn: number,
+  /** The horde tier's `loot` multiple: scales every category's total but vehicles'. */
+  lootScale: number,
 ): InventoryStack[] {
   let items: InventoryStack[] = [];
   for (const category of categories) {
     const options = FINDABLE_ITEM_IDS.filter((i) => ITEMS[i].category === category);
-    const total = rng.int(1, Math.max(1, categoryMax(type, category)));
+    const rolled = rng.int(1, Math.max(1, categoryMax(type, category)));
+    // Scaled by the danger, a fraction becoming one more by chance (always drawn, so draws stay fixed).
+    const scaled = category === 'vehicle' ? rolled : rolled * lootScale;
+    const extra = rng.chance(scaled - Math.floor(scaled));
+    const total = Math.max(1, Math.floor(scaled) + (extra ? 1 : 0));
     for (let n = 0; n < total; n++) {
       // Food starts its shelf life when the week begins.
       const item =

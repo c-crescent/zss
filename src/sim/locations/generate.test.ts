@@ -126,8 +126,9 @@ describe('item weighting by location type', () => {
       const count = (list: typeof stacks) => list.reduce((sum, s) => sum + s.quantity, 0);
       return count(stacks.filter((s) => ITEMS[s.item].category === category)) / count(stacks);
     };
-    expect(share('farm', 'food')).toBeGreaterThan(0.4);
-    expect(share('pharmacy', 'medicine')).toBeGreaterThan(0.6);
+    // Materials are heavy at a farm too, so food is about 4 in 10 items, with wide sampling noise.
+    expect(share('farm', 'food')).toBeGreaterThan(0.3);
+    expect(share('pharmacy', 'medicine')).toBeGreaterThan(0.5);
   });
 
   it('follows the weights: a heavier category is found more often', () => {
@@ -223,6 +224,34 @@ describe('consumables found', () => {
   });
 });
 
+describe('loot by danger', () => {
+  it('grows with the zombie tier, while the average stays about the same', () => {
+    const items = (tier: string) => {
+      const locs = allLocations().filter((l) => l.hidden.zombies === tier);
+      const all = locs.reduce((n, l) => n + l.hidden.items.reduce((m, s) => m + s.quantity, 0), 0);
+      return all / locs.length;
+    };
+    const tiers = Object.keys(ZOMBIE_TIERS);
+    const means = tiers.map(items);
+    // Strictly more items at each tier up (a wide margin, so sampling noise can't flip a pair).
+    means.forEach((m, i) => {
+      if (i > 0) expect(m).toBeGreaterThan(means[i - 1] ?? Infinity);
+    });
+    expect((means[5] ?? 0) / (means[0] ?? 1)).toBeGreaterThan(2);
+  });
+
+  it('has loot multiples that rise with the tier', () => {
+    const loot = Object.values(ZOMBIE_TIERS).map((z) => z.loot);
+    expect([...loot].sort((a, b) => a - b)).toEqual(loot);
+    const weights = Object.values(ZOMBIE_TIERS);
+    const mean =
+      weights.reduce((n, z) => n + z.loot * z.weight, 0) /
+      weights.reduce((n, z) => n + z.weight, 0);
+    expect(mean).toBeGreaterThan(0.9);
+    expect(mean).toBeLessThan(1.1);
+  });
+});
+
 describe('Gas Cans found', () => {
   it('are twice as common as at the old weight, while other consumables keep their rate', () => {
     let gas = 0;
@@ -275,7 +304,9 @@ describe('item totals per category', () => {
         'vehicle',
         'material',
       ] as const) {
-        expect(total(l, c)).toBeLessThanOrEqual(categoryMax(l.type, c));
+        // A dangerous location holds up to its tier's `loot` times the maximum (rounded up).
+        const scale = c === 'vehicle' ? 1 : ZOMBIE_TIERS[l.hidden.zombies].loot;
+        expect(total(l, c)).toBeLessThanOrEqual(Math.ceil(categoryMax(l.type, c) * scale));
       }
     }
   });

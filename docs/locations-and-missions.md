@@ -42,6 +42,7 @@ changes.
   far locations are `growthPerWeek` (1.35) times likelier and none/near ones
   that much rarer (in proportion in between); earlier weeks the reverse (the
   week of the turn the location appears).
+  **Loot by danger:** the more dangerous the location, the more it holds. Each category's total is scaled by the horde tier's `loot` (`ZOMBIE_TIERS`: None 0.55, Few 0.75, Moderate 0.95, Many 1.15, Excessive 1.35, Overwhelming 1.55; vehicles aren't scaled), a fraction of an item becoming one more by chance and never fewer than 1. A location with None holds about 6.6 items on average and an Overwhelming one about 18; the average over all locations stays about 11.7. The horde tier is rolled before the items (`generateLocation`), so a seed's locations changed. The maximums below are for a tier with `loot` 1; the most is the maximum times the tier's `loot`, rounded up.
   **Item weighting:** each of the 15 location types in `src/content/locations/locationTypes.ts`
   has a `categories` table of weights (item category → number; only the
   ratios within a type matter; leave a category out for never). Consumables
