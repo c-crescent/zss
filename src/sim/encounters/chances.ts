@@ -11,6 +11,7 @@ import {
   type ZombieTierId,
 } from '@/content';
 import { infectionStage } from '../infection';
+import { alertCover, fleeHelp } from '../weather';
 import { hasTrait, type Foe } from './horde';
 import { getClock, isDaytime } from '../time';
 import {
@@ -119,10 +120,14 @@ export function alertChance(
     const awareness = average(party.map((h) => effectiveSkill(h, 'awareness')));
     least = Math.max(least, l.minFloor, l.floor - Math.floor(awareness / l.awarenessPerPoint));
   }
-  const reduced = round1(clampPercent(base - stealth - team - luck - night));
-  const darkText = night > 0 ? ` − ${night}` : night < 0 ? ` + ${-night}` : '';
+  // Rain, storm and fog cover the group's noise.
+  const cover = alertCover(foe?.weather);
+  const reduced = round1(clampPercent(base - stealth - team - luck - night - cover));
+  const darkText =
+    (night > 0 ? ` − ${night}` : night < 0 ? ` + ${-night}` : '') +
+    (cover > 0 ? ` − ${cover}` : '');
   return {
-    formula: `max(${least}% minimum, (100% − ${ZOMBIE_TIERS[zombies].name} stealth chance) − average ${SKILLS.stealth.name} − teamwork − luck${night > 0 ? ' − dark' : night < 0 ? ' + dark (night stalkers)' : ''})`,
+    formula: `max(${least}% minimum, (100% − ${ZOMBIE_TIERS[zombies].name} stealth chance) − average ${SKILLS.stealth.name} − teamwork − luck${night > 0 ? ' − dark' : night < 0 ? ' + dark (night stalkers)' : ''}${cover > 0 ? ' − weather' : ''})`,
     working: `max(${least}, ${base} − ${stealth} − ${team} − ${luck}${darkText})`,
     result: Math.max(least, reduced),
     unit: '%',
@@ -319,10 +324,12 @@ export function fleeTarget(party: readonly Member[], turn: number, foe?: Foe): W
       ? HORDE_TRAIT_RULES.weatherBound.rainFlee
       : 0);
   const shiftText = hordeShift > 0 ? ` + ${hordeShift}` : hordeShift < 0 ? ` − ${-hordeShift}` : '';
+  // The cold slows the dead, and fog hides the way out.
+  const help = fleeHelp(foe?.weather);
   return {
-    formula: `average of ${names.join(' + ')}, + teamwork + luck${night ? ' + dark' : ''}${hordeShift ? ' ± this horde' : ''}`,
-    working: `${avg} + ${team} + ${luck}${night ? ` + ${night}` : ''}${shiftText}`,
-    result: round1(average(totals) + team + luck + night + hordeShift),
+    formula: `average of ${names.join(' + ')}, + teamwork + luck${night ? ' + dark' : ''}${help ? ' + weather' : ''}${hordeShift ? ' ± this horde' : ''}`,
+    working: `${avg} + ${team} + ${luck}${night ? ` + ${night}` : ''}${help ? ` + ${help}` : ''}${shiftText}`,
+    result: round1(average(totals) + team + luck + night + help + hordeShift),
   };
 }
 

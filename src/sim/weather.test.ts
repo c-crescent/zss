@@ -1,5 +1,12 @@
 import { produce } from 'immer';
-import { EVENT_RULES, SURVIVAL_RULES, WEATHER_RULES, type WeatherId } from '@/content';
+import {
+  EVENT_RULES,
+  SURVIVAL_RULES,
+  WEATHER,
+  WEATHER_IDS,
+  WEATHER_RULES,
+  type WeatherId,
+} from '@/content';
 import { eventsBetween, upcomingEvents, watchtowerRange } from './events';
 import { newGame } from './newGame';
 import { deserialize, serialize } from './save';
@@ -15,7 +22,11 @@ function run(seed = 'WEATHER', kind?: WeatherId, turns = 3): GameState {
   if (!kind) return base;
   return {
     ...base,
-    weather: { current: { kind, startedAtTurn: 0, endsAtTurn: turns }, lastEndedAtTurn: null },
+    weather: {
+      current: { kind, startedAtTurn: 0, endsAtTurn: turns },
+      lastKind: kind,
+      lastEndedAtTurn: null,
+    },
   };
 }
 
@@ -34,14 +45,39 @@ function spells(seed: string, turns: number): Weather[] {
 describe('the weather schedule', () => {
   const all = ['W-1', 'W-2', 'W-3'].flatMap((seed) => spells(seed, 400));
 
-  it('comes and goes, 1 to 6 turns at a time, one kind at a time', () => {
+  it('comes and goes, each kind for its own length, one kind at a time', () => {
     expect(all.length).toBeGreaterThan(5);
     for (const w of all) {
       const turns = w.endsAtTurn - w.startedAtTurn;
-      expect(turns).toBeGreaterThanOrEqual(WEATHER_RULES.durationTurns.min);
-      expect(turns).toBeLessThanOrEqual(WEATHER_RULES.durationTurns.max);
+      expect(turns).toBeGreaterThanOrEqual(WEATHER[w.kind].turns.min);
+      expect(turns).toBeLessThanOrEqual(WEATHER[w.kind].turns.max);
     }
-    expect(new Set(all.map((w) => w.kind))).toEqual(new Set(['rain', 'heatWave']));
+    expect(new Set(all.map((w) => w.kind))).toEqual(new Set(WEATHER_IDS));
+  });
+
+  it('is never the same kind twice in a row', () => {
+    for (const seed of ['W-1', 'W-2', 'W-3', 'W-4', 'W-5']) {
+      const list = spells(seed, 600);
+      expect(list.length).toBeGreaterThan(5);
+      for (let i = 1; i < list.length; i++) {
+        expect(list[i]?.kind).not.toBe(list[i - 1]?.kind);
+      }
+    }
+  });
+
+  it('never picks the last kind, even when it is the only likely one', () => {
+    const g = run('W-1');
+    for (const last of WEATHER_IDS) {
+      for (let t = 100; t < 600; t++) {
+        const idle: GameState = {
+          ...g,
+          turnsElapsed: t,
+          weather: { current: null, lastKind: last, lastEndedAtTurn: null },
+        };
+        const next = produce(idle, (d) => runWeather(d));
+        if (next.weather.current) expect(next.weather.current.kind).not.toBe(last);
+      }
+    }
   });
 
   it('never starts within 3 days of the last ending (so never overlaps)', () => {
@@ -65,7 +101,7 @@ describe('the weather schedule', () => {
   it('logs when it starts and ends, and is saved', () => {
     let g = run('W-1');
     for (let i = 0; i < 400 && !g.weather.current; i++) g = resolveTurn(g);
-    expect(g.log.some((e) => /🌧️ Rain|🔥 Heat/.test(e.message))).toBe(true);
+    expect(g.log.some((e) => /🌧️ Rain|🔥 Heat|❄️ Cold|⛈️ Storm|🌫️ Fog/.test(e.message))).toBe(true);
     expect(deserialize(serialize(g))).toEqual(g);
     while (g.weather.current) g = resolveTurn(g);
     expect(g.log.some((e) => /is over\./.test(e.message))).toBe(true);
@@ -79,14 +115,14 @@ describe('the weather schedule', () => {
     expect(later.weather.lastEndedAtTurn).toBe(3);
   });
 
-  it('starts nothing during the 3-day gap', () => {
+  it('starts nothing during the gap after a spell', () => {
     const g = run('W-1');
     const gap = WEATHER_RULES.gapDays * TURNS_PER_DAY;
     for (let t = 1; t < gap; t++) {
       const recent = {
         ...g,
         turnsElapsed: 10 + t,
-        weather: { current: null, lastEndedAtTurn: 10 },
+        weather: { current: null, lastKind: null, lastEndedAtTurn: 10 },
       };
       expect(produce(recent, (d) => runWeather(d)).weather.current).toBeNull();
     }
@@ -169,6 +205,7 @@ describe('watchtower warnings', () => {
           ...g,
           weather: {
             current: { kind: 'rain', startedAtTurn: t, endsAtTurn: t + 4 },
+            lastKind: 'rain',
             lastEndedAtTurn: null,
           },
         };

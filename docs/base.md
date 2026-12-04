@@ -320,7 +320,7 @@ crafter, level)`, `workshopLevel(state)`, `FACILITY_EFFECTS.workshop`; recipes i
   Parts, 14 turns: over twice the average materials, nearly twice the
   average time). It supplies electricity to the whole base while it runs
   (`hasElectricity`, `generatorStatus`: none / off / empty / running):
-  built, switched on, and fuelled. `base.generator = { on, fuelTurns }`
+  built, switched on, and fuelled. A storm knocks the power out while it lasts, and a cold snap burns 1.5× the fuel (see [weather.md](weather.md)). `base.generator = { on, fuelTurns }`
   (on, 0 at the start of a run). `fuelGenerator(state, n)` (instant;
   `canFuelGenerator` needs it built and n Gas Cans at the base, taken from
   storage first, then survivors at the base) adds 2 days (8 turns,

@@ -34,7 +34,7 @@ import { hasElectricity } from './generator';
 const RULES = FACILITY_EFFECTS.watchtower;
 
 /** Whether the radio tower is working: a level 2 Watchtower with the power on. */
-export function radioWorking(state: Pick<GameState, 'base'>): boolean {
+export function radioWorking(state: Pick<GameState, 'base' | 'weather' | 'turnsElapsed'>): boolean {
   return facilityLevel(state, 'watchtower') >= RULES.radioLevel && hasElectricity(state);
 }
 

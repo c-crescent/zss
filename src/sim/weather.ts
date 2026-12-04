@@ -12,11 +12,12 @@ import { traitMod, type Human } from './humans';
  * weather that has run its course ends; then, if none is active and at
  * least WEATHER_RULES.gapDays have passed since the last one ended, there's
  * WEATHER_RULES.chancePerTurn that a new one starts this turn, of a random
- * kind and length (1–6 turns), all from the `weather/turn<n>` stream. Only
- * one kind at a time. Start and end are logged. Effects while it lasts:
- *   - Rain: travelling (on foot or driving) costs 1 more stamina a turn
- *     (applyNeeds), and the watchtower sees half as far ahead (warningTurns).
- *   - Heat wave: 2 more thirst lost each turn by everyone (applyNeeds).
+ * kind (never the same as the last one) and its own length, all from the
+ * `weather/turn<n>` stream. Only one kind at a time. Start and end are logged.
+ * The five kinds and what they do are in WEATHER and WEATHER_RULES; the
+ * helpers here are the ones many systems share (stamina, thirst, hunger,
+ * the watchtower, the sneak and flee numbers), and what only happens at the
+ * base or to a survivor is in weatherEffects.ts.
  */
 
 /** Weather happening now: its kind, and the first turn it's over. */
@@ -30,11 +31,17 @@ export interface Weather {
 /** GameState.weather: what's happening now, and when the last weather ended. */
 export interface WeatherState {
   current: Weather | null;
+  /** The kind of the latest spell (running or over), so the next one is never the same; null before the first. */
+  lastKind: WeatherId | null;
   /** The turn the last weather ended (it's over from then on), or null if there's been none. */
   lastEndedAtTurn: number | null;
 }
 
-export const noWeather = (): WeatherState => ({ current: null, lastEndedAtTurn: null });
+export const noWeather = (): WeatherState => ({
+  current: null,
+  lastKind: null,
+  lastEndedAtTurn: null,
+});
 
 /** The weather this turn, or null. */
 export function weatherNow(state: Pick<GameState, 'weather' | 'turnsElapsed'>): Weather | null {
@@ -60,15 +67,50 @@ export const travelStaminaExtra = (state: Pick<GameState, 'weather' | 'turnsElap
 export const thirstExtra = (state: Pick<GameState, 'weather' | 'turnsElapsed'>) =>
   isWeather(state, 'heatWave') ? WEATHER_RULES.heatWaveExtraThirst : 0;
 
-/** How many turns ahead the watchtower sees now: `normal`, halved (rounded down) in rain. */
+/** Stamina a rest restores less now (heat wave). */
+export const restHeatLoss = (state: Pick<GameState, 'weather' | 'turnsElapsed'>) =>
+  isWeather(state, 'heatWave') ? WEATHER_RULES.heatRestStaminaLoss : 0;
+
+/** Extra hunger everyone loses this turn (cold snap). */
+export const hungerExtra = (state: Pick<GameState, 'weather' | 'turnsElapsed'>) =>
+  isWeather(state, 'coldSnap') ? WEATHER_RULES.coldExtraHunger : 0;
+
+/**
+ * How many turns ahead the watchtower sees now: `normal`, halved (rounded
+ * down) in rain, and no more than 2 in fog.
+ */
 export function warningTurns(
   state: Pick<GameState, 'weather' | 'turnsElapsed'>,
   normal: number,
 ): number {
+  if (isWeather(state, 'fog')) return Math.min(normal, WEATHER_RULES.fogWatchtowerTurns);
   return isWeather(state, 'rain')
     ? Math.floor(normal * WEATHER_RULES.rainWatchtowerFactor)
     : normal;
 }
+
+/** Points the weather `kind` takes off the chance of alerting a horde (rain, storm, fog). */
+export function alertCover(kind: WeatherId | null | undefined): number {
+  if (kind === 'rain') return WEATHER_RULES.rainAlertReduction;
+  if (kind === 'storm') return WEATHER_RULES.stormAlertReduction;
+  if (kind === 'fog') return WEATHER_RULES.fogAlertReduction;
+  return 0;
+}
+
+/** Points the weather `kind` adds to the flee target (cold snap, fog). */
+export function fleeHelp(kind: WeatherId | null | undefined): number {
+  if (kind === 'coldSnap') return WEATHER_RULES.coldFleeBonus;
+  if (kind === 'fog') return WEATHER_RULES.fogFleeBonus;
+  return 0;
+}
+
+/** Whether vehicles can be driven now (not in fog). */
+export const canDriveNow = (state: Pick<GameState, 'weather' | 'turnsElapsed'>) =>
+  !isWeather(state, 'fog');
+
+/** Extra durability each driven vehicle loses this turn (storm). */
+export const extraVehicleWear = (state: Pick<GameState, 'weather' | 'turnsElapsed'>) =>
+  isWeather(state, 'storm') ? WEATHER_RULES.stormExtraVehicleWear : 0;
 
 /** Turn phase, at the start of each turn: weather ends, or may begin. Logged. */
 export function runWeather(draft: GameState): void {
@@ -89,10 +131,13 @@ export function runWeather(draft: GameState): void {
 
   const rng = createRng(deriveSeed(draft.seed, `${STREAMS.weather}/turn${now}`));
   if (!rng.chance(WEATHER_RULES.chancePerTurn)) return;
-  const kind = rng.pickWeighted(WEATHER_IDS, (k) => WEATHER[k].weight);
-  const { min, max } = WEATHER_RULES.durationTurns;
+  // Never the same kind twice in a row.
+  const kinds = WEATHER_IDS.filter((k) => k !== w.lastKind);
+  const kind = rng.pickWeighted(kinds, (k) => WEATHER[k].weight);
+  const { min, max } = WEATHER[kind].turns;
   const turns = rng.int(min, max);
   w.current = { kind, startedAtTurn: now, endsAtTurn: now + turns };
+  w.lastKind = kind;
   addLog(draft, {
     turn: now,
     tone: 'warn',

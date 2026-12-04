@@ -14,7 +14,9 @@ import { hasElectricity } from './generator';
 const RULES = FACILITY_EFFECTS.latrine;
 
 /** Whether the base has working hot showers right now. */
-export function hasHotShowers(state: Pick<GameState, 'base'>): boolean {
+export function hasHotShowers(
+  state: Pick<GameState, 'base' | 'weather' | 'turnsElapsed'>,
+): boolean {
   return facilityLevel(state, 'latrine') >= RULES.showerLevel && hasElectricity(state);
 }
 

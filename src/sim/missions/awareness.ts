@@ -1,10 +1,11 @@
-import { COMBAT_RULES, ITEM_RULES, ITEMS, SCOUT_RULES } from '@/content';
+import { COMBAT_RULES, ITEM_RULES, ITEMS, SCOUT_RULES, WEATHER_RULES } from '@/content';
 import { skillValue } from '../humans';
 import type { Location } from '../locations';
 import { addLog } from '../log';
 import { createRng } from '../rng';
 import { deriveSeed, STREAMS } from '../seed';
 import type { GameState } from '../state';
+import { isWeather } from '../weather';
 import type { Mission } from './mission';
 
 /**
@@ -31,7 +32,11 @@ export function scoutNoticesMore(draft: GameState, mission: Mission, location: L
   if (candidates.length === 0) return;
 
   const rng = createRng(deriveSeed(draft.seed, `${STREAMS.awareness}/${mission.id}`));
-  const score = skillValue(scout, SCOUT_RULES.skill);
+  // Fog hides things: the scout rolls with half their Awareness.
+  const score = Math.floor(
+    skillValue(scout, SCOUT_RULES.skill) *
+      (isWeather(draft, 'fog') ? WEATHER_RULES.fogAwarenessFactor : 1),
+  );
   let found = 0;
   while (found < SCOUT_RULES.maxSuccesses && rng.int(1, COMBAT_RULES.dieSides) <= score) found++;
   if (found === 0) return;

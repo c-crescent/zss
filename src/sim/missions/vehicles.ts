@@ -3,6 +3,7 @@ import type { Human, InventoryStack } from '../humans';
 import type { GameState } from '../state';
 import type { Mission } from './mission';
 import { missionProgress } from './schedule';
+import { canDriveNow, extraVehicleWear } from '../weather';
 
 /**
  * Travelling by vehicle (numbers in VEHICLE_RULES, src/content/missions.ts).
@@ -38,7 +39,10 @@ export interface DrivingCheck {
 }
 
 /** Whether a group (alive members) would drive a leg starting now, and why. */
-export function drivingCheck(party: readonly Pick<Human, 'inventory'>[]): DrivingCheck {
+export function drivingCheck(
+  party: readonly Pick<Human, 'inventory'>[],
+  weather?: Pick<GameState, 'weather' | 'turnsElapsed'>,
+): DrivingCheck {
   const stacks = party.flatMap((h) => {
     const v = usableVehicle(h);
     return v ? [v] : [];
@@ -46,7 +50,7 @@ export function drivingCheck(party: readonly Pick<Human, 'inventory'>[]): Drivin
   const durability = stacks.reduce((n, s) => n + vehicleDurability(s), 0);
   const needed = party.length * VEHICLE_RULES.wearPerVehicle;
   return {
-    drives: stacks.length > 0 && durability >= needed,
+    drives: stacks.length > 0 && durability >= needed && (!weather || canDriveNow(weather)),
     vehicles: stacks.length,
     durability,
     needed,
@@ -58,7 +62,7 @@ export function drivingCheck(party: readonly Pick<Human, 'inventory'>[]): Drivin
  * Each vehicle loses 1 (its owner's share); each passenger's 1 comes off the
  * vehicle with the most durability at that moment. Owners are worn first.
  */
-export function wearVehicles(party: Pick<Human, 'inventory'>[]): void {
+export function wearVehicles(party: Pick<Human, 'inventory'>[], extraWear = 0): void {
   const vehicles = party.flatMap((h) => {
     const v = usableVehicle(h);
     return v ? [v] : [];
@@ -68,7 +72,7 @@ export function wearVehicles(party: Pick<Human, 'inventory'>[]): void {
     stack.durability = Math.max(0, vehicleDurability(stack) - 1);
   };
   for (const v of vehicles) {
-    for (let i = 0; i < VEHICLE_RULES.wearPerVehicle; i++) wear(v);
+    for (let i = 0; i < VEHICLE_RULES.wearPerVehicle + extraWear; i++) wear(v);
   }
   const passengers = party.length - vehicles.length;
   for (let i = 0; i < passengers * VEHICLE_RULES.wearPerPassenger; i++) {
@@ -86,7 +90,7 @@ const partyOf = (draft: GameState, mission: Mission): Human[] =>
 
 /** Decides whether a mission's trip back is driven (call as the trip back starts). */
 export function planReturn(draft: GameState, mission: Mission): void {
-  mission.returnByVehicle = drivingCheck(partyOf(draft, mission)).drives;
+  mission.returnByVehicle = drivingCheck(partyOf(draft, mission), draft).drives;
 }
 
 /**
@@ -106,6 +110,6 @@ export function driveVehicles(draft: GameState): void {
     const driving =
       (phase === 'outbound' && mission.outboundByVehicle) ||
       (phase === 'return' && mission.returnByVehicle);
-    if (driving) wearVehicles(partyOf(draft, mission));
+    if (driving) wearVehicles(partyOf(draft, mission), extraVehicleWear(draft));
   }
 }

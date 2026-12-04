@@ -32,7 +32,7 @@ export function startMissions(draft: GameState, orders: readonly MissionOrder[])
       locationId: order.locationId,
       humanIds,
       startedAtTurn: draft.turnsElapsed,
-      outboundByVehicle: drivingCheck(party).drives,
+      outboundByVehicle: drivingCheck(party, draft).drives,
     });
   }
 }

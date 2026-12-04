@@ -28,6 +28,7 @@ describe('WeatherBadge', () => {
       turnsElapsed: 2,
       weather: {
         current: { kind: 'rain', startedAtTurn: 1, endsAtTurn: 5 },
+        lastKind: null,
         lastEndedAtTurn: null,
       },
     });
@@ -49,6 +50,7 @@ describe('WeatherBadge', () => {
       turnsElapsed: 2,
       weather: {
         current: { kind: 'heatWave', startedAtTurn: 1, endsAtTurn: 4 },
+        lastKind: null,
         lastEndedAtTurn: null,
       },
     });

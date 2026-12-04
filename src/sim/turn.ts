@@ -24,6 +24,7 @@ import {
   applyNeeds,
   type Activity,
   lookAfterThemselves,
+  coldHardship,
   stressFromLowNeeds,
 } from './needs';
 import { advanceMissions, driveVehicles, startMissions, type MissionOrder } from './missions';
@@ -32,6 +33,7 @@ import { createRng } from './rng';
 import { selfRepairWeapons } from './selfRepair';
 import { spoilFood } from './spoilage';
 import { runWeather } from './weather';
+import { lightningStrikes } from './weatherEffects';
 import type { HumanId } from './humans';
 import type { GameState } from './state';
 
@@ -82,6 +84,8 @@ export function resolveTurn(
     radioCall(draft, attackAt(draft.seed, draft.turnsElapsed));
     runGenerator(draft); // a running generator burns a turn of fuel
     applyNeeds(draft, activities);
+    coldHardship(draft); // an unpowered base in a cold snap: stress and exposure
+    lightningStrikes(draft); // lightning in a storm, for anyone away from the base
     takeShowers(draft, restingIn(activities)); // hot showers ease trauma (Latrine & Showers level 2)
     const trainee = draft.base.traineeId;
     finishTraining(draft, rng, trainee !== null && activities[trainee] === 'training'); // maybe +1 attribute

@@ -1,5 +1,6 @@
 import {
   FACILITY_EFFECTS,
+  WEATHER_RULES,
   HUMAN_RULES,
   INFECTION_RULES,
   ITEM_RULES,
@@ -35,7 +36,8 @@ import { infectionStage, tryCleanWound } from './infection';
 import { addLog } from './log';
 import { missionProgress, whereabouts } from './missions';
 import type { GameState } from './state';
-import { thirstExtraFor, travelStaminaExtraFor } from './weather';
+import { hungerExtra, restHeatLoss, thirstExtraFor, travelStaminaExtraFor } from './weather';
+import { unpoweredCold } from './weatherEffects';
 import { bondOverMeal, placeOf } from './bonds';
 import { createRng } from './rng';
 import { deriveSeed, STREAMS } from './seed';
@@ -124,7 +126,10 @@ export function applyNeeds(
     const s = human.stats;
     // A weapon that slows the needs (Bird of Prey) takes only a share of each loss.
     // Traits (Hearty Appetite, Camel…) change the base loss; then the weapon's share applies.
-    const hungerLoss = Math.max(0, r.hungerPerTurn + traitMod(human, 'hungerPerTurn'));
+    const hungerLoss = Math.max(
+      0,
+      r.hungerPerTurn + traitMod(human, 'hungerPerTurn') + hungerExtra(draft), // more in a cold snap
+    );
     const thirstLoss = Math.max(
       0,
       r.thirstPerTurn + traitMod(human, 'thirstPerTurn') + thirstExtraFor(draft, human), // more in a heat wave
@@ -141,16 +146,22 @@ export function applyNeeds(
     }
     if (activity === 'resting') {
       const atBase = whereabouts(draft, [], human.id).type === 'base';
-      const rested = restStamina(
+      const restedRaw = restStamina(
         draft,
         atBase,
         Math.max(
           0,
           r.restStaminaGain +
             traitMod(human, 'restStamina') +
-            (atBase ? traitMod(human, 'homeRestStamina') : 0), // Homebody, Restless
+            (atBase ? traitMod(human, 'homeRestStamina') : 0) - // Homebody, Restless
+            restHeatLoss(draft), // sluggish in a heat wave
         ),
       );
+      // A cold base without power gives back only half.
+      const rested =
+        atBase && unpoweredCold(draft)
+          ? Math.floor(restedRaw * WEATHER_RULES.coldUnpoweredRestFactor)
+          : restedRaw;
       // A fever halves what rest gives back.
       const stage = infectionStage(human, draft.turnsElapsed);
       const sick = stage === 'feverish' || stage === 'critical';
@@ -448,7 +459,7 @@ function feverRestFactor(human: Human): number {
  * Discipline: at the base, the others' Intimidate (the best of them) may spare
  * a survivor the stress (SURVIVAL_RULES.discipline), by a roll from its own stream.
  */
-function spared(draft: GameState, human: Human): boolean {
+function spared(draft: GameState, human: Human, tag = ''): boolean {
   if (placeOf(draft, human.id) !== 'base') return false;
   const { chancePerPoint, max } = SURVIVAL_RULES.discipline;
   const best = Math.max(
@@ -460,9 +471,32 @@ function spared(draft: GameState, human: Human): boolean {
   const chance = Math.min(max, best * chancePerPoint);
   if (chance <= 0) return false;
   const rng = createRng(
-    deriveSeed(draft.seed, `${STREAMS.discipline}/turn${draft.turnsElapsed}/${human.id}`),
+    deriveSeed(draft.seed, `${STREAMS.discipline}/turn${draft.turnsElapsed}/${human.id}${tag}`),
   );
   return rng.chance(chance);
+}
+
+/**
+ * Turn phase, after applyNeeds: a cold snap with the base unpowered
+ * (WEATHER_RULES.coldUnpowered…). Each survivor at the base gains stress
+ * (Discipline can spare it, from its own roll) and, with stamina under the
+ * limit, loses health to the cold. Power ends all of it.
+ */
+export function coldHardship(draft: GameState): void {
+  if (!unpoweredCold(draft)) return;
+  const r = WEATHER_RULES;
+  for (const human of draft.humans) {
+    if (placeOf(draft, human.id) !== 'base') continue;
+    const s = human.stats;
+    // A Sleeping Area gives somewhere to shelter: no cold stress.
+    const stressTurn = draft.turnsElapsed % r.coldUnpoweredStressEveryTurns === 0;
+    if (stressTurn && !hasFacility(draft, 'sleepingArea') && !spared(draft, human, '/cold')) {
+      s.stress = Math.min(statMax(human, 'stress'), s.stress + r.coldUnpoweredStress);
+    }
+    if (s.stamina < r.coldExposureStaminaBelow) {
+      s.health = Math.max(0, s.health - r.coldExposureHealth);
+    }
+  }
 }
 
 export function stressFromLowNeeds(draft: GameState): void {

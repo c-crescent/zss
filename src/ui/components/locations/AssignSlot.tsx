@@ -47,7 +47,7 @@ export function AssignSlot({ location, kind }: AssignSlotProps) {
   const assigned = assignedTo(orders, location.id, kind);
   // The group set up so far drives both ways if it can (decided again as each leg starts).
   const group = game.humans.filter((h) => assigned.includes(h.id));
-  const driving = drivingCheck(group);
+  const driving = drivingCheck(group, game);
   const schedule = missionSchedule(kind, location.distance, {
     outboundByVehicle: driving.drives,
     returnByVehicle: driving.drives,

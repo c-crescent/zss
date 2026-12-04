@@ -1,4 +1,10 @@
-import { FACILITY_EFFECTS, ITEMS, type FacilityId, type FoodRestores } from '@/content';
+import {
+  FACILITY_EFFECTS,
+  ITEMS,
+  WEATHER_RULES,
+  type FacilityId,
+  type FoodRestores,
+} from '@/content';
 import { addItem, traitMod, type Human } from '../humans';
 import { addLog } from '../log';
 import { createRng, type Rng } from '../rng';
@@ -8,6 +14,7 @@ import type { GameState } from '../state';
 import { facilityLevel } from './building';
 import { fitsInStorage } from '../storage';
 import { TURNS_PER_DAY } from '../time';
+import { isWeather } from '../weather';
 
 /**
  * What finished facilities do (numbers in FACILITY_EFFECTS,
@@ -88,6 +95,21 @@ export function foodRestores(
   };
 }
 
+/** Chance that a Well collects a bonus bottle this turn: rain 25%, storm 50%, otherwise none. */
+function weatherBarrelChance(state: Pick<GameState, 'weather' | 'turnsElapsed'>): number {
+  if (isWeather(state, 'rain')) return WEATHER_RULES.rainBarrelChance;
+  if (isWeather(state, 'storm')) return WEATHER_RULES.stormBarrelChance;
+  return 0;
+}
+
+/** Whether the Garden grows this turn: not in a cold snap, only every other turn in a heat wave. */
+function gardenGrowsNow(state: Pick<GameState, 'weather' | 'turnsElapsed'>): boolean {
+  if (isWeather(state, 'coldSnap')) return false;
+  if (isWeather(state, 'heatWave'))
+    return state.turnsElapsed % WEATHER_RULES.heatGardenEveryTurns === 0;
+  return true;
+}
+
 /**
  * Turn phase: a finished Well adds FACILITY_EFFECTS.well.perTurn Water
  * Bottles to base storage every turn (not logged: it would flood the log),
@@ -97,8 +119,19 @@ export function drawWater(draft: GameState): void {
   if (!hasFacility(draft, 'well')) return;
   const { item } = FACILITY_EFFECTS.well;
   const perTurn = FACILITY_EFFECTS.well.perTurn * facilityLevel(draft, 'well');
-  if (!fitsInStorage(draft, item, perTurn)) return;
-  draft.baseInventory = addItem(draft.baseInventory, item, perTurn, draft.turnsElapsed);
+  // Rain and storms fill the Well's barrel: a chance of one extra bottle (own roll per turn,
+  // made either way so a full store doesn't shift later rolls).
+  const barrel = weatherBarrelChance(draft);
+  const bonus =
+    barrel > 0 &&
+    createRng(deriveSeed(draft.seed, `${STREAMS.weather}/barrel/turn${draft.turnsElapsed}`)).chance(
+      barrel,
+    )
+      ? 1
+      : 0;
+  const total = perTurn + bonus;
+  if (!fitsInStorage(draft, item, total)) return;
+  draft.baseInventory = addItem(draft.baseInventory, item, total, draft.turnsElapsed);
 }
 
 /**
@@ -158,6 +191,8 @@ export function growGarden(draft: GameState, rng: Rng): void {
     const extra = createRng(deriveSeed(draft.seed, `${STREAMS.garden}/turn${draft.turnsElapsed}`));
     if (extra.int(0, 99) < knack) picked.push(extra.pick(crops));
   }
+  // A cold snap stops the Garden, and heat halves it; the rolls above are made either way.
+  if (!gardenGrowsNow(draft)) picked.length = 0;
   for (const item of picked) {
     // Rolled either way (so a full store doesn't shift later rolls), kept only if it fits.
     if (!fitsInStorage(draft, item, 1)) continue;

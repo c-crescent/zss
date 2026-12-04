@@ -1,5 +1,5 @@
 import { produce } from 'immer';
-import { FACILITY_EFFECTS, ITEMS } from '@/content';
+import { FACILITY_EFFECTS, ITEMS, WEATHER_RULES } from '@/content';
 import { gameOverBlock } from '../gameOver';
 import { countItem, removeItem } from '../humans';
 import { addLog } from '../log';
@@ -8,6 +8,7 @@ import { TURNS_PER_DAY } from '../time';
 import { humansAtBase } from '../transfer';
 import { facilityLevel } from './building';
 import { hasFacility } from './facilityEffects';
+import { isWeather } from '../weather';
 
 /**
  * The Generator (numbers in FACILITY_EFFECTS.generator). Once built it
@@ -27,9 +28,14 @@ export function turnsPerFuel(state: Pick<GameState, 'base'>): number {
   return (efficient ? RULES.efficientDaysPerFuel : RULES.daysPerFuel) * TURNS_PER_DAY;
 }
 
-/** Whether the base has electricity: a built Generator, switched on, with fuel. */
-export function hasElectricity(state: Pick<GameState, 'base'>): boolean {
-  return generatorStatus(state) === 'running';
+/**
+ * Whether the base has electricity: a built Generator, switched on, with fuel,
+ * and no storm (lightning knocks the power out until it passes).
+ */
+export function hasElectricity(
+  state: Pick<GameState, 'base' | 'weather' | 'turnsElapsed'>,
+): boolean {
+  return generatorStatus(state) === 'running' && !isWeather(state, 'storm');
 }
 
 /** Where the Generator stands: not built, switched off, out of fuel, or running (powering the base). */
@@ -104,7 +110,12 @@ export function setGeneratorOn(state: GameState, on: boolean): GameState {
  */
 export function runGenerator(draft: GameState): void {
   if (!hasElectricity(draft)) return;
-  draft.base.generator.fuelTurns -= 1;
+  // Heating in a cold snap burns an extra turn of fuel every other turn (1.5× as much).
+  const heating =
+    isWeather(draft, 'coldSnap') && draft.turnsElapsed % WEATHER_RULES.coldFuelExtraEveryTurns === 0
+      ? 1
+      : 0;
+  draft.base.generator.fuelTurns = Math.max(0, draft.base.generator.fuelTurns - 1 - heating);
   if (draft.base.generator.fuelTurns === 0) {
     addLog(draft, {
       turn: draft.turnsElapsed,

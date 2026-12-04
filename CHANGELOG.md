@@ -10,6 +10,20 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 (What's new), so keep to headings, short paragraphs and "- " lists.
 -->
 
+## 0.7.2-beta - 2026-12-04
+
+### Added
+
+- Three new kinds of weather join Rain and Heat, and the same kind never comes twice in a row.
+- **Cold snap:** everyone gets hungrier, the Garden stops growing, the Generator burns more fuel, stored food keeps and the dead are slower to flee from. A base without power suffers badly: resting restores half the stamina, survivors there gain stress every other turn (unless the base has a Sleeping Area), and the tired lose 1 health a turn.
+- **Storm:** a short spell that covers every sound. The base loses power, the radio tower gets no calls, vehicles wear faster, and lightning may strike survivors away from the base.
+- **Fog:** a long spell that makes sneaking and fleeing easier. Vehicles can't be driven, the Watchtower sees only 2 turns ahead and scouts notice half as much.
+
+### Changed
+
+- Rain covers noise, so a horde is less likely to be alerted, and a Well has a 25% chance each turn of collecting an extra Water Bottle.
+- Heat makes food spoil faster, halves what the Garden gives and makes rest restore less stamina.
+
 ## 0.7.1-beta - 2026-12-04
 
 ### Added
