@@ -89,17 +89,17 @@ describe('repairing weapons', () => {
 });
 
 describe('refuelling vehicles with gas cans', () => {
-  it('adds 40 durability to the survivor’s vehicle, using one gas can', () => {
+  it('adds 50 durability to the survivor’s vehicle, using one gas can', () => {
     const g = withInventory([
       { item: 'familySedan', quantity: 1, durability: 50 },
       { item: 'gasCan', quantity: 2 },
     ]);
     expect(repairTarget(h1(g), at(g, 'gasCan'))).toBe(at(g, 'familySedan'));
     const next = repairWeapon(g, 'h1', at(g, 'gasCan'));
-    expect(durabilityOf(next, 'familySedan')).toBe(90);
+    expect(durabilityOf(next, 'familySedan')).toBe(100);
     expect(h1(next).inventory.find((s) => s.item === 'gasCan')?.quantity).toBe(1);
     expect(next.log.at(-1)?.message).toMatch(
-      /refuelled their Hondai Accolade \(family sedan\) with Gas Can \(\+40 durability\)/,
+      /refuelled their Hondai Accolade \(family sedan\) with Gas Can \(\+50 durability\)/,
     );
   });
 
@@ -108,7 +108,7 @@ describe('refuelling vehicles with gas cans', () => {
       { item: 'hatchback', quantity: 1, durability: 0 },
       { item: 'gasCan', quantity: 1 },
     ]);
-    expect(durabilityOf(repairWeapon(empty, 'h1', at(empty, 'gasCan')), 'hatchback')).toBe(40);
+    expect(durabilityOf(repairWeapon(empty, 'h1', at(empty, 'gasCan')), 'hatchback')).toBe(50);
     const nearlyFull = withInventory([
       { item: 'hatchback', quantity: 1, durability: 90 },
       { item: 'gasCan', quantity: 1 },

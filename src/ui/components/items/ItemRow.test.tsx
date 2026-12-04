@@ -285,12 +285,12 @@ describe('ItemRow gas cans in a survivor’s inventory', () => {
     expect(
       (
         await screen.findAllByText(
-          'Click to refuel: +40 durability to their Volkmann Pixel (hatchback).',
+          'Click to refuel: +50 durability to their Volkmann Pixel (hatchback).',
         )
       ).length,
     ).toBeGreaterThan(0);
     fireEvent.click(button);
-    expect(me().inventory[0]?.durability).toBe(70);
+    expect(me().inventory[0]?.durability).toBe(80);
     expect(me().inventory.some((s) => s.item === 'gasCan')).toBe(false);
   });
 

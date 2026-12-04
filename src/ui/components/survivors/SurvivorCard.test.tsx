@@ -132,7 +132,7 @@ describe('SurvivorCard', () => {
     // Damage shows as base + their skill with it.
     const melee = skillValue(human, 'meleeWeapons');
     expect(list.children[0]).toHaveTextContent(
-      `${ITEMS.crowbar.name}100/100${ITEMS.crowbar.damage} + ${melee} dmgMelee2.5 kg`,
+      `${ITEMS.crowbar.name}100/100${ITEMS.crowbar.damage} + ${melee} dmgMelee1.5 kg`,
     );
     expect(list.children[1]).toHaveTextContent(`${ITEMS.bandages.name}×3Medicine0.3 kg`);
     expect(screen.getByRole('region', { name: 'Inventory' })).toHaveTextContent('4 items');

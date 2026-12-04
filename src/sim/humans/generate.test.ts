@@ -236,7 +236,7 @@ describe('inventory and encumbrance', () => {
           { item: 'waterBottle', quantity: 3 },
         ],
       }),
-    ).toBe(5.5);
+    ).toBe(4.5);
   });
 
   it('bases capacity on Strength', () => {
