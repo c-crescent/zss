@@ -277,11 +277,12 @@ crafter, level)`, `workshopLevel(state)`, `FACILITY_EFFECTS.workshop`; recipes i
   records when each facility was finished (turn 0 for a starting package's).
   **Sleeping Area** (max level 2): survivors resting at the base regain
   twice the stamina (`restStamina`, used by `applyNeeds`); at level 2, 20%
-  more again (rounded: 36 instead of 30) and 1 more stress eased each rest
-  (`restExtraStressRelief`: 2 in all, plus any overflow relief). Idle
-  survivors get none of it. **Latrine & Showers** (id `latrine`, max level
-  2; `FACILITY_EFFECTS.latrine`): survivors resting at the base ease 1 more
-  stress (added in `restExtraStressRelief`, on top of the Sleeping Area's),
+  more again (rounded: 36 instead of 30) and 1 stress eased each rest
+  (`restExtraStressRelief`). Resting eases no stress by itself or by overflowing
+  stamina; only this and the Latrine & Showers do. Idle survivors get none of it.
+  **Latrine & Showers** (id `latrine`, max level
+  2; `FACILITY_EFFECTS.latrine`): survivors resting at the base ease 1 stress
+  (added in `restExtraStressRelief`, on top of the Sleeping Area's),
   and compost brings the Garden's first harvest 2 days sooner (in
   `gardenFirstHarvestTurn`, worked out each turn, so building it later still
   helps; if that moves the harvest into the past the garden just starts

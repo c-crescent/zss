@@ -50,7 +50,7 @@ export function SurvivorStatus({ humanId }: { humanId: HumanId }) {
     title = 'Cooking';
     detail = 'Meal ready at end of turn';
   } else if (where.type !== 'assigned' && activityOf(game, humanId) === 'idle') {
-    // Only an order to rest restores stamina and eases stress; idle does nothing.
+    // Only an order to rest restores stamina; idle does nothing.
     const doing = resting ? 'resting' : 'idle';
     if (resting) tone = 'resting'; // its own colour, so it stands out from idle
     detail = detail ? `${detail} · ${doing}` : resting ? 'Resting' : 'Idle';

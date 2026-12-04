@@ -69,11 +69,11 @@ export {
   foodRelief,
   foodRestores,
   gardenFirstHarvestTurn,
+  restExtraStressRelief,
   growGarden,
   gardenCropsThisTurn,
   gardenCropsPerDay,
   hasFacility,
-  restExtraStressRelief,
   restStamina,
 } from './facilityEffects';
 export { hasHotShowers, nextShowerTurn, takeShowers } from './showers';

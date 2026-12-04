@@ -7,7 +7,7 @@ import type { GameState } from './state';
 /**
  * Resting: an order the player gives an idle survivor for one turn, like a
  * mission order (the store keeps the ids until End turn and passes them to
- * resolveTurn). Only resting restores stamina and eases stress; a survivor
+ * resolveTurn). Only resting restores stamina (and eases stress only at a base with a Sleeping Area level 2 or Latrine & Showers); a survivor
  * left idle gets nothing (see applyNeeds). A survivor can rest when they're
  * idle somewhere safe: at the base with no job, or on a visit to a location
  * with no zombies left and no hostile survivor.

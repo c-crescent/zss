@@ -75,7 +75,7 @@ export const FACILITIES = {
   sleepingArea: {
     name: 'Sleeping Area',
     description:
-      'Proper beds: survivors resting at the base regain stamina twice as fast. Level 2: 20% more again, and 1 more stress eased each rest.',
+      'Proper beds: survivors resting at the base regain stamina twice as fast. Level 2: 20% more again, and each rest eases 1 stress.',
     cost: { wood: 10, components: 4 },
     buildTurns: 6,
     maxLevel: 2,
@@ -148,7 +148,7 @@ export const FACILITIES = {
   latrine: {
     name: 'Latrine & Showers',
     description:
-      'Keeps the base clean: survivors resting at the base ease 1 more stress, and compost brings the Garden’s first harvest 2 days sooner. Level 2 (needs a Generator; works while the power is on) adds hot showers: a survivor resting at the base eases 1 trauma every 2 days, using a Water Bottle from base storage each time.',
+      'Keeps the base clean: survivors resting at the base ease 1 stress, and compost brings the Garden’s first harvest 2 days sooner. Level 2 (needs a Generator; works while the power is on) adds hot showers: a survivor resting at the base eases 1 trauma every 2 days, using a Water Bottle from base storage each time.',
     cost: { wood: 8, components: 4, machineParts: 2 },
     buildTurns: 6,
     maxLevel: 2,
@@ -250,14 +250,15 @@ export const FACILITY_EFFECTS = {
    * Survivors resting at the base gain `restStaminaMultiplier` times the
    * usual stamina. From `level2`, that's `level2.staminaMultiplier` times
    * more again (rounded), and resting there eases `level2.extraStressRelief`
-   * more stress on top of the usual relief.
+   * stress. Resting eases stress only through facilities like this one (and
+   * the Latrine & Showers), never by itself.
    */
   sleepingArea: {
     restStaminaMultiplier: 2,
     level2: { staminaMultiplier: 1.2, extraStressRelief: 1 },
   },
   /**
-   * Latrine & Showers: resting at the base eases `restStressRelief` more
+   * Latrine & Showers: resting at the base eases `restStressRelief`
    * stress; compost brings the Garden's first harvest `gardenDaysSooner`
    * days sooner. From `showerLevel`, while the base has electricity, a
    * survivor resting at the base with trauma takes a hot shower at most once

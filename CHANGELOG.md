@@ -18,6 +18,7 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 
 ### Changed
 
+- Resting no longer eases stress by itself, or when stamina goes over its limit. A resting survivor at the base still eases 1 stress with a level 2 Sleeping Area and 1 with a Latrine & Showers. Resting still restores stamina. Homebody and Restless now change how much stamina a rest at the base restores, by 5.
 - The Garden grows much less: level 1 now feeds about 2 survivors, level 2 about 5 and level 3 about 8, instead of a vegetable a turn for every level.
 - Hostile survivors are harder to scare off the higher their level. When the attempt fails they now attack instead of drawing a bigger horde: you have to beat them or flee, and beating them makes them drop everything they carry.
 - Survivors you meet at locations and at the radio now come with levels, more of them as the weeks go by (level 1 to 2 in week 1, 1 to 3 in week 2, 2 to 3 in week 3, and so on), with their skill points already spent.

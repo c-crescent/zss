@@ -176,8 +176,8 @@ rest +15 stamina, max stress 3–7). Tune in play. **B** boon, **F** flaw,
 | 40  | Good Digestion | B   | ◐   | Food restores 15% more hunger and thirst to them, on top of the Dining Area                               |
 | 41  | Slow Hands     | F   | ◐   | Builds, upgrades, demolitions and Workshop crafts they work on take 1 turn more                           |
 | 42  | Picky Eater    | F   | ◐   | Food restores 15% less hunger and thirst to them                                                          |
-| 43  | Homebody       | M   | ◐   | Resting at the base eases 1 more stress; busy work away from the base costs 1 more stamina                |
-| 44  | Restless       | M   | ◐   | Resting at the base eases 1 less stress; busy work away from the base costs 1 less stamina                |
+| 43  | Homebody       | M   | ◐   | Resting at the base restores 5 more stamina; busy work away from the base costs 1 more stamina            |
+| 44  | Restless       | M   | ◐   | Resting at the base restores 5 less stamina; busy work away from the base costs 1 less stamina            |
 
 ### Weapons (7)
 

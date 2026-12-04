@@ -144,17 +144,20 @@ export function applyNeeds(
       const rested = restStamina(
         draft,
         atBase,
-        Math.max(0, r.restStaminaGain + traitMod(human, 'restStamina')),
+        Math.max(
+          0,
+          r.restStaminaGain +
+            traitMod(human, 'restStamina') +
+            (atBase ? traitMod(human, 'homeRestStamina') : 0), // Homebody, Restless
+        ),
       );
       // A fever halves what rest gives back.
       const stage = infectionStage(human, draft.turnsElapsed);
       const sick = stage === 'feverish' || stage === 'critical';
-      gainStamina(human, sick ? Math.floor(rested * feverRestFactor(human)) : rested);
-      const relief =
-        r.restStressRelief +
-        restExtraStressRelief(draft, atBase) +
-        (atBase ? traitMod(human, 'homeRestStress') : 0); // Homebody, Restless
-      s.stress = Math.max(0, s.stress - Math.max(0, relief));
+      // Resting eases no stress by itself, nor by overflowing the stamina cap: only
+      // the Sleeping Area (level 2) and the Latrine & Showers at the base do.
+      gainStamina(human, sick ? Math.floor(rested * feverRestFactor(human)) : rested, false);
+      s.stress = Math.max(0, s.stress - restExtraStressRelief(draft, atBase));
     } else {
       // Effort: stamina spent becomes experience. Fighting costs (and earns) double;
       // rain makes travelling (on foot or driving) cost more.

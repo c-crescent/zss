@@ -35,7 +35,7 @@ const shower = (game: GameState, resting: string[] = ['h1']): GameState => {
 };
 
 describe('Latrine & Showers', () => {
-  it('eases 1 more stress for those resting at the base, on top of the Sleeping Area', () => {
+  it('eases 1 stress for those resting at the base, on top of the Sleeping Area', () => {
     const g = base(1);
     expect(restExtraStressRelief(g, true)).toBe(RULES.restStressRelief);
     expect(restExtraStressRelief(g, false)).toBe(0);
@@ -50,6 +50,18 @@ describe('Latrine & Showers', () => {
     expect(restExtraStressRelief(both, true)).toBe(
       RULES.restStressRelief + FACILITY_EFFECTS.sleepingArea.level2.extraStressRelief,
     );
+  });
+
+  it('eases that stress through a turn of rest, but not for anyone left idle', () => {
+    const g = base(1);
+    const stressed: GameState = {
+      ...g,
+      humans: g.humans.map((h) => (h.id === 'h1' ? { ...h, stats: { ...h.stats, stress: 2 } } : h)),
+    };
+    const rested = resolveTurn(stressed, [], {}, ['h1']).humans.find((h) => h.id === 'h1');
+    expect(rested?.stats.stress).toBe(1);
+    const idle = resolveTurn(stressed).humans.find((h) => h.id === 'h1');
+    expect(idle?.stats.stress).toBe(2);
   });
 
   it('brings the Garden’s first harvest sooner', () => {

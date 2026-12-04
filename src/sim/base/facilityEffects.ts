@@ -13,8 +13,8 @@ import { TURNS_PER_DAY } from '../time';
  * What finished facilities do (numbers in FACILITY_EFFECTS,
  * src/content/base/facilities.ts):
  *   - Sleeping Area: resting at the base restores more stamina, and at
- *     level 2 eases more stress too (see applyNeeds)
- *   - Latrine & Showers: resting at the base eases more stress, the Garden
+ *     level 2 eases stress (see applyNeeds)
+ *   - Latrine & Showers: resting at the base eases stress, the Garden
  *     ripens sooner; hot showers at level 2 are in showers.ts
  *   - Dining Area: food eaten at the base restores more (see lookAfterThemselves)
  *   - Garden: from a few days after it's finished, a vegetable every turn (× level)
@@ -39,8 +39,9 @@ export function restStamina(state: Pick<GameState, 'base'>, atBase: boolean, bas
 }
 
 /**
- * Extra stress resting eases this turn at the base: 1 with a level 2
- * Sleeping Area, 1 with a Latrine & Showers (both add up); else 0.
+ * Stress resting eases this turn at the base: 1 with a level 2 Sleeping
+ * Area, 1 with a Latrine & Showers (both add up); else 0. Resting eases no
+ * stress by itself, only through these.
  */
 export function restExtraStressRelief(state: Pick<GameState, 'base'>, atBase: boolean): number {
   if (!atBase) return 0;

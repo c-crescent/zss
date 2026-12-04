@@ -129,29 +129,39 @@ describe('idle', () => {
 });
 
 describe('resting (ordered)', () => {
-  it('restores 15 stamina (up to max) and eases 1 stress at the base', () => {
+  it('restores 15 stamina (up to max) and eases no stress', () => {
     const game = withStats({ stamina: 30, stress: 2 });
     const next = rest(game);
     expect(h1(next).stats.stamina).toBe(45);
-    expect(h1(next).stats.stress).toBe(1);
+    expect(h1(next).stats.stress).toBe(2);
   });
 
-  it('eases 1 more stress when resting would take stamina over its cap', () => {
-    // 15 below max: 15 fits, no overflow → only the rest relief.
+  it('eases no stress even when resting would take stamina over its cap', () => {
     const fits = withStats({ stress: 3 });
     const max = statMax(h1(fits), 'stamina');
     const under = rest(withStats({ stamina: max - 15, stress: 3 }));
-    expect(h1(under).stats.stress).toBe(2);
-    // Already near full: the extra spills over → 1 more stress eased.
+    expect(h1(under).stats.stress).toBe(3);
+    // Already near full: the extra is wasted, with no relief either.
     const over = rest(withStats({ stamina: max - 5, stress: 3 }));
     expect(h1(over).stats.stamina).toBe(max);
-    expect(h1(over).stats.stress).toBe(1);
+    expect(h1(over).stats.stress).toBe(3);
   });
 
-  it('does not go over max stamina or under 0 stress', () => {
+  it('Homebody restores 5 more stamina at the base, Restless 5 less', () => {
+    const withTrait = (trait: 'homebody' | 'restless'): GameState => {
+      const game = withStats({ stamina: 30 });
+      return {
+        ...game,
+        humans: game.humans.map((h) => (h.id === 'h1' ? { ...h, traits: [trait] } : h)),
+      };
+    };
+    expect(h1(rest(withTrait('homebody'))).stats.stamina).toBe(50);
+    expect(h1(rest(withTrait('restless'))).stats.stamina).toBe(40);
+  });
+
+  it('does not go over max stamina', () => {
     const next = rest(bare());
     expect(h1(next).stats.stamina).toBe(statMax(h1(next), 'stamina'));
-    expect(h1(next).stats.stress).toBe(0);
   });
 
   it('works on a visit to a location with no zombies or hostile survivor left', () => {
@@ -250,22 +260,22 @@ describe('being busy costs 5 stamina', () => {
 
 describe('stress from low needs', () => {
   it('adds 1 stress at the end of a turn with any need below 20', () => {
-    // Hunger 15 and stamina 1 both low: still only +1. (Resting first eases 1.)
+    // Hunger 15 and stamina 1 both low: still only +1. (Resting eases nothing.)
     const next = rest(withStats({ hunger: 15, thirst: 90, stamina: 1, stress: 2 }));
-    expect(h1(next).stats.stress).toBe(2 - 1 + 1);
+    expect(h1(next).stats.stress).toBe(2 + 1);
   });
 
   it('keeps adding stress every turn a need stays low', () => {
     let game = withStats({ health: 10, stress: 0 });
     for (let i = 0; i < 3; i++) game = rest(game);
-    // Each turn: rest −1 (not below 0), then +1 for low health.
-    expect(h1(game).stats.stress).toBe(1);
+    // Each turn: resting eases nothing, and low health adds +1.
+    expect(h1(game).stats.stress).toBe(3);
     game = withStats({ health: 10, stress: 0 }, bare());
     const busy = nearby(game, 5);
     let g = resolveTurn(busy, [
       { kind: 'visit', locationId: busy.locations[0]?.id ?? '', humanIds: ['h1'] },
     ]);
-    g = resolveTurn(resolveTurn(g)); // busy travelling: no rest relief
+    g = resolveTurn(resolveTurn(g)); // busy travelling
     expect(h1(g).stats.stress).toBe(3);
   });
 

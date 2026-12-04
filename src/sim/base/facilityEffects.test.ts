@@ -9,9 +9,9 @@ import { assignBuilder, startBuilding } from './building';
 import {
   foodRestores,
   gardenCropsPerDay,
+  restExtraStressRelief,
   gardenCropsThisTurn,
   gardenFirstHarvestTurn,
-  restExtraStressRelief,
   restStamina,
 } from './facilityEffects';
 
@@ -57,7 +57,7 @@ describe('Sleeping Area', () => {
     return { ...g, base: { ...g.base, levels: { sleepingArea: 2 } } };
   };
 
-  it('at level 2, restores 20% more than level 1 and eases 1 more stress', () => {
+  it('at level 2, restores 20% more than level 1 and eases 1 stress (resting alone eases none)', () => {
     expect(FACILITY_EFFECTS.sleepingArea.level2).toEqual({
       staminaMultiplier: 1.2,
       extraStressRelief: 1,
@@ -66,11 +66,11 @@ describe('Sleeping Area', () => {
     expect(restStamina(level2(), false, 15)).toBe(15);
     expect(restExtraStressRelief(level2(), true)).toBe(1);
     expect(restExtraStressRelief(level2(), false)).toBe(0);
-    expect(restExtraStressRelief(withFacilities(['sleepingArea']), true)).toBe(0);
-    // Through a turn: stamina 0 → 36; stress 3 → 1 (the usual 1, plus 1).
+    expect(restExtraStressRelief(withFacilities(['sleepingArea']), true)).toBe(0); // level 1: none
+    // Through a turn: stamina 0 → 36; stress 3 → 2 (just the Sleeping Area's 1).
     const next = h1(resolveTurn(level2({ stamina: 0, stress: 3 }), [], {}, ['h1']));
     expect(next.stats.stamina).toBe(36);
-    expect(next.stats.stress).toBe(1);
+    expect(next.stats.stress).toBe(2);
   });
 
   it('eases nothing extra for survivors left idle, even at level 2', () => {

@@ -17,8 +17,8 @@ export function RestButton({ humanId }: { humanId: HumanId }) {
     <Tip
       content={
         resting
-          ? 'Resting this turn: regains stamina and eases stress. Click to cancel.'
-          : 'Rest this turn to regain stamina and ease stress (idle survivors recover nothing).'
+          ? 'Resting this turn: regains stamina (and a Sleeping Area or Latrine at the base eases stress). Click to cancel.'
+          : 'Rest this turn to regain stamina; a level 2 Sleeping Area or a Latrine & Showers at the base also eases stress (idle survivors recover nothing).'
       }
     >
       <button

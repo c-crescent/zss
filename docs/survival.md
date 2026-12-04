@@ -19,9 +19,12 @@ changes.
   vehicle: `drivingStaminaCost`, activity `driving`, and the experience earned
   from it shrinks to match); **idle** ones (nothing to do: at the base with
   no job, or on a visit with no horde alerted) recover nothing; **resting**
-  ones gain 15 stamina (30 at a base with a **Sleeping Area**, 36 at its level 2)
-  and lose 1 stress (2 at a level 2 Sleeping Area); any stamina gain that would go
-  over the cap eases 1 more stress, via `gainStamina`), then `lookAfterThemselves`
+  ones gain 15 stamina (30 at a base with a **Sleeping Area**, 36 at its level 2;
+  Homebody and Restless change it by 5 at the base). **Resting eases no stress by
+  itself**, and no stamina overflow eases any while resting (`gainStamina`'s
+  `easeStress` is false for rest; a meal's overflow still does). At the base,
+  a level 2 **Sleeping Area** and a **Latrine & Showers** each ease 1 stress
+  per rest (`restExtraStressRelief`, 2 together); meals ease stress too), then `lookAfterThemselves`
   (hunger or thirst at or below 20: eat/drink one item at a time until
   above 20, soonest-to-spoil first; food eaten at a base with a **Dining
   Area** restores 20% more hunger and thirst, rounded; a meal also restores

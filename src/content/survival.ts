@@ -25,11 +25,14 @@ export const SURVIVAL_RULES = {
   /** Fighting drains this many times the busy cost (and so earns that much more experience). */
   fightingStaminaMultiplier: 2,
 
-  /** While resting (an order; idle survivors get nothing): stamina gained and stress relieved per turn. */
+  /**
+   * While resting (an order; idle survivors get nothing): stamina gained per
+   * turn. Resting does not ease stress (meals do: see the food items'
+   * `relief`, and `stressWhenStaminaOverflows`).
+   */
   restStaminaGain: 15,
-  restStressRelief: 1,
 
-  /** Any stamina gain that would go over the cap eases this much stress instead. */
+  /** A meal's stamina that would go over the cap eases this much stress instead. */
   stressWhenStaminaOverflows: 1,
 
   /**
