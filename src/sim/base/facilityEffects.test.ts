@@ -1,4 +1,4 @@
-import { FACILITY_EFFECTS, ITEMS, type FacilityId } from '@/content';
+import { FACILITY_EFFECTS, ITEMS, SURVIVAL_RULES, type FacilityId } from '@/content';
 import { addItem, countItem, type Human } from '../humans';
 import { newGame } from '../newGame';
 import { deserialize, serialize } from '../save';
@@ -8,6 +8,8 @@ import { resolveTurn } from '../turn';
 import { assignBuilder, startBuilding } from './building';
 import {
   foodRestores,
+  gardenCropsPerDay,
+  gardenCropsThisTurn,
   gardenFirstHarvestTurn,
   restExtraStressRelief,
   restStamina,
@@ -123,7 +125,7 @@ describe('Garden', () => {
     };
   };
 
-  it('gives nothing for 5 days, then one vegetable every turn', () => {
+  it('gives nothing for 5 days, then about 0.8 vegetables a day at level 1', () => {
     let g = gardenGame();
     const first = 5 * TURNS_PER_DAY;
     expect(gardenFirstHarvestTurn(g)).toBe(first);
@@ -131,20 +133,53 @@ describe('Garden', () => {
     for (let t = 0; t < first; t++) g = resolveTurn(g);
     expect(vegetables(g)).toBe(before);
     g = resolveTurn(g);
-    expect(vegetables(g)).toBe(before + 1);
-    expect(g.log.some((l) => /garden’s first harvest/.test(l.message))).toBe(true);
-    for (let t = 0; t < 7; t++) g = resolveTurn(g);
-    expect(vegetables(g)).toBe(before + 8);
+    expect(g.log.some((l) => /garden is ready to harvest/.test(l.message))).toBe(true);
+    for (let t = 0; t < 19; t++) g = resolveTurn(g);
+    // 20 turns from the first harvest (well inside a vegetable's 28-turn shelf life): 4 at level 1.
+    expect(vegetables(g)).toBe(before + 4);
     // Logged once, not every turn.
     expect(g.log.filter((l) => /garden/.test(l.message))).toHaveLength(1);
   });
 
-  it('gives one more vegetable a turn for each level', () => {
-    const g0 = gardenGame();
-    let g: GameState = { ...g0, base: { ...g0.base, levels: { garden: 3 } } };
-    const before = vegetables(g);
-    for (let t = 0; t <= 5 * TURNS_PER_DAY + 2; t++) g = resolveTurn(g);
-    expect(vegetables(g)).toBe(before + 3 * 3); // the first harvest turn and two more
+  it('feeds 2, 5 and 8 survivors at levels 1, 2 and 3', () => {
+    // Each vegetable restores 10 hunger; a survivor loses 1 hunger a turn.
+    const hungerPerVegetable = ITEMS.carrots.restores.hunger;
+    const hungerPerSurvivorTurn = SURVIVAL_RULES.hungerPerTurn;
+    for (const [level, survivors] of [
+      [1, 2],
+      [2, 5],
+      [3, 8],
+    ] as const) {
+      let vegetablesMade = 0;
+      for (let t = 0; t < 1000; t++) vegetablesMade += gardenCropsThisTurn(level, t);
+      const fed = (vegetablesMade * hungerPerVegetable) / 1000 / hungerPerSurvivorTurn;
+      expect(fed).toBeCloseTo(survivors, 5);
+    }
+    expect([1, 2, 3].map(gardenCropsPerDay)).toEqual([0.8, 2, 3.2]);
+  });
+
+  it('spreads whole vegetables evenly, never more than one a turn', () => {
+    for (const level of [1, 2, 3]) {
+      for (let t = 0; t < 200; t++) {
+        expect(gardenCropsThisTurn(level, t)).toBeLessThanOrEqual(1);
+      }
+    }
+    // Level 3 never goes two turns running without one.
+    for (let t = 0; t < 200; t++) {
+      expect(gardenCropsThisTurn(3, t) + gardenCropsThisTurn(3, t + 1)).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  it('gives more at a higher level', () => {
+    const made = (level: number) => {
+      const g0 = gardenGame();
+      let g: GameState = { ...g0, base: { ...g0.base, levels: { garden: level } } };
+      const before = vegetables(g);
+      for (let t = 0; t < 5 * TURNS_PER_DAY + 20; t++) g = resolveTurn(g);
+      return vegetables(g) - before;
+    };
+    // 20 turns of harvest: 4, 10 and 16 vegetables.
+    expect([made(1), made(2), made(3)]).toEqual([4, 10, 16]);
   });
 
   it('picks different vegetables over time', () => {

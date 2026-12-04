@@ -85,7 +85,7 @@ describe('FacilitiesSection', () => {
     show(ready);
     fireEvent.focus(screen.getByTestId('facility-garden'));
     expect(
-      (await screen.findAllByText('Harvesting: a vegetable every turn.')).length,
+      (await screen.findAllByText('Harvesting: about 0.8 vegetables a day.')).length,
     ).toBeGreaterThan(0);
   });
 

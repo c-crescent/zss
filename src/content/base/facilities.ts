@@ -115,7 +115,7 @@ export const FACILITIES = {
   garden: {
     name: 'Garden',
     description:
-      'Grow your own food: from 5 days after it’s built, a vegetable every turn. Each level adds one more vegetable a turn.',
+      'Grow your own food: from 5 days after it’s built, vegetables for 2 survivors’ hunger. Each level grows more: level 3 feeds 8.',
     cost: { wood: 6, components: 2 },
     buildTurns: 6,
     maxLevel: 3,
@@ -281,12 +281,16 @@ export const FACILITY_EFFECTS = {
    */
   workshop: { forgeLevel: 2, turnsSaved: 1, supplyMultiplier: 1.5 },
   /**
-   * From `firstHarvestAfterDays` after it's finished, the garden adds
-   * `cropsPerTurn` × its level random vegetables from `crops` to base storage every turn.
+   * From `firstHarvestAfterDays` after it's finished, the garden adds random
+   * vegetables from `crops` to base storage, `cropsPer100Turns[level − 1]` of
+   * them for every 100 turns (whole ones, spread evenly: see gardenCropsThisTurn).
+   * A vegetable restores 10 hunger and a survivor loses 4 a day, so 20 a
+   * hundred turns (0.8 a day) feeds 2 survivors, 50 (2 a day) feeds 5 and
+   * 80 (3.2 a day) feeds 8.
    */
   garden: {
     firstHarvestAfterDays: 5,
-    cropsPerTurn: 1,
+    cropsPer100Turns: [20, 50, 80],
     crops: [
       'carrots',
       'potatoes',
@@ -342,5 +346,9 @@ export const FACILITY_EFFECTS = {
   };
   diningArea: { foodRestoresMultiplier: number; messHallLevel: number; bondPerMeal: number };
   workshop: { forgeLevel: number; turnsSaved: number; supplyMultiplier: number };
-  garden: { firstHarvestAfterDays: number; cropsPerTurn: number; crops: readonly ItemId[] };
+  garden: {
+    firstHarvestAfterDays: number;
+    cropsPer100Turns: readonly number[];
+    crops: readonly ItemId[];
+  };
 };

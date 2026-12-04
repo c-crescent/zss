@@ -104,7 +104,7 @@ describe('production', () => {
     const full = store(heavy(1000));
     const g: GameState = {
       ...full,
-      turnsElapsed: 100,
+      turnsElapsed: 104, // a turn the level 1 garden gives a vegetable
       base: {
         ...full.base,
         facilities: ['well', 'garden'],

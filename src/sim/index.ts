@@ -178,6 +178,8 @@ export {
   foodRelief,
   foodRestores,
   gardenFirstHarvestTurn,
+  gardenCropsThisTurn,
+  gardenCropsPerDay,
   hasElectricity,
   hasHotShowers,
   nextShowerTurn,

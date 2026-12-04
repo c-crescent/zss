@@ -115,17 +115,36 @@ export function gardenFirstHarvestTurn(state: Pick<GameState, 'base'>): number |
 }
 
 /**
+ * How many whole vegetables a garden of `level` gives on `turn`:
+ * cropsPer100Turns[level − 1] for every 100 turns, evenly spread (the
+ * difference between running totals, so a level change mid-run just changes
+ * the pace). Integer arithmetic, so no rounding drift.
+ */
+export function gardenCropsThisTurn(level: number, turn: number): number {
+  const rates = FACILITY_EFFECTS.garden.cropsPer100Turns;
+  const rate = rates[Math.min(Math.max(level, 1), rates.length) - 1] ?? 0;
+  return Math.floor((rate * (turn + 1)) / 100) - Math.floor((rate * turn) / 100);
+}
+
+/** About how many vegetables a garden of `level` gives a day, for the UI (e.g. 0.8, 2, 3.2). */
+export function gardenCropsPerDay(level: number): number {
+  const rates = FACILITY_EFFECTS.garden.cropsPer100Turns;
+  const rate = rates[Math.min(Math.max(level, 1), rates.length) - 1] ?? 0;
+  return Math.round(((rate * TURNS_PER_DAY) / 100) * 10) / 10;
+}
+
+/**
  * Turn phase: a garden that's been growing long enough adds
- * FACILITY_EFFECTS.garden.cropsPerTurn random vegetables to base storage
- * (rolled from the turn stream, so only once a garden is ready), as long as
- * storage has room for them.
+ * the vegetables gardenCropsThisTurn gives (a few a day by level) to base
+ * storage (picked from the turn stream, so only once a garden is ready), as
+ * long as storage has room for them.
  */
 export function growGarden(draft: GameState, rng: Rng): void {
   const first = gardenFirstHarvestTurn(draft);
   if (first === null || draft.turnsElapsed < first) return;
   const { crops } = FACILITY_EFFECTS.garden;
-  const cropsPerTurn = FACILITY_EFFECTS.garden.cropsPerTurn * facilityLevel(draft, 'garden');
-  const picked = Array.from({ length: cropsPerTurn }, () => rng.pick(crops));
+  const grown = gardenCropsThisTurn(facilityLevel(draft, 'garden'), draft.turnsElapsed);
+  const picked = Array.from({ length: grown }, () => rng.pick(crops));
   // Green Thumb: someone at the base with the knack may coax out one more (own stream, so
   // runs without the trait roll exactly as before).
   const knack = Math.max(
@@ -148,7 +167,7 @@ export function growGarden(draft: GameState, rng: Rng): void {
     addLog(draft, {
       turn: draft.turnsElapsed,
       tone: 'success',
-      message: `The garden’s first harvest: ${picked.map((i) => ITEMS[i].name).join(', ')}. It will give a vegetable every turn from now on (one more for each level).`,
+      message: `The garden is ready to harvest${picked.length > 0 ? `: ${picked.map((i) => ITEMS[i].name).join(', ')}` : ''}. It will give about ${gardenCropsPerDay(facilityLevel(draft, 'garden'))} vegetables a day from now on (more for each level).`,
     });
   }
 }

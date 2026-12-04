@@ -300,10 +300,13 @@ crafter, level)`, `workshopLevel(state)`, `FACILITY_EFFECTS.workshop`; recipes i
   `eatWhile` and `eatFood`; the same trait effects as the per-turn bond
   apply). It builds teamwork, and also grief when someone is lost. **Garden:** from 5 days after it's finished
   (`gardenFirstHarvestTurn`), the `growGarden` phase (after `cookMeals`)
-  adds a random vegetable (one of 10, `FACILITY_EFFECTS.garden.crops`;
-  turn stream) to base storage every turn, one more per level (max level 3,
-  linear); only the first harvest is
-  logged. **Well:** the `drawWater` phase (after `growGarden`) adds a Water
+  adds random vegetables (one of 10, `FACILITY_EFFECTS.garden.crops`;
+  turn stream) to base storage at `cropsPer100Turns` (20, 50, 80 for levels 1
+  to 3), whole ones evenly spread (`gardenCropsThisTurn`: the difference
+  between running totals, never more than one a turn): 0.8, 2 and 3.2 a day.
+  A vegetable restores 10 hunger and a survivor loses 4 a day, so the levels
+  feed **2, 5 and 8 survivors** (they spoil in 7 days, so a surplus is
+  wasted). Only the first harvest is logged. **Well:** the `drawWater` phase (after `growGarden`) adds a Water
   Bottle (40 thirst; max level 2, one more per level) to base storage every turn from the turn it's finished
   (not logged). The Garden's tooltip in the base panel shows the time to the
   first harvest, then "Harvesting". **Clinic** (max level 2): medicine used

@@ -1,5 +1,11 @@
 import { BASE_RULES, FACILITIES } from '@/content';
-import { facilitySlotsUsed, gardenFirstHarvestTurn, type GameState } from '@/sim';
+import {
+  facilityLevel,
+  facilitySlotsUsed,
+  gardenCropsPerDay,
+  gardenFirstHarvestTurn,
+  type GameState,
+} from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { duration } from '../../format';
 import { Tip } from '../Tip';
@@ -9,7 +15,7 @@ import { DemolishButton } from './DemolishButton';
 import { GeneratorControls } from './GeneratorControls';
 import { UpgradeButton } from './UpgradeButton';
 
-/** "First harvest in 2 days", or "Harvesting: a vegetable every turn". */
+/** "First harvest in 2 days", or "Harvesting: about 0.8 vegetables a day". */
 function gardenStatus(game: GameState): string | null {
   const first = gardenFirstHarvestTurn(game);
   if (first === null) return null;
@@ -17,7 +23,7 @@ function gardenStatus(game: GameState): string | null {
   const left = first - game.turnsElapsed;
   return left >= 0
     ? `First harvest in ${duration(left + 1)}.`
-    : 'Harvesting: a vegetable every turn.';
+    : `Harvesting: about ${gardenCropsPerDay(facilityLevel(game, 'garden'))} vegetables a day.`;
 }
 
 /** Built facilities, ones under construction (each its own scrollable list), and the Build button. Shown in the base panel. */

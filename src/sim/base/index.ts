@@ -70,6 +70,8 @@ export {
   foodRestores,
   gardenFirstHarvestTurn,
   growGarden,
+  gardenCropsThisTurn,
+  gardenCropsPerDay,
   hasFacility,
   restExtraStressRelief,
   restStamina,

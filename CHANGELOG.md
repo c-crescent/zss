@@ -18,6 +18,7 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 
 ### Changed
 
+- The Garden grows much less: level 1 now feeds about 2 survivors, level 2 about 5 and level 3 about 8, instead of a vegetable a turn for every level.
 - Hostile survivors are harder to scare off the higher their level. When the attempt fails they now attack instead of drawing a bigger horde: you have to beat them or flee, and beating them makes them drop everything they carry.
 - Survivors you meet at locations and at the radio now come with levels, more of them as the weeks go by (level 1 to 2 in week 1, 1 to 3 in week 2, 2 to 3 in week 3, and so on), with their skill points already spent.
 - Locations hold more loot the more dangerous they are: a location with no zombies holds far less than one overrun by a horde. Across the map the average is about the same.
