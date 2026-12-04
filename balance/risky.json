@@ -142,31 +142,31 @@
       {
         "week": 5,
         "attacks": 106,
-        "avgStrength": 302.9622641509434,
+        "avgStrength": 290.70754716981133,
         "avgCapacity": 169.17924528301887
       },
       {
         "week": 6,
         "attacks": 36,
-        "avgStrength": 463.3333333333333,
-        "avgCapacity": 218.72222222222223
+        "avgStrength": 437.3333333333333,
+        "avgCapacity": 220.13888888888889
       },
       {
         "week": 7,
         "attacks": 17,
-        "avgStrength": 628.5294117647059,
+        "avgStrength": 589.5294117647059,
         "avgCapacity": 199.76470588235293
       },
       {
         "week": 8,
         "attacks": 2,
-        "avgStrength": 787.5,
+        "avgStrength": 737.5,
         "avgCapacity": 251.5
       },
       {
         "week": 9,
         "attacks": 2,
-        "avgStrength": 416,
+        "avgStrength": 396,
         "avgCapacity": 204.5
       }
     ]

@@ -107,8 +107,8 @@ and replace them after any balance change.
   | ------------ | --- | --- | --- | --- | --- | --- | ------ |
   | Target       | 10  | 22  | 45  | 68  | 80  | 93  | ~31    |
   | Risky        | 15  | 43  | 64  | 85  | 91  | 99  | 24     |
-  | Balanced     | 10  | 22  | 43  | 67  | 79  | 97  | 30     |
-  | Conservative | 4   | 7   | 25  | 55  | 75  | 97  | 34     |
+  | Balanced     | 10  | 22  | 43  | 67  | 78  | 97  | 30     |
+  | Conservative | 4   | 7   | 25  | 54  | 74  | 97  | 35     |
 
   The **balanced** bot sits on the target curve (every band ok); risky falls
   below it and conservative above it, so the band brackets the targets and
@@ -187,6 +187,22 @@ and replace them after any balance change.
   trainees off the job, only send a party where the round trip leaves 20+
   stamina, head home early). A real player can fall into the same trap, which
   is a possible UI hint (a tired builder) rather than a balance change.
+- **Fourth tuning change** (0.7.1-beta): the late horde ramp cut from +60 to
+  +40 a week (`horde.ramp.perWeek`). The scheduled attack strength was
+  climbing about +200 a week from week 5 on while a typical base's defence
+  capacity stayed near 220 to 290, so after a smooth run to day 40 the tail
+  turned into a cliff: on the 600-seed holdout the reference bot's day-49
+  loss was 98%, just past its 89 to 97 band, and every late loss was the base
+  falling to a horde. On `BASE` (300 seeds) lost by day 14/21/28/35/40/49 went
+  10/22/43/67/79/97 to 10/22/43/67/78/97, and the holdout day-49 came back
+  inside its band (97%); the early and middle curve is unchanged, which is
+  the goal — this trims the tail only. A companion idea, lifting max stress
+  from `3 + ⌈Mental ÷ 5⌉` to `4 + ⌈Mental ÷ 5⌉` to curb the Conservative
+  bot's 24% stress deaths, was tested and **dropped**: on the holdout it made
+  those deaths go up (26% to 28%), and alone or paired with the ramp it
+  pushed the Balanced bot's day 40 below its band. Stress there is the
+  Conservative bot's small group (it recruits less by design), which is a bot
+  trait, not something to tune the game around.
 
 Known limits of the bots: none fully optimises (they don't plan trades
 ahead, farm Wood on purpose, or manage stress with rest and relationships),

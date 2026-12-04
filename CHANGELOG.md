@@ -10,11 +10,15 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 (What's new), so keep to headings, short paragraphs and "- " lists.
 -->
 
-## Unreleased
+## 0.7.1-beta - 2026-12-04
 
 ### Added
 
 - You can exile a survivor from their panel, after a confirm prompt. They leave the group for good and their belongings stay where they are. Those close to them grieve as for any loss. The last survivor can't be exiled.
+
+### Changed
+
+- Hordes close in less sharply in the late game. After the quieter middle weeks they still grow stronger every week, but more gently, so a well-defended base can hold out further into the endgame before a horde or raid finally breaks through.
 
 ## 0.7.0-beta - 2026-12-04
 

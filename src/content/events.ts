@@ -59,8 +59,13 @@ export const EVENT_RULES = {
      * `weeks`, so by week 8 it is back on the plain line.
      */
     breather: { afterWeek: 1, weeks: 3, perWeek: 40 },
-    /** After the breather, from the end of this week each full week adds `perWeek` more on top of the plain growth. */
-    ramp: { afterWeek: 3, perWeek: 60 },
+    /**
+     * After the breather, from the end of this week each full week adds
+     * `perWeek` more on top of the plain growth. Kept gentle (was 60): a
+     * steeper ramp turns the late loss curve into a cliff in week 6, past
+     * what a typical base can hold, and threw the day-49 tail off its band.
+     */
+    ramp: { afterWeek: 3, perWeek: 40 },
   },
 
   raid: {

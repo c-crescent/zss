@@ -94,7 +94,7 @@ changes.
   **Breather:** `horde.breather` holds a horde's strength back by 40 more
   each full week in weeks 3 to 5 (up to 120 less in week 5), then gives it
   back at the same rate. **Ramp:** from the end of week 3 (`horde.ramp`) each
-  full week adds 60 more on top of the 100, so late hordes climb faster
+  full week adds 40 more on top of the 100, so late hordes climb faster
   than the plain line and the breather is paid back by week 6.
   It only shifts the range of the strength draw, so when events happen and
   the draws are unchanged.
