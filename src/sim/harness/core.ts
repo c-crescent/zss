@@ -66,16 +66,18 @@ import type { Bot, BotTurn } from './bot';
 import { keepEconomy, keepTraining } from './economy';
 
 /**
- * The shared core of the bots (see docs/balance.md): a configurable player
- * that keeps everyone fed and rested, sends parties to promising locations,
- * takes what is useful (food and drink first), flees fights it can't win,
- * builds facilities in a set order, keeps the Static Defence up and spends
- * skill points. `BotConfig` says how much of the rest it does: the AVERAGE
- * bot (average.ts) is the plain version, the SKILLED bot (skilled.ts) also
- * scouts, trades, cooks, crafts, trains, studies skill items and plans
- * around the attacks its Watchtower shows.
+ * The shared core of the play-style bots (see docs/balance.md): a
+ * configurable player that keeps everyone fed and rested, sends parties to
+ * promising locations, takes what is useful (food and drink first), flees
+ * fights it can't win, builds facilities in a set order, keeps the Static
+ * Defence up and spends skill points. `BotConfig` says how much of the rest
+ * it does: the BALANCED style (balanced.ts) is the plain version the targets
+ * are measured on, the RISKY style (risky.ts) pushes every risk, and the
+ * CONSERVATIVE style (conservative.ts) also scouts, trades, cooks, crafts,
+ * trains, studies skill items and plans around the attacks its Watchtower
+ * shows.
  *
- * Both use only what a player can see: a location's public card (type,
+ * All of them use only what a player can see: a location's public card (type,
  * distance, item categories) before arriving, and on site the items, the
  * alert chance and the horde's threat. Zombie counts are read only once a
  * location is scouted, and the event schedule only through the Watchtower.
@@ -98,6 +100,10 @@ export interface BotConfig {
   fightRatio: number;
   /** The share of survivors kept at the base when sending parties. */
   homeShare: number;
+  /** Visits a location at most this many turns away. */
+  maxDistance: number;
+  /** What a party packs from base storage before a trip: thirst-restoring items, plain food, then medicine. */
+  provisions: { drinks: number; food: number; medicine: number };
   /** Sends scouts, and skips scouted locations of this zombie tier or higher. */
   scout: boolean;
   avoidTier: number;
@@ -354,15 +360,19 @@ function nextStep(game: GameState, cfg: BotConfig): GameState {
   return game;
 }
 
-/** Tops a survivor up with a few drinks, some food and a medicine from base storage before a trip. */
-function provision(start: GameState, humanId: string): GameState {
+/** Tops a survivor up with drinks, food and medicine from base storage before a trip, as the style packs. */
+function provision(start: GameState, humanId: string, cfg: BotConfig): GameState {
   let game = start;
   const wants: { test: (id: ItemId) => boolean; count: number }[] = [
-    { test: (id) => thirstOf(id) >= 20, count: 3 },
-    { test: (id) => itemDef(id).category === 'food' && thirstOf(id) < 20, count: 3 },
-    { test: (id) => itemDef(id).category === 'medicine', count: 1 },
+    { test: (id) => thirstOf(id) >= 20, count: cfg.provisions.drinks },
+    {
+      test: (id) => itemDef(id).category === 'food' && thirstOf(id) < 20,
+      count: cfg.provisions.food,
+    },
+    { test: (id) => itemDef(id).category === 'medicine', count: cfg.provisions.medicine },
   ];
   for (const { test, count } of wants) {
+    if (count <= 0) continue;
     const index = game.baseInventory.findIndex((s) => test(s.item));
     const stack = game.baseInventory[index];
     if (!stack) continue;
@@ -392,7 +402,7 @@ function visitTargets(game: GameState, cfg: BotConfig): Location[] {
   const busy = new Set(game.missions.map((m) => m.locationId));
   const needWood = materialsAtBase(game).wood < cfg.woodGoal; // most facilities are mainly wood
   return game.locations
-    .filter((l) => !busy.has(l.id) && !isDepleted(l) && l.distance <= 4)
+    .filter((l) => !busy.has(l.id) && !isDepleted(l) && l.distance <= cfg.maxDistance)
     .filter((l) => !l.scouted || ZOMBIE_TIERS[l.hidden.zombies].tier < cfg.avoidTier)
     .filter((l) => !l.scouted || !traitsOf(l).some((t) => cfg.avoidTraits.includes(t)))
     .sort((a, b) => appeal(b, needWood) - appeal(a, needWood));
@@ -479,7 +489,7 @@ export function makeBot(cfg: BotConfig): Bot {
           ready = ready.filter((h) => !scouting.has(h.id));
         }
         if (ready.length >= 2 || (ready.length === 1 && game.humans.length <= 2)) {
-          for (const h of ready) game = provision(game, h.id);
+          for (const h of ready) game = provision(game, h.id, cfg);
           const fresh = ready.map((h) => game.humans.find((x) => x.id === h.id) ?? h);
           orders = sendParty(game, orders, fresh, cfg);
         }

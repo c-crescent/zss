@@ -1,7 +1,7 @@
 // Balance harness runner: plays many seeded runs with a bot, in parallel
 // worker threads, and prints the survival report (see docs/balance.md).
 //
-//   npm run balance -- [--seeds 300] [--start 0] [--prefix BAL] [--bot average]
+//   npm run balance -- [--seeds 300] [--start 0] [--prefix BAL] [--bot balanced]
 //                      [--max-days 70] [--json out.json [--runs]]
 //
 // Seeds are `<prefix>-<n>` for n from --start, so the same arguments always
@@ -25,7 +25,11 @@ async function loadHarness() {
 if (!isMainThread) {
   const { seeds, bot, maxDays } = workerData;
   const { harness, close } = await loadHarness();
-  const bots = { average: harness.averageBot, skilled: harness.skilledBot };
+  const bots = {
+    risky: harness.riskyBot,
+    balanced: harness.balancedBot,
+    conservative: harness.conservativeBot,
+  };
   const player = bots[bot];
   const results = seeds.map((seed) => harness.playRun(seed, player, { maxTurns: maxDays * 4 }));
   await close();
@@ -40,7 +44,7 @@ if (!isMainThread) {
   const count = Number(args.seeds ?? 300);
   const start = Number(args.start ?? 0);
   const prefix = args.prefix ?? 'BAL';
-  const bot = args.bot ?? 'average';
+  const bot = args.bot ?? 'balanced';
   const maxDays = Number(args['max-days'] ?? 70);
   const seeds = Array.from({ length: count }, (_, i) => `${prefix}-${start + i}`);
 

@@ -1,18 +1,21 @@
-import { AVERAGE } from './average';
+import { BALANCED } from './balanced';
 import { makeBot, type BotConfig } from './core';
 
 /**
- * The SKILLED bot: the average routine plus what a good player does. It
- * builds the Watchtower early and plans around the attacks it shows (nobody
- * goes out before one, parties head home in time), scouts and avoids sites
- * with Many or more zombies, loots more carefully, keeps half the group
- * home, builds a deeper base (Workshop, Dining Area, higher Static Defence),
- * and works the economy: trades surplus for Wood and gear at caravans,
- * cooks, crafts weapons and repair supplies, trains, and studies skill items.
+ * The CONSERVATIVE style: the careful ceiling of the play-style band
+ * (docs/balance.md). Builds the Watchtower early and plans around the
+ * attacks it shows (nobody goes out before one, parties head home in time),
+ * scouts and avoids sites with Many or more zombies and horde traits it
+ * shuns, loots carefully, keeps half the group home, builds a deeper base
+ * (Workshop, Dining Area, higher Static Defence) and works the economy:
+ * trades surplus for Wood and gear at caravans, cooks, crafts weapons and
+ * repair supplies, trains, and studies skill items. Asks a neutral survivor
+ * to join only when the odds are at least half (a failed ask makes the site
+ * worse); a friendly one is always taken.
  */
-export const SKILLED: BotConfig = {
-  ...AVERAGE,
-  name: 'skilled',
+export const CONSERVATIVE: BotConfig = {
+  ...BALANCED,
+  name: 'conservative',
   plan: [
     { facility: 'well', level: 1 },
     { facility: 'staticDefence', level: 1 },
@@ -43,10 +46,9 @@ export const SKILLED: BotConfig = {
   scout: true,
   avoidTier: 4,
   economy: true,
-  train: true,
-  persuadeMin: 0,
+  persuadeMin: 50,
   planAttacks: true,
   avoidTraits: ['runners', 'swarmers', 'plague', 'screamers', 'armoured'],
 };
 
-export const skilledBot = makeBot(SKILLED);
+export const conservativeBot = makeBot(CONSERVATIVE);

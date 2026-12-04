@@ -1,13 +1,14 @@
 import { makeBot, type BotConfig } from './core';
 
 /**
- * The AVERAGE bot: a sensible, unambitious player. Builds the Well first
- * (thirst is the early killer), then the defence and the cheap facilities,
- * sends parties of 3 to the nearest promising locations without scouting, and
- * ignores caravans, cooking, crafting, training and the event schedule.
+ * The BALANCED style: the reference player the balance targets are measured
+ * on (docs/balance.md). A sensible, unambitious routine: builds the Well
+ * first (thirst is the early killer), then the defence and the cheap
+ * facilities, sends parties of 3 to nearby promising locations without
+ * scouting, and ignores caravans, cooking, crafting and the event schedule.
  */
-export const AVERAGE: BotConfig = {
-  name: 'average',
+export const BALANCED: BotConfig = {
+  name: 'balanced',
   plan: [
     { facility: 'well', level: 1 },
     { facility: 'staticDefence', level: 1 },
@@ -25,6 +26,8 @@ export const AVERAGE: BotConfig = {
   riskTolerance: 30,
   fightRatio: 0.8,
   homeShare: 1 / 3,
+  maxDistance: 4,
+  provisions: { drinks: 3, food: 3, medicine: 1 },
   scout: false,
   avoidTier: 99,
   economy: false,
@@ -34,4 +37,4 @@ export const AVERAGE: BotConfig = {
   avoidTraits: [],
 };
 
-export const averageBot = makeBot(AVERAGE);
+export const balancedBot = makeBot(BALANCED);

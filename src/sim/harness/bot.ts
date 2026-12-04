@@ -6,7 +6,7 @@ import type { GameState } from '../state';
  * has (never around them). Each turn it receives the state and returns the
  * state after its instant actions (loot, build, repair, ...) plus what the
  * turn itself takes: mission orders, fight-or-flee tactics and rest orders.
- * It may only use what a player can see (see average.ts).
+ * It may only use what a player can see (see balanced.ts).
  */
 export interface BotTurn {
   game: GameState;

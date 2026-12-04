@@ -1,8 +1,18 @@
 import { TURNS_PER_DAY } from '../time';
-import { averageBot, skilledBot, formatSummary, playRun, summarize, type RunResult } from '.';
+import {
+  balancedBot,
+  conservativeBot,
+  formatSummary,
+  playRun,
+  riskyBot,
+  summarize,
+  type Bot,
+  type RunResult,
+} from '.';
 
 const DAYS = 25;
-const run = (seed: string) => playRun(seed, averageBot, { maxTurns: DAYS * TURNS_PER_DAY });
+const run = (seed: string, bot: Bot = balancedBot) =>
+  playRun(seed, bot, { maxTurns: DAYS * TURNS_PER_DAY });
 
 describe('playRun', () => {
   it('is repeatable: the same seed and bot give the same run', () => {
@@ -20,7 +30,7 @@ describe('playRun', () => {
   });
 });
 
-describe('averageBot', () => {
+describe('balancedBot', () => {
   it('keeps a group alive through the first week most of the time', () => {
     const lostEarly = Array.from({ length: 12 }, (_, i) => run(`HARNESS-${i}`)).filter(
       (r) => r.lost && r.day <= 7,
@@ -35,15 +45,27 @@ describe('averageBot', () => {
   });
 });
 
-describe('skilledBot', () => {
-  const skilled = (seed: string) => playRun(seed, skilledBot, { maxTurns: DAYS * TURNS_PER_DAY });
-
+describe('riskyBot', () => {
   it('is repeatable', () => {
-    expect(skilled('HARNESS-1')).toEqual(skilled('HARNESS-1'));
+    expect(run('HARNESS-1', riskyBot)).toEqual(run('HARNESS-1', riskyBot));
+  });
+
+  it('is the floor of the band: loses at least as many runs as the balanced bot on the same seeds', () => {
+    // Different play makes different worlds, so no single seed is guaranteed
+    // to order the two; over a set of seeds the riskier style loses more.
+    const seeds = Array.from({ length: 15 }, (_, i) => `HARNESS-${i}`);
+    const losses = (bot: Bot) => seeds.filter((s) => run(s, bot).lost).length;
+    expect(losses(riskyBot)).toBeGreaterThanOrEqual(losses(balancedBot));
+  });
+});
+
+describe('conservativeBot', () => {
+  it('is repeatable', () => {
+    expect(run('HARNESS-1', conservativeBot)).toEqual(run('HARNESS-1', conservativeBot));
   });
 
   it('survives week 1, never dies of thirst, and builds more than the basics', () => {
-    const runs = Array.from({ length: 6 }, (_, i) => skilled(`HARNESS-${i}`));
+    const runs = Array.from({ length: 6 }, (_, i) => run(`HARNESS-${i}`, conservativeBot));
     expect(runs.filter((r) => r.lost && r.day <= 7).length).toBeLessThanOrEqual(1);
     for (const r of runs) expect(r.causes).not.toContain('Died of thirst');
     expect(Math.max(...runs.map((r) => r.weeks[0]?.facilities ?? 0))).toBeGreaterThan(1);

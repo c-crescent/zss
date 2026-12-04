@@ -1,6 +1,6 @@
 # Balance plan
 
-**Harness, Average and Skilled bots built; first tuning round done (Wood costs, horde breather and ramp), accepted as the baseline.** A mass rebalancing driven by simulated runs: the game
+**Harness and the three play-style bots (Risky, Balanced, Conservative) built; first tuning round done (Wood costs, horde breather and ramp), accepted as the baseline.** A mass rebalancing driven by simulated runs: the game
 should be **safe early, then turn hard, with 80% of runs lost by day 40**.
 
 Part of the game design notes indexed in [CLAUDE.md](../CLAUDE.md). When the
@@ -12,8 +12,9 @@ and the current numbers here.
 A run is **lost** when `isGameOver` (everyone dead, or the base fell). A day
 is 4 turns, so day 14 is turn 56 and day 40 is turn 160 (week 6).
 
-Measured on the **reference bot** (below) over a fixed seed set, in a "typical
-player" band between the average and skilled policies. The two fixed points
+Measured on the **balanced bot** (below) over a fixed seed set: the risky
+style should fall below the curve and the conservative style above it, so
+the band brackets the targets. The two fixed points
 are the ones decided; the rest of the curve is interpolated to give a
 steadily rising loss rate (convex early, steepest in weeks 4 to 6):
 
@@ -32,8 +33,8 @@ steadily rising loss rate (convex early, steepest in weeks 4 to 6):
 That puts the **median loss at about day 31** (week 5). The curve is not
 "safe, then a cliff": about one run in ten is lost by the end of week 2, so
 week 1 to 2 should be forgiving but not risk-free. Targets are for the
-whole population, so the skilled policy may last into weeks 6 to 7 and the
-careless one may fall in week 2. A target with no number here is a preference,
+whole population, so the conservative style may last into weeks 6 to 7 and the
+risky one may fall in week 2. A target with no number here is a preference,
 not a rule. The tolerance on each fixed point is plus or minus 3 points on the
 tuning seeds and plus or minus 5 on the holdout seeds.
 
@@ -45,18 +46,18 @@ the economy is too tight, not that the game is hard in the intended way.
 
 ## Built so far
 
-The Baselines table is from before the tuning changes; the tuning bullets after
-it give the `HOLD` numbers for each change, the last being the current build.
+The tuning bullets below give the `HOLD` numbers for each change.
 `balance/*.json` hold the current build's `BASE` runs. Re-run `npm run balance`
 and replace them after any balance change.
 
 - **Harness:** `src/sim/harness/` (`playRun`, `summarize`, `formatSummary`,
   `TARGETS`, `CHECK_DAYS`) and `scripts/balance.mjs`, run as
-  `npm run balance -- --seeds 300 --prefix BASE [--bot average] [--max-days 70] [--json out.json]`.
+  `npm run balance -- --seeds 300 --prefix BASE [--bot balanced] [--max-days 70] [--json out.json]`.
   Seeds are `<prefix>-<n>`, so arguments replay the same runs; about 30 ms a
   run, so 300 runs take about 10 s on 8 threads. Unit tests in
   `harness.test.ts` (fast, 25-day runs).
-- **Average bot:** `src/sim/harness/average.ts`. Builds the Well first
+- **Balanced bot:** `src/sim/harness/balanced.ts`. The reference the targets
+  are measured on: a sensible, unambitious routine. Builds the Well first
   (thirst is the early killer: 7 a turn), then Static Defence, Sleeping Area,
   Garden, Kitchen, Clinic, Watchtower, Training Area and Generator, and
   upgrades the Static Defence to level 3. Sends parties of up to 3 to the
@@ -70,32 +71,46 @@ and replace them after any balance change.
   one rested survivor from 3 survivors up, with the Training Area fourth in its
   plan. It never scouts, cooks, crafts, trades or reads the
   schedule.
-- **Skilled bot:** `src/sim/harness/skilled.ts` on the same core
-  (`core.ts`, config in `BotConfig`) plus `economy.ts`. Compared with the
-  Average bot it plans a bigger base (Well, Static Defence, Watchtower,
-  Sleeping Area, Garden, Kitchen, Workshop, Clinic, up to Static Defence 10),
-  aims for 60 Wood, keeps half the group home, scouts when it has spare
-  survivors and avoids tier 4+ hordes it has scouted, fights only at a 95%
-  score, holds parties back when the Watchtower shows an attack within 8
-  turns, and runs the economy: uses skill items, trades with caravans (spare
-  weapons, vehicles and materials for Wood, repair supplies, medicine and
-  better weapons), cooks, crafts repair supplies and weapons, and trains.
-  Both bots top survivors up with eating and drinking to full when under 60%
+- **Risky bot:** `src/sim/harness/risky.ts` on the same core. The greedy floor
+  of the band. Compared with the Balanced bot it loots until 50% alert
+  chance, fights at 60% of the threat, sends parties of 4 up to 5 turns away
+  with only a quarter of the group kept home, packs 2 drinks and 1 food and
+  no medicine, builds only the Well, Static Defence (to level 2), Garden,
+  Kitchen and Sleeping Area, and never trains or plans ahead. It should be
+  lost mostly in weeks 2 to 4.
+- **Conservative bot:** `src/sim/harness/conservative.ts` on the same core
+  (`core.ts`, config in `BotConfig`) plus `economy.ts`. The careful ceiling
+  of the band. Compared with the Balanced bot it plans a bigger base (Well,
+  Static Defence, Watchtower, Sleeping Area, Garden, Kitchen, Workshop,
+  Clinic, up to Static Defence 10), aims for 60 Wood, keeps half the group
+  home, loots only to 20% alert, fights only at a 95% score, scouts when it
+  has spare survivors and avoids tier 4+ hordes it has scouted, holds parties
+  back when the Watchtower shows an attack within 8 turns, asks a neutral
+  survivor to join only at 50%+ odds (a failed ask makes the site worse), and
+  runs the economy: uses skill items, trades with caravans (spare weapons,
+  vehicles and materials for Wood, repair supplies, medicine and better
+  weapons), cooks, crafts repair supplies and weapons, and trains. All three
+  bots top survivors up with eating and drinking to full when under 60%
   (survivors only look after themselves at 20, which keeps them near the
   low-needs stress line).
-- **Baselines** (`balance/average.json`, `balance/skilled.json`, 300 seeds
-  `BASE-0..299`, build 0.6.1-beta). Share of runs lost by day 14 / 21 / 28 /
-  35 / 40 / 49, and the median loss day:
+- **Baselines** (`balance/risky.json`, `balance/balanced.json`,
+  `balance/conservative.json`, 300 seeds `BASE-0..299`, current build).
+  Share of runs lost by day 14 / 21 / 28 / 35 / 40 / 49, and the median loss
+  day:
 
-  |         | 14  | 21  | 28  | 35  | 40  | 49  | median   |
-  | ------- | --- | --- | --- | --- | --- | --- | -------- |
-  | Target  | 10  | 22  | 45  | 68  | 80  | 93  | about 31 |
-  | Average | 12  | 29  | 51  | 74  | 85  | 98  | 28       |
-  | Skilled | 3   | 9   | 23  | 50  | 74  | 96  | 36       |
+  |              | 14  | 21  | 28  | 35  | 40  | 49  | median |
+  | ------------ | --- | --- | --- | --- | --- | --- | ------ |
+  | Target       | 10  | 22  | 45  | 68  | 80  | 93  | ~31    |
+  | Risky        | 15  | 43  | 64  | 85  | 91  | 99  | 24     |
+  | Balanced     | 10  | 22  | 43  | 67  | 79  | 97  | 30     |
+  | Conservative | 4   | 7   | 25  | 55  | 75  | 97  | 34     |
 
-  The targets sit **between the two bots**, which is what the band is for, so
-  the current build needs no difficulty change yet. Late losses are the base
-  falling to a horde or raid (92% Average, 72% Skilled).
+  The **balanced** bot sits on the target curve (every band ok); risky falls
+  below it and conservative above it, so the band brackets the targets and
+  the build needs no difficulty change. Risky is lost mostly in weeks 2 to 4
+  (43% by day 21, 64% by day 28), as the floor should be. Late losses are
+  still mostly the base falling to a horde or raid (92% Balanced, 89% Risky,
+  74% Conservative); conservative's second killer is stress, at 24%.
 
 - **Persuasion, training and Intimidate for the bots** (build 0.6.2-beta, `BASE`, 300
   seeds), prompted by comparing a playtester's journal with the bots: the
@@ -146,6 +161,18 @@ and replace them after any balance change.
   runners, swarmers, plague carriers, screamers or armoured dead. Result on
   `HOLD`: Average 14/33/53/78/87/99, Skilled 4/9/25/52/73/97, unchanged within
   noise, so awareness alone does not close the gap to the targets.
+- **Play-style revamp** (0.7.0-beta): the Average and Skilled bots became the
+  **Balanced** and **Conservative** styles, and a new **Risky** bot joined as
+  the floor, so difficulty reads as a band of play styles rather than skill.
+  Balanced is the old Average config unchanged; Conservative is the old
+  Skilled config plus `persuadeMin: 50` (asks a neutral survivor to join only
+  at half odds or better, so it recruits less and stress became its second
+  killer at 24%); Risky loots to 50% alert chance, fights at 60% of the
+  threat, sends four as far as the map goes and builds little. Two new
+  `BotConfig` levers went in: `maxDistance` (how far parties go) and
+  `provisions` (what they pack). Baselines re-run on the current build (see
+  the table above): the band now brackets the targets — Risky median day 24,
+  Balanced 30 (on the curve), Conservative 34.
 - **Lesson from building the bots:** the first versions lost 35 to 60% of
   runs to "Broke under the stress" and looked far too hard. The cause was the
   bots, not the game: a rest order does nothing to a survivor who is building
@@ -156,10 +183,10 @@ and replace them after any balance change.
   stamina, head home early). A real player can fall into the same trap, which
   is a possible UI hint (a tired builder) rather than a balance change.
 
-Known limits of the bots: neither fully optimises (they don't plan trades
+Known limits of the bots: none fully optimises (they don't plan trades
 ahead, farm Wood on purpose, or manage stress with rest and relationships),
-so the targets are for the band between them, and the Skilled bot is a
-reference for "a good player", not a ceiling.
+so the targets are for the band between them, and the Conservative bot is a
+reference for "a careful player", not a ceiling.
 
 ## Step 1: the harness (the TODO item)
 
@@ -185,21 +212,23 @@ A headless runner, not part of the app and not in the default test suite.
 
 ## Step 2: reference bots
 
-The bot decides what the UI would let a player do. Three policies, so
-difficulty can be read as a band instead of one number:
+The bot decides what the UI would let a player do. Three play styles, so
+difficulty can be read as a band instead of one number (all three are
+built — see "Built so far"):
 
-1. **Careless:** feeds survivors, scouts and loots the nearest location, ignores
-   the base. The floor: it should be lost mostly in weeks 2 to 4.
-2. **Average:** a sensible routine. Keep everyone fed and rested, rotate
+1. **Risky:** the greedy floor. Loots to 50% alert chance, fights at 60% of
+   the threat, sends parties far and light, builds little, never plans. It
+   should be lost mostly in weeks 2 to 4.
+2. **Balanced:** a sensible routine. Keep everyone fed and rested, rotate
    scavenging parties by distance and zombie tier, spend Static Defence and
-   build the cheap facilities in a fixed order (Garden, Sleeping Area,
-   Generator, Watchtower, Training Area), repair and equip the best weapon,
-   flee when the fight score is below the horde threat, take NPCs, spend skill
-   points.
-3. **Skilled:** the same plus planning against the schedule it can see (hordes,
-   raids, caravans from `eventsBetween`) so it fortifies before a hit, keeps
-   defenders home on attack days, trades, crafts weapons and uses every
-   facility and the Barter and Training systems well.
+   build the cheap facilities in a fixed order, repair and equip the best
+   weapon, flee when the fight score is below the horde threat, take NPCs,
+   spend skill points. The reference the targets are measured on.
+3. **Conservative:** the same plus care: scouts and avoids danger, plans
+   against the schedule it can see (hordes, raids, caravans from
+   `eventsBetween`) so it fortifies before a hit, keeps defenders home on
+   attack days, trades, crafts weapons and uses every facility and the
+   Barter and Training systems well.
 
 Bots must not read hidden state a player can't (zombie counts before scouting,
 loot before looting); they may use the schedule only as the Watchtower allows.
