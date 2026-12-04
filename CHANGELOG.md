@@ -10,6 +10,12 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 (What's new), so keep to headings, short paragraphs and "- " lists.
 -->
 
+## Unreleased
+
+### Changed
+
+- Survivors you have ordered to rest are now marked with an asterisk in every survivor picker and listed after the free ones, like survivors who are busy. Picking one cancels their rest.
+
 ## 0.6.2-beta - 2026-12-03
 
 ### Changed

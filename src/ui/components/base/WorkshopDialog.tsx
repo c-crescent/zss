@@ -25,7 +25,7 @@ import {
 import { useGameOver, useGameStore } from '@/store/gameStore';
 import { duration } from '../../format';
 import { tierTextClass } from '../../itemLabels';
-import { BUSY_TITLE } from '../survivors/BusyMark';
+import { busyTitle } from '../survivors/BusyMark';
 
 const SELECT =
   'rounded border border-line bg-raised px-1.5 py-0.5 text-xs text-ink disabled:cursor-not-allowed disabled:text-faint';
@@ -60,6 +60,7 @@ function itemLine(item: ItemId, recipe: Recipe): string {
 export function WorkshopDialog() {
   const game = useGameStore((s) => s.game);
   const orders = useGameStore((s) => s.orders);
+  const rests = useGameStore((s) => s.rests);
   const start = useGameStore((s) => s.startCrafting);
   const over = useGameOver();
   const [open, setOpen] = useState(false);
@@ -68,7 +69,7 @@ export function WorkshopDialog() {
   const [error, setError] = useState<string | null>(null);
   const have = materialsAtBase(game);
 
-  const crafters = sortForJob(game, orders, humansAtBase(game), 'engineering');
+  const crafters = sortForJob(game, orders, humansAtBase(game), 'engineering', rests);
   const crafter = crafters.find((c) => c.human.id === crafterId)?.human ?? null;
   const recipe = item ? recipeFor(item, workshopLevel(game)) : null;
   const reason = over
@@ -209,8 +210,8 @@ export function WorkshopDialog() {
                 className={SELECT}
               >
                 <option value="">Pick a crafter…</option>
-                {crafters.map(({ human: h, free }) => (
-                  <option key={h.id} value={h.id} title={free ? undefined : BUSY_TITLE}>
+                {crafters.map(({ human: h, free, resting }) => (
+                  <option key={h.id} value={h.id} title={busyTitle({ free, resting })}>
                     {fullName(h)}
                     {free ? '' : ' *'}
                   </option>

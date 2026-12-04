@@ -13,13 +13,15 @@ import type { MissionOrder } from './missions';
  * off what they were doing (the override).
  */
 
-/** Whether a survivor has nothing to do this turn: idle at the base, and not set up for a mission. */
+/** Whether a survivor has nothing to do this turn: idle at the base, and neither set up for a mission nor ordered to rest. */
 export function isFree(
   state: Pick<GameState, 'missions' | 'locations' | 'turnsElapsed' | 'base'>,
   orders: readonly MissionOrder[],
   humanId: HumanId,
+  rests: readonly HumanId[] = [],
 ): boolean {
   if (orders.some((o) => o.humanIds.includes(humanId))) return false;
+  if (rests.includes(humanId)) return false;
   return activityOf(state, humanId) === 'idle';
 }
 
@@ -27,6 +29,8 @@ export interface JobCandidate {
   human: Human;
   /** False for someone with something to do already (shown with an asterisk). */
   free: boolean;
+  /** Ordered to rest this turn (also not free): the player chose that, so it is marked too. */
+  resting: boolean;
 }
 
 /**
@@ -38,9 +42,14 @@ export function sortForJob(
   orders: readonly MissionOrder[],
   humans: readonly Human[],
   skill?: SkillId,
+  rests: readonly HumanId[] = [],
 ): JobCandidate[] {
   return humans
-    .map((human) => ({ human, free: isFree(state, orders, human.id) }))
+    .map((human) => ({
+      human,
+      free: isFree(state, orders, human.id, rests),
+      resting: rests.includes(human.id),
+    }))
     .sort(
       (a, b) =>
         Number(b.free) - Number(a.free) ||

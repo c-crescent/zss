@@ -14,7 +14,7 @@ import {
   takeOffJobs,
 } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
-import { BUSY_TITLE } from '../survivors/BusyMark';
+import { busyTitle } from '../survivors/BusyMark';
 import { SurvivorName } from '../survivors/SurvivorName';
 
 const SELECT =
@@ -36,6 +36,7 @@ function mealOutcome(chances: { excellent: number; fine: number }, ingredientCou
 export function CookingSection() {
   const game = useGameStore((s) => s.game);
   const orders = useGameStore((s) => s.orders);
+  const rests = useGameStore((s) => s.rests);
   const start = useGameStore((s) => s.startCooking);
   const cancel = useGameStore((s) => s.cancelCooking);
   const over = useGameOver();
@@ -93,7 +94,7 @@ export function CookingSection() {
     );
   }
 
-  const cooks = sortForJob(game, orders, humansAtBase(game), 'cooking');
+  const cooks = sortForJob(game, orders, humansAtBase(game), 'cooking', rests);
   const options = [
     ...new Set(game.baseInventory.map((s) => s.item).filter((i) => isIngredient(i))),
   ];
@@ -149,8 +150,8 @@ export function CookingSection() {
               className={SELECT}
             >
               <option value="">Pick a cook…</option>
-              {cooks.map(({ human: h, free }) => (
-                <option key={h.id} value={h.id} title={free ? undefined : BUSY_TITLE}>
+              {cooks.map(({ human: h, free, resting }) => (
+                <option key={h.id} value={h.id} title={busyTitle({ free, resting })}>
                   {fullName(h)}
                   {free ? '' : ' *'}
                 </option>

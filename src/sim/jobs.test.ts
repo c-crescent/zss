@@ -34,7 +34,21 @@ describe('isFree', () => {
   });
 });
 
+describe('isFree with rest orders', () => {
+  it('is false for a survivor ordered to rest this turn', () => {
+    expect(isFree(game, [], 'h1', ['h1'])).toBe(false);
+    expect(isFree(game, [], 'h2', ['h1'])).toBe(true);
+  });
+});
+
 describe('sortForJob', () => {
+  it('lists survivors ordered to rest after the free ones, flagged as resting', () => {
+    const sorted = sortForJob(game, [], game.humans, undefined, ['h1']);
+    expect(sorted.map((c) => c.human.id)).toEqual(['h2', 'h3', 'h1']);
+    expect(sorted.map((c) => c.resting)).toEqual([false, false, true]);
+    expect(sorted.map((c) => c.free)).toEqual([true, true, false]);
+  });
+
   it('lists free survivors first, keeping the roster order without a skill', () => {
     const busy: GameState = { ...game, base: { ...game.base, traineeId: 'h1' } };
     const sorted = sortForJob(busy, [], busy.humans);

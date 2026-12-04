@@ -52,7 +52,7 @@ changes.
   chances and Cancel. Survivor status reads "Cooking".
 - **Survivor pickers** (the mission + menus, a construction's builder, the cook,
   the trainee): `sortForJob()` (`src/sim/jobs.ts`) lists **free** survivors
-  first (`isFree`: idle at the base and not set up for a mission this turn),
+  first (`isFree`: idle at the base, not set up for a mission and not ordered to rest this turn; a survivor ordered to rest is marked with the same asterisk, tooltip "Resting", and picking them cancels the rest),
   and, if the job uses a skill, the highest skill first (builder:
   Engineering; cook: Cooking; a mission kind can name one in
   `MissionKindDef.skill`, none do yet); ties keep the roster order. A survivor

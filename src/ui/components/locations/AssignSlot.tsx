@@ -37,6 +37,7 @@ interface AssignSlotProps {
 export function AssignSlot({ location, kind }: AssignSlotProps) {
   const game = useGameStore((s) => s.game);
   const orders = useGameStore((s) => s.orders);
+  const rests = useGameStore((s) => s.rests);
   const assign = useGameStore((s) => s.assign);
   const unassign = useGameStore((s) => s.unassign);
   const [error, setError] = useState<string | null>(null);
@@ -60,6 +61,7 @@ export function AssignSlot({ location, kind }: AssignSlotProps) {
     orders,
     game.humans.filter((h) => !away.has(h.id) && !assigned.includes(h.id)),
     def.skill,
+    rests,
   );
 
   const tryAssign = (humanId: string) => {
@@ -135,7 +137,7 @@ export function AssignSlot({ location, kind }: AssignSlotProps) {
                 {available.length === 0 ? (
                   <div className="px-2 py-1 text-faint">Nobody available</div>
                 ) : (
-                  available.map(({ human: h, free }) => {
+                  available.map(({ human: h, free, resting }) => {
                     // Carrying too much: listed, but can't be picked until they drop something.
                     const heavy = tooHeavyToTravel(h);
                     return (
@@ -147,7 +149,7 @@ export function AssignSlot({ location, kind }: AssignSlotProps) {
                         className={`rounded px-2 py-1 outline-none data-highlighted:bg-accent data-highlighted:text-accent-ink ${heavy ? 'text-warn' : 'cursor-pointer'}`}
                       >
                         <SurvivorName human={h} />
-                        {!free && <BusyMark />}
+                        {!free && <BusyMark resting={resting} />}
                         {heavy && <span className="ml-1 text-xs">(too heavy)</span>}
                       </DropdownMenu.Item>
                     );

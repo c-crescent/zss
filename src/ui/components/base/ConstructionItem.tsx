@@ -27,6 +27,7 @@ import { SurvivorName } from '../survivors/SurvivorName';
 export function ConstructionItem({ construction }: { construction: Construction }) {
   const game = useGameStore((s) => s.game);
   const orders = useGameStore((s) => s.orders);
+  const rests = useGameStore((s) => s.rests);
   const setBuilder = useGameStore((s) => s.setBuilder);
   const cancelBuild = useGameStore((s) => s.cancelBuild);
   const over = useGameOver();
@@ -58,6 +59,7 @@ export function ConstructionItem({ construction }: { construction: Construction 
         canAssignBuilder(takeOffJobs(game, h.id), construction.facility, h.id) === null,
     ),
     'engineering',
+    rests,
   );
 
   return (
@@ -209,7 +211,7 @@ export function ConstructionItem({ construction }: { construction: Construction 
                 {candidates.length === 0 ? (
                   <div className="px-2 py-1 text-faint">Nobody available</div>
                 ) : (
-                  candidates.map(({ human: h, free }) => (
+                  candidates.map(({ human: h, free, resting }) => (
                     <DropdownMenu.Item
                       key={h.id}
                       onSelect={() => setError(setBuilder(construction.facility, h.id))}
@@ -217,7 +219,7 @@ export function ConstructionItem({ construction }: { construction: Construction 
                     >
                       <span>
                         <SurvivorName human={h} />
-                        {!free && <BusyMark />}
+                        {!free && <BusyMark resting={resting} />}
                       </span>
                       {!repair && (
                         <span className="opacity-70">

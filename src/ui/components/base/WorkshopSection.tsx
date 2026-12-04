@@ -14,7 +14,7 @@ import {
 } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
 import { duration } from '../../format';
-import { BUSY_TITLE } from '../survivors/BusyMark';
+import { busyTitle } from '../survivors/BusyMark';
 import { SurvivorName } from '../survivors/SurvivorName';
 import { WorkshopDialog } from './WorkshopDialog';
 
@@ -29,6 +29,7 @@ const SELECT =
 export function WorkshopSection() {
   const game = useGameStore((s) => s.game);
   const orders = useGameStore((s) => s.orders);
+  const rests = useGameStore((s) => s.rests);
   const cancel = useGameStore((s) => s.cancelCrafting);
   const assign = useGameStore((s) => s.assignCrafter);
   const over = useGameOver();
@@ -72,6 +73,7 @@ export function WorkshopSection() {
         orders,
         humansAtBase(game).filter((h) => canAssignCrafter(takeOffJobs(game, h.id), h.id) === null),
         'engineering',
+        rests,
       );
 
   return (
@@ -99,8 +101,8 @@ export function WorkshopSection() {
               <option value="">
                 {candidates.length === 0 ? 'Nobody free' : 'Pick a crafter…'}
               </option>
-              {candidates.map(({ human: h, free }) => (
-                <option key={h.id} value={h.id} title={free ? undefined : BUSY_TITLE}>
+              {candidates.map(({ human: h, free, resting }) => (
+                <option key={h.id} value={h.id} title={busyTitle({ free, resting })}>
                   {fullName(h)}
                   {free ? '' : ' *'}
                 </option>
