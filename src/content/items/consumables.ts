@@ -166,11 +166,11 @@ export const CONSUMABLE_ITEMS = {
   gasCan: {
     name: 'Gas Can',
     category: 'consumable',
-    description: 'Five litres of petrol. Tops up a car: +40 durability.',
+    description: 'Five litres of petrol. Tops up a car: +50 durability.',
     weight: 5,
-    value: 25,
+    value: 100,
     startingItem: false,
-    repairs: { target: 'vehicle', amount: 40 },
+    repairs: { target: 'vehicle', amount: 50 },
     findWeight: GAS_CAN_FIND_WEIGHT,
   },
 
