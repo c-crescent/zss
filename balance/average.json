@@ -20,7 +20,7 @@
       },
       {
         "day": 14,
-        "percent": 11.666666666666666,
+        "percent": 11.333333333333334,
         "target": {
           "lost": 10,
           "tolerance": 3
@@ -29,16 +29,16 @@
       },
       {
         "day": 21,
-        "percent": 29.333333333333332,
+        "percent": 21,
         "target": {
           "lost": 22,
           "tolerance": 5
         },
-        "ok": false
+        "ok": true
       },
       {
         "day": 28,
-        "percent": 50.666666666666664,
+        "percent": 33.666666666666664,
         "target": {
           "lost": 45,
           "tolerance": 5
@@ -47,7 +47,7 @@
       },
       {
         "day": 35,
-        "percent": 74,
+        "percent": 53,
         "target": {
           "lost": 68,
           "tolerance": 5
@@ -56,7 +56,7 @@
       },
       {
         "day": 40,
-        "percent": 85.33333333333333,
+        "percent": 65.66666666666667,
         "target": {
           "lost": 80,
           "tolerance": 3
@@ -65,16 +65,16 @@
       },
       {
         "day": 49,
-        "percent": 98,
+        "percent": 90.33333333333333,
         "target": {
           "lost": 93,
           "tolerance": 4
         },
-        "ok": false
+        "ok": true
       },
       {
         "day": 56,
-        "percent": 99.66666666666667,
+        "percent": 96,
         "target": {
           "lost": 97,
           "tolerance": 3
@@ -83,32 +83,32 @@
       },
       {
         "day": 70,
-        "percent": 100
+        "percent": 99.33333333333333
       }
     ],
-    "medianDay": 28,
-    "survivedPercent": 0,
+    "medianDay": 35,
+    "survivedPercent": 0.3333333333333333,
     "causes": [
       {
         "cause": "Consumed when the base fell",
-        "percent": 92.33333333333333
+        "percent": 94
       },
       {
         "cause": "Broke under the stress",
-        "percent": 6
+        "percent": 4.333333333333333
       },
       {
         "cause": "Killed when the base fell",
         "percent": 1
       },
       {
-        "cause": "Starved",
-        "percent": 0.6666666666666666
+        "cause": "Exiled after a bite",
+        "percent": 0.3333333333333333
       }
     ],
     "survivorsByWeek": [
-      3.263333333333333, 2.8866666666666667, 2.3933333333333335, 1.6633333333333333,
-      0.8866666666666667, 0.38, 0.1, 0.02
+      3.41, 3.1066666666666665, 2.8766666666666665, 2.54, 1.94, 1.2366666666666666,
+      0.48333333333333334, 0.21333333333333335, 0.08666666666666667, 0.02
     ]
   }
 }

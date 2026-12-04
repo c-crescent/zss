@@ -185,7 +185,7 @@ function craft(game: GameState): GameState {
 }
 
 /** Puts one rested survivor to training, when the group is big enough to spare them. */
-function train(start: GameState): GameState {
+export function keepTraining(start: GameState): GameState {
   let game = start;
   // Training costs 15 stamina a turn and a rest order does nothing to a trainee,
   // so one who is worn down is taken off until they've recovered.
@@ -193,7 +193,7 @@ function train(start: GameState): GameState {
   if (current && current.stats.stamina < maxStamina(current) * 0.5) {
     game = setTrainee(game, null);
   } else if (current) return game;
-  if (game.humans.length < 4) return game;
+  if (game.humans.length < 3) return game;
   const pick = freeAtBase(game).find(
     (h) => h.stats.stamina >= maxStamina(h) * 0.8 && canTrain(game, h.id) === null,
   );
@@ -207,6 +207,6 @@ export function keepEconomy(start: GameState): GameState {
   game = armUp(game);
   game = cook(game);
   game = craft(game);
-  game = train(game);
+  game = keepTraining(game);
   return game;
 }

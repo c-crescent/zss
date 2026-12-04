@@ -65,7 +65,10 @@ and replace them after any balance change.
   food and drink first and stops at 30% alert chance, fights only when the
   group's fight score is at least 80% of the horde's threat, rests the tired,
   repairs weapons and the Static Defence, spends skill points on the weapon
-  skill. It never scouts, cooks, crafts, trains, trades or reads the
+  skill. It asks every neutral survivor to join (a failed ask costs only that
+  survivor), scares off a hostile one that blocks the way home, and trains
+  one rested survivor from 3 survivors up, with the Training Area fourth in its
+  plan. It never scouts, cooks, crafts, trades or reads the
   schedule.
 - **Skilled bot:** `src/sim/harness/skilled.ts` on the same core
   (`core.ts`, config in `BotConfig`) plus `economy.ts`. Compared with the
@@ -94,6 +97,20 @@ and replace them after any balance change.
   the current build needs no difficulty change yet. Late losses are the base
   falling to a horde or raid (92% Average, 72% Skilled).
 
+- **Persuasion, training and Intimidate for the bots** (build 0.6.2-beta, `BASE`, 300
+  seeds), prompted by comparing a playtester's journal with the bots: the
+  tester recruited 4 survivors by turn 108, trained from turn 3 and lost
+  nobody, while the bots ended with 2 to 3. Both bots now ask neutral
+  survivors to join, train from 3 survivors, and build the Training Area after
+  the Garden. This also fixed a bot bug: a hostile survivor stops the group
+  leaving a location, and the bots never scared them off, so parties sat
+  there until they died of thirst (it had been failing the harness
+  test). Lost by day 14/21/28/35/40/49 before (0.6.2 build, bots unchanged):
+  Average 20/51/69/88/92, Skilled 11/30/54/75/85. After: Average
+  11/21/34/53/66/90 (median day 35), Skilled 3/3/12/33/57/89 (median day
+  39). Both are now **safer than the targets**, Skilled by a lot: the bots
+  grew nearer to the tester, so the targets or the game need retuning (not
+  done yet; the stored baseline table above is the older 0.6.1 one).
 - **First tuning change:** Wood cost cut about a quarter on the Wood-heavy
   facilities (Static Defence 20 to 15, Watchtower 15 to 12, Sleeping Area 12
   to 10, Parking and Dining Area 10 to 8). On the 500 `HOLD` seeds the

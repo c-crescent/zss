@@ -20,7 +20,7 @@
       },
       {
         "day": 14,
-        "percent": 3.3333333333333335,
+        "percent": 2.6666666666666665,
         "target": {
           "lost": 10,
           "tolerance": 3
@@ -29,7 +29,7 @@
       },
       {
         "day": 21,
-        "percent": 8.666666666666666,
+        "percent": 3.3333333333333335,
         "target": {
           "lost": 22,
           "tolerance": 5
@@ -38,7 +38,7 @@
       },
       {
         "day": 28,
-        "percent": 23,
+        "percent": 12.333333333333334,
         "target": {
           "lost": 45,
           "tolerance": 5
@@ -47,7 +47,7 @@
       },
       {
         "day": 35,
-        "percent": 50,
+        "percent": 33.333333333333336,
         "target": {
           "lost": 68,
           "tolerance": 5
@@ -56,7 +56,7 @@
       },
       {
         "day": 40,
-        "percent": 74,
+        "percent": 57,
         "target": {
           "lost": 80,
           "tolerance": 3
@@ -65,16 +65,16 @@
       },
       {
         "day": 49,
-        "percent": 96,
+        "percent": 88.66666666666667,
         "target": {
           "lost": 93,
           "tolerance": 4
         },
-        "ok": true
+        "ok": false
       },
       {
         "day": 56,
-        "percent": 98.33333333333333,
+        "percent": 95.33333333333333,
         "target": {
           "lost": 97,
           "tolerance": 3
@@ -83,36 +83,32 @@
       },
       {
         "day": 70,
-        "percent": 100
+        "percent": 99
       }
     ],
-    "medianDay": 36,
-    "survivedPercent": 0,
+    "medianDay": 39,
+    "survivedPercent": 1,
     "causes": [
       {
         "cause": "Consumed when the base fell",
-        "percent": 65.66666666666667
+        "percent": 81
       },
       {
         "cause": "Broke under the stress",
-        "percent": 28.333333333333332
+        "percent": 15
       },
       {
         "cause": "Starved",
-        "percent": 4
+        "percent": 2
       },
       {
         "cause": "Killed when the base fell",
-        "percent": 1.6666666666666667
-      },
-      {
-        "cause": "Overcome by trauma",
-        "percent": 0.3333333333333333
+        "percent": 1
       }
     ],
     "survivorsByWeek": [
-      3.3333333333333335, 3.3666666666666667, 3.23, 2.6966666666666668, 1.7033333333333334,
-      0.7466666666666667, 0.16, 0.07333333333333333
+      3.47, 3.5433333333333334, 3.57, 3.19, 2.493333333333333, 1.5166666666666666,
+      0.5933333333333334, 0.25333333333333335, 0.06666666666666667, 0.06666666666666667
     ]
   }
 }

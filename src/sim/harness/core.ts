@@ -23,6 +23,9 @@ import {
   canTakeFromBase,
   canUpgrade,
   acceptNpc,
+  persuadeChance,
+  persuadeNpc,
+  intimidateNpc,
   equipWeapon,
   fleeTarget,
   foeAt,
@@ -59,7 +62,7 @@ import {
 import type { MissionOrder } from '..';
 import type { GameState } from '../state';
 import type { Bot, BotTurn } from './bot';
-import { keepEconomy } from './economy';
+import { keepEconomy, keepTraining } from './economy';
 
 /**
  * The shared core of the bots (see docs/balance.md): a configurable player
@@ -99,6 +102,10 @@ export interface BotConfig {
   avoidTier: number;
   /** Trades with caravans, cooks, crafts, trains and studies skill items. */
   economy: boolean;
+  /** Keeps one rested survivor at the Training Area (the economy does this too). */
+  train: boolean;
+  /** Asks a neutral survivor to join when the group's chance (%) is at least this; above 100 never asks. */
+  persuadeMin: number;
   /** Uses the Watchtower's view: recalls parties and stays home for an attack. */
   planAttacks: boolean;
   /**
@@ -229,6 +236,15 @@ function runVisit(
   if (visit.location.hidden.npc && !canRecruitNpc(game, locationId, 'friendly')) {
     game = acceptNpc(game, locationId);
   }
+  // A neutral survivor gets one try, so only when the group's Charm makes it a good bet.
+  const npcHere = activeVisitAt(game, locationId);
+  if (
+    npcHere &&
+    !canRecruitNpc(game, locationId, 'neutral') &&
+    persuadeChance(npcHere.party).result >= cfg.persuadeMin
+  ) {
+    game = persuadeNpc(game, locationId).state;
+  }
   const looted = lootVisit(game, locationId, cfg);
   game = looted.game;
   const now = activeVisitAt(game, locationId);
@@ -240,8 +256,12 @@ function runVisit(
   );
   // With a Watchtower, head home in time to be back before an attack.
   const recall = cfg.planAttacks && turnsToAttack(game) <= now.location.distance + 2;
-  if ((looted.done || weary || recall || shunned) && !canLeave(game, locationId)) {
-    game = leaveLocation(game, locationId);
+  if (looted.done || weary || recall || shunned) {
+    // A hostile survivor won't let the group walk away: scare them off first.
+    if (now.location.hidden.npc?.attitude === 'hostile' && canLeave(game, locationId)) {
+      game = intimidateNpc(game, locationId).state;
+    }
+    if (!canLeave(game, locationId)) game = leaveLocation(game, locationId);
   }
   return game;
 }
@@ -422,6 +442,7 @@ export function makeBot(cfg: BotConfig): Bot {
       }
       game = keepBase(game, cfg);
       if (cfg.economy) game = keepEconomy(game);
+      else if (cfg.train) game = keepTraining(game);
 
       // Rest anyone idle at the base who is worn out; send the fit ones out.
       const rests: string[] = [];
