@@ -114,6 +114,15 @@ yet). This file covers humans.
   always build a display name with `fullName()`, never `first + last`. Refused
   once the game is over. The survivor panel's pencil (`RenameSurvivor`) opens
   the form, like the base's.
+- **Exile** (voluntary): `exileHuman()` (instant, `src/sim/exile.ts`) sends a
+  survivor away for good, from the panel's **Exile** button after a confirm
+  dialog (`exileGrief()` previews who will be shaken). Refused for the last
+  survivor and once the game is over. It goes through `removeSurvivor` with
+  the default loss table, so grief is **exactly as for a turning exile**:
+  belongings stay where they were, they come off missions, jobs and
+  relationships, the `fallen` cause is **"Exiled"** (`EXILE_CAUSE`, beside
+  "Exiled after a bite") and the log reads "{name} was exiled from {place}."
+  (`danger`).
 - **Infection** (`Human.infection`, [infection.md](infection.md)): `null`, or a bite's countdown
   (`bittenAtTurn`, `incubation`, `site`, `cutAttempted`, `suppressedFor`, `suppressedTotal`). Stage and time
   left are derived (`src/sim/infection/clock.ts`). When it runs out the survivor is exiled (`removeSurvivor`).

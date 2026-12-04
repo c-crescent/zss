@@ -5,6 +5,7 @@ import { useGameStore } from '@/store/gameStore';
 import { STAT_LABEL } from '../../labels';
 import { PopupPanel } from '../PopupPanel';
 import { ColourTagPicker } from './ColourTagPicker';
+import { ExileSurvivor } from './ExileSurvivor';
 import { OccupationTag } from './OccupationTag';
 import { TraitTags } from './TraitTags';
 import { RenameSurvivor } from './RenameSurvivor';
@@ -74,11 +75,14 @@ export function SurvivorPanel() {
         </span>
       }
       footer={
-        waiting > 0 && (
-          <span className="mr-auto text-xs text-muted">
-            {waiting} more survivor{waiting === 1 ? '' : 's'} levelled up: close to see the next.
-          </span>
-        )
+        <>
+          {waiting > 0 && (
+            <span className="mr-auto text-xs text-muted">
+              {waiting} more survivor{waiting === 1 ? '' : 's'} levelled up: close to see the next.
+            </span>
+          )}
+          <ExileSurvivor human={human} />
+        </>
       }
     >
       <div className="space-y-5">

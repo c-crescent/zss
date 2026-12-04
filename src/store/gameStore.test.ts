@@ -105,6 +105,16 @@ describe('rest orders', () => {
     expect(useGameStore.getState().rests).toEqual([]);
   });
 
+  it("drops a survivor's queued orders and rest when they are exiled", () => {
+    const locationId = useGameStore.getState().game.locations[0]?.id ?? '';
+    useGameStore.getState().assign('h1', locationId, 'visit');
+    useGameStore.getState().setResting('h2', true);
+    useGameStore.getState().exileHuman('h1');
+    useGameStore.getState().exileHuman('h2');
+    expect(useGameStore.getState().orders).toEqual([]);
+    expect(useGameStore.getState().rests).toEqual([]);
+  });
+
   it('takes a survivor off resting when they start a job at the base', () => {
     useGameStore.getState().setResting('h1', true);
     useGameStore.getState().build('garden');

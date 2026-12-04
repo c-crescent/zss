@@ -85,6 +85,7 @@ const DESCRIBE: { [K in ActionName]?: Describer<K> } = {
   takeMedicine: (g, [human, index]) => `${who(g, human)} takes ${itemOf(g, human, index)}`,
   amputate: (g, [human]) => `Cuts out ${who(g, human)}'s bite`,
   putDown: (g, [human]) => `Puts down ${who(g, human)}`,
+  exileHuman: (g, [human]) => `Exiles ${who(g, human)}`,
   eat: (g, [human, index]) => `${who(g, human)} eats ${itemOf(g, human, index)}`,
   fillNeed: (g, [human, need]) =>
     `${who(g, human)} ${need === 'hunger' ? 'eats' : 'drinks'} until full`,

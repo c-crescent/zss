@@ -14,6 +14,7 @@ import {
   amputate,
   applyMedicine,
   putDown,
+  exileHuman,
   eatFood,
   canFillNeed,
   fillNeed,
@@ -192,6 +193,8 @@ export interface GameStore {
   amputate: (humanId: HumanId) => void;
   /** Puts an infected survivor down (see putDown in src/sim/infection). */
   putDown: (humanId: HumanId) => void;
+  /** Sends a survivor away for good (see exileHuman in src/sim/exile.ts). */
+  exileHuman: (humanId: HumanId) => void;
   /** A survivor eats or drinks one of a food stack in their inventory. Instant. */
   eat: (humanId: HumanId, stackIndex: number) => void;
   /** A survivor eats (hunger) or drinks (thirst) until full, soonest-to-spoil first. Returns why not, or null. Instant. */
@@ -565,6 +568,17 @@ export const useGameStore = create<GameStore>()((set, get) =>
     putDown: (humanId) => {
       const game = putDown(get().game, humanId);
       set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+    },
+
+    exileHuman: (humanId) => {
+      const game = exileHuman(get().game, humanId);
+      // They're gone: drop any mission or rest order set up for them.
+      set({
+        game,
+        orders: unassignFromOrders(get().orders, humanId),
+        rests: setRestOrder(get().rests, humanId, false),
+      });
       void saveGame(AUTOSAVE_SLOT, game);
     },
 

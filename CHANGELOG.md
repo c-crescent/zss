@@ -10,6 +10,12 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 (What's new), so keep to headings, short paragraphs and "- " lists.
 -->
 
+## Unreleased
+
+### Added
+
+- You can exile a survivor from their panel, after a confirm prompt. They leave the group for good and their belongings stay where they are. Those close to them grieve as for any loss. The last survivor can't be exiled.
+
 ## 0.7.0-beta - 2026-12-04
 
 ### Added

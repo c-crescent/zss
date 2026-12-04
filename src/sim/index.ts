@@ -308,6 +308,7 @@ export { canFillNeed, fillNeed, type FillableNeed } from './fillNeed';
 export { canEatFood, consumedVerb, eatFood, foodGain, foodReliefFor, isDrink } from './eat';
 export { canSetColourTag, setColourTag } from './colourTag';
 export { canRenameHuman, renameHuman } from './rename';
+export { canExileHuman, exileHuman, exileGrief, EXILE_CAUSE } from './exile';
 export { cleanText, MAX_SEED_LENGTH } from './text';
 export {
   canRemoveThumbnail,

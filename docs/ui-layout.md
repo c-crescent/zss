@@ -66,6 +66,13 @@ changes.
 - **Renaming survivors:** the survivor panel's title has a pencil, directly
   to the right of the name (`RenameSurvivor`, like the base's), that swaps the name for a form with a
   character count and the reason a name is refused; the name is free text.
+- **Exiling a survivor:** the survivor panel's footer has an **Exile** button
+  (`ExileSurvivor`, danger outline), disabled with the reason in a tooltip for
+  the last survivor and once the game is over. It asks first in a Radix dialog
+  ("Exile {name}?"): they leave for good, their belongings stay where they are,
+  it can't be undone, and it names who will be shaken and by how much
+  (`exileGrief`), or says nobody else was close. Confirming exiles them and
+  closes the panel (the next queued level-up survivor, if any, opens).
 - **Colour tags:** each survivor row has a chevron button by the name, and
   the survivor panel's title has it to the LEFT of the name (`titleLead` of
   `PopupPanel`), with the pencil on the right (`ColourTagPicker`, tooltip

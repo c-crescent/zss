@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Shell(npm:*)",
+      "Shell(npx vitest run --project sim discipline bite.test treat.test)",
+      "Shell(npx vitest run --project sim exile)",
+      "Shell(npx vitest run --project app ExileSurvivor)"
+    ],
+    "deny": [],
+    "defaultMode": "default"
+  }
+}
