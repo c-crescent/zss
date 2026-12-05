@@ -1,5 +1,12 @@
 import { create } from 'zustand';
-import type { ColourTagId, FacilityId, ItemId, MissionKindId, StartingPackageId } from '@/content';
+import type {
+  ColourTagId,
+  FacilityId,
+  ItemCategoryId,
+  ItemId,
+  MissionKindId,
+  StartingPackageId,
+} from '@/content';
 import {
   AUTOSAVE_SLOT,
   loadAutosaveWithRecovery,
@@ -18,6 +25,8 @@ import {
   eatFood,
   canFillNeed,
   fillNeed,
+  canRestoreAll,
+  restoreAll,
   type FillableNeed,
   equipWeapon,
   repairWeapon,
@@ -144,7 +153,7 @@ export interface GameStore {
   /** Takes items from a location the survivor is visiting. Instant; may alert the horde. */
   loot: (locationId: string, stackIndex: number, humanId: HumanId, quantity: number) => boolean;
   /** Takes every stack of an item from a quiet location (no alert roll). Instant. */
-  lootAll: (locationId: string, humanId: HumanId, item: ItemId) => void;
+  lootAll: (locationId: string, humanId: HumanId, category: ItemCategoryId) => void;
   /** Accepts (true) or turns down (false) a friendly survivor's offer to join. Instant. */
   answerNpcOffer: (locationId: string, accept: boolean) => void;
   /** Takes in (true) or turns away (false) the survivor who answered the radio tower. Instant. */
@@ -199,6 +208,7 @@ export interface GameStore {
   eat: (humanId: HumanId, stackIndex: number) => void;
   /** A survivor eats (hunger) or drinks (thirst) until full, soonest-to-spoil first. Returns why not, or null. Instant. */
   fillNeed: (humanId: HumanId, need: FillableNeed) => string | null;
+  restoreAll: (humanId: HumanId) => string | null;
   /** Sends a visiting group home. Instant. */
   leave: (locationId: string) => void;
   /** Spends a survivor's skill points. Returns why not, or null. */
@@ -346,8 +356,8 @@ export const useGameStore = create<GameStore>()((set, get) =>
       return alerted;
     },
 
-    lootAll: (locationId, humanId, item) => {
-      const game = lootAllOf(get().game, locationId, humanId, item);
+    lootAll: (locationId, humanId, category) => {
+      const game = lootAllOf(get().game, locationId, humanId, category);
       set({ game });
       void saveGame(AUTOSAVE_SLOT, game);
     },
@@ -586,6 +596,15 @@ export const useGameStore = create<GameStore>()((set, get) =>
       const game = eatFood(get().game, humanId, stackIndex);
       set({ game });
       void saveGame(AUTOSAVE_SLOT, game);
+    },
+
+    restoreAll: (humanId) => {
+      const error = canRestoreAll(get().game, humanId);
+      if (error) return error;
+      const game = restoreAll(get().game, humanId);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+      return null;
     },
 
     fillNeed: (humanId, need) => {

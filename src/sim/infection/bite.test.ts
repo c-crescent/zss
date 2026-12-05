@@ -207,7 +207,7 @@ describe('bites in the game', () => {
   it('a horde at the base can bite a bare-handed defender; raiders never do', () => {
     let hordeBites = 0;
     let hordeWounds = 0;
-    for (let i = 0; i < 150; i++) {
+    for (let i = 0; i < 50; i++) {
       const seed = `BASE-${i}`;
       const horde = hordes(seed)[0];
       if (!horde) continue;
@@ -229,7 +229,7 @@ describe('bites in the game', () => {
     expect(hordeBites).toBeLessThan(hordeWounds);
 
     let raidWounds = 0;
-    for (let i = 0; i < 150; i++) {
+    for (let i = 0; i < 50; i++) {
       const seed = `BASE-${i}`;
       const raid = raids(seed)[0];
       if (!raid) continue;

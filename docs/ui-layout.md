@@ -31,7 +31,7 @@ changes.
   it is also the level-up panel. The Base card on the board is a short
   summary (stats, material counts, who's home, facility slots, what's being
   built, item count);
-  **Open base** opens the base panel (`BasePanel`) with the facilities
+  a click anywhere on the card outside its controls (there is no button) opens the base panel (`BasePanel`) with the facilities
   (built, under construction, Build) and the inventory, each scrollable.
   The card and panel are titled with the base's name. In both, a pencil
   button beside the name (`RenameBase`; in the panel via `PopupPanel`'s
@@ -148,7 +148,7 @@ re-tuned in one place (`src/ui/theme.test.ts` guards that the pieces exist):
   edge; only the base card has it.
 - **Threat red:** the `blood` token is a deeper red for threat surfaces: an
   alerted horde's box (`EncounterSection`), a location card with a horde (blood
-  border and glow, and a blood "Horde alerted!" button), and an incoming horde
+  border and glow, and a red "Horde alerted!" message), and an incoming horde
   or raid in the base's events. Text stays `danger`, which reads better.
 
 ## Mobile
@@ -202,7 +202,8 @@ h-fit w-auto max-w-…` keeps them inside the screen whatever the layout
   Parking and Fortification), one row from `sm` up. They're two `<dl>`s in a
   `role="group"` named "Base stats".
 - **Desktop (from `lg`): nothing scrolls but the lists.** The page is exactly
-  the screen tall (`h-dvh`, no page scroll). The header, the base card, and the
+  the screen tall (`h-dvh`, no page scroll). The header, the base card (under its
+  "Base" title), and the
   "Locations · Week n" and "Survivors / Alive" titles stay put; the location
   cards scroll in their own box under their title, and the survivor list (with
   Fallen under it) scrolls in its own box under its titles

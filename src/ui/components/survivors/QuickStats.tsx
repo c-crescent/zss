@@ -25,11 +25,15 @@ const LOAD_FILL: Record<BarTone, string> = {
   danger: 'bg-danger',
 };
 
-const FILL_LABEL = { hunger: 'Eat until full', thirst: 'Drink until full' } as const;
+const FILL_LABEL = {
+  health: 'Heal until full',
+  hunger: 'Eat until full',
+  thirst: 'Drink until full',
+} as const;
 
 /**
  * Health, stamina, hunger and thirst as numbers, with a thin encumbrance bar
- * under them, for the condensed survivor row. Hunger and thirst are buttons: eat or drink until full. The card puts
+ * under them, for the condensed survivor row. Health, hunger and thirst are buttons: use medicine, eat or drink until full. The card puts
  * this over its own button with clicks off, so these turn clicks back on.
  */
 export function QuickStats({ human }: { human: Human }) {
@@ -45,7 +49,7 @@ export function QuickStats({ human }: { human: Human }) {
         {STATS.map(({ stat, short }) => {
           const value = whole(human.stats[stat]);
           const max = statMax(human, stat);
-          const fillable = stat === 'hunger' || stat === 'thirst';
+          const fillable = stat === 'health' || stat === 'hunger' || stat === 'thirst';
           const blocked = fillable ? canFillNeed(game, human.id, stat) : null;
           const cell = (
             <div

@@ -176,9 +176,10 @@ old save.
   (e.g. play 50 turns and check determinism or invariants).
 - Keep sim tests fast: when many tests read the same expensive generated data
   (a year of events, hundreds of seeds' locations or survivors), build it once
-  in a module-level cache (see `yearOf` in `src/sim/events/schedule.test.ts`)
+  in a module-level cache (see `yearOf` in `src/sim/events/testing.ts`, `sharedGame` in `src/sim/testing.ts` for a seed's starting game, and the run cache in `src/sim/harness/harness.test.ts`)
   instead of in every test; only do that for tests that don't change it, and
   keep determinism tests calling the generator directly.
+- Helpers shared by UI tests (e.g. `endTurn`) live in `src/ui/testing.ts`; add to it rather than copying a helper into a second test file.
 - UI tests need `// @vitest-environment jsdom` on the first line, plus
   `import 'fake-indexeddb/auto'` if the code touches saves.
 - Query UI by role and visible text first; use `data-testid` only for values

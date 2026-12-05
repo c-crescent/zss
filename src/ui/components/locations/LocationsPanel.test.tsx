@@ -16,6 +16,7 @@ import {
 import { AUTOSAVE_SLOT, deleteSave } from '@/persistence/db';
 import { useGameStore } from '@/store/gameStore';
 import { App } from '../../App';
+import { endTurn } from '../../testing';
 
 let location: Location;
 let human: Human;
@@ -51,13 +52,6 @@ async function assignScout(who: Human = human) {
   fireEvent.keyDown(scoutPlus(), { key: 'Enter' });
   fireEvent.click(await screen.findByRole('menuitem', { name: fullName(who) }));
 }
-
-/** Clicks End turn, letting anyone idle if it asks. */
-const endTurn = () => {
-  fireEvent.click(screen.getByRole('button', { name: /end turn/i }));
-  const idle = screen.queryByRole('button', { name: 'Let them idle' });
-  if (idle) fireEvent.click(idle);
-};
 
 describe('Locations', () => {
   it('shows all 10 locations and when each is replaced', () => {
@@ -172,7 +166,7 @@ describe('Locations', () => {
       (await screen.findAllByText('4 in storage + 3 carried by survivors at the base')).length,
     ).toBeGreaterThan(0);
     // The base panel shows them too.
-    fireEvent.click(screen.getByRole('button', { name: 'Open base' }));
+    fireEvent.click(screen.getByTestId('base-item-count'));
     const panel = screen.getByRole('dialog', { name: 'Base' });
     expect(within(panel).getByRole('list', { name: 'Base materials' })).toBeInTheDocument();
   });
@@ -325,6 +319,12 @@ describe('Locations', () => {
     expect(within(card()).getByTestId('slot-visit')).toHaveTextContent('Visit');
   });
 
+  it('does not open the location popup when a survivor is picked from the + menu', async () => {
+    render(<App />);
+    await assignScout();
+    expect(screen.queryByRole('dialog', { name: location.name })).toBeNull();
+  });
+
   it('plays out a whole scouting trip and reveals the location', async () => {
     render(<App />);
     await assignScout();
@@ -373,7 +373,7 @@ describe('Base inventory and transfers', () => {
   /** Opens the base panel (if it isn't open) and returns its inventory list. */
   const baseList = () => {
     if (!screen.queryByRole('dialog', { name: 'Base' })) {
-      fireEvent.click(screen.getByRole('button', { name: 'Open base' }));
+      fireEvent.click(screen.getByTestId('base-item-count'));
     }
     return screen.getByRole('list', { name: 'Base inventory' });
   };

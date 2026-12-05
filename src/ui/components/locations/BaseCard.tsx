@@ -32,7 +32,7 @@ import { SurvivorName } from '../survivors/SurvivorName';
 /**
  * The base on the main board, kept short: its stats, who is home, how many
  * facility slots are used and what's being built. Long lists (facilities,
- * inventory) live in the base panel ("Open base").
+ * inventory) live in the base panel (click the card).
  */
 export function BaseCard() {
   const game = useGameStore((s) => s.game);
@@ -44,9 +44,24 @@ export function BaseCard() {
 
   return (
     <article
-      className="worn taped relative rounded-lg border border-accent/40 bg-panel p-3"
+      className="worn taped relative cursor-pointer rounded-lg border border-accent/40 bg-panel p-3 hover:bg-raised/40"
       aria-label={game.base.name}
       data-testid="location-base"
+      // Click anywhere on the card to open the base, like a survivor or location card;
+      // clicks on controls inside (rename, tooltips, buttons) are theirs. Focusable, so
+      // Enter opens it from the keyboard.
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && e.target === e.currentTarget) setPanelOpen(true);
+      }}
+      onClick={(e) => {
+        const target = e.target as HTMLElement;
+        // React events bubble through portals (menus, dialogs opened from inside the card): only real clicks on the card count.
+        if (!e.currentTarget.contains(target)) return;
+        if (target.closest('button, a, input, form, label, [data-radix-popper-content-wrapper]'))
+          return;
+        setPanelOpen(true);
+      }}
     >
       <header className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -186,13 +201,6 @@ export function BaseCard() {
         </section>
 
         <div className="flex flex-col items-stretch gap-1 md:items-end">
-          <button
-            type="button"
-            onClick={() => setPanelOpen(true)}
-            className="rounded bg-accent px-3 py-1 text-sm font-medium text-accent-ink hover:opacity-90"
-          >
-            Open base
-          </button>
           <span className="text-xs text-muted md:text-right" data-testid="base-item-count">
             {totalItems(game.baseInventory)} items stored
           </span>

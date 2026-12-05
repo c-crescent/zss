@@ -195,9 +195,9 @@ describe('recruiting other survivors', () => {
       expect(lootBlock(game, locationId)).toMatch(/hostile/);
       expect(canLoot(game, locationId, 0, 'h1', 1)).toMatch(/hostile/);
       expect(lootStack(game, locationId, 0, 'h1', 1).state).toBe(game);
-      expect(canLootAll(game, locationId, 'h1', 'cookbook')).toMatch(/hostile/);
+      expect(canLootAll(game, locationId, 'h1', 'consumable')).toMatch(/hostile/);
       const { state } = intimidateNpc(game, locationId);
-      expect(canLootAll(state, locationId, 'h1', 'cookbook')).toBeNull(); // scared off (Intimidate 100)
+      expect(canLootAll(state, locationId, 'h1', 'consumable')).toBeNull(); // scared off (Intimidate 100)
     });
 
     it('stops the group leaving until they are scared off', () => {

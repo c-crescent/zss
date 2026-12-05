@@ -11,12 +11,26 @@ import {
 } from '.';
 
 const DAYS = 25;
-const run = (seed: string, bot: Bot = balancedBot) =>
+/** Plays one run from scratch (determinism tests call this, so they really run twice). */
+const runFresh = (seed: string, bot: Bot = balancedBot) =>
   playRun(seed, bot, { maxTurns: DAYS * TURNS_PER_DAY });
+
+// Runs are deterministic and by far the slowest thing here, and the tests below
+// keep asking for the same seeds: play each (bot, seed) once for the whole file.
+const cache = new Map<string, RunResult>();
+const run = (seed: string, bot: Bot = balancedBot): RunResult => {
+  const key = `${bot.name}/${seed}`;
+  let result = cache.get(key);
+  if (!result) {
+    result = runFresh(seed, bot);
+    cache.set(key, result);
+  }
+  return result;
+};
 
 describe('playRun', () => {
   it('is repeatable: the same seed and bot give the same run', () => {
-    expect(run('HARNESS-1')).toEqual(run('HARNESS-1'));
+    expect(runFresh('HARNESS-1')).toEqual(runFresh('HARNESS-1'));
   });
 
   it('stops at the turn cap, or earlier when everyone is lost, and says why', () => {
@@ -71,7 +85,7 @@ describe('balancedBot', () => {
 
 describe('riskyBot', () => {
   it('is repeatable', () => {
-    expect(run('HARNESS-1', riskyBot)).toEqual(run('HARNESS-1', riskyBot));
+    expect(runFresh('HARNESS-1', riskyBot)).toEqual(runFresh('HARNESS-1', riskyBot));
   });
 
   it('is the floor of the band: loses at least as many runs as the balanced bot on the same seeds', () => {
@@ -85,7 +99,7 @@ describe('riskyBot', () => {
 
 describe('conservativeBot', () => {
   it('is repeatable', () => {
-    expect(run('HARNESS-1', conservativeBot)).toEqual(run('HARNESS-1', conservativeBot));
+    expect(runFresh('HARNESS-1', conservativeBot)).toEqual(runFresh('HARNESS-1', conservativeBot));
   });
 
   it('survives week 1, never dies of thirst, and builds more than the basics', () => {

@@ -15,6 +15,7 @@ import {
 } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { App } from '../../App';
+import { endTurn } from '../../testing';
 
 let location: Location;
 
@@ -39,16 +40,10 @@ function arriveAt(zombies: ZombieTierId, npc: Npc | null = null): GameState {
 
 const card = () => screen.getByRole('article', { name: location.name });
 const openPanel = () => {
-  fireEvent.click(within(card()).getByRole('button', { name: /Open location/ }));
+  fireEvent.click(within(card()).getByRole('heading', { name: new RegExp(location.name) }));
   return screen.getByRole('dialog', { name: location.name });
 };
 const state = () => useGameStore.getState().game;
-/** Clicks End turn, letting anyone idle if it asks. */
-const endTurn = () => {
-  fireEvent.click(screen.getByRole('button', { name: /end turn/i }));
-  const idle = screen.queryByRole('button', { name: 'Let them idle' });
-  if (idle) fireEvent.click(idle);
-};
 
 describe('Location panel', () => {
   it('opens from the location card once the group has arrived', () => {
@@ -62,6 +57,42 @@ describe('Location panel', () => {
       state().humans[0]?.info.firstName ?? '',
     );
     expect(within(panel).getByTestId('alert-chance')).toHaveTextContent('0%');
+  });
+
+  it('opens when the card’s item list is clicked', () => {
+    const first = newGame('UI-VISIT').locations[0];
+    if (!first) throw new Error('no location');
+    useGameStore.setState({
+      game: newGame('UI-VISIT'),
+      orders: [],
+      survivorPanel: null,
+      tactics: {},
+    });
+    useGameStore.setState((s) => ({
+      game: {
+        ...s.game,
+        locations: s.game.locations.map((l, i) => (i === 0 ? { ...l, scouted: true } : l)),
+      },
+    }));
+    render(<App />);
+    const art = screen.getByRole('article', { name: first.name });
+    fireEvent.click(within(art).getByRole('list', { name: 'Items found' }));
+    expect(screen.getByRole('dialog', { name: first.name })).toBeVisible();
+  });
+
+  it('opens an overview from a card nobody is visiting, without the visit controls', () => {
+    useGameStore.setState({
+      game: newGame('UI-VISIT'),
+      orders: [],
+      survivorPanel: null,
+      tactics: {},
+    });
+    render(<App />);
+    const first = state().locations[0];
+    if (!first) throw new Error('no location');
+    fireEvent.click(screen.getByRole('heading', { name: new RegExp(first.name) }));
+    const panel = screen.getByRole('dialog', { name: first.name });
+    expect(within(panel).queryByRole('button', { name: 'Return home' })).toBeNull();
   });
 
   it("shows each group member's load against their capacity", () => {
@@ -143,7 +174,8 @@ describe('Location panel with an alerted horde', () => {
   it('shows the horde, stops looting and blocks going home', () => {
     withHorde();
     render(<App />);
-    expect(within(card()).getByRole('button', { name: /Horde alerted/ })).toBeInTheDocument();
+    expect(within(card()).getByRole('alert')).toHaveTextContent('Horde alerted!');
+    expect(within(card()).queryByRole('button', { name: /Horde alerted/ })).toBeNull();
     const panel = openPanel();
     const horde = within(panel).getByTestId('encounter');
     expect(within(horde).getByTestId('threat')).toHaveTextContent('150');

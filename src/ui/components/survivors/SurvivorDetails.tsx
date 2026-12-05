@@ -6,6 +6,7 @@ import {
   carriedWeight,
   encumbranceCapacity,
   canFillNeed,
+  canRestoreAll,
   explainMax,
   statMax,
   totalItems,
@@ -26,12 +27,24 @@ import { StatBar } from './StatBar';
 const BAR_STATS = ['health', 'stamina', 'hunger', 'thirst'] as const;
 const PIP_STATS = ['stress', 'trauma'] as const;
 
-function Section({ title, meta, children }: { title: string; meta?: string; children: ReactNode }) {
+function Section({
+  title,
+  meta,
+  action,
+  children,
+}: {
+  title: string;
+  meta?: string;
+  /** A control at the right of the heading (e.g. a button). */
+  action?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <section aria-label={title}>
-      <h4 className="mb-1.5 flex justify-between text-xs tracking-wide text-muted uppercase">
+      <h4 className="mb-1.5 flex items-center justify-between text-xs tracking-wide text-muted uppercase">
         {title}
         {meta && <span className="normal-case">{meta}</span>}
+        {action}
       </h4>
       {children}
     </section>
@@ -46,6 +59,8 @@ export function SurvivorDetails({ human, group }: { human: Human; group: readonl
   const { attributes, stats, info } = human;
   const game = useGameStore((s) => s.game);
   const fillNeed = useGameStore((s) => s.fillNeed);
+  const restoreAll = useGameStore((s) => s.restoreAll);
+  const restoreBlocked = canRestoreAll(game, human.id);
 
   return (
     <div className="grid gap-5 md:grid-cols-2">
@@ -53,7 +68,28 @@ export function SurvivorDetails({ human, group }: { human: Human; group: readonl
         {human.infection && <InfectionSection human={human} />}
 
         {/* Statistics. Hover a label to see how its maximum is worked out. */}
-        <Section title="Statistics">
+        <Section
+          title="Statistics"
+          action={
+            <Tip
+              content={
+                restoreBlocked ??
+                'Use medicine, eat and drink until health, hunger and thirst are full, wasting as little as possible.'
+              }
+            >
+              <span tabIndex={0} className="inline-flex">
+                <button
+                  type="button"
+                  disabled={restoreBlocked !== null}
+                  onClick={() => restoreAll(human.id)}
+                  className="rounded border border-accent px-2 py-0.5 text-xs tracking-normal text-accent normal-case hover:bg-accent/15 disabled:cursor-not-allowed disabled:border-line disabled:text-faint disabled:hover:bg-transparent"
+                >
+                  Restore all
+                </button>
+              </span>
+            </Tip>
+          }
+        >
           <div className="grid grid-cols-2 gap-x-4 gap-y-2">
             {BAR_STATS.map((stat) => (
               <StatBar
@@ -69,9 +105,14 @@ export function SurvivorDetails({ human, group }: { human: Human; group: readonl
                   />
                 }
                 action={
-                  stat === 'hunger' || stat === 'thirst'
+                  stat === 'health' || stat === 'hunger' || stat === 'thirst'
                     ? {
-                        label: stat === 'hunger' ? 'Eat until full' : 'Drink until full',
+                        label:
+                          stat === 'health'
+                            ? 'Heal until full'
+                            : stat === 'hunger'
+                              ? 'Eat until full'
+                              : 'Drink until full',
                         onClick: () => fillNeed(human.id, stat),
                         blocked: canFillNeed(game, human.id, stat),
                       }

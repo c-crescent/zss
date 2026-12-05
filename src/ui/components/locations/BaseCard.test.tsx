@@ -43,6 +43,12 @@ function setup() {
 const homeHeading = (card: HTMLElement) => within(card).getByRole('heading', { name: /^Home/ });
 
 describe('BaseCard', () => {
+  it('opens the base panel when the card itself is clicked', () => {
+    const card = show(setup().game);
+    fireEvent.click(within(card).getByRole('heading', { name: 'Base' }));
+    expect(screen.getByRole('dialog', { name: 'Base' })).toBeVisible();
+  });
+
   it('groups the stats in two rows: people and power, then storage, parking and fortification', () => {
     const card = show(setup().game);
     const rows = within(within(card).getByRole('group', { name: 'Base stats' })).getAllByRole(
@@ -230,7 +236,7 @@ describe('BaseCard', () => {
   it('opens and closes the base panel', () => {
     const card = show(setup().game);
     expect(screen.queryByRole('dialog', { name: 'Base' })).toBeNull();
-    fireEvent.click(within(card).getByRole('button', { name: 'Open base' }));
+    fireEvent.click(within(card).getByTestId('base-item-count'));
     const panel = screen.getByRole('dialog', { name: 'Base' });
     fireEvent.click(within(panel).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog', { name: 'Base' })).toBeNull();

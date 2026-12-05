@@ -1,7 +1,7 @@
 import { INFECTION_RULES } from '@/content';
 import { GAME_OVER_REASON } from '../gameOver';
 import { addItem, countItem, HumanSchema, skillValue, statMax, type Human } from '../humans';
-import { newGame } from '../newGame';
+import { sharedGame } from '../testing';
 import type { GameState } from '../state';
 import { resolveTurn } from '../turn';
 import {
@@ -42,7 +42,7 @@ type Setup = {
 
 /** A new game at `turn` where h1 is bitten as given and carries these items. */
 function setup(s: Setup = {}, seed = 'TREAT'): GameState {
-  const game = newGame(seed);
+  const game = sharedGame(seed);
   const turn = s.turn ?? 5;
   return {
     ...game,

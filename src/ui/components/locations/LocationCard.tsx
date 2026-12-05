@@ -18,6 +18,7 @@ import { stackKey } from '../../itemLabels';
 import { sortInventory } from '../../sortItems';
 import { ItemRow } from '../items/ItemRow';
 import { NpcAttitudeTag } from '../NpcAttitudeTag';
+import { LocationOverview } from '../visit/LocationOverview';
 import { LocationPanel } from '../visit/LocationPanel';
 import { AssignSlot } from './AssignSlot';
 import { HordeTraitChips } from './HordeTraitChips';
@@ -60,9 +61,23 @@ export function LocationCard({ location }: { location: Location }) {
 
   return (
     <article
-      className={`worn relative rounded-lg border bg-panel p-3 ${BORDER[border]}`}
+      className={`worn relative rounded-lg border bg-panel p-3 ${BORDER[border]} cursor-pointer hover:bg-raised/40`}
       aria-label={location.name}
       data-testid={`location-${location.id}`}
+      // Like a survivor card: click anywhere on it to open its pop-up (the visit panel
+      // while a group is there, else an overview). Clicks on the controls inside
+      // (buttons, tooltips) are theirs. Enter opens it from the keyboard.
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && e.target === e.currentTarget) setPanelOpen(true);
+      }}
+      onClick={(e) => {
+        const target = e.target as HTMLElement;
+        // React events bubble through portals (menus, dialogs opened from inside the card): only real clicks on the card count.
+        if (!e.currentTarget.contains(target)) return;
+        if (target.closest('button, a, input, [data-radix-popper-content-wrapper]')) return;
+        setPanelOpen(true);
+      }}
     >
       {/* Public details */}
       <header className="flex items-baseline justify-between gap-2">
@@ -86,21 +101,21 @@ export function LocationCard({ location }: { location: Location }) {
             : `Gone in ${duration(refreshIn)} if nobody goes`}
         </p>
       )}
-      {visit && (
-        <>
-          <button
-            type="button"
-            onClick={() => setPanelOpen(true)}
-            className={`mt-2 w-full rounded px-2 py-1 text-sm font-medium ${visit.mission.encounter ? 'bg-blood text-ink' : 'bg-accent text-accent-ink'} hover:opacity-90`}
-          >
-            {visit.mission.encounter
-              ? visit.mission.encounter.hostile
-                ? 'Under attack! Open location'
-                : 'Horde alerted! Open location'
-              : 'Open location'}
-          </button>
-          <LocationPanel visit={visit} open={panelOpen} onOpenChange={setPanelOpen} />
-        </>
+      {/* The alert stays as a message (no button: the whole card opens the pop-up). */}
+      {visit?.mission.encounter && (
+        <p className="mt-2 text-sm font-medium text-danger" role="alert">
+          {visit.mission.encounter.hostile ? 'Under attack!' : 'Horde alerted!'}
+        </p>
+      )}
+      {visit ? (
+        <LocationPanel visit={visit} open={panelOpen} onOpenChange={setPanelOpen} />
+      ) : (
+        <LocationOverview
+          location={location}
+          game={game}
+          open={panelOpen}
+          onOpenChange={setPanelOpen}
+        />
       )}
       <ul className="mt-2 flex flex-wrap gap-1" aria-label="Resources">
         {categories ? (

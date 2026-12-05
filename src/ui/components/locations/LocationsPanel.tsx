@@ -31,9 +31,12 @@ export function LocationsPanel() {
   return (
     // Wide screens: the base card and the title stay put; only the list under the title scrolls.
     <div className="space-y-5 lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:gap-5 lg:space-y-0">
-      <div className="lg:shrink-0">
+      <section aria-labelledby="base-heading" className="space-y-3 lg:shrink-0">
+        <h2 id="base-heading" className="text-sm font-semibold tracking-wide text-muted uppercase">
+          Base
+        </h2>
         <BaseCard />
-      </div>
+      </section>
       <section
         aria-labelledby="locations-heading"
         className="space-y-3 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:gap-3 lg:space-y-0"

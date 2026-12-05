@@ -1,5 +1,5 @@
 import { ITEMS } from '@/content';
-import { canFillNeed, fillNeed } from './fillNeed';
+import { canFillNeed, canRestoreAll, fillNeed, restoreAll } from './fillNeed';
 import { statMax, type Human, type InventoryStack } from './humans';
 import { newGame } from './newGame';
 import type { GameState } from './state';
@@ -125,5 +125,68 @@ describe('fillNeed', () => {
     const copy = structuredClone(game);
     fillNeed(game, 'h1', 'hunger');
     expect(game).toEqual(copy);
+  });
+});
+
+describe('fillNeed for health', () => {
+  const max = statMax(h1(newGame('FILL')), 'health');
+
+  it('is refused when unhurt or with no medicine', () => {
+    expect(canFillNeed(setup([{ item: 'bandages', quantity: 1 }], {}), 'h1', 'health')).toMatch(
+      /isn’t hurt/,
+    );
+    expect(canFillNeed(setup([], { health: 10 }), 'h1', 'health')).toMatch(/no medicine/);
+    // Antibiotics treat an infection; they don't heal.
+    expect(
+      canFillNeed(setup([{ item: 'antibiotics', quantity: 1 }], { health: 10 }), 'h1', 'health'),
+    ).toMatch(/no medicine/);
+  });
+
+  it('uses the small medicine that fits and saves the big ones for later', () => {
+    const game = setup(
+      [
+        { item: 'firstAidKit', quantity: 1 },
+        { item: 'sutureKit', quantity: 1 },
+        { item: 'bandages', quantity: 3 },
+      ],
+      { health: max - 20 },
+    );
+    const after = fillNeed(game, 'h1', 'health');
+    expect(h1(after).stats.health).toBeGreaterThan(max - 20);
+    expect(h1(after).stats.health).toBeLessThanOrEqual(max);
+    expect(h1(after).inventory.find((s) => s.item === 'firstAidKit')?.quantity).toBe(1);
+    expect(h1(after).inventory.find((s) => s.item === 'sutureKit')?.quantity).toBe(1);
+  });
+
+  it('keeps going until full, then into the base store, never past the maximum', () => {
+    const game = setup([{ item: 'bandages', quantity: 1 }], { health: 1 }, [
+      { item: 'firstAidKit', quantity: 10 },
+    ]);
+    const after = fillNeed(game, 'h1', 'health');
+    expect(h1(after).stats.health).toBeLessThanOrEqual(max);
+    expect(h1(after).stats.health).toBeGreaterThan(h1(game).stats.health + 15);
+    expect(h1(after).inventory.find((s) => s.item === 'bandages')).toBeUndefined();
+  });
+});
+
+describe('restoreAll', () => {
+  it('does what each need’s own click does, in turn, and skips what cannot be done', () => {
+    const inventory = [
+      { item: 'cannedBeans' as const, quantity: 20 },
+      { item: 'bandages' as const, quantity: 20 },
+    ];
+    const game = setup(inventory, { health: 10, hunger: 0 }); // thirst full, no drink anyway
+    const manual = fillNeed(fillNeed(game, 'h1', 'health'), 'h1', 'hunger');
+    expect(restoreAll(game, 'h1')).toEqual(manual);
+    expect(canRestoreAll(game, 'h1')).toBeNull();
+  });
+
+  it('is refused, with every reason, when nothing can be done', () => {
+    const game = setup([], { health: 10, hunger: 0, thirst: 0 });
+    const reason = canRestoreAll(game, 'h1');
+    expect(reason).toMatch(/no medicine/);
+    expect(reason).toMatch(/nothing to eat/);
+    expect(reason).toMatch(/nothing to drink/);
+    expect(restoreAll(game, 'h1')).toBe(game);
   });
 });

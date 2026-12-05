@@ -38,7 +38,7 @@ export const STAT_LABEL = {
 /** How each survivor need is recovered, for its tooltip (facts only; the numbers are in docs/survival.md and base.md). */
 export const NEED_RECOVERY = {
   health:
-    'Use medicine: by hand (click it in their items), or on their own when health drops below 20. A Clinic makes medicine heal more.',
+    'Use medicine: click the health bar for “Heal until full”, click it in their items, or they use it on their own when health drops below 20. A Clinic makes medicine heal more.',
   stamina:
     'Rest an idle survivor with the Rest button (twice as much at a base with a Sleeping Area), or eat a Fine or Excellent Meal.',
   hunger:

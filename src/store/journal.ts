@@ -88,7 +88,8 @@ const DESCRIBE: { [K in ActionName]?: Describer<K> } = {
   exileHuman: (g, [human]) => `Exiles ${who(g, human)}`,
   eat: (g, [human, index]) => `${who(g, human)} eats ${itemOf(g, human, index)}`,
   fillNeed: (g, [human, need]) =>
-    `${who(g, human)} ${need === 'hunger' ? 'eats' : 'drinks'} until full`,
+    `${who(g, human)} ${need === 'hunger' ? 'eats' : need === 'thirst' ? 'drinks' : 'heals'} until full`,
+  restoreAll: (g, [human]) => `${who(g, human)} restores health, hunger and thirst`,
   leave: (g, [loc]) => `Sends the group home from ${place(g, loc)}`,
   spendSkills: (g, [human, allocation]) =>
     `${who(g, human)} spends skill points: ${

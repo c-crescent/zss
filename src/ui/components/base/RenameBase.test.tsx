@@ -14,7 +14,7 @@ const show = (game: GameState) => {
       <BaseCard />
     </Tooltip.Provider>,
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Open base' }));
+  fireEvent.click(screen.getByTestId('base-item-count'));
   return screen.getByRole('dialog', { name: 'Base' });
 };
 

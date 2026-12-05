@@ -420,6 +420,60 @@ export function eatWhile(
   return used;
 }
 
+/** Extra say over what healWhile picks: only stacks that `fits`, ranked by `order` before the usual order. */
+export interface HealChoice {
+  fits?: (stack: InventoryStack) => boolean;
+  order?: (a: InventoryStack, b: InventoryStack) => number;
+}
+
+/**
+ * Uses medicine on `human`, one item at a time, while `keepGoing()` says so
+ * and some healing medicine is left: own inventory first, then the base's if
+ * they're there. Each use heals as by hand (medicineEffect), cleans a wound
+ * if it can, and is logged. Mutates the draft; returns how many were used.
+ */
+export function healWhile(
+  draft: GameState,
+  human: Human,
+  keepGoing: () => boolean,
+  choice: HealChoice = {},
+): number {
+  const supplies = suppliesFor(draft, human);
+  const s = human.stats;
+  let used = 0;
+  while (keepGoing()) {
+    const item = takeBest(
+      supplies,
+      (stack) => isHealingMedicine(stack.item) && (choice.fits?.(stack) ?? true),
+      (a, b) =>
+        (choice.order?.(a, b) ?? 0) ||
+        (a.expiresAtTurn ?? Infinity) - (b.expiresAtTurn ?? Infinity) ||
+        heals(b) - heals(a),
+    );
+    if (!item) break;
+    const def = itemDef(item);
+    if (def.category !== 'medicine') break;
+    const effect = medicineEffect(draft, human, def.heals);
+    s.trauma = Math.max(0, s.trauma - effect.trauma);
+    s.health = Math.min(statMax(human, 'health'), s.health + effect.health);
+    used++;
+    addLog(draft, {
+      turn: draft.turnsElapsed,
+      tone: 'success',
+      message: `${human.info.firstName} used ${def.name} (−${effect.trauma} trauma, +${effect.health} health).`,
+    });
+    if (def.cleansWounds) tryCleanWound(draft, human);
+  }
+  return used;
+}
+
+/** Whether `human` can reach any healing medicine: their own, and the base's if they're there. */
+export function hasMedicineFor(state: GameState, human: Human): boolean {
+  const atBase = whereabouts(state, [], human.id).type === 'base';
+  const stacks = atBase ? [...human.inventory, ...state.baseInventory] : human.inventory;
+  return stacks.some((stack) => isHealingMedicine(stack.item) && heals(stack) > 0);
+}
+
 /** Whether `human` can reach any food that restores `need`: their own, and the base's if they're there. */
 export function hasFoodFor(state: GameState, human: Human, need: 'hunger' | 'thirst'): boolean {
   const atBase = whereabouts(state, [], human.id).type === 'base';

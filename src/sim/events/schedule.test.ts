@@ -1,27 +1,13 @@
 import { EVENT_RULES, RAIDER_TYPES } from '@/content';
 import { TURNS_PER_DAY } from '../time';
 import { attackStrengthRange, eventsBetween, type ScheduledEvent } from './schedule';
+import { yearOf } from './testing';
 
 const PERIOD = EVENT_RULES.periodDays * TURNS_PER_DAY;
 const STAY = EVENT_RULES.caravan.stayDays * TURNS_PER_DAY;
 const SEEDS = Array.from({ length: 30 }, (_, i) => `SCHEDULE-${i}`);
 const YEAR = 365 * TURNS_PER_DAY;
 const key = (e: ScheduledEvent) => JSON.stringify(e);
-
-/**
- * A seed's events for the whole year, rolled once and shared by the tests
- * (eventsBetween is pure; nothing here changes the arrays), since rolling a
- * year is the slow part of this file.
- */
-const years = new Map<string, ScheduledEvent[]>();
-function yearOf(seed: string): ScheduledEvent[] {
-  let events = years.get(seed);
-  if (!events) {
-    events = eventsBetween(seed, 0, YEAR);
-    years.set(seed, events);
-  }
-  return events;
-}
 
 describe('eventsBetween', () => {
   it('returns nothing for an empty or negative range', () => {

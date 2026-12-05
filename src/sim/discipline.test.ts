@@ -1,12 +1,11 @@
 import { SURVIVAL_RULES } from '@/content';
-import { newGame } from './newGame';
 import { stressFromLowNeeds } from './needs';
 import type { GameState } from './state';
-import { withoutTraits } from './testing';
+import { sharedGame, withoutTraits } from './testing';
 
 /** Everyone at the base is starving; h1 has `intimidate` trained, everyone else none. */
 function hungry(intimidate: number, turn: number): GameState {
-  const game = withoutTraits(newGame('DISCIPLINE'));
+  const game = withoutTraits(sharedGame('DISCIPLINE'));
   return {
     ...game,
     turnsElapsed: turn,
@@ -33,8 +32,9 @@ describe('Discipline', () => {
   it('spares others at about the capped chance, but not the intimidator themself', () => {
     let spared = 0;
     for (let t = 0; t < 400; t++) {
-      if (!stressed(hungry(100, t), 'h2')) spared++;
-      expect(stressed(hungry(100, t), 'h1')).toBe(true);
+      const game = hungry(100, t);
+      if (!stressed(game, 'h2')) spared++;
+      expect(stressed(game, 'h1')).toBe(true);
     }
     const share = spared / 400;
     const max = SURVIVAL_RULES.discipline.max;

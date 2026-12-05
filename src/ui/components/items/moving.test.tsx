@@ -33,7 +33,7 @@ const expand = () =>
 /** Opens the base panel (if it isn't open) and returns its inventory list. */
 const baseList = () => {
   if (!screen.queryByRole('dialog', { name: 'Base' })) {
-    fireEvent.click(screen.getByRole('button', { name: 'Open base' }));
+    fireEvent.click(screen.getByTestId('base-item-count'));
   }
   return screen.getByRole('list', { name: 'Base inventory' });
 };

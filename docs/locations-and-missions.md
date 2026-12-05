@@ -144,4 +144,7 @@ changes.
   site (`onSite: null` in the schedule) until `leaveLocation()` (instant) or
   a successful flee sets `Mission.leftSiteAtTurn`. Arriving reveals the
   location. Nobody can join a visit once it's under way. While on site, the
-  "Open location" button opens `LocationPanel` (a `PopupPanel`).
+  click anywhere on the card (outside its controls) opens `LocationPanel` (a
+  `PopupPanel`). A card nobody is visiting opens `LocationOverview` instead
+  (read-only: what is known, and what happened there). There is no Open
+  button; an alert still shows on the card as a red "Horde alerted!" or "Under attack!" message.

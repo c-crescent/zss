@@ -33,7 +33,7 @@ interface StatBarProps {
 /**
  * A labelled horizontal bar for statistics such as health or hunger. Turns
  * yellow at 50% or less and red at 20% or less (see barTone.ts). With an
- * `action` the bar itself is a button (hunger and thirst: eat or drink until full).
+ * `action` the bar itself is a button (health, hunger and thirst: heal, eat or drink until full).
  */
 export function StatBar({
   label,

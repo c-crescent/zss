@@ -79,7 +79,7 @@ describe('Trade screen', () => {
 
   it('can be opened from the base panel too', () => {
     render(<App />);
-    fireEvent.click(within(base()).getByRole('button', { name: 'Open base' }));
+    fireEvent.click(within(base()).getByTestId('base-item-count'));
     const panel = screen.getByRole('dialog', { name: 'Base' });
     fireEvent.click(within(panel).getByRole('button', { name: 'Trade' }));
     expect(screen.getByRole('dialog', { name: 'Trade with the caravan' })).toBeInTheDocument();

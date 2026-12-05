@@ -5,6 +5,7 @@ import { addItem, buildTime, countItem, fullName, newGame, totalFortification } 
 import { duration } from '../../format';
 import { useGameStore } from '@/store/gameStore';
 import { App } from '../../App';
+import { endTurn } from '../../testing';
 
 beforeEach(() => {
   // Enough for a Garden (6 wood, 2 components), but not a Generator.
@@ -19,7 +20,7 @@ const card = () => screen.getByRole('article', { name: 'Base' });
 /** The base panel, opening it first if needed. */
 const basePanel = () => {
   if (!screen.queryByRole('dialog', { name: 'Base' })) {
-    fireEvent.click(within(card()).getByRole('button', { name: 'Open base' }));
+    fireEvent.click(within(card()).getByTestId('base-item-count'));
   }
   return screen.getByRole('dialog', { name: 'Base' });
 };
@@ -37,11 +38,9 @@ const closeBuild = () =>
 const option = (dialog: HTMLElement, name: string) =>
   within(dialog).getByRole('listitem', { name });
 /** Ends the turn (the base panel must be closed to reach the button). */
-const endTurn = () => {
+const endTurnClosed = () => {
   if (screen.queryByRole('dialog', { name: 'Base' })) closeBase();
-  fireEvent.click(screen.getByRole('button', { name: /end turn/i }));
-  const idle = screen.queryByRole('button', { name: 'Let them idle' });
-  if (idle) fireEvent.click(idle);
+  endTurn();
 };
 
 describe('Base', () => {
@@ -111,7 +110,7 @@ describe('Build dialog', () => {
     // No builder yet: paused, and turns passing don't help.
     const item = () => within(basePanel()).getByRole('listitem', { name: 'Building Garden' });
     expect(item()).toHaveTextContent('Paused: needs a builder');
-    endTurn();
+    endTurnClosed();
     expect(item()).toHaveTextContent('Paused: needs a builder');
     // The board's short list shows it too.
     closeBase();
@@ -138,7 +137,7 @@ describe('Build dialog', () => {
     const survivor = () => screen.getByRole('article', { name: fullName(builder) });
     expect(within(survivor()).getByTestId('survivor-status')).toHaveTextContent('Building Garden');
 
-    for (let i = 0; i < needed; i++) endTurn();
+    for (let i = 0; i < needed; i++) endTurnClosed();
     expect(within(card()).getByRole('region', { name: 'Facilities summary' })).toHaveTextContent(
       '1/10',
     );

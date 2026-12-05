@@ -7,7 +7,6 @@ import {
   foeAt,
   lootBlock,
   maxReceivable,
-  visitIsQuiet,
   type ActiveVisit,
   type InventoryStack,
 } from '@/sim';
@@ -42,6 +41,7 @@ export function LootButton({ visit, stack, stackIndex }: LootButtonProps) {
   const [humanId, setHumanId] = useState<string | null>(null);
 
   const name = itemDef(stack.item).name;
+  const category = itemDef(stack.item).category;
   const locationId = visit.location.id;
   const firstAble = visit.party.find((h) => maxReceivable(h, stack) > 0)?.id ?? null;
   const chosen = humanId ?? firstAble;
@@ -135,21 +135,17 @@ export function LootButton({ visit, stack, stackIndex }: LootButtonProps) {
       <MoveFooter
         error={error}
         label={stack.quantity > 1 ? `Take ${amount}` : 'Take'}
-        extra={
-          visitIsQuiet(game, locationId)
-            ? {
-                label: 'Take all similar',
-                error: !chosen
-                  ? 'Nobody here can carry this.'
-                  : canLootAll(game, locationId, chosen, stack.item),
-                onClick: () => {
-                  if (!chosen) return;
-                  lootAll(locationId, chosen, stack.item);
-                  setOpen(false);
-                },
-              }
-            : undefined
-        }
+        extra={{
+          label: 'Take all similar',
+          error: !chosen
+            ? 'Nobody here can carry this.'
+            : canLootAll(game, locationId, chosen, category),
+          onClick: () => {
+            if (!chosen) return;
+            lootAll(locationId, chosen, category);
+            setOpen(false);
+          },
+        }}
         onConfirm={() => {
           if (!chosen) return;
           loot(locationId, stackIndex, chosen, quantity);

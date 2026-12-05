@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { fullName, newGame, withoutTraits, skillValue, type GameState, type Human } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { App } from '../../App';
+import { endTurn } from '../../testing';
 
 /** h1 (and optionally h2) are 5 XP from levelling and leave on a long trip (busy: +5 XP). */
 function aboutToLevel(ids: string[]): void {
@@ -25,12 +26,6 @@ function aboutToLevel(ids: string[]): void {
 
 const survivor = (id: string) =>
   useGameStore.getState().game.humans.find((h) => h.id === id) as Human;
-/** Clicks End turn, letting anyone idle if it asks. */
-const endTurn = () => {
-  fireEvent.click(screen.getByRole('button', { name: /end turn/i }));
-  const idle = screen.queryByRole('button', { name: 'Let them idle' });
-  if (idle) fireEvent.click(idle);
-};
 
 describe('Survivor panel as the level-up panel', () => {
   it('opens when a survivor levels up, with their 15 points to spend', () => {

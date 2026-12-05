@@ -41,7 +41,7 @@ changes.
   heal), and eat or drink by hand: clicking a food's name ("Eat …" /
   "Drink …"; `eatFood`, `src/sim/eat.ts`, instant; same amounts, including
   the Dining Area bonus; refused when it would restore nothing because
-  they're full). **Eat/drink until full** in one click (clicking the hunger
+  they're full). **Eat/drink/heal until full** in one click (clicking the health, hunger
   or thirst number on a survivor's card, or the bar in their panel;
   `fillNeed`, `src/sim/fillNeed.ts`, instant): the same loop as looking
   after themselves (`eatWhile` in `needs.ts`; their inventory, plus base
@@ -53,7 +53,16 @@ changes.
   lose more than half of what it restores to the cap, so they may end a few
   points short of full. Otherwise it goes on until the need is at its
   maximum or nothing restores it; refused
-  when already full or there's nothing to eat/drink (`canFillNeed`). The log says "drank" for food marked `drink` in content
+  when already full or there's nothing to eat/drink (`canFillNeed`).
+  **Health** works the same way with healing medicine (`healWhile` in
+  `needs.ts`; own items, then the base's at the base; antibiotics and the Serum
+  don't count): items that fit in the missing health first, then the smallest
+  that wastes least, stopping rather than lose more than half of one; each use
+  heals trauma and cleans wounds as by hand. Refused when unhurt or with no
+  medicine. **Restore all** (button at the right of the Statistics heading in
+  the survivor panel; `restoreAll`, `canRestoreAll`) fills health, then hunger,
+  then thirst, each exactly as its own click does, skipping any that can't be
+  done; refused (with every reason) only when none can. The log says "drank" for food marked `drink` in content
   (water, juice, milk…) and "ate" for everything else, meals included,
   whatever need it was eaten for (`consumedVerb`). Then `stressFromLowNeeds` (+1 stress if any of health,
   stamina, hunger or thirst is still below 20), then `removeDead`.

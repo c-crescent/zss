@@ -1,4 +1,5 @@
 import { CAPPED_STATS, statMax } from './humans';
+import { newGame } from './newGame';
 import type { GameState } from './state';
 
 /**
@@ -17,4 +18,21 @@ export function withoutTraits(game: GameState): GameState {
       return { ...plain, stats };
     }),
   };
+}
+
+const games = new Map<string, GameState>();
+
+/**
+ * Test helper: `newGame(seed)`, generated once per seed for the whole worker
+ * (sim test files share workers). For tests that build many variations of the
+ * same starting game in a loop: states are never mutated (the sim copies), so
+ * sharing one is safe, but a test must not change what it gets back in place.
+ */
+export function sharedGame(seed: string): GameState {
+  let game = games.get(seed);
+  if (!game) {
+    game = newGame(seed);
+    games.set(seed, game);
+  }
+  return game;
 }

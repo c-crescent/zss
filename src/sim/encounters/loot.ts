@@ -1,5 +1,5 @@
 import { produce } from 'immer';
-import { COMBAT_RULES, ITEMS, type ItemId } from '@/content';
+import { COMBAT_RULES, ITEMS, itemDef, type ItemCategoryId, type ItemId } from '@/content';
 import {
   addStack,
   canReceive,
@@ -149,68 +149,86 @@ export function visitIsQuiet(state: GameState, locationId: string): boolean {
   );
 }
 
+/** Whether a stack is in `category` ("similar" means the same kind of thing: food, medicine, ...). */
+const inCategory = (stack: { item: ItemId }, category: ItemCategoryId) =>
+  itemDef(stack.item).category === category;
+
 /**
- * Why `humanId` can't take every stack of `item` from the location at once,
- * or null if they can take something. They take as much as they can carry,
- * so this only refuses when the visit isn't quiet or they can carry none.
+ * Why `humanId` can't take every stack of `category` (all the food, all the
+ * medicine, ...) from the location at once, or null if they can take
+ * something. They take as much as they can carry, so this only refuses when
+ * looting is blocked or they can carry none of it.
  */
 export function canLootAll(
   state: GameState,
   locationId: string,
   humanId: HumanId,
-  item: ItemId,
+  category: ItemCategoryId,
 ): string | null {
   const blocked = lootBlock(state, locationId);
   if (blocked) return blocked;
   const visit = activeVisitAt(state, locationId);
   if (!visit) return 'Nobody is at this location.';
-  if (!visitIsQuiet(state, locationId)) return 'Taking items here could alert the horde.';
   const human = visit.party.find((h) => h.id === humanId);
   if (!human) return 'That survivor isn’t here.';
-  const stacks = visit.location.hidden.items.filter((s) => s.item === item);
-  if (stacks.length === 0) return 'That item is gone.';
+  const stacks = visit.location.hidden.items.filter((s) => inCategory(s, category));
+  if (stacks.length === 0) return 'Nothing like that is left.';
   if (!stacks.some((s) => maxReceivable(human, s) > 0)) {
-    return `${human.info.firstName} can't carry any more of this.`;
+    return `${human.info.firstName} can't carry any more of these.`;
   }
   return null;
 }
 
 /**
- * Moves every stack of `item` from a quiet location to a survivor, as much
- * as they can carry. No alert roll (the chance is 0), so the random stream
- * is untouched. Returns the state unchanged if it isn't allowed.
+ * Moves every stack of `category` (all the food, all the medicine, ...) from the location to a survivor, as much as
+ * they can carry. A quiet visit (`visitIsQuiet`) needs no roll, so the random
+ * stream is untouched. Otherwise each stack taken is one pickup with its own
+ * alert roll, exactly as if the player had pressed Take on it, and taking
+ * stops as soon as the horde is alerted. Returns the state unchanged if it
+ * isn't allowed.
  */
 export function lootAllOf(
   state: GameState,
   locationId: string,
   humanId: HumanId,
-  item: ItemId,
+  category: ItemCategoryId,
 ): GameState {
-  if (canLootAll(state, locationId, humanId, item)) return state;
-  return produce(state, (draft) => {
-    const location = draft.locations.find((l) => l.id === locationId);
-    const human = draft.humans.find((h) => h.id === humanId);
-    if (!location || !human) return;
-    let i = 0;
-    while (i < location.hidden.items.length) {
-      const stack = location.hidden.items[i];
-      if (!stack || stack.item !== item) {
-        i++;
-        continue;
-      }
-      const n = maxReceivable(human, stack);
-      if (n === 0) {
-        i++;
-        continue;
-      }
-      const { taken, rest } = takeFromStack(location.hidden.items, i, n);
-      if (!taken) return;
-      location.hidden.items = rest;
-      human.inventory = ensureEquipped(addStack(human.inventory, taken));
-      recordLooted(draft, taken.item);
-      if (n < stack.quantity) i++; // a partial take leaves the stack in place
+  if (canLootAll(state, locationId, humanId, category)) return state;
+  const quiet = visitIsQuiet(state, locationId);
+  let current = state;
+  let i = 0;
+  for (;;) {
+    const human = current.humans.find((h) => h.id === humanId);
+    const items = current.locations.find((l) => l.id === locationId)?.hidden.items ?? [];
+    const stack = items[i];
+    if (!human || !stack) return current;
+    if (!inCategory(stack, category)) {
+      i++;
+      continue;
     }
-  });
+    const n = maxReceivable(human, stack);
+    if (n === 0) {
+      i++;
+      continue;
+    }
+    if (quiet) {
+      current = produce(current, (draft) => {
+        const location = draft.locations.find((l) => l.id === locationId);
+        const taker = draft.humans.find((h) => h.id === humanId);
+        if (!location || !taker) return;
+        const { taken, rest } = takeFromStack(location.hidden.items, i, n);
+        if (!taken) return;
+        location.hidden.items = rest;
+        taker.inventory = ensureEquipped(addStack(taker.inventory, taken));
+        recordLooted(draft, taken.item);
+      });
+    } else {
+      const result = lootStack(current, locationId, i, humanId, n);
+      current = result.state;
+      if (result.alerted) return current;
+    }
+    if (n < stack.quantity) i++; // a partial take leaves the stack in place
+  }
 }
 
 /** Why the group can't head home right now, or null if they can. */

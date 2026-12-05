@@ -5,17 +5,17 @@ import { alertChance, fleeTarget } from './encounters/chances';
 import { countItem, type Human } from './humans';
 import { coldHardship } from './needs';
 import { drivingCheck, wearVehicles, whereabouts } from './missions';
-import { newGame } from './newGame';
 import { createRng } from './rng';
 import { spoilFood } from './spoilage';
 import type { GameState } from './state';
+import { sharedGame } from './testing';
 import { resolveTurn } from './turn';
 import { warningTurns } from './weather';
 import { lightningChance, lightningStrikes, unpoweredCold } from './weatherEffects';
 
 /** A safe run (a huge Static Defence) in `kind` weather from now for a long while. */
 function inWeather(kind: WeatherId | null, seed = 'FX'): GameState {
-  const g = newGame(seed);
+  const g = sharedGame(seed);
   const base = { ...g, base: { ...g.base, staticDefence: 1_000_000 } };
   if (!kind) return base;
   return {

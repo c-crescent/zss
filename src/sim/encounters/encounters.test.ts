@@ -19,7 +19,7 @@ import {
   partyFightScore,
   teamwork,
 } from './chances';
-import { canLeave, canLoot, leaveLocation, lootStack } from './loot';
+import { canLeave, canLoot, canLootAll, leaveLocation, lootAllOf, lootStack } from './loot';
 import { activeVisitAt } from './party';
 
 /** A survivor whose given skills have exactly these values (others at 1). */
@@ -163,6 +163,52 @@ describe('looting', () => {
     expect(canLoot(state, locationId, 0, 'h1', 1)).toMatch(/alerted/);
     expect(canLeave(state, locationId)).toMatch(/fight or flee/);
     expect(state.log.at(-1)?.message).toMatch(/horde is coming/);
+  });
+
+  describe('taking all similar (the same category)', () => {
+    // Two medicines of different kinds with a cookbook between them.
+    const mixed = (zombies: ZombieTierId) => {
+      const { game, locationId } = arrived(zombies);
+      const items = [
+        { item: 'bandages' as const, quantity: 2 },
+        { item: 'cookbook' as const, quantity: 2 },
+        { item: 'sutureKit' as const, quantity: 1 },
+      ];
+      const g: GameState = {
+        ...game,
+        locations: game.locations.map((l) =>
+          l.id === locationId ? { ...l, hidden: { ...l.hidden, items } } : l,
+        ),
+      };
+      return { game: g, locationId };
+    };
+    const stored = (g: GameState, id: string) =>
+      (g.locations.find((l) => l.id === id)?.hidden.items ?? []).map((s) => s.item);
+
+    it('takes every item of the same kind, with no roll, when nothing can alert the horde', () => {
+      const { game, locationId } = mixed('none');
+      const state = lootAllOf(game, locationId, 'h1', 'medicine');
+      expect(stored(state, locationId)).toEqual(['cookbook']);
+      expect(countItem(state.humans[0]?.inventory ?? [], 'sutureKit')).toBe(1);
+      expect(state.rng).toEqual(game.rng);
+    });
+
+    it('is offered where zombies are, rolling once per stack and stopping at an alert', () => {
+      const { game, locationId } = mixed('overwhelming'); // 99% per pickup
+      expect(canLootAll(game, locationId, 'h1', 'medicine')).toBeNull();
+      const state = lootAllOf(game, locationId, 'h1', 'medicine');
+      expect(state.rng).not.toEqual(game.rng);
+      const alertedNow = visitOf(state, locationId).mission.encounter !== undefined;
+      // Each stack taken was its own pickup: an alert stops the rest.
+      expect(stored(state, locationId)).toEqual(
+        alertedNow ? ['cookbook', 'sutureKit'] : ['cookbook'],
+      );
+    });
+
+    it('is refused when nothing of that kind is left', () => {
+      const { game, locationId } = mixed('none');
+      expect(canLootAll(game, locationId, 'h1', 'food')).toMatch(/Nothing like that/);
+    });
   });
 
   it('gives the same result for the same seed and actions', () => {

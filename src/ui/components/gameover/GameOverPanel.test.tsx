@@ -73,7 +73,7 @@ describe('game over', () => {
       expect(plus).toBeDisabled();
     }
     // Looking is still allowed: the base panel opens, but building is disabled.
-    fireEvent.click(screen.getByRole('button', { name: /open base/i }));
+    fireEvent.click(screen.getByTestId('base-item-count'));
     expect(screen.getByRole('button', { name: 'Build…' })).toBeDisabled();
   });
 

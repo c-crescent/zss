@@ -446,6 +446,32 @@ describe('eating and drinking with one click', () => {
   });
 });
 
+describe('Restore all', () => {
+  const needy: Human = {
+    ...human,
+    inventory: [
+      { item: 'cannedBeans', quantity: 20 },
+      { item: 'firstAidKit', quantity: 5 },
+    ],
+    stats: { ...human.stats, health: 1, hunger: 0, thirst: statMax(human, 'thirst') },
+  };
+
+  it('fills health and hunger together in the panel, skipping what is already full', () => {
+    renderCard(needy);
+    const panel = screen.getByRole('dialog', { name: fullName(human) });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Restore all' }));
+    const after = useGameStore.getState().game.humans[0]?.stats;
+    expect(after?.hunger).toBe(statMax(human, 'hunger'));
+    expect(after?.health).toBeGreaterThan(1);
+  });
+
+  it('is disabled when there is nothing to restore', () => {
+    renderCard({ ...human, inventory: [] });
+    const panel = screen.getByRole('dialog', { name: fullName(human) });
+    expect(within(panel).getByRole('button', { name: 'Restore all' })).toBeDisabled();
+  });
+});
+
 describe('SurvivorCard equipped weapon', () => {
   it('shows the equipped weapon with its durability, in its tier colour', () => {
     renderRow({

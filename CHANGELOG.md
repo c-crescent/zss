@@ -10,6 +10,20 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 (What's new), so keep to headings, short paragraphs and "- " lists.
 -->
 
+## 0.7.5-beta - 2026-12-05
+
+### Fixed
+
+- Picking a survivor for a scout or visit no longer opens the location window as well.
+
+### Changed
+
+- A **Restore all** button at the right of Statistics in a survivor's panel fills health, hunger and thirst in one click, each the same way as clicking it on its own.
+- Clicking health on a survivor's card or in their panel now uses medicine until they are fully healed, picking so as to waste as little as possible, the same way hunger and thirst do with food.
+- Take all similar takes everything of the same kind (all the food, all the medicine, and so on) and is always offered at a location. Where zombies are still around, each stack taken risks alerting the horde just like taking it by hand, and taking stops once the horde is alerted.
+- The base card now has a Base heading above it, like the survivor and location lists.
+- Base and location cards open their window when clicked anywhere on them; the Open base and Open location buttons are gone. A location nobody is visiting opens an overview of what's known about it. A horde alert still shows on the location card as a message.
+
 ## 0.7.4-beta - 2026-12-05
 
 ### Changed
