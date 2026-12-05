@@ -7,7 +7,16 @@ import {
   type ConstructionMaterial,
   type FacilityId,
 } from '@/content';
-import { canBuild, facilitySlotsUsed, materialsAtBase } from '@/sim';
+import {
+  baseBuildTurns,
+  canBuild,
+  canUpgrade,
+  constructionCost,
+  facilityLevel,
+  facilitySlotsUsed,
+  materialsAtBase,
+  maxLevel,
+} from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
 import { duration } from '../../format';
 
@@ -15,6 +24,7 @@ import { duration } from '../../format';
 export function BuildDialog() {
   const game = useGameStore((s) => s.game);
   const build = useGameStore((s) => s.build);
+  const upgrade = useGameStore((s) => s.upgrade);
   const over = useGameOver();
   const have = materialsAtBase(game);
   const used = facilitySlotsUsed(game);
@@ -65,6 +75,9 @@ export function BuildDialog() {
                 have={have}
                 blocked={canBuild(game, id)}
                 onBuild={() => build(id)}
+                level={facilityLevel(game, id)}
+                upgradeBlocked={canUpgrade(game, id)}
+                onUpgrade={() => upgrade(id)}
                 status={
                   game.base.facilities.includes(id)
                     ? 'built'
@@ -95,17 +108,37 @@ interface FacilityOptionProps {
   blocked: string | null;
   status: 'built' | 'building' | 'none';
   onBuild: () => void;
+  /** Current level (0 if not built), why it can't be upgraded now, and the upgrade action. */
+  level: number;
+  upgradeBlocked: string | null;
+  onUpgrade: () => void;
 }
 
-function FacilityOption({ id, have, blocked, status, onBuild }: FacilityOptionProps) {
+function FacilityOption({
+  id,
+  have,
+  blocked,
+  status,
+  onBuild,
+  level,
+  upgradeBlocked,
+  onUpgrade,
+}: FacilityOptionProps) {
   const def = FACILITIES[id];
-  const cost = Object.entries(def.cost) as [ConstructionMaterial, number][];
+  const max = maxLevel(id);
+  // A built facility with a next level shows what its upgrade costs instead of its build.
+  const upgradable = status === 'built' && level < max;
+  const cost = Object.entries(upgradable ? constructionCost(id, level + 1) : def.cost) as [
+    ConstructionMaterial,
+    number,
+  ][];
+  const turns = upgradable ? baseBuildTurns(id, level + 1) : def.buildTurns;
 
   return (
     <li className="flex flex-col rounded border border-line bg-raised/40 p-3" aria-label={def.name}>
       <div className="flex items-baseline justify-between gap-2">
         <h3 className={`font-medium ${status === 'built' ? 'text-success' : ''}`}>{def.name}</h3>
-        <span className="text-xs text-muted">{duration(def.buildTurns)}</span>
+        <span className="text-xs text-muted">{duration(turns)}</span>
       </div>
       <p className="mt-0.5 text-xs text-muted">{def.description}</p>
       <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-xs" aria-label="Cost">
@@ -121,7 +154,29 @@ function FacilityOption({ id, have, blocked, status, onBuild }: FacilityOptionPr
       </ul>
       <div className="mt-auto flex items-end justify-between gap-2 pt-2">
         {status === 'built' ? (
-          <span className="text-xs text-success">Built</span>
+          upgradable ? (
+            <>
+              <span className="text-xs">
+                <span className="text-success">
+                  Built · Lv {level}/{max}
+                </span>
+                {upgradeBlocked && <span className="text-warn"> {upgradeBlocked}</span>}
+              </span>
+              <button
+                type="button"
+                disabled={upgradeBlocked !== null}
+                onClick={onUpgrade}
+                aria-label={`Upgrade ${def.name} to level ${level + 1}`}
+                className="shrink-0 rounded bg-accent px-3 py-1 text-xs font-medium text-accent-ink hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Upgrade
+              </button>
+            </>
+          ) : (
+            <span className="text-xs text-success">
+              Built{max > 1 ? ` · Lv ${level}/${max} (highest level)` : ''}
+            </span>
+          )
         ) : status === 'building' ? (
           <span className="text-xs text-accent">Under construction</span>
         ) : (

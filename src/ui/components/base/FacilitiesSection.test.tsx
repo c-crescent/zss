@@ -43,7 +43,7 @@ describe('FacilitiesSection', () => {
       within(built)
         .getAllByRole('listitem')
         .map((li) => li.textContent),
-    ).toEqual(['Dining AreaLv 1/2↑×', 'WatchtowerLv 1/2↑×']); // each can be upgraded; × demolishes
+    ).toEqual(['Dining AreaLv 1/2Upgrade×', 'WatchtowerLv 1/2Upgrade×']); // each can be upgraded; × demolishes
     expect(within(section).queryByRole('list', { name: 'Under construction' })).toBeNull();
     fireEvent.focus(within(built).getByText('Watchtower'));
     expect((await screen.findAllByText(FACILITIES.watchtower.description)).length).toBeGreaterThan(

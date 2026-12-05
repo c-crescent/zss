@@ -1,4 +1,5 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+import { useState } from 'react';
 import { ITEM_CATEGORY_IDS } from '@/content';
 import { canStoreAll, carriedAtBase, gameOverBlock, type StoreFilter } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
@@ -14,10 +15,12 @@ const FILTERS: { id: StoreFilter; label: string }[] = [
  * In the base panel: every survivor at the base puts what they carry into
  * storage, either everything or one category (materials, weapons, food,
  * medicine…). Each choice shows how many items it would move, and is greyed
- * out, with the reason, when it can't.
+ * out, with the reason, when it can't. The menu stays open after a choice so
+ * several can be made in a row (it closes itself once there is nothing left).
  */
 export function StoreItemsButton() {
   const game = useGameStore((s) => s.game);
+  const [open, setOpen] = useState(false);
   const storeAllItems = useGameStore((s) => s.storeAllItems);
   // The button itself is off only when the run is over or there is nothing at all to store
   // (a full storage still leaves some choices that might fit, so it stays on).
@@ -25,7 +28,7 @@ export function StoreItemsButton() {
     gameOverBlock(game) ?? (carriedAtBase(game, 'all') === 0 ? canStoreAll(game, 'all') : null);
 
   return (
-    <DropdownMenu.Root>
+    <DropdownMenu.Root open={open && idle === null} onOpenChange={setOpen}>
       <Tip
         content={
           idle ?? 'Every survivor at the base moves what they carry into storage: choose what.'
@@ -60,7 +63,11 @@ export function StoreItemsButton() {
                 key={id}
                 disabled={blocked !== null}
                 title={blocked ?? undefined}
-                onSelect={() => storeAllItems(id)}
+                onSelect={(e) => {
+                  // Stay open so several categories can be stored in a row.
+                  e.preventDefault();
+                  storeAllItems(id);
+                }}
                 className="flex cursor-pointer items-center justify-between gap-3 rounded px-2 py-1 outline-none data-disabled:cursor-not-allowed data-disabled:text-faint data-highlighted:bg-accent data-highlighted:text-accent-ink data-disabled:data-highlighted:bg-transparent data-disabled:data-highlighted:text-faint"
               >
                 <span className={id === 'all' ? 'font-medium' : undefined}>{label}</span>

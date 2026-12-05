@@ -2,7 +2,16 @@ import type { Worked } from '@/sim';
 import { whole } from '../../format';
 
 /** Tooltip body explaining how a maximum is worked out, with real numbers. */
-export function FormulaTip({ label, worked }: { label: string; worked: Worked }) {
+export function FormulaTip({
+  label,
+  worked,
+  recovery,
+}: {
+  label: string;
+  worked: Worked;
+  /** How the stat is recovered, shown under the formula (needs only). */
+  recovery?: string;
+}) {
   const unit = worked.unit ? ` ${worked.unit}` : '';
   const trivial = worked.working === String(worked.result);
   return (
@@ -16,6 +25,12 @@ export function FormulaTip({ label, worked }: { label: string; worked: Worked })
           {unit}
         </span>
       </p>
+      {recovery && (
+        <p className="max-w-64 pt-1 text-muted">
+          <span className="font-medium text-ink">Recovers: </span>
+          {recovery}
+        </p>
+      )}
     </div>
   );
 }

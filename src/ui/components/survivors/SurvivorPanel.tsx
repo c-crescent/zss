@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { GENDERS } from '@/content';
 import { experienceToNextLevel, fullName } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
@@ -24,10 +24,45 @@ export function SurvivorPanel() {
   const panel = useGameStore((s) => s.survivorPanel);
   const humans = useGameStore((s) => s.game.humans);
   const closeSurvivor = useGameStore((s) => s.closeSurvivor);
+  const openSurvivor = useGameStore((s) => s.openSurvivor);
   const human = humans.find((h) => h.id === panel?.queue[0]);
   // Which survivor's name form is open, if any (so a queued survivor starts closed).
   const [renamingId, setRenamingId] = useState<string | null>(null);
+  // Stepping is off while a level-up queue is being worked through.
+  const canStep = !!panel && !panel.levelUp && panel.queue.length === 1 && humans.length > 1;
+  const humanId = human?.id;
+  useEffect(() => {
+    if (!canStep || !humanId) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const target = e.target instanceof HTMLElement ? e.target : null;
+      // Leave the arrows to text fields, sliders, tabs and menus.
+      if (
+        target?.closest(
+          'input, textarea, select, [contenteditable], [role=slider], [role=radio], [role=tab], [role=menuitem], [role=listbox]',
+        )
+      )
+        return;
+      // Another dialog or popover (e.g. the exile prompt) is on top.
+      if (document.querySelectorAll('[role=dialog], [role=alertdialog]').length > 1) return;
+      const i = humans.findIndex((h) => h.id === humanId);
+      if (i < 0) return;
+      const step = e.key === 'ArrowLeft' ? -1 : 1;
+      const next = humans[(i + step + humans.length) % humans.length];
+      if (!next) return;
+      e.preventDefault();
+      openSurvivor(next.id);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [canStep, humanId, humans, openSurvivor]);
   if (!panel || !human) return null;
+  const step = (by: number) => {
+    const i = humans.findIndex((h) => h.id === human.id);
+    const next = humans[(i + by + humans.length) % humans.length];
+    if (next) openSurvivor(next.id);
+  };
   const renaming = renamingId === human.id;
 
   const { info, stats } = human;
@@ -49,6 +84,16 @@ export function SurvivorPanel() {
         ) : (
           fullName(human)
         )
+      }
+      stepper={
+        canStep
+          ? {
+              onPrevious: () => step(-1),
+              onNext: () => step(1),
+              previousLabel: 'Previous survivor',
+              nextLabel: 'Next survivor',
+            }
+          : undefined
       }
       titleLead={<ColourTagPicker human={human} large />}
       titleAction={

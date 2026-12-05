@@ -36,6 +36,8 @@ interface ItemRowProps {
   stack: InventoryStack;
   /** Smaller text and no weight column (for location cards). */
   compact?: boolean;
+  /** Shows the weight column even when compact (e.g. to compare loads in the location panel). */
+  showWeight?: boolean;
   /** A button shown at the end of the row, e.g. transfer. */
   action?: ReactNode;
   /**
@@ -54,7 +56,13 @@ interface ItemRowProps {
  * clicking it does the row's action, like moving the item).
  * Used for survivors, the base and scouted locations.
  */
-export function ItemRow({ stack, compact = false, action, usableBy }: ItemRowProps) {
+export function ItemRow({
+  stack,
+  compact = false,
+  showWeight = false,
+  action,
+  usableBy,
+}: ItemRowProps) {
   const turnsElapsed = useGameStore((s) => s.game.turnsElapsed);
   const game = useGameStore((s) => s.game);
   const actionRef = useRef<HTMLSpanElement>(null);
@@ -176,7 +184,7 @@ export function ItemRow({ stack, compact = false, action, usableBy }: ItemRowPro
         </span>
       )}
       <span className="ml-auto flex items-baseline gap-2">
-        {!compact && def.category !== 'vehicle' && (
+        {(!compact || showWeight) && def.category !== 'vehicle' && (
           // A bigger target for the row's move: clicking the weight presses
           // the action button (the button stays the keyboard control).
           <span

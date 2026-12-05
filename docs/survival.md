@@ -6,6 +6,7 @@ Part of the game design notes indexed in [CLAUDE.md](../CLAUDE.md), which holds
 the architecture and coding rules. Keep this file up to date when the system
 changes.
 
+- The panel's tooltip for each need also says how it's recovered (`NEED_RECOVERY`, `src/ui/labels.ts`: keep it in step with the rules below).
 - Health, stamina, hunger and thirst count **down** (max = fine; everyone
   starts full). Stress and trauma count **up** (0 = fine).
 - **Survival** (`src/sim/needs.ts`; numbers in `src/content/survival.ts`).

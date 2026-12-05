@@ -48,7 +48,7 @@ export function FacilitiesSection() {
       {facilities.length > 0 && (
         <ul
           data-scroll
-          className="flex max-h-32 flex-wrap gap-1 overflow-y-auto pr-1"
+          className="flex max-h-40 flex-col gap-1 overflow-y-auto pr-1"
           aria-label="Built facilities"
         >
           {facilities.map((id) => {

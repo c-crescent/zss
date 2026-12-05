@@ -150,6 +150,32 @@ describe('Build dialog', () => {
     expect(within(panel).queryByTestId('under-construction')).toBeNull();
   });
 
+  it('upgrades a built facility from the Build dialog, two columns like before', () => {
+    const g = useGameStore.getState().game;
+    useGameStore.setState({
+      game: {
+        ...g,
+        baseInventory: addItem(addItem([], 'wood', 20), 'components', 10),
+        base: { ...g.base, facilities: ['garden'], levels: { garden: 1 } },
+      },
+    });
+    render(<App />);
+    const dialog = openBuild();
+    const garden = option(dialog, 'Garden');
+    expect(garden).toHaveTextContent('Built · Lv 1/3');
+    // Unbuilt facilities still offer Build.
+    expect(
+      within(option(dialog, 'Well')).getByRole('button', { name: 'Build' }),
+    ).toBeInTheDocument();
+    fireEvent.click(within(garden).getByRole('button', { name: 'Upgrade Garden to level 2' }));
+    expect(useGameStore.getState().game.base.construction).toMatchObject([
+      { facility: 'garden', toLevel: 2 },
+    ]);
+    expect(
+      within(option(dialog, 'Garden')).getByRole('button', { name: /Upgrade/ }),
+    ).toBeDisabled();
+  });
+
   it('cancels a construction after confirming, giving the materials back', () => {
     render(<App />);
     fireEvent.click(within(option(openBuild(), 'Garden')).getByRole('button', { name: 'Build' }));

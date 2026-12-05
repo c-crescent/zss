@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { fullName, newGame, withoutTraits, skillValue, type GameState, type Human } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { App } from '../../App';
@@ -93,5 +93,35 @@ describe('Survivor panel as the level-up panel', () => {
     fireEvent.click(within(card).getByRole('button', { name: new RegExp(`^${name}`) }));
     const panel = screen.getByRole('dialog', { name });
     expect(within(panel).getByTestId('points-left')).toHaveTextContent('15');
+  });
+});
+
+describe('Survivor panel stepping', () => {
+  it('steps to the next and previous survivor with the arrows and the keys', () => {
+    useGameStore.setState({ game: newGame('UI-STEP'), survivorPanel: null });
+    render(<App />);
+    const [first, second] = useGameStore.getState().game.humans;
+    act(() => useGameStore.getState().openSurvivor(first?.id ?? ''));
+    fireEvent.click(screen.getByRole('button', { name: 'Next survivor' }));
+    expect(useGameStore.getState().survivorPanel?.queue).toEqual([second?.id]);
+    act(() => {
+      fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    });
+    expect(useGameStore.getState().survivorPanel?.queue).toEqual([first?.id]);
+    act(() => {
+      fireEvent.keyDown(window, { key: 'ArrowRight' });
+    });
+    expect(useGameStore.getState().survivorPanel?.queue).toEqual([second?.id]);
+  });
+});
+
+describe('Survivor panel need tooltips', () => {
+  it('say how each need is recovered', async () => {
+    useGameStore.setState({ game: newGame('UI-RECOVER'), survivorPanel: null });
+    render(<App />);
+    act(() => useGameStore.getState().openSurvivor('h1'));
+    const dialog = screen.getByRole('dialog');
+    fireEvent.focus(within(dialog).getByRole('group', { name: 'Hunger' }));
+    expect((await screen.findAllByText(/Eat food/)).length).toBeGreaterThan(0);
   });
 });

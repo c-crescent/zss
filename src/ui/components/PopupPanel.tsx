@@ -20,8 +20,20 @@ interface PopupPanelProps {
   minHeight?: boolean;
   /** False for panels that must be finished first: no Close, Escape or click-outside. */
   closable?: boolean;
+  /** Arrows beside the panel to step to the previous / next item (e.g. the next survivor). */
+  stepper?:
+    | {
+        onPrevious: () => void;
+        onNext: () => void;
+        previousLabel: string;
+        nextLabel: string;
+      }
+    | undefined;
   children: ReactNode;
 }
+
+const STEP_BUTTON =
+  'absolute top-1/2 z-10 flex h-10 w-8 -translate-y-1/2 items-center justify-center rounded-lg border border-line bg-raised/90 text-lg text-muted hover:text-ink min-[62rem]:w-10 min-[62rem]:bg-panel';
 
 /**
  * A large pop-up panel over the game, for looking at one thing in detail
@@ -41,6 +53,7 @@ export function PopupPanel({
   footer,
   minHeight = false,
   closable = true,
+  stepper,
   children,
 }: PopupPanelProps) {
   const block = (e: Event) => {
@@ -57,6 +70,26 @@ export function PopupPanel({
             minHeight ? 'min-h-[min(40rem,calc(100dvh-1rem))]' : ''
           }`}
         >
+          {stepper && (
+            <>
+              <button
+                type="button"
+                aria-label={stepper.previousLabel}
+                onClick={stepper.onPrevious}
+                className={`${STEP_BUTTON} left-0 min-[62rem]:-left-12`}
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                aria-label={stepper.nextLabel}
+                onClick={stepper.onNext}
+                className={`${STEP_BUTTON} right-0 min-[62rem]:-right-12`}
+              >
+                ›
+              </button>
+            </>
+          )}
           <div className="border-b border-line px-3 py-3 sm:px-5 sm:py-4">
             <div className="flex flex-wrap items-center gap-2">
               {titleLead}

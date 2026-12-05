@@ -10,6 +10,21 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 (What's new), so keep to headings, short paragraphs and "- " lists.
 -->
 
+## 0.7.4-beta - 2026-12-05
+
+### Changed
+
+- Built facilities are listed one per row in the base panel, and the ↑ button now reads Upgrade. The Build a facility window also has an Upgrade button on built facilities that can go up a level.
+- The Store items menu stays open after you pick a category, so you can store several in a row.
+
+### Added
+
+- Hovering a survivor's health, stamina, hunger, thirst, stress or trauma now also says how to recover it.
+- The survivor list's quick view shows an encumbrance bar for each survivor.
+- The location panel shows how much each survivor in your group is carrying against what they can carry, and the weight of each item stack they hold.
+- A banner drops in from the top for a few seconds when a turn ends, showing the new day and time.
+- Arrows beside a survivor's detail panel, and the left and right arrow keys, step to the previous or next survivor.
+
 ## 0.7.3-beta - 2026-12-04
 
 ### Changed

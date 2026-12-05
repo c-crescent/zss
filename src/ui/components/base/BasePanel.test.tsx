@@ -176,6 +176,25 @@ describe('BasePanel: store all materials', () => {
     expect(next.humans[0]?.inventory.map((s) => s.item).sort()).toEqual(['bandages', 'wood']);
   });
 
+  it('stays open after a choice, so several categories can be stored in a row', async () => {
+    show(
+      carrying([
+        ['wood', 2],
+        ['cannedBeans', 3],
+      ]),
+    );
+    const menu = await openStoreMenu();
+    fireEvent.click(within(menu).getByRole('menuitem', { name: /^Food/ }));
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: /^Materials/ }));
+    expect(
+      useGameStore
+        .getState()
+        .game.baseInventory.map((s) => s.item)
+        .sort(),
+    ).toEqual(['cannedBeans', 'wood']);
+  });
+
   it('greys out categories nobody at the base carries, saying why', async () => {
     show(carrying([['wood', 2]]));
     const menu = await openStoreMenu();

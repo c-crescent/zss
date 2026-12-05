@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { render, screen, within } from '@testing-library/react';
-import { newGame, statMax, type Human } from '@/sim';
+import { addItem, encumbranceCapacity, newGame, statMax, type Human } from '@/sim';
 import { QuickStats } from './QuickStats';
 
 const base = newGame('UI-QUICK').humans[0] as Human;
@@ -21,6 +21,19 @@ describe('QuickStats', () => {
       expect(value).toHaveTextContent(String(base.stats[stat]));
       expect(within(list).getByText(short)).toBeInTheDocument();
     }
+  });
+
+  it('shows an encumbrance bar, red once over capacity', () => {
+    const { rerender } = render(<QuickStats human={base} />);
+    const meter = screen.getByRole('meter', { name: 'Encumbrance' });
+    expect(meter).toHaveAttribute('aria-valuemax', String(encumbranceCapacity(base)));
+    expect(meter).toHaveAttribute('data-tone', 'ok');
+    const heavy: Human = { ...base, inventory: addItem([], 'wood', 200) };
+    rerender(<QuickStats human={heavy} />);
+    expect(screen.getByRole('meter', { name: 'Encumbrance' })).toHaveAttribute(
+      'data-tone',
+      'danger',
+    );
   });
 
   it('colours each number like the bars: normal, yellow at 50% or less, red at 20% or less', () => {

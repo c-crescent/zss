@@ -1,6 +1,8 @@
 import {
   alertChance,
   canLeave,
+  carriedWeight,
+  encumbranceCapacity,
   foeAt,
   fullName,
   statMax,
@@ -10,7 +12,9 @@ import {
 } from '@/sim';
 import { HordeTraitChips } from '../locations/HordeTraitChips';
 import { useGameStore } from '@/store/gameStore';
-import { duration, whole } from '../../format';
+import { duration, formatKg, whole } from '../../format';
+import { loadTone, type BarTone } from '../../barTone';
+import { STAT_LABEL } from '../../labels';
 import { ZombieDensity } from '../locations/ZombieDensity';
 import { stackKey } from '../../itemLabels';
 import { sortInventory } from '../../sortItems';
@@ -29,6 +33,13 @@ interface LocationPanelProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
+
+/** Text colour for a survivor's load, matching the encumbrance bar. */
+const LOAD_TEXT: Record<BarTone, string> = {
+  ok: 'text-muted',
+  warn: 'text-warn',
+  danger: 'text-danger',
+};
 
 const TONE = {
   info: 'text-muted',
@@ -185,7 +196,14 @@ export function LocationPanel({ visit, open, onOpenChange }: LocationPanelProps)
                     </span>
                     <span className="text-xs text-muted tabular-nums">
                       HP {whole(h.stats.health)}/{statMax(h, 'health')} · Trauma{' '}
-                      {whole(h.stats.trauma)}/{statMax(h, 'trauma')}
+                      {whole(h.stats.trauma)}/{statMax(h, 'trauma')} ·{' '}
+                      <span
+                        className={LOAD_TEXT[loadTone(carriedWeight(h), encumbranceCapacity(h))]}
+                        data-testid={`load-${h.id}`}
+                      >
+                        {STAT_LABEL.encumbrance} {formatKg(carriedWeight(h))}/
+                        {formatKg(encumbranceCapacity(h))}
+                      </span>
                     </span>
                   </div>
                   <SickWarning human={h} now={game.turnsElapsed} />
@@ -198,6 +216,7 @@ export function LocationPanel({ visit, open, onOpenChange }: LocationPanelProps)
                           key={stackKey(stack, index)}
                           stack={stack}
                           compact
+                          showWeight
                           usableBy={{ humanId: h.id, stackIndex: index }}
                           action={
                             <TransferButton humanId={h.id} stack={stack} stackIndex={index} />

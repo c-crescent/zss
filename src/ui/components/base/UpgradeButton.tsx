@@ -80,7 +80,7 @@ export function UpgradeButton({ facility }: { facility: FacilityId }) {
           onClick={() => setError(upgrade(facility))}
           className="rounded border border-accent/60 px-1 text-accent hover:bg-accent/15 disabled:cursor-not-allowed disabled:border-line disabled:text-faint disabled:hover:bg-transparent"
         >
-          ↑
+          Upgrade
         </button>
       )}
       {error && (

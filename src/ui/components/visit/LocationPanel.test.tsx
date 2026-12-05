@@ -9,6 +9,7 @@ import {
   newGame,
   resolveTurn,
   type GameState,
+  type Human,
   type Location,
   type Npc,
 } from '@/sim';
@@ -61,6 +62,21 @@ describe('Location panel', () => {
       state().humans[0]?.info.firstName ?? '',
     );
     expect(within(panel).getByTestId('alert-chance')).toHaveTextContent('0%');
+  });
+
+  it("shows each group member's load against their capacity", () => {
+    useGameStore.setState({ game: arriveAt('none'), orders: [], survivorPanel: null, tactics: {} });
+    render(<App />);
+    const panel = openPanel();
+    for (const id of ['h1', 'h2']) {
+      expect(within(panel).getByTestId(`load-${id}`)).toHaveTextContent(
+        /Encumbrance [\d.]+ ?kg\/[\d.]+ ?kg/,
+      );
+    }
+    const mine = within(panel).getByRole('list', {
+      name: `${fullName(state().humans[0] as Human)}'s items`,
+    });
+    expect(within(mine).getAllByTestId('item-weight').length).toBeGreaterThan(0);
   });
 
   it('takes an item: choose who carries it and how many', async () => {

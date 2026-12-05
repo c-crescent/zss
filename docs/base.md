@@ -47,8 +47,8 @@ changes.
   construction, doesn't take a facility slot, keeps working while upgraded,
   and on finishing raises `levels[facility]` (not `builtAtTurn`).
   Cancelling refunds what it used. New builds are constructions with
-  `toLevel` 1. In the base panel, `UpgradeButton` shows "Lv n/max" and an ↑
-  button beside facilities with more than one level.
+  `toLevel` 1. In the base panel, `UpgradeButton` shows "Lv n/max" and an **Upgrade**
+  button beside facilities with more than one level; the built-facilities list shows one facility per row. The **Build a facility** dialog (two columns) shows a built facility with a next level shows "Built · Lv n/max", the upgrade's cost and time, and an **Upgrade** button (same `canUpgrade` rules, reason shown beside it).
 - **Demolition** (`src/sim/base/demolition.ts`; share in
   `BASE_RULES.demolishRefundShare`): any built facility can be taken down.
   `startDemolition()` (instant; `canDemolish` needs it built and nothing
@@ -98,7 +98,7 @@ changes.
   until they're back. Back at full it ends (logged).
   Cancelling keeps what was repaired; materials used are gone. In the
   base panel the facility shows "Lv n/10 · points/max" and, while
-  damaged, a **Repair** button instead of ↑; the repair job shows as
+  damaged, a **Repair** button instead of Upgrade; the repair job shows as
   "Static Defence · repairing" with time left at full pace. A builder's
   status reads "Repairing Static Defence".
 - **Training Area** (`src/sim/base/training.ts`; numbers in

@@ -11,6 +11,7 @@ import { RecruitPanel } from './components/recruit/RecruitPanel';
 import { SurvivorPanel } from './components/survivors/SurvivorPanel';
 import { Tip } from './components/Tip';
 import { EndTurnButton } from './components/EndTurnButton';
+import { TurnBanner } from './components/TurnBanner';
 import { TimeCounter } from './components/TimeCounter';
 import { WeatherBadge } from './components/WeatherBadge';
 
@@ -63,6 +64,7 @@ export function App() {
             </div>
           </div>
         </header>
+        <TurnBanner />
         <SaveNotice />
         {/* Locations are the main game area; survivors a side list (tabs on a phone). */}
         <MainBoard />

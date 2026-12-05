@@ -214,3 +214,28 @@ body::after {
     cursor: not-allowed;
   }
 }
+
+/* The banner shown when a turn ends: drops in, holds, lifts away (3s in all). */
+@keyframes turn-banner {
+  0% {
+    opacity: 0;
+    transform: translateY(-150%);
+  }
+  10%,
+  85% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-150%);
+  }
+}
+.turn-banner {
+  animation: turn-banner 3s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .turn-banner {
+    animation-name: none;
+  }
+}

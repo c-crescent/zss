@@ -240,5 +240,5 @@ trauma })`; `damageContext(human, turn)` builds the context. Tier weights are
   a heavy-laden NPC joins): `tooHeavyToTravel()` stops them being sent on
   a mission (`canAssign`), and `partyTooHeavy()` stops their group leaving
   a location (`canLeave`) or fleeing (they fight instead). Resting and
-  building at the base still work. The UI shows their name in yellow (roster
+  building at the base still work. The location panel's **Your group** list also shows each survivor's load against capacity (coloured like the bar) and the weight of each of their stacks (`ItemRow`'s `showWeight`), so the player can pick who takes an item. The UI shows their name in yellow (roster
   and the assign list, where it's disabled) and the bar red.

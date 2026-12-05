@@ -24,7 +24,7 @@ changes.
   and thirst are clickable** on the row (`QuickStats`) and as bars in the panel
   (`StatBar`'s `action`): "Eat until full" / "Drink until full" (`fillNeed`, see
   survival.md); disabled with the reason as the tooltip when there's nothing
-  to do. Rows sit under an **Alive (n)** heading, with **Fallen (n)** (the dead,
+  to do. Under the numbers a thin **LOAD** bar shows encumbrance (weight carried / capacity, coloured like the panel's bar: yellow from 80%, red over). Rows sit under an **Alive (n)** heading, with **Fallen (n)** (the dead,
   from `GameState.fallen`) as a collapsible category below the living (a Radix
   accordion, closed until opened; not a tab). Clicking a row opens the
   **survivor panel** (`SurvivorPanel`, a `PopupPanel`) with everything else;
@@ -63,6 +63,8 @@ changes.
   mission aren't offered (they can't be reached). The base's own `can…`
   checks stay strict (they refuse someone busy); only the store's actions
   `assign`, `setBuilder`, `startCooking` and `setTrainee` free them first.
+- **Turn banner:** `TurnBanner` drops in from the top for 3 seconds when the clock advances by one turn (not on load or new game); no motion with reduced-motion.
+- **Stepping between survivors:** the survivor panel has ‹ › arrows beside it (`PopupPanel`'s `stepper`) and the Left/Right keys do the same, wrapping around the roster. Off during a level-up queue; keys are ignored in text fields, sliders and menus, or while another dialog is open.
 - **Renaming survivors:** the survivor panel's title has a pencil, directly
   to the right of the name (`RenameSurvivor`, like the base's), that swaps the name for a form with a
   character count and the reason a name is refused; the name is free text.
@@ -183,7 +185,7 @@ h-fit w-auto max-w-…` keeps them inside the screen whatever the layout
   screen if shorter) so filtering down to a few items doesn't make it jump.
   Display only: stored stacks and their indexes are untouched, so moving items
   works as usual. The panel's Store items… menu uses the same names
-  (`CATEGORY_PLURAL`, `labels.ts`).
+  (`CATEGORY_PLURAL`, `labels.ts`) and stays open after a choice, so several categories can be stored in a row; it closes itself once nothing is left to store.
 - **Weapon tier colour** (`tierTextClass`, `src/ui/itemLabels.ts`; tokens
   `--color-tier-2` … `--color-tier-5`): a weapon's name is coloured by its
   tier wherever it's listed (item rows in every inventory, the base, a

@@ -13,7 +13,7 @@ import {
 } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { formatKg } from '../../format';
-import { STAT_LABEL } from '../../labels';
+import { NEED_RECOVERY, STAT_LABEL } from '../../labels';
 import { Tip } from '../Tip';
 import { FormulaTip } from './FormulaTip';
 import { InfectionSection } from './InfectionSection';
@@ -61,7 +61,13 @@ export function SurvivorDetails({ human, group }: { human: Human; group: readonl
                 label={STAT_LABEL[stat]}
                 value={stats[stat]}
                 max={statMax(human, stat)}
-                tip={<FormulaTip label={STAT_LABEL[stat]} worked={explainMax(human, stat)} />}
+                tip={
+                  <FormulaTip
+                    label={STAT_LABEL[stat]}
+                    worked={explainMax(human, stat)}
+                    recovery={NEED_RECOVERY[stat]}
+                  />
+                }
                 action={
                   stat === 'hunger' || stat === 'thirst'
                     ? {
@@ -89,7 +95,13 @@ export function SurvivorDetails({ human, group }: { human: Human; group: readonl
                 label={STAT_LABEL[stat]}
                 value={stats[stat]}
                 max={statMax(human, stat)}
-                tip={<FormulaTip label={STAT_LABEL[stat]} worked={explainMax(human, stat)} />}
+                tip={
+                  <FormulaTip
+                    label={STAT_LABEL[stat]}
+                    worked={explainMax(human, stat)}
+                    recovery={NEED_RECOVERY[stat]}
+                  />
+                }
               />
             ))}
           </div>
