@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
+import { readIntroStory } from '../testing';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { rollStartingPackage, startingPackageOffer } from '@/sim';
@@ -46,6 +47,7 @@ const confirmAbandon = () =>
 
 /** Picks the first candidate in every round of recruitment, then the first package. */
 function recruitAll() {
+  readIntroStory();
   for (let i = 0; i < HUMAN_RULES.recruitment.rounds; i++) {
     const panel = screen.getByRole('dialog', { name: 'Recruit your survivors' });
     fireEvent.click(within(panel).getAllByRole('button', { name: /^Recruit / })[0] as HTMLElement);
@@ -100,6 +102,7 @@ describe('NewGameDialog', () => {
     fireEvent.change(within(dialog).getByLabelText(/seed/i), { target: { value: 'pick me' } });
     fireEvent.click(within(dialog).getByRole('button', { name: /start run/i }));
     confirmAbandon();
+    readIntroStory();
 
     const chosen: string[] = [];
     for (let round = 1; round <= 3; round++) {
@@ -153,6 +156,9 @@ describe('NewGameDialog', () => {
     const dialog = openDialog();
     fireEvent.click(within(dialog).getByRole('button', { name: /start run/i }));
     confirmAbandon();
+    expect(screen.getByRole('dialog', { name: 'The end of the world' })).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    readIntroStory();
     const panel = screen.getByRole('dialog', { name: 'Recruit your survivors' });
     expect(within(panel).queryByRole('button', { name: 'Close' })).toBeNull();
     fireEvent.keyDown(panel, { key: 'Escape' });
@@ -203,6 +209,7 @@ describe('NewGameDialog', () => {
       const dialog = openDialog();
       fireEvent.click(within(dialog).getByRole('button', { name: /start run/i }));
       expect(screen.queryByRole('dialog', { name: 'Abandon this run?' })).toBeNull();
+      readIntroStory();
       expect(screen.getByRole('dialog', { name: 'Recruit your survivors' })).toBeInTheDocument();
     });
   });

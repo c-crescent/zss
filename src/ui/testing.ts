@@ -11,3 +11,8 @@ export function endTurn(): void {
   const idle = screen.queryByRole('button', { name: 'Let them idle' });
   if (idle) fireEvent.click(idle);
 }
+
+/** Dismisses the opening story pop-up that comes before recruitment. */
+export function readIntroStory(): void {
+  fireEvent.click(screen.getByRole('button', { name: 'Begin' }));
+}

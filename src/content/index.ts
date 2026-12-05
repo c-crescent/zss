@@ -15,5 +15,6 @@ export * from './humans';
 export * from './items';
 export * from './locations';
 export * from './missions';
+export * from './narrative';
 export * from './progression';
 export * from './survival';

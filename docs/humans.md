@@ -61,7 +61,7 @@ yet). This file covers humans.
   Hunger = 100 − 2 × Strength, Thirst = 100 − Strength, Stamina = 50 +
   Endurance, Carry = 5 + Strength (kg), Stress = 3 + ⌈Mental ÷ 5⌉,
   Trauma = 3 + ⌈Endurance ÷ 10⌉.
-- **Starting a run (recruitment):** `recruitCandidates(seed)` rolls 3
+- **Starting a run (recruitment):** first a story pop-up (`StoryDialog`, entry `intro` in `src/content/narrative.ts`; `recruit.storyRead` in the store). `recruitCandidates(seed)` rolls 3
   rounds of 3 candidates (`HUMAN_RULES.recruitment`; ids `r1c1`…, own
   streams `survivors/r1c1`…, all different names). The player picks one per
   round in `RecruitPanel` (store `recruit`, `beginRecruitment`,

@@ -258,9 +258,13 @@ export interface GameStore {
     rounds: Human[][];
     picked: Human[];
     packages: StartingPackageId[];
+    /** The opening story pop-up has been read. */
+    storyRead: boolean;
   } | null;
   /** Starts the new-run flow: pick a survivor from each round, then a starting package. */
   beginRecruitment: (seed?: string) => void;
+  /** Dismisses the opening story, showing the first round of candidates. */
+  dismissIntroStory: () => void;
   /** Picks a candidate for the current round; after the last round, packages are offered. */
   recruitSurvivor: (candidateId: HumanId) => void;
   /** Picks one of the starting packages on offer, once the group is complete; the run starts. */
@@ -754,8 +758,14 @@ export const useGameStore = create<GameStore>()((set, get) =>
           rounds: recruitCandidates(chosen),
           picked: [],
           packages: startingPackageOffer(chosen),
+          storyRead: false,
         },
       });
+    },
+
+    dismissIntroStory: () => {
+      const { recruit } = get();
+      if (recruit) set({ recruit: { ...recruit, storyRead: true } });
     },
 
     recruitSurvivor: (candidateId) => {

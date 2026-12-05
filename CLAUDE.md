@@ -20,6 +20,7 @@ line here, for a new system).
 - [locations-and-missions.md](docs/locations-and-missions.md): The map and each location's refresh timer, special locations, scouting, missions, vehicles, visits.
 - [encounters.md](docs/encounters.md): Looting, alerts, horde fights, teamwork and Luck, other survivors (NPCs).
 - [events.md](docs/events.md): Caravans, horde attacks, raids, the Watchtower, trading.
+- [narrative.md](docs/narrative.md): Story pop-ups (text in `src/content/narrative.ts`), where each is shown.
 - [weather.md](docs/weather.md): Random weather (rain, heat, cold snaps, storms, fog): when it comes, what it does, the badge by the clock.
 - [infection.md](docs/infection.md): **Being built** (bites, countdown and treatment exist). Bites, the infection countdown, treatment, turning (exile).
 - [traits.md](docs/traits.md): Innate survivor traits (since 0.4.0-beta): the pool of 89, generation, modifiers, UI.

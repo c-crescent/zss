@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
+import { readIntroStory } from '../../testing';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { fullName, newGame } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
@@ -83,6 +84,7 @@ describe('game over', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     fireEvent.click(screen.getByRole('button', { name: 'Game over' }));
     fireEvent.click(screen.getByRole('button', { name: 'Start a new run' }));
+    readIntroStory();
     expect(screen.getByRole('dialog', { name: 'Recruit your survivors' })).toBeInTheDocument();
   });
 });

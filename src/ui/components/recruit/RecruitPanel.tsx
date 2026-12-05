@@ -5,17 +5,20 @@ import { PopupPanel } from '../PopupPanel';
 import { OccupationTag } from '../survivors/OccupationTag';
 import { TraitTags } from '../survivors/TraitTags';
 import { ItemNameList } from '../items/ItemNameList';
+import { StoryDialog } from '../StoryDialog';
 import { PackageChoice } from './PackageChoice';
 
 /**
- * Starting a run: pick one of three candidates, three times, then one of
+ * Starting a run: the opening story, then pick one of three candidates, three times, then one of
  * three starting packages for the base. Can't be closed until it's done;
  * the run starts with the package.
  */
 export function RecruitPanel() {
   const recruit = useGameStore((s) => s.recruit);
   const recruitSurvivor = useGameStore((s) => s.recruitSurvivor);
+  const dismissIntroStory = useGameStore((s) => s.dismissIntroStory);
   if (!recruit) return null;
+  if (!recruit.storyRead) return <StoryDialog story="intro" onContinue={dismissIntroStory} />;
 
   const roundIndex = recruit.picked.length;
   const round = recruit.rounds[roundIndex] ?? [];

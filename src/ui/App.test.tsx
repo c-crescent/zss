@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
+import { readIntroStory } from './testing';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { HUMAN_RULES } from '@/content';
 import { fullName, newGame } from '@/sim';
@@ -141,6 +142,7 @@ describe('App', () => {
       }),
     );
 
+    readIntroStory();
     // Pick the first candidate each round.
     for (let i = 0; i < HUMAN_RULES.recruitment.rounds; i++) {
       const panel = screen.getByRole('dialog', { name: 'Recruit your survivors' });
