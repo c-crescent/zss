@@ -17,10 +17,12 @@ changes.
   `fleeTarget()` (average Athletics; Reflexes is for dodging only)
   escapes home; otherwise fight: threat −= `partyFightScore()` (each
   survivor's equipped weapon: damage + its skill, or bare hands = Unarmed +
-  Strength with none equipped). Fighting wears each equipped weapon by its
-  fight score; one with less left still hits at full strength, then breaks
+  Strength with none equipped). Fighting wears weapons only by the damage the horde could absorb
+  (`min(threat, group score)`), shared out by each fighter's part of the group's
+  score (rounded up, so no group wears more than its score; a lone fighter or a
+  horde stronger than the group wears the full score, as before); one with less left still hits at full strength, then breaks
   (0) and the next usable weapon is equipped (`wearWeapons`). Fighting
-  bare-handed costs the fight score in health instead, never below 1;
+  bare-handed costs that same share in health instead, never below 1;
   already at 1, it kills them (their blows still count); at 0 the horde is wiped
   out (zombies → none). Leftover threat is split evenly as damage: d100
   below `dodgeTarget()` (own Reflexes + own Luck) avoids it, Endurance reduces it, any damage adds 1 trauma.

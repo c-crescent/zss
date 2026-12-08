@@ -95,7 +95,13 @@ export function resolveEncounters(draft: GameState, rng: Rng, tactics: Tactics):
     const fight = partyFightScore(party, draft.turnsElapsed, foe).result;
     const hordeThreat = mission.encounter.threat;
     const healthBefore = new Map(party.map((h) => [h.id, h.stats.health]));
-    const bareHanded = wearWeapons(party, draft.turnsElapsed, log, foe);
+    const bareHanded = wearWeapons(
+      party,
+      draft.turnsElapsed,
+      log,
+      foe,
+      Math.min(hordeThreat, fight),
+    );
     const threat = Math.max(0, hordeThreat - fight);
     if (threat === 0 && hostile) {
       delete mission.encounter;
@@ -223,7 +229,8 @@ function weaponWear(human: Human, weapon: InventoryStack, score: number, foe: Fo
 
 /**
  * After the group's blows land: each fighter's equipped weapon loses their
- * fight score in durability (broken ones are swapped). Fighting bare-handed
+ * share of the damage dealt (their fight score, scaled down when the group
+ * out-scored the horde) in durability (broken ones are swapped). Fighting bare-handed
  * costs that much health instead, but never below 1, unless they were
  * already at 1: then it kills them (their blows still counted).
  * Returns who fought bare-handed.
@@ -233,13 +240,19 @@ function wearWeapons(
   turn: number,
   log: (message: string, tone: 'warn' | 'danger' | 'success') => void,
   foe: Foe,
+  dealt: number,
 ): Set<string> {
   const bareHanded = new Set<string>();
+  // Only the damage the horde could absorb costs anything, shared out by each
+  // fighter's part of the group's score (a bigger group doesn't wear more).
+  const total = party.reduce((sum, h) => sum + fightScore(h, turn, foe).result, 0);
+  const costOf = (score: number): number =>
+    score <= 0 || total <= dealt ? score : Math.min(score, Math.ceil((score * dealt) / total));
   for (const human of party) {
     const weapon = equippedWeapon(human);
     if (!weapon) {
       bareHanded.add(human.id);
-      const hurt = fightScore(human, turn, foe).result;
+      const hurt = costOf(fightScore(human, turn, foe).result);
       const health = human.stats.health;
       human.stats.health = health <= 1 ? 0 : Math.max(1, health - hurt);
       log(
@@ -261,7 +274,7 @@ function wearWeapons(
     const left = Math.max(
       0,
       (weapon.durability ?? 0) -
-        weaponWear(human, weapon, fightScore(human, turn, foe).result, foe),
+        weaponWear(human, weapon, costOf(fightScore(human, turn, foe).result), foe),
     );
     human.inventory = human.inventory.map((s, i) => (i === index ? { ...s, durability: left } : s));
     if (left > 0) continue;

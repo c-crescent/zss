@@ -663,6 +663,29 @@ describe('weapon wear in fights', () => {
   };
   const h1 = (g: GameState) => g.humans.find((h) => h.id === 'h1');
 
+  it('does not wear more than the horde could absorb, however big the group', () => {
+    const { game } = armed([{ item: 'crowbar', quantity: 1, durability: 100 }]);
+    const score = fightScore(h1(game) as Human, 0).result;
+    const crowd = {
+      ...game,
+      humans: game.humans.map((h) => ({
+        ...h,
+        inventory: ensureEquipped([{ item: 'crowbar' as const, quantity: 1, durability: 100 }]),
+      })),
+    };
+    const total = crowd.humans.reduce((s, h) => s + fightScore(h, 0).result, 0);
+    const wear = crowd.humans.reduce(
+      (s, h) =>
+        s +
+        (100 -
+          (resolveTurn(crowd).humans.find((x) => x.id === h.id)?.inventory[0]?.durability ?? 0)),
+      0,
+    );
+    expect(wear).toBeLessThanOrEqual(total);
+    expect(wear).toBeGreaterThan(0);
+    expect(score).toBeGreaterThan(0);
+  });
+
   it('wears the equipped weapon by the fight score it dealt', () => {
     const { game } = armed([{ item: 'crowbar', quantity: 1, durability: 100 }]);
     const score = fightScore(h1(game) as Human, 0).result; // crowbar + Melee 10

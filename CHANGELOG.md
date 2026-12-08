@@ -10,6 +10,12 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 (What's new), so keep to headings, short paragraphs and "- " lists.
 -->
 
+## 0.7.6-beta - 2026-12-08
+
+### Fixed
+
+- Weapons no longer wear faster the more people fight. A fight away from the base now wears weapons only by the damage the horde could actually take, shared between the group by how much each one contributed, instead of every survivor's weapon losing their full score. Bare-handed fighters lose health by the same share.
+
 ## 0.7.5-beta - 2026-12-05
 
 ### Fixed
