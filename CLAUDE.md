@@ -24,7 +24,7 @@ line here, for a new system).
 - [infection.md](docs/infection.md): **Being built** (bites, countdown and treatment exist). Bites, the infection countdown, treatment, turning (exile).
 - [traits.md](docs/traits.md): Innate survivor traits (since 0.4.0-beta): the pool of 89, generation, modifiers, UI.
 - [balance.md](docs/balance.md): **Harness, Average and Skilled bots built, first tuning round done.** The plan and results of the simulation-driven rebalance: safe early, 10% lost by day 14, 80% by day 40.
-- [save-migrations.md](docs/save-migrations.md): **Being built** (the rule applies now; its Handoff section tracks progress). Old saves are upgraded, not rejected, when `SAVE_VERSION` goes up.
+- [save-migrations.md](docs/save-migrations.md): Old saves are upgraded, not rejected, when `SAVE_VERSION` goes up (since 0.8.0-beta): the steps, how to bump, sample saves, the load notices.
 - [ui-layout.md](docs/ui-layout.md): Board layout, survivor list and panels, bar colours, inventory and skill display order.
 
 The order of the turn phases across all systems is set in `runPhases`
@@ -170,9 +170,8 @@ developer's old autosave keeps loading and a generation change looks broken.
 **Every bump also adds a migration to `MIGRATIONS` (`src/sim/migrations.ts`) in the same commit**, so
 testers keep their runs: a step that leaves the data as it is when only new
 runs change, or a function that upgrades the old JSON when the shape changed.
-See [save-migrations.md](docs/save-migrations.md) for the rules, the sample
-saves and how to test them. Its Handoff section says how far the system is
-built.
+See "Bumping `SAVE_VERSION`" in [save-migrations.md](docs/save-migrations.md)
+for the steps (a format change also needs a test and `npm run save-sample`).
 
 ## Testing conventions
 

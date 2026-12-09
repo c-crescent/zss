@@ -24,11 +24,15 @@ changes.
   game state (as in a save), so a player's run can be sent in and reviewed.
   **Saves** (`src/persistence/db.ts`, IndexedDB): one `autosave` slot, written
   after every action. A `autosave-backup` slot gets a copy of the previous
-  readable autosave at most every 10 minutes (never an unreadable one). If the
-  autosave can't be read on load (an older save version, a failed schema, a
-  newer build), its raw text is kept in `autosave-unreadable` (never deleted by
-  the game), the backup is loaded if there is one, and `SaveNotice` tells the
-  player and offers the kept file to download. Nothing is lost silently.
+  readable autosave at most every 10 minutes (never an unreadable one). An
+  autosave from an older save version is upgraded on load (see
+  [save-migrations.md](save-migrations.md)): the original is kept in
+  `autosave-pre-migration`, the upgrade is saved at once, and `SaveNotice` says
+  the run was carried over if new runs now start differently. If the autosave
+  can't be read (too old to upgrade, a failed schema, a newer build), its raw
+  text is kept in `autosave-unreadable` (never deleted by the game), the backup
+  is loaded if there is one, and `SaveNotice` tells the player and offers the
+  kept file to download. Nothing is lost silently.
   **Run journal** (`GameState.journal`, `src/sim/journal.ts`; written by
   `src/store/journal.ts`): what the player did, one plain sentence per action
   ("Ann works on the Garden", "Ends the turn: Ann → Scavenge at Old Mill"),
