@@ -77,14 +77,16 @@ it current: a session that leaves it out of date leaves the next one guessing.
   entry, even before slice 1 exists. (Until slice 1, an entry is a plain
   `(data) => data` function in the current table.)
 
+- **2026-12-09, the `'upgraded'` banner shows for every `newRuns` upgrade**
+  (the developer's answer), for players and in development alike, once per
+  upgrade.
+- **2026-12-09, no patch releases until 0.8.0-beta** (the developer's answer).
+  Slices 1 to 4 ship together as 0.8.0-beta; don't bump `version` in
+  `package.json` before slice 4, and don't release slices 1 and 2 early.
+
 ### Open questions
 
-- Should the `'upgraded'` banner show for every start-only bump, or only when
-  the developer is running the dev server? (The plan says always: once per
-  upgrade, and it explains why new runs look different.)
-- Is 0.8.0-beta the right version for slice 4, or does the developer want to
-  release slices 1 and 2 sooner as a patch, so testers stop losing runs
-  straight away?
+None right now. Add any here, with the slice they block.
 
 ## Goals
 
