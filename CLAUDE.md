@@ -24,6 +24,7 @@ line here, for a new system).
 - [infection.md](docs/infection.md): **Being built** (bites, countdown and treatment exist). Bites, the infection countdown, treatment, turning (exile).
 - [traits.md](docs/traits.md): Innate survivor traits (since 0.4.0-beta): the pool of 89, generation, modifiers, UI.
 - [balance.md](docs/balance.md): **Harness, Average and Skilled bots built, first tuning round done.** The plan and results of the simulation-driven rebalance: safe early, 10% lost by day 14, 80% by day 40.
+- [save-migrations.md](docs/save-migrations.md): **Being built** (the rule applies now; its Handoff section tracks progress). Old saves are upgraded, not rejected, when `SAVE_VERSION` goes up.
 - [ui-layout.md](docs/ui-layout.md): Board layout, survivor list and panels, bar colours, inventory and skill display order.
 
 The order of the turn phases across all systems is set in `runPhases`
@@ -40,8 +41,10 @@ versions carry a `-beta` suffix (`0.3.0-beta`, `0.3.1-beta`, ...) until
 
 - **Minor (`0.x.0-beta`):** a new system or a notable feature.
 - **Patch (`0.x.y-beta`):** balance numbers, fixes, small UI changes.
-- **`1.0.0`:** the first release to real players. From then on, saves need
-  migrations (see "Change the shape of `GameState`" below).
+- **`1.0.0`:** the first release to real players.
+
+Saves already carry over between versions: see "Change the shape of
+`GameState`" below.
 
 Record each change under **Unreleased** in [CHANGELOG.md](CHANGELOG.md), and
 rename that section to the new version when the version is bumped. The
@@ -163,9 +166,12 @@ orders in the store until the player ends the turn.
 `SAVE_VERSION` in `src/sim/save.ts` (and update `GameStateSchema` if the shape
 changed). This matters even when the shape is unchanged: otherwise the
 developer's old autosave keeps loading and a generation change looks broken.
-Before release, older saves are simply rejected and a fresh run starts. Once
-real players exist, also add a migration to `MIGRATIONS` and test loading an
-old save.
+**Every bump also adds a migration to `MIGRATIONS` in the same commit**, so
+testers keep their runs: a step that leaves the data as it is when only new
+runs change, or a function that upgrades the old JSON when the shape changed.
+See [save-migrations.md](docs/save-migrations.md) for the rules, the sample
+saves and how to test them. Its Handoff section says how far the system is
+built.
 
 ## Testing conventions
 
