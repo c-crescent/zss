@@ -10,7 +10,7 @@ import { BaseStateSchema } from './base';
 import { HumanSchema, InventorySchema } from './humans';
 import { LocationSchema } from './locations';
 import { MissionSchema } from './missions';
-import { MIGRATIONS, MIN_SUPPORTED_VERSION, type Migration } from './migrations';
+import { MIN_SUPPORTED_VERSION, runMigrations } from './migrations';
 import type { GameState } from './state';
 import { isPngDataUrl } from './text';
 
@@ -139,15 +139,12 @@ export interface LoadedSave {
 }
 
 /**
- * Reads a save, upgrading it through MIGRATIONS if it is older than
- * SAVE_VERSION, and validates the result. Throws if the save is unreadable,
- * newer than this build, older than MIN_SUPPORTED_VERSION, or a step fails.
- * `steps` is only ever given by tests.
+ * Reads a save, upgrading it through MIGRATIONS (runMigrations) if it is older
+ * than SAVE_VERSION, and validates the result. Throws if the save is
+ * unreadable, newer than this build, older than MIN_SUPPORTED_VERSION, or a
+ * step fails.
  */
-export function loadSave(
-  json: string,
-  steps: Readonly<Record<number, Migration>> = MIGRATIONS,
-): LoadedSave {
+export function loadSave(json: string): LoadedSave {
   const raw = z.object({ version: z.number().int(), state: z.unknown() }).parse(JSON.parse(json));
   if (raw.version > SAVE_VERSION) {
     throw new Error(`Save is from a newer version of the game (v${raw.version}).`);
@@ -157,20 +154,7 @@ export function loadSave(
       `Save version ${raw.version} is too old to upgrade (oldest is ${MIN_SUPPORTED_VERSION}).`,
     );
   }
-  let data = raw.state;
-  let olderStart = false;
-  for (let v = raw.version; v < SAVE_VERSION; v++) {
-    const step = steps[v];
-    // The tests check every version has a step; this is the backstop.
-    if (!step) throw new Error(`No migration from save version ${v}.`);
-    if (step.kind === 'newRuns') olderStart = true;
-    try {
-      data = step.migrate(data);
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
-      throw new Error(`Could not upgrade save from version ${v}: ${reason}`, { cause: error });
-    }
-  }
+  const { data, olderStart } = runMigrations(raw.state, raw.version, SAVE_VERSION);
   const state = GameStateSchema.parse(data);
   // Remember where the run came from; a run upgraded twice keeps the older version.
   if (raw.version < SAVE_VERSION && state.upgradedFrom === null) state.upgradedFrom = raw.version;

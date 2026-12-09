@@ -7,6 +7,7 @@ import {
   newRunsOnly,
   removeField,
   renameField,
+  runMigrations,
   sampleVersionNeeded,
   type Migration,
 } from './migrations';
@@ -44,21 +45,63 @@ describe('migration table', () => {
   it('every step has a note', () => {
     for (const step of Object.values(MIGRATIONS)) expect(step.note.trim()).not.toBe('');
   });
+});
 
-  it('a newRuns step passes the data through untouched', () => {
-    const data = { a: 1 };
-    const step = newRunsOnly('test');
-    expect(step.kind).toBe('newRuns');
-    expect(step.migrate(data)).toBe(data);
+describe('runMigrations', () => {
+  const format = (migrate: (data: unknown) => unknown): Migration => ({
+    kind: 'format',
+    note: 'test',
+    migrate,
+  });
+
+  it('runs the steps in order, and newRuns steps pass the data through', () => {
+    const steps = {
+      1: format((d) => ({ ...(d as object), a: 1 })),
+      2: newRunsOnly('test'),
+      3: format((d) => ({ ...(d as object), b: 2 })),
+    };
+    expect(runMigrations({}, 1, 4, steps)).toEqual({ data: { a: 1, b: 2 }, olderStart: true });
+    expect(runMigrations({}, 3, 4, steps)).toEqual({ data: { b: 2 }, olderStart: false });
+    const data = {};
+    expect(runMigrations(data, 4, 4, steps)).toEqual({ data, olderStart: false });
+  });
+
+  it('only a newRuns step marks the run as started under older rules', () => {
+    expect(runMigrations({}, 1, 2, { 1: format((d) => d) }).olderStart).toBe(false);
+    expect(runMigrations({}, 1, 2, { 1: newRunsOnly('test') }).olderStart).toBe(true);
+  });
+
+  it('names the step that failed, keeping the original error', () => {
+    const boom = new Error('boom');
+    const steps = {
+      1: newRunsOnly('test'),
+      2: format(() => {
+        throw boom;
+      }),
+    };
+    expect(() => runMigrations({}, 1, 3, steps)).toThrow(
+      'Could not upgrade save from version 2: boom',
+    );
+    try {
+      runMigrations({}, 1, 3, steps);
+    } catch (error) {
+      expect((error as Error).cause).toBe(boom);
+    }
+  });
+
+  it('a missing step is an error', () => {
+    expect(() => runMigrations({}, 1, 3, { 1: newRunsOnly('test') })).toThrow(
+      'No migration from save version 2.',
+    );
   });
 });
 
 describe('format steps', () => {
   it('93: adds upgradedFrom as null, keeping a value already there', () => {
     const step = MIGRATIONS[93];
-    expect(step?.kind).toBe('format');
-    expect(step?.migrate({ seed: 'S' })).toEqual({ seed: 'S', upgradedFrom: null });
-    expect(step?.migrate({ upgradedFrom: 89 })).toEqual({ upgradedFrom: 89 });
+    if (step?.kind !== 'format') throw new Error('step 93 should change the format');
+    expect(step.migrate({ seed: 'S' })).toEqual({ seed: 'S', upgradedFrom: null });
+    expect(step.migrate({ upgradedFrom: 89 })).toEqual({ upgradedFrom: 89 });
   });
 });
 

@@ -28,10 +28,16 @@ Every commit that raises `SAVE_VERSION` adds `MIGRATIONS[old version]` in
 
 ## Migration table (`src/sim/migrations.ts`)
 
-- `Migration`: `{ kind: 'format' | 'newRuns', note, migrate(data: unknown): unknown }`.
-  A `newRuns` step leaves the data as it is, but tells the loader that the run
-  started under older rules for new runs.
+- `Migration`: either `{ kind: 'format', note, migrate(data: unknown): unknown }`
+  or `{ kind: 'newRuns', note }`. A `newRuns` step has no `migrate`, so it
+  can't change the data (the type rules it out). It only tells the loader that
+  the run started under older rules for new runs.
 - `MIGRATIONS[n]` upgrades a save from version `n` to `n + 1`.
+- `runMigrations(data, from, to, steps = MIGRATIONS)` runs the steps from
+  `from` to `to` and returns `{ data, olderStart }`. It throws on a missing
+  step, and turns a step that throws into "Could not upgrade save from version
+  N: ..." (the original error is its `cause`), so the kept save and any bug
+  report say which step failed. Tests pass their own `steps`.
 - `MIN_SUPPORTED_VERSION` (89): older saves are rejected, and a new run starts.
 - `sampleVersionNeeded(SAVE_VERSION)`: the newest version that needs a sample
   save, meaning the newest one reached by a `format` step, or
@@ -75,14 +81,15 @@ the balance harness never loads saves.
 
 ## Loading (`src/sim/save.ts`)
 
-- `loadSave(json)` returns `{ state, from, olderStart }`. `from` is the
-  save's version before upgrading, and `olderStart` is true if any `newRuns`
-  step ran. `deserialize(json)` is `loadSave(json).state`.
+- `loadSave(json)` reads the save file, runs `runMigrations` up to
+  `SAVE_VERSION`, validates the result with `GameStateSchema`, and fills in
+  `upgradedFrom` (see [Run reports](#run-reports)). It returns
+  `{ state, from, olderStart }`: `from` is the save's version before
+  upgrading, and `olderStart` is true if any `newRuns` step ran.
+  `deserialize(json)` is `loadSave(json).state`.
 - It throws for a save from a newer build, one older than
-  `MIN_SUPPORTED_VERSION` ("too old to upgrade"), and a missing step. A step
-  that throws becomes "Could not upgrade save from version N: ..." (the
-  original error is its `cause`), so the kept save and any bug report say which
-  step failed. `GameStateSchema` validates the result last, as before.
+  `MIN_SUPPORTED_VERSION` ("too old to upgrade"), and anything
+  `runMigrations` or the schema rejects.
 - `readSaveVersion(json)` reads a save's version without loading it (null if
   the text isn't a save); persistence uses it to tell "too old" from "broken".
 
@@ -123,8 +130,9 @@ A banner above the board, dismissed with **Dismiss**:
   download. It shows once per upgrade, for every `newRuns` upgrade, for
   players and in development alike. In development, it's what tells you
   why your own autosave doesn't show a change to new runs.
-- `backup`, `tooOld`, `unreadable` (warning border): what happened, "The
-  unreadable save has been kept", and **Download it** for the kept save.
+- `backup`, `tooOld`, `unreadable` (warning border): what happened, that the
+  save was kept ("The unreadable save has been kept", or "The old save" for
+  `tooOld`), and **Download it** for the kept save.
 
 ## Sample saves (`src/sim/fixtures/saves/v<N>.json`)
 
@@ -155,12 +163,15 @@ A banner above the board, dismissed with **Dismiss**:
   - every sample loads from the version in its name, remembers it in
     `upgradedFrom`, has every sample feature, upgrades the same way twice, and
     plays 20 turns that still save and load;
-  - each `format` step does what it says on a tiny input.
+  - each `format` step does what it says on a tiny input;
+  - `runMigrations` on a test table: order, `newRuns` steps passing data
+    through, `olderStart`, a failing step named (with its `cause`), and a
+    missing step.
 
   It also covers `sampleVersionNeeded` and the helpers.
 
-- `src/sim/save.test.ts`: upgrading, too old, newer, a failing step named, a
-  missing step, a step that breaks the data, `readSaveVersion`.
+- `src/sim/save.test.ts`: upgrading, `upgradedFrom`, too old, newer, a broken
+  save, `readSaveVersion`.
 - `src/persistence/db.test.ts`: an old autosave upgrades, keeps its
   original, is saved at the current version, and the next load is quiet; a
   format-only upgrade (from 93) says nothing; an old backup upgrades; too old
@@ -234,6 +245,9 @@ src/sim/migrations src/persistence src/ui/components/SaveNotice`. Don't run
 - [x] Slice 5: `GameState.upgradedFrom` (save version 94, the first `format`
       step, and the `v94.json` sample), filled in by `loadSave`, written into
       run reports (report version 2).
+- [x] Review: `runMigrations` moved out of `loadSave`, `Migration` made a
+      union, the `tooOld` banner text fixed, and the e2e test finds the
+      sample saves from its own file.
 
 ### Decisions
 
@@ -257,9 +271,18 @@ src/sim/migrations src/persistence src/ui/components/SaveNotice`. Don't run
   `renameItemId` wait for the first step that needs them: they encode where
   survivors and stacks sit in the save, which is better written against the
   shape at that time.
-- **2026-12-09, `loadSave` takes the step table as an optional second
-  argument**, used only by tests, to check failing, missing and `format`
-  steps without changing the real table.
+- **2026-12-09 (review), the step loop lives in `migrations.ts`
+  (`runMigrations`), not in `loadSave`.** It used to be in `loadSave`, which
+  took a test-only step table as a second argument in its public API. Now
+  `migrations.ts` owns running the steps and `save.ts` owns the file format
+  and the schema. (Replaces an earlier decision to give `loadSave` that
+  argument.)
+- **2026-12-09 (review), a `newRuns` step has no `migrate`.** `Migration` is
+  a union, so a step that claims to change only new runs can't change the
+  data. If it could, `sampleVersionNeeded` would skip the sample for a real
+  format change.
+- **2026-12-09 (review), each notice's text says what was kept**: "The old
+  save has been kept" for `tooOld`, not "The unreadable save".
 - **2026-12-09, the sample is found, not fixed.** A fixed seed would stop
   having every sample feature as soon as the harness or generation changed.
 - **2026-12-09, `v89.json` is real 0.7.6-beta data.** It was written with the

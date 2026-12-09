@@ -1,5 +1,5 @@
 import { newGame } from './newGame';
-import { MIN_SUPPORTED_VERSION, type Migration } from './migrations';
+import { MIN_SUPPORTED_VERSION } from './migrations';
 import { deserialize, loadSave, readSaveVersion, SAVE_VERSION, serialize } from './save';
 import { resolveTurn } from './turn';
 
@@ -52,38 +52,6 @@ describe('save/load', () => {
   it('rejects saves older than the oldest it can upgrade, so a fresh run starts', () => {
     const old = JSON.stringify({ version: MIN_SUPPORTED_VERSION - 1, state: newGame('TEST-1') });
     expect(() => deserialize(old)).toThrow(/too old to upgrade/);
-  });
-
-  it('only a newRuns step marks the run as started under older rules', () => {
-    const state = newGame('TEST-1');
-    const old = JSON.stringify({ version: SAVE_VERSION - 1, state });
-    const format: Migration = { kind: 'format', note: 'test', migrate: (data) => data };
-    expect(loadSave(old, { [SAVE_VERSION - 1]: format }).olderStart).toBe(false);
-  });
-
-  it('names the step that failed', () => {
-    const old = JSON.stringify({ version: SAVE_VERSION - 1, state: newGame('TEST-1') });
-    const broken: Migration = {
-      kind: 'format',
-      note: 'test',
-      migrate: () => {
-        throw new Error('boom');
-      },
-    };
-    expect(() => loadSave(old, { [SAVE_VERSION - 1]: broken })).toThrow(
-      `Could not upgrade save from version ${SAVE_VERSION - 1}: boom`,
-    );
-  });
-
-  it('a missing step is still an error', () => {
-    const old = JSON.stringify({ version: SAVE_VERSION - 1, state: newGame('TEST-1') });
-    expect(() => loadSave(old, {})).toThrow(/No migration/);
-  });
-
-  it('a step that breaks the data fails validation', () => {
-    const old = JSON.stringify({ version: SAVE_VERSION - 1, state: newGame('TEST-1') });
-    const wrong: Migration = { kind: 'format', note: 'test', migrate: () => ({ seed: '' }) };
-    expect(() => loadSave(old, { [SAVE_VERSION - 1]: wrong })).toThrow();
   });
 
   it('rejects saves from a newer version', () => {

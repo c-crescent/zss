@@ -33,7 +33,8 @@ describe('SaveNotice', () => {
     useGameStore.setState({ saveNotice: 'tooOld' });
     render(<SaveNotice />);
     expect(screen.getByRole('alert')).toHaveTextContent(/too old to carry over/);
-    expect(screen.getByRole('alert')).toHaveTextContent(/has been kept/);
+    expect(screen.getByRole('alert')).toHaveTextContent(/The old save has been kept/);
+    expect(screen.getByRole('alert')).not.toHaveTextContent(/unreadable/);
     expect(screen.getByRole('button', { name: 'Download it' })).toBeInTheDocument();
   });
 

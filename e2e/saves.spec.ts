@@ -1,9 +1,11 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 
 // A run saved by an older version of the game carries over (docs/save-migrations.md).
 // Uses the oldest committed sample save, the one with the most upgrading to do.
-const SAMPLES = 'src/sim/fixtures/saves';
+// Found from this file, so it doesn't matter where Playwright is started.
+const SAMPLES = fileURLToPath(new URL('../src/sim/fixtures/saves', import.meta.url));
 const oldest = readdirSync(SAMPLES)
   .map((file) => /^v(\d+)\.json$/.exec(file)?.[1])
   .filter((v): v is string => v !== undefined)
