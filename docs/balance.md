@@ -207,21 +207,30 @@ and replace them after any balance change.
 - **Starting packages** (0.7.7-beta): each package's **meta value** is the
   shift in mean survival day against the average of all ten, played on the
   same 300 seeds (`PKG-0..299`) with a bot taking that package
-  (`npm run balance -- --package <id>`). The package's price in dollars
-  predicts nothing (a Scout's car is worth $2,100 and it was below average),
-  so the measure is survival. Averaged over the Balanced and Conservative
-  bots, before: Fortress +3.1, Helping Hand +1.7, Visionary +1.5, Warehouse
-  +0.4, Green Thumb −0.2, Salt of the Earth −0.6, Wilderness −0.9, Scout
-  −1.0, Chef −1.8, Lab Site −2.4 (a 5.7-day gap; noise about ±0.7 a package).
-  Fortress's free level 2 Static Defence was the outlier (1% lost by day 14,
-  against 8 to 14% for the rest). Changed: Fortress to Static Defence level 1,
-  and extra materials for Lab Site (20), Chef (25), Wilderness (10) and Scout
-  (10); extra materials are the cheap lever, since the bots turn them into
-  facilities. After: Helping Hand +1.4, Visionary +1.2, Fortress +1.0, Chef
-  +0.4, Warehouse +0.1, Green Thumb −0.5, Wilderness −0.7, Scout −0.9, Salt
-  −0.9, Lab Site −1.1 (a 2.5-day gap, most of it inside the noise). The
-  Risky bot was not run. Lab Site is still lowest and Helping Hand highest
-  (a survivor can't be split into smaller parts).
+  (`npm run balance -- --package <id>`; noise about ±0.7 days a package and
+  bot). A package's price in dollars predicts nothing (a Scout's car is worth
+  $2,100 and it was below average), so survival is the measure. Averaged
+  over the Balanced and Conservative bots, the first sweep gave Fortress
+  +3.1, Helping Hand +1.7, Visionary +1.5, Warehouse +0.4, Green Thumb
+  −0.2, Salt of the Earth −0.6, Wilderness −0.9, Scout −1.0, Chef −1.8, Lab
+  Site −2.4: a 5.7-day gap. Fortress's free level 2 Static Defence was the
+  outlier (1% lost by day 14, against 8 to 14% for the rest). **Helping Hand
+  is the benchmark** (mean day 33.3 Balanced, 32.8 Conservative), since one
+  more survivor can't be tuned in parts; the others were raised or trimmed
+  to match. Extra materials are the cheap lever (the bots turn them into
+  facilities; about 0.1 day per material); Fortress went to Static Defence
+  level 1, and Green Thumb and Salt of the Earth start with their Garden and
+  Well at level 2 to keep their identity. Now (extra materials): Scout 30,
+  Visionary 35, Wilderness 30, Chef 35, Fortress 10, Green Thumb 20, Salt 25,
+  Lab Site 50, Warehouse 40. Result, gap to Helping Hand averaged over the two
+  bots: all nine within ±0.5 days (Green Thumb +0.4, Fortress +0.3, Salt and
+  Warehouse +0.2, Wilderness +0.1, Chef and Visionary −0.1, Lab Site and
+  Scout −0.5), inside the noise. The two bots disagree by design: the
+  Balanced bot recruits and does best with Helping Hand (the others sit 0 to 2
+  days below it), the Conservative bot does best with the material packages
+  (0 to 2 days above). The Risky bot was not run. Not changed: the stored
+  `balance/*.json` baselines, which use the first package offered for each
+  seed.
 
 Known limits of the bots: none fully optimises (they don't plan trades
 ahead, farm Wood on purpose, or manage stress with rest and relationships),
