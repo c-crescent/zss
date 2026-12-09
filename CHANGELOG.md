@@ -18,6 +18,9 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 - Crafting at the Workshop now uses only Machine and Electronic Parts, so it no longer takes the Wood and Components that building and repairs need. Weapons and supplies cost fewer parts than before.
 - The Parking Area is gone: the Storage Area now also gives room for 2 more vehicles with each level. Existing runs keep what they had: a built Parking Area becomes Storage Area levels, and one still being built is cancelled with its materials returned. The Warehouse Package starts with a Storage Area only.
 - The radio tower brings a survivor on 3 turns in 100 instead of 5.
+- The Clinic now heals survivors who rest at the base: 3 health on each rest, and from level 2 it also eases 1 trauma.
+- The Kitchen now eases stress without anyone cooking: any food eaten at the base eases 1 stress per Kitchen level. It also keeps stored food from spoiling at level 1 (the power must be on), where it used to need level 2.
+- The Dining Area now raises the stress that meals ease by 20% (rounded up) as well as the stamina they restore.
 
 ## 0.8.0-beta - 2026-12-09
 

@@ -115,12 +115,44 @@ describe('meal relief', () => {
     expect(h1(eatFood(g, 'h1', 0)).stats.stress).toBe(0);
   });
 
-  it('adds 20% more stamina (rounded) at a base with a Dining Area, but not more stress relief', () => {
+  it('adds 20% more stamina (rounded) and stress relief (rounded up) at a base with a Dining Area', () => {
     const g = carrying(addItem([], 'fineMeal', 1, 0), tired);
     const dining = { ...g, base: { ...g.base, facilities: ['diningArea' as const] } };
     expect(foodReliefFor(g, 'h1', 'fineMeal')).toEqual({ stamina: 15, stress: 1 });
-    expect(foodReliefFor(dining, 'h1', 'fineMeal')).toEqual({ stamina: 18, stress: 1 });
+    expect(foodReliefFor(dining, 'h1', 'fineMeal')).toEqual({ stamina: 18, stress: 2 });
     expect(foodReliefFor(dining, 'h1', 'cannedBeans')).toEqual({ stamina: 0, stress: 0 });
+  });
+
+  it('eases 1 stress per Kitchen level for any food that fills hunger at the base, and drinks and trips away get none', () => {
+    const g = carrying(addItem([], 'cannedBeans', 1, 0), tired);
+    const kitchen = (level: number) => ({
+      ...g,
+      base: {
+        ...g.base,
+        facilities: ['kitchen' as const],
+        levels: { ...g.base.levels, kitchen: level },
+      },
+    });
+    expect(foodReliefFor(g, 'h1', 'cannedBeans')).toEqual({ stamina: 0, stress: 0 });
+    expect(foodReliefFor(kitchen(1), 'h1', 'cannedBeans')).toEqual({ stamina: 0, stress: 1 });
+    expect(foodReliefFor(kitchen(2), 'h1', 'cannedBeans')).toEqual({ stamina: 0, stress: 2 });
+    // It adds to a meal's own relief, and the Dining Area then raises the total.
+    expect(foodReliefFor(kitchen(1), 'h1', 'fineMeal')).toEqual({ stamina: 15, stress: 2 });
+    const both = {
+      ...kitchen(1),
+      base: { ...kitchen(1).base, facilities: ['kitchen' as const, 'diningArea' as const] },
+    };
+    expect(foodReliefFor(both, 'h1', 'fineMeal')).toEqual({ stamina: 18, stress: 3 });
+    // Water fills no hunger, so the Kitchen eases nothing.
+    expect(foodReliefFor(kitchen(2), 'h1', 'waterBottle')).toEqual({ stamina: 0, stress: 0 });
+    // Eating by hand takes the stress off.
+    const hungry = carrying(addItem([], 'cannedBeans', 1, 0), { hunger: 10, stress: 3 });
+    const fed = eatFood(
+      { ...hungry, base: { ...hungry.base, facilities: ['kitchen' as const] } },
+      'h1',
+      0,
+    );
+    expect(h1(fed).stats.stress).toBe(2);
   });
 
   it('applies it when eaten on their own', () => {

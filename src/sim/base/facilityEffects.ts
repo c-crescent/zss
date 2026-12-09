@@ -24,6 +24,8 @@ import { isWeather } from '../weather';
  *   - Latrine & Showers: resting at the base eases stress, the Garden
  *     ripens sooner; hot showers at level 2 are in showers.ts
  *   - Dining Area: food eaten at the base restores more (see lookAfterThemselves)
+ *   - Kitchen: food eaten at the base eases stress (foodRelief)
+ *   - Clinic: resting at the base heals health, and trauma at level 2 (restRecovery)
  *   - Garden: from a few days after it's finished, a vegetable every turn (× level)
  *   - Well: a Water Bottle every turn (× level)
  *   - Generator: electricity for the whole base while it runs (generator.ts)
@@ -60,20 +62,48 @@ export function restExtraStressRelief(state: Pick<GameState, 'base'>, atBase: bo
   return beds + latrine;
 }
 
-/** Stamina restored and stress eased by a meal: stamina is higher (rounded) at a base with a Dining Area. */
+/**
+ * Health and trauma a survivor resting at the base regains this turn: a
+ * Clinic gives health, and from its level 2 eases trauma too. Nothing while
+ * feverish or critical (`sick`), or away from the base.
+ */
+export function restRecovery(
+  state: Pick<GameState, 'base'>,
+  atBase: boolean,
+  sick: boolean,
+): { health: number; trauma: number } {
+  const level = atBase && !sick ? facilityLevel(state, 'clinic') : 0;
+  if (level === 0) return { health: 0, trauma: 0 };
+  const fx = FACILITY_EFFECTS.clinic;
+  return { health: fx.restHealth, trauma: level >= fx.restTraumaLevel ? fx.restTrauma : 0 };
+}
+
+/**
+ * Stamina restored and stress eased by a food eaten at `atBase`. A meal gives
+ * its own `relief`; any food that fills hunger (`feeds`) eases
+ * `mealStressPerLevel` stress per Kitchen level at the base. A Dining Area
+ * then raises the stamina (rounded) and the stress eased (rounded up) by its
+ * multiplier.
+ */
 export function foodRelief(
   state: Pick<GameState, 'base'>,
   atBase: boolean,
   relief: { stamina: number; stress: number } | undefined,
   eater?: Pick<Human, 'traits'>,
+  feeds = false,
 ): { stamina: number; stress: number } {
-  if (!relief) return { stamina: 0, stress: 0 };
+  const kitchen =
+    atBase && feeds
+      ? facilityLevel(state, 'kitchen') * FACILITY_EFFECTS.kitchen.mealStressPerLevel
+      : 0;
+  if (!relief && kitchen === 0) return { stamina: 0, stress: 0 };
   const m =
     atBase && hasFacility(state, 'diningArea')
       ? FACILITY_EFFECTS.diningArea.foodRestoresMultiplier
       : 1;
-  const comfort = eater ? traitMod(eater, 'mealStress') : 0; // Comfort Eater
-  return { stamina: Math.round(relief.stamina * m), stress: Math.max(0, relief.stress + comfort) };
+  const comfort = relief && eater ? traitMod(eater, 'mealStress') : 0; // Comfort Eater
+  const stress = Math.max(0, (relief?.stress ?? 0) + comfort + kitchen);
+  return { stamina: Math.round((relief?.stamina ?? 0) * m), stress: Math.ceil(stress * m) };
 }
 
 /** What food restores when eaten: its own amounts, more (rounded) at a base with a Dining Area. */

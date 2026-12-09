@@ -25,6 +25,7 @@ import {
 import { facilityLevel } from './base';
 import {
   foodRelief,
+  restRecovery,
   foodRestores,
   hasFacility,
   restExtraStressRelief,
@@ -169,6 +170,10 @@ export function applyNeeds(
       // the Sleeping Area (level 2) and the Latrine & Showers at the base do.
       gainStamina(human, sick ? Math.floor(rested * feverRestFactor(human)) : rested, false);
       s.stress = Math.max(0, s.stress - restExtraStressRelief(draft, atBase));
+      // A Clinic: health back on a rest, and trauma eased at level 2.
+      const mended = restRecovery(draft, atBase, sick);
+      s.health = Math.min(statMax(human, 'health'), s.health + mended.health);
+      s.trauma = Math.max(0, s.trauma - mended.trauma);
     } else {
       // Effort: stamina spent becomes experience. Fighting costs (and earns) double;
       // rain makes travelling (on foot or driving) cost more.
@@ -408,7 +413,10 @@ export function eatWhile(
     const gained = foodRestores(draft, atBase, def.restores, human);
     s.hunger = Math.min(statMax(human, 'hunger'), s.hunger + gained.hunger);
     s.thirst = Math.min(statMax(human, 'thirst'), s.thirst + gained.thirst);
-    applyFoodRelief(human, foodRelief(draft, atBase, def.relief, human)); // meals only
+    applyFoodRelief(
+      human,
+      foodRelief(draft, atBase, def.relief, human, (def.restores.hunger ?? 0) > 0),
+    ); // a meal's own, and the Kitchen's for any food
     bondOverMeal(draft, human); // Mess Hall
     used++;
     addLog(draft, {

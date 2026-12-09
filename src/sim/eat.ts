@@ -49,7 +49,13 @@ export function foodReliefFor(
   const def = itemDef(item);
   if (def.category !== 'food') return { stamina: 0, stress: 0 };
   const atBase = whereabouts(state, [], humanId).type === 'base';
-  return foodRelief(state, atBase, def.relief, eaterOf(state, humanId));
+  return foodRelief(
+    state,
+    atBase,
+    def.relief,
+    eaterOf(state, humanId),
+    (def.restores.hunger ?? 0) > 0,
+  );
 }
 
 /** Gives a meal's stamina and stress relief to a survivor (mutates `human`; a stamina overflow eases stress too, see gainStamina). */

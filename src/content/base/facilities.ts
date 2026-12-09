@@ -60,7 +60,7 @@ export const FACILITIES = {
   clinic: {
     name: 'Clinic',
     description:
-      'Medicine used at the base heals 25% more health, using the best Medicine skill among survivors there (for treating bites too). Amputations here are safe. Level 2 also heals 1 more trauma.',
+      'Medicine used at the base heals 25% more health, using the best Medicine skill among survivors there (for treating bites too). Amputations here are safe. Survivors resting at the base also regain 3 health. Level 2 also heals 1 more trauma from medicine, and each rest at the base eases 1 trauma.',
     cost: { wood: 8, components: 6, electronicParts: 4 },
     buildTurns: 12,
     maxLevel: 2,
@@ -92,7 +92,7 @@ export const FACILITIES = {
   kitchen: {
     name: 'Kitchen',
     description:
-      'Cook raw food into proper meals, which also restore stamina and ease stress. Level 2 (needs a Generator) adds refrigeration: no food spoils in base storage while the power is on.',
+      'Cook raw food into proper meals, which also restore stamina and ease stress. Any food eaten at the base eases 1 stress, and no food spoils in base storage while the power is on. Level 2 (needs a Generator) eases 2 stress per meal.',
     cost: { wood: 6, components: 6, machineParts: 2 },
     buildTurns: 8,
     maxLevel: 2,
@@ -100,7 +100,7 @@ export const FACILITIES = {
   diningArea: {
     name: 'Dining Area',
     description:
-      'Eating together: food eaten at the base restores 20% more hunger and thirst, and meals 20% more stamina. Level 2 is a Mess Hall: whenever a survivor eats or drinks at the base, they grow a little closer to everyone else there.',
+      'Eating together: food eaten at the base restores 20% more hunger and thirst, and meals 20% more stamina and stress eased (rounded up). Level 2 is a Mess Hall: whenever a survivor eats or drinks at the base, they grow a little closer to everyone else there.',
     cost: { wood: 8, components: 2 },
     buildTurns: 4,
     maxLevel: 2,
@@ -184,9 +184,18 @@ export const FACILITY_EFFECTS = {
    * Medicine used at the base heals `healthMultiplier` times the health
    * (rounded), plus the best Medicine skill among survivors at the base
    * instead of the user's own. From `extraTraumaLevel`, it also heals
-   * `extraTrauma` more trauma.
+   * `extraTrauma` more trauma. A survivor resting at the base regains
+   * `restHealth` health, and from `restTraumaLevel` eases `restTrauma` trauma
+   * (not while feverish or critical from an infection).
    */
-  clinic: { healthMultiplier: 1.25, extraTraumaLevel: 2, extraTrauma: 1 },
+  clinic: {
+    healthMultiplier: 1.25,
+    extraTraumaLevel: 2,
+    extraTrauma: 1,
+    restHealth: 3,
+    restTraumaLevel: 2,
+    restTrauma: 1,
+  },
   /**
    * Static Defence: the base's own fortification. Each level adds
    * `pointsPerLevel` (the new level comes at full strength). Attacks take it
@@ -211,9 +220,10 @@ export const FACILITY_EFFECTS = {
   /**
    * Kitchen: from `refrigerationLevel`, while the base has electricity, food
    * in base storage doesn't spoil (its spoil-by turn is pushed back a turn
-   * each turn).
+   * each turn). Any food that fills hunger, eaten at the base, eases
+   * `mealStressPerLevel` stress for each Kitchen level.
    */
-  kitchen: { refrigerationLevel: 2 },
+  kitchen: { refrigerationLevel: 1, mealStressPerLevel: 1 },
   /**
    * Watchtower: from `radioLevel` it's also a radio tower. Each turn it
    * starts with the power on (and no one already waiting), there's
@@ -303,7 +313,14 @@ export const FACILITY_EFFECTS = {
   },
 } as const satisfies {
   well: { item: ItemId; perTurn: number; dryEvery: number };
-  clinic: { healthMultiplier: number; extraTraumaLevel: number; extraTrauma: number };
+  clinic: {
+    healthMultiplier: number;
+    extraTraumaLevel: number;
+    extraTrauma: number;
+    restHealth: number;
+    restTraumaLevel: number;
+    restTrauma: number;
+  };
   staticDefence: {
     pointsPerLevel: number;
     repairPerTurn: number;
@@ -317,7 +334,7 @@ export const FACILITY_EFFECTS = {
     efficientLevel: number;
     efficientDaysPerFuel: number;
   };
-  kitchen: { refrigerationLevel: number };
+  kitchen: { refrigerationLevel: number; mealStressPerLevel: number };
   trainingArea: {
     staminaMultiplier: number;
     experienceMultiplier: number;

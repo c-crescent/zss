@@ -12,6 +12,7 @@ import {
   restExtraStressRelief,
   gardenCropsThisTurn,
   gardenFirstHarvestTurn,
+  restRecovery,
   restStamina,
 } from './facilityEffects';
 
@@ -76,6 +77,47 @@ describe('Sleeping Area', () => {
   it('eases nothing extra for survivors left idle, even at level 2', () => {
     const next = h1(resolveTurn(level2({ stamina: 50, stress: 3 })));
     expect(next.stats.stress).toBe(3);
+  });
+});
+
+describe('Clinic', () => {
+  /** withFacilities with a Clinic at `level`, h1 hurt and traumatised. */
+  const clinic = (level: number): GameState => {
+    const g = withFacilities(['clinic'], { health: 20, trauma: 3 });
+    return { ...g, base: { ...g.base, levels: { clinic: level } } };
+  };
+  const rest = (g: GameState) => h1(resolveTurn(g, [], {}, ['h1'])).stats;
+
+  it('heals 3 health on a rest at the base, and eases 1 trauma from level 2', () => {
+    expect(FACILITY_EFFECTS.clinic.restHealth).toBe(3);
+    expect(rest(withFacilities([], { health: 20, trauma: 3 }))).toMatchObject({
+      health: 20,
+      trauma: 3,
+    });
+    expect(rest(clinic(1))).toMatchObject({ health: 23, trauma: 3 });
+    expect(rest(clinic(2))).toMatchObject({ health: 23, trauma: 2 });
+  });
+
+  it('does nothing for someone who is not resting', () => {
+    const g = clinic(2);
+    expect(h1(resolveTurn(g)).stats).toMatchObject({ health: 20, trauma: 3 });
+  });
+
+  it('never heals past the maximum or below no trauma', () => {
+    const g = withFacilities(['clinic'], { trauma: 0 });
+    const full = h1(g).stats.health;
+    expect(h1(resolveTurn(g, [], {}, ['h1'])).stats.health).toBe(full);
+    expect(
+      h1(resolveTurn({ ...g, base: { ...g.base, levels: { clinic: 2 } } }, [], {}, ['h1'])).stats
+        .trauma,
+    ).toBe(0);
+  });
+
+  it('gives nothing away from the base or while feverish or critical', () => {
+    const g = withFacilities(['clinic']);
+    expect(restRecovery(g, false, false)).toEqual({ health: 0, trauma: 0 });
+    expect(restRecovery(g, true, true)).toEqual({ health: 0, trauma: 0 });
+    expect(restRecovery(g, true, false)).toEqual({ health: 3, trauma: 0 });
   });
 });
 

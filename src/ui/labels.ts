@@ -38,7 +38,7 @@ export const STAT_LABEL = {
 /** How each survivor need is recovered, for its tooltip (facts only; the numbers are in docs/survival.md and base.md). */
 export const NEED_RECOVERY = {
   health:
-    'Use medicine: click the health bar for “Heal until full”, click it in their items, or they use it on their own when health drops below 20. A Clinic makes medicine heal more.',
+    'Use medicine: click the health bar for “Heal until full”, click it in their items, or they use it on their own when health drops below 20. A Clinic makes medicine heal more, and heals a little on every rest at the base.',
   stamina:
     'Rest an idle survivor with the Rest button (twice as much at a base with a Sleeping Area), or eat a Fine or Excellent Meal.',
   hunger:
@@ -46,9 +46,9 @@ export const NEED_RECOVERY = {
   thirst:
     'Drink or eat items that restore thirst. Click the thirst bar for “Drink until full”; they also drink on their own at 20 or less. A Dining Area makes them restore more.',
   stress:
-    'Eat a Fine or Excellent Meal, or rest at a base with a level 2 Sleeping Area or a Latrine & Showers. Resting alone doesn’t ease it.',
+    'Eat a Fine or Excellent Meal, eat anything at a base with a Kitchen, or rest at a base with a level 2 Sleeping Area or a Latrine & Showers. Resting alone doesn’t ease it.',
   trauma:
-    'Use medicine (they do so on their own when trauma is full), or rest at a base with a level 2 Latrine & Showers for a hot shower.',
+    'Use medicine (they do so on their own when trauma is full), or rest at a base with a level 2 Clinic, or a level 2 Latrine & Showers for a hot shower.',
 } as const;
 
 /** An icon for each construction material, for the base's at-a-glance counts. */

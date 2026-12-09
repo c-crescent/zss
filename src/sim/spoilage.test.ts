@@ -105,7 +105,7 @@ describe('spoilFood', () => {
   });
 });
 
-describe('refrigeration (Kitchen level 2 with the power on)', () => {
+describe('refrigeration (a Kitchen with the power on)', () => {
   /** A safe run with base-stored food spoiling at `expires`, a Kitchen at `kitchen` and a Generator with `fuel` turns. */
   function fridge(kitchen: number, fuel: number, on = true): GameState {
     const g = newGame('FRIDGE');
@@ -126,8 +126,14 @@ describe('refrigeration (Kitchen level 2 with the power on)', () => {
   const carrots = (g: GameState) => countItem(g.baseInventory, 'carrots');
 
   it('says when base storage is refrigerated', () => {
+    expect(isRefrigerated(fridge(1, 10))).toBe(true);
     expect(isRefrigerated(fridge(2, 10))).toBe(true);
-    expect(isRefrigerated(fridge(1, 10))).toBe(false); // level 1 has no fridge
+    expect(
+      isRefrigerated({
+        ...fridge(1, 10),
+        base: { ...fridge(1, 10).base, facilities: ['generator'] },
+      }),
+    ).toBe(false); // no Kitchen, no fridge
     expect(isRefrigerated(fridge(2, 0))).toBe(false); // out of fuel
     expect(isRefrigerated(fridge(2, 10, false))).toBe(false); // switched off
   });
@@ -146,7 +152,7 @@ describe('refrigeration (Kitchen level 2 with the power on)', () => {
     expect(carrots(g)).toBe(3);
     g = resolveTurn(resolveTurn(g));
     expect(carrots(g)).toBe(0);
-    let unpowered = fridge(1, 100);
+    let unpowered = fridge(1, 0); // no fuel
     for (let i = 0; i < 2; i++) unpowered = resolveTurn(unpowered);
     expect(carrots(unpowered)).toBe(0);
   });

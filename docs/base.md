@@ -239,10 +239,17 @@ changes.
   (`gainStamina`, so a stamina overflow eases 1 more stress; stress never
   below 0): Simple Meal 0 and 0, Fine Meal +15 stamina and −1 stress, Excellent
   Meal +40 and −2. At a base with a Dining Area the stamina is 20% higher,
-  rounded (`foodRelief`); stress isn't scaled. By hand, a survivor can eat a
+  rounded, and the stress eased 20% higher, rounded up (`foodRelief`), so
+  a Fine Meal eases 2 there. By hand, a survivor can eat a
   meal for the relief alone (`canEatFood`). Trade values: Simple 8, Fine 19,
   Excellent 38.
-  **Kitchen level 2** (needs a Generator to upgrade) adds refrigeration:
+  **Kitchen stress relief** (a passive effect: nobody has to cook): any food
+  that fills hunger, eaten at the base, eases `mealStressPerLevel` (1) stress
+  per Kitchen level (`foodRelief`'s `feeds`; drinks and food eaten away get
+  none; it adds to a meal's own relief, and the Dining Area's multiplier then
+  applies to the total). **Refrigeration** (`refrigerationLevel` 1: any
+  Kitchen; it was level 2 until `SAVE_VERSION` 95 — the Kitchen's level 2,
+  which still needs a Generator to upgrade, now doubles the stress relief):
   while the base has electricity (`isRefrigerated`, `src/sim/spoilage.ts`),
   food in base storage doesn't spoil. Each turn `spoilFood` pushes every
   base stack's spoil-by turn back by one, so the time it has left holds
@@ -326,8 +333,10 @@ crafter, level)`, `workshopLevel(state)`, `FACILITY_EFFECTS.workshop`; recipes i
   at the base (by hand or on their own, `medicineEffect` in `needs.ts`)
   heals 25% more health (`FACILITY_EFFECTS.clinic`, rounded) and the best
   Medicine skill among all survivors at the base counts instead of the
-  user's own; at level 2 it also heals 1 more trauma. No effect away from
-  the base. **Generator** (`src/sim/base/generator.ts`; max level 2): the costliest
+  user's own; at level 2 it also heals 1 more trauma. **Resting at the
+  base** also heals `restHealth` (3) health, and from level 2 eases
+  `restTrauma` (1) trauma (`restRecovery`, `applyNeeds`; not while feverish
+  or critical from an infection). No effect away from the base. **Generator** (`src/sim/base/generator.ts`; max level 2): the costliest
   facility to build (6 Wood, 8 Components, 12 Machine Parts, 10 Electronic
   Parts, 14 turns: over twice the average materials, nearly twice the
   average time). It supplies electricity to the whole base while it runs
