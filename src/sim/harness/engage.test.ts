@@ -38,12 +38,14 @@ describe('engaged bot', () => {
 
   it('gives a party the car from base storage, and a Gas Can when it is nearly spent', () => {
     const game = newGame('ENGAGE-SCOUT', undefined, 'scout');
-    const car = game.baseInventory.find((s) => itemDef(s.item).category === 'vehicle');
-    expect(car).toBeDefined();
+    const cars = (g: GameState) =>
+      g.baseInventory.filter((s) => itemDef(s.item).category === 'vehicle').length;
+    expect(cars(game)).toBe(2);
     const ids = game.humans.map((h) => h.id);
     const equipped = equipParty(game, ids);
+    // One car goes with the party (not one each); the other waits for the next.
     expect(equipped.humans.filter((h) => usableVehicle(h)).length).toBe(1);
-    expect(equipped.baseInventory.some((s) => s.item === car?.item)).toBe(false);
+    expect(cars(equipped)).toBe(1);
 
     // A worn car is topped up from the base's Gas Cans.
     const worn = {

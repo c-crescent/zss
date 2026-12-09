@@ -52,12 +52,12 @@ export interface StartingPackageDef {
 export const STARTING_PACKAGES = {
   scout: {
     name: 'Scout Package',
-    description: 'Wheels, fuel and food for the road, and something to fight with.',
-    vehicles: 1,
-    items: { gasCan: 1 },
+    description: 'Two cars and fuel for the road, food, and something to fight with.',
+    vehicles: 2,
+    items: { gasCan: 3 },
     foods: 4,
     weapons: 1,
-    materials: 30,
+    materials: 10,
   },
   builder: {
     name: 'Visionary Package',
@@ -67,11 +67,20 @@ export const STARTING_PACKAGES = {
   },
   wilderness: {
     name: 'Wilderness Package',
-    description: 'Arms, first aid and food to live off the land.',
+    description:
+      'Arms, first aid and food to live off the land, repair supplies, and three field guides.',
     weapons: 6,
     medicines: 6,
     foods: 6,
-    materials: 30,
+    items: {
+      whetstone: 2,
+      projectiles: 2,
+      ammo: 2,
+      firstAidManual: 1,
+      fieldGuide: 1,
+      stalkingGuide: 1,
+    },
+    materials: 10,
   },
   helpingHand: {
     name: 'Helping Hand Package',
@@ -80,11 +89,12 @@ export const STARTING_PACKAGES = {
   },
   chef: {
     name: 'Chef Package',
-    description: 'A finished Kitchen, meals ready to eat and ingredients to cook more.',
-    facilities: ['kitchen'],
+    description:
+      'A finished Kitchen and Dining Area, meals ready to eat and ingredients to cook more.',
+    facilities: ['kitchen', 'diningArea'],
     items: { simpleMeal: 3, fineMeal: 2, excellentMeal: 1 },
     foods: 5,
-    materials: 35,
+    materials: 15,
   },
   fortress: {
     name: 'Fortress Package',
@@ -98,30 +108,30 @@ export const STARTING_PACKAGES = {
   greenThumb: {
     name: 'Green Thumb Package',
     description:
-      'A finished level 2 Garden that can be upgraded to level 3 (more vegetables each level), and a few vegetables to start.',
-    facilities: ['garden'],
+      'A finished level 2 Garden and a Latrine & Showers (its compost brings the first harvest sooner), and a few vegetables to start.',
+    facilities: ['garden', 'latrine'],
     facilityLevels: { garden: 2 },
     vegetables: 3,
-    materials: 20,
+    materials: 10,
   },
   saltOfTheEarth: {
     name: 'Salt of the Earth Package',
-    description: 'A finished level 2 Well (the most water it gives), and 5 Water Bottles.',
+    description: 'A finished level 2 Well (the most water it gives), and 15 Water Bottles.',
     facilities: ['well'],
     facilityLevels: { well: 2 },
-    items: { waterBottle: 5 },
-    materials: 25,
+    items: { waterBottle: 15 },
+    materials: 10,
   },
   labSite: {
     name: 'Lab Site Package',
-    description: 'A finished Generator, and 5 Gas Cans to run it.',
-    facilities: ['generator'],
+    description: 'A finished Generator and Workshop, and 5 Gas Cans to run them.',
+    facilities: ['generator', 'workshop'],
     items: { gasCan: 5 },
-    materials: 50,
+    materials: 20,
   },
   warehouse: {
     name: 'Warehouse Package',
-    description: 'A finished Storage Area and Parking Area, and 30 extra construction materials.',
+    description: 'A finished Storage Area and Parking Area, and 40 extra construction materials.',
     facilities: ['logistics', 'parkingArea'],
     materials: 40,
   },

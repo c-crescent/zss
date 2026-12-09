@@ -89,7 +89,7 @@ describe('facility levels', () => {
     g = assignBuilder(startBuilding(g, 'garden'), 'garden', 'h1');
     while (!g.base.facilities.includes('garden')) g = resolveTurn(g);
     expect(g.base.levels.garden).toBe(1);
-    expect(newGame('PKG', undefined, 'chef').base.levels).toEqual({ kitchen: 1 });
+    expect(newGame('PKG', undefined, 'chef').base.levels).toEqual({ kitchen: 1, diningArea: 1 });
   });
 });
 
