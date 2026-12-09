@@ -221,15 +221,16 @@ and replace them after any balance change.
   car is worth $2,100 and it was below average), so survival is the measure.
   **Helping Hand is the benchmark** (mean day 33.1), since one more survivor
   can't be tuned in parts; the others were set to match it. Result, gap to
-  Helping Hand: Fortress +0.7, Green Thumb +0.3, Visionary +0.2, Wilderness
-  +0.1, Scout 0.0, Warehouse 0.0, Lab Site −0.1, Chef −0.3, Salt of the Earth
-  −0.3: all inside the noise. Each package is built around what it is about
-  (Scout: 2 cars and 3 Gas Cans; Wilderness: repair supplies and 3 field
-  guides; Chef: Kitchen and Dining Area; Lab Site: Generator and Clinic; Salt:
-  a level 2 Well and 15 Water Bottles; Fortress: level 1 Static Defence), with
-  extra materials (0.1 day each, about) as the fine adjustment: Scout 20,
-  Visionary 25, Wilderness 15, Chef 30, Salt 20, Lab Site 25, Warehouse 40,
-  Fortress and Green Thumb none. **Findings along the way:** the Latrine &
+  Helping Hand: Fortress +0.9, Green Thumb +0.5, Visionary +0.4, Warehouse
+  +0.2, Wilderness 0.0, Scout −0.4, Chef −0.6, Lab Site −0.7, Salt of the
+  Earth −0.7: all inside the noise. Each package is built around one theme and
+  differs from the rest (Scout: 2 cars, 6 Gas Cans, 8 foods, 3 weapons;
+  Wilderness: 6 weapons, 8 medicines, 6 foods, repair supplies and 3 field
+  guides; Chef: Kitchen, Dining Area, 17 ready meals, 20 materials; Lab Site:
+  Generator, Clinic, 10 Gas Cans, 6 medicines; Salt: a level 2 Well, 25 Water
+  Bottles, 10 materials; Fortress: level 1 Static Defence, 4 weapons;
+  Warehouse: 40 materials; Visionary: 25 materials and a Watchtower), with
+  materials (about 0.1 day each) as the fine adjustment. **Findings along the way:** the Latrine &
   Showers is worth about **6 days** to this bot (Green Thumb with it sat at
   39.4 against 33.1), since stress is its second killer, so it was taken out
   of the package, and it deserves a look as a facility; a **pre-built
