@@ -23,9 +23,9 @@ import {
   canTakeFromBase,
   canUpgrade,
   acceptNpc,
-  persuadeChance,
   persuadeNpc,
   intimidateNpc,
+  attackNpc,
   equipWeapon,
   fleeTarget,
   foeAt,
@@ -120,8 +120,6 @@ export interface BotConfig extends FeatureSwitches {
    * and Risky styles so their numbers stay as measured.
    */
   engage: boolean;
-  /** Asks a neutral survivor to join when the group's chance (%) is at least this; above 100 never asks. */
-  persuadeMin: number;
   /** Uses the Watchtower's view: recalls parties and stays home for an attack. */
   planAttacks: boolean;
   /**
@@ -252,14 +250,9 @@ function runVisit(
   if (visit.location.hidden.npc && !canRecruitNpc(game, locationId, 'friendly')) {
     game = acceptNpc(game, locationId);
   }
-  // A neutral survivor gets one try, so only when the group's Charm makes it a good bet.
+  // A neutral survivor is always asked: a failed ask costs only that survivor.
   const npcHere = activeVisitAt(game, locationId);
-  if (
-    npcHere &&
-    uses(cfg, 'persuade') &&
-    !canRecruitNpc(game, locationId, 'neutral') &&
-    persuadeChance(npcHere.party).result >= cfg.persuadeMin
-  ) {
+  if (npcHere && uses(cfg, 'persuade') && !canRecruitNpc(game, locationId, 'neutral')) {
     game = persuadeNpc(game, locationId).state;
     cfg.onUse?.('persuade');
   }
@@ -279,6 +272,11 @@ function runVisit(
     // A hostile survivor won't let the group walk away: scare them off first.
     if (now.location.hidden.npc?.attitude === 'hostile' && canLeave(game, locationId)) {
       game = step(cfg, 'intimidate', game, (g) => intimidateNpc(g, locationId).state);
+      // Still blocked and no fight started (the scare was skipped): attack, rather than sit there until thirst wins.
+      const after = activeVisitAt(game, locationId);
+      if (after && !after.mission.encounter && canLeave(game, locationId)) {
+        game = step(cfg, 'attack', game, (g) => attackNpc(g, locationId));
+      }
     }
     if (!canLeave(game, locationId)) game = leaveLocation(game, locationId);
   }

@@ -13,8 +13,8 @@ export const BASE_RULES = {
   startingSurvivorSlots: 10,
 
   /**
-   * Vehicles the base has room for without a Parking Area (each of its
-   * levels adds FACILITY_EFFECTS.parkingArea.spacesPerLevel). Counts vehicles
+   * Vehicles the base has room for without a Storage Area (each of its
+   * levels adds FACILITY_EFFECTS.logistics.parkingSpacesPerLevel). Counts vehicles
    * in base storage and carried by survivors at the base. With no room left,
    * the caravan won't sell more, and vehicles a returning group can't park
    * are left behind (see src/sim/base/parking.ts).

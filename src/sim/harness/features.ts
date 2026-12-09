@@ -15,6 +15,7 @@ export const BOT_FEATURES = [
   'repairDefence', // repairs the damaged Static Defence
   'persuade', // asks neutral survivors to join (friendly ones always come)
   'intimidate', // scares off a hostile survivor blocking the way home
+  'attack', // attacks a hostile survivor that is still in the way
   'scout', // sends scouts
   'planAttacks', // reads the Watchtower's schedule
   // The economy (economy.ts)

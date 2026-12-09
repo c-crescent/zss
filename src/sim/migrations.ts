@@ -50,6 +50,45 @@ export const MIGRATIONS: Migrations = {
       return data;
     },
   },
+  94: {
+    kind: 'format',
+    note: 'the Parking Area is merged into the Storage Area (logistics)',
+    migrate: (data) => {
+      const base = asRecord(asRecord(data, 'state').base, 'state.base');
+      const facilities = Array.isArray(base.facilities) ? (base.facilities as string[]) : [];
+      const levels = asRecord(base.levels ?? {}, 'state.base.levels');
+      const builtAt = asRecord(base.builtAtTurn ?? {}, 'state.base.builtAtTurn');
+      // A built Parking Area's levels become Storage Area levels (spaces and a
+      // bit of room, so the run keeps what it had).
+      if (facilities.includes('parkingArea')) {
+        const parked = Number(levels.parkingArea ?? 1);
+        if (!facilities.includes('logistics')) {
+          facilities.push('logistics');
+          builtAt.logistics = builtAt.parkingArea ?? 0;
+        }
+        levels.logistics = Math.max(Number(levels.logistics ?? 1), parked);
+      }
+      base.facilities = facilities.filter((f) => f !== 'parkingArea');
+      removeField(levels, 'parkingArea');
+      removeField(builtAt, 'parkingArea');
+      // Work on a Parking Area in progress is dropped, and what it used goes back to storage.
+      const state = asRecord(data, 'state');
+      const stock = Array.isArray(state.baseInventory) ? (state.baseInventory as unknown[]) : [];
+      const jobs = Array.isArray(base.construction) ? (base.construction as unknown[]) : [];
+      base.construction = jobs.filter((job) => {
+        const c = asRecord(job, 'construction');
+        if (c.facility !== 'parkingArea') return true;
+        for (const [item, n] of Object.entries(asRecord(c.spent ?? {}, 'construction.spent'))) {
+          const have = stock.map((s) => asRecord(s, 'stack')).find((s) => s.item === item);
+          if (have) have.quantity = Number(have.quantity) + Number(n);
+          else stock.push({ item, quantity: Number(n) });
+        }
+        return false;
+      });
+      state.baseInventory = stock;
+      return data;
+    },
+  },
 };
 
 /**

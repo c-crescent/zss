@@ -9,8 +9,8 @@ import {
 } from './starting';
 
 describe('base content', () => {
-  it('has the fourteen facilities', () => {
-    expect(FACILITY_IDS).toHaveLength(14);
+  it('has the thirteen facilities', () => {
+    expect(FACILITY_IDS).toHaveLength(13);
   });
 
   it.each(FACILITY_IDS)('%s costs some materials and takes some time', (id) => {

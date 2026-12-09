@@ -57,7 +57,6 @@ describe('facility levels', () => {
         (
           {
             clinic: 2,
-            parkingArea: 3,
             staticDefence: 10,
             logistics: 5,
             kitchen: 2,
@@ -98,8 +97,12 @@ describe('upgrading', () => {
     expect(BASE_RULES.upgradeDivisor).toBe(2);
     expect(constructionCost('kitchen')).toEqual({ wood: 6, components: 6, machineParts: 2 });
     expect(constructionCost('kitchen', 2)).toEqual({ wood: 3, components: 3, machineParts: 1 });
-    // Odd amounts round up: the Parking Area (8 wood, 5 components) would need 4 and 3.
-    expect(constructionCost('parkingArea', 2)).toEqual({ wood: 4, components: 3 });
+    // Odd amounts round up: the Storage Area (8 wood, 6 components, 4 electronic parts) needs 4, 3 and 2; the Watchtower (12 wood, 4 components) 6 and 2.
+    expect(constructionCost('logistics', 2)).toEqual({
+      wood: 4,
+      components: 3,
+      electronicParts: 2,
+    });
     expect(baseBuildTurns('kitchen')).toBe(8);
     expect(baseBuildTurns('kitchen', 2)).toBe(4);
     expect(baseBuildTurns('sleepingArea', 2)).toBe(3); // 6 → 3

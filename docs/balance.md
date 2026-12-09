@@ -86,12 +86,13 @@ and replace them after any balance change.
 - **Conservative bot:** `src/sim/harness/conservative.ts` on the same core
   (`core.ts`, config in `BotConfig`) plus `economy.ts`. The careful ceiling
   of the band. Compared with the Balanced bot it plans a bigger base (Well,
-  Static Defence, Watchtower, Sleeping Area, Garden, Kitchen, Workshop,
-  Clinic, up to Static Defence 10), aims for 60 Wood, keeps half the group
+  Sleeping Area, Garden, Static Defence, Latrine, Watchtower, Kitchen, Workshop,
+  Clinic, up to Static Defence 10: living quarters first since the audit), aims for 60 Wood, keeps half the group
   home, loots only to 20% alert, fights only at a 95% score, scouts when it
   has spare survivors and avoids tier 4+ hordes it has scouted, holds parties
-  back when the Watchtower shows an attack within 8 turns, asks a neutral
-  survivor to join only at 50%+ odds (a failed ask makes the site worse), and
+  back when the Watchtower shows an attack within 8 turns, asks every neutral
+  survivor to join (all bots do since the audit: the `persuadeMin` bar is gone),
+  attacks a hostile survivor that is still in the way (all bots), and
   runs the economy: uses skill items, trades with caravans (spare weapons,
   vehicles and materials for Wood, repair supplies, medicine and better
   weapons), cooks, crafts repair supplies and weapons, and trains. It also
@@ -101,7 +102,7 @@ and replace them after any balance change.
   weapons with repair supplies and studies skill items that are lying in base
   storage, uses medicine on the hurt at the base, takes in a survivor who
   answers the radio, and plans the Latrine, a refrigerated Kitchen, the radio
-  tower and the Parking and Storage Areas at the end of its base. On 100 seeds
+  tower and the Storage Area at the end of its base. On 100 seeds
   it did not change survival (Scout 33.6 to 34.1, Lab Site 33.5 to 34.3,
   Fortress 34.5 to 34.5, mean day lost). All three
   bots top survivors up with eating and drinking to full when under 60%
@@ -115,9 +116,9 @@ and replace them after any balance change.
   |              | 14  | 21  | 28  | 35  | 40  | 49  | median |
   | ------------ | --- | --- | --- | --- | --- | --- | ------ |
   | Target       | 10  | 22  | 45  | 68  | 80  | 93  | ~31    |
-  | Risky        | 15  | 43  | 64  | 85  | 91  | 99  | 24     |
-  | Balanced     | 10  | 22  | 43  | 67  | 78  | 97  | 30     |
-  | Conservative | 4   | 7   | 25  | 54  | 74  | 97  | 35     |
+  | Risky        | 13  | 42  | 67  | 83  | 89  | 99  | 24     |
+  | Balanced     | 10  | 30  | 47  | 63  | 75  | 95  | 30     |
+  | Conservative | 7   | 17  | 26  | 38  | 51  | 81  | 40     |
 
   The **balanced** bot sits on the target curve (every band ok); risky falls
   below it and conservative above it, so the band brackets the targets and
@@ -258,6 +259,37 @@ so the targets are for the band between them, and the Conservative bot is a
 reference for "a careful player", not a ceiling.
 
 ## Feature audit: findings and proposals
+
+**Status:** proposals 1, 2 (to 3%), 3, 6 (the merge), 7, 8 and 10 are done; 4, 5 and 9 are not. Results are in
+"After the changes" just below; the findings after it are the audit as it was measured (build 0.8.0-beta).
+
+### After the changes
+
+Changed: Static Defence repairs use Wood and Components only (3 of each per
+100 points) and end by themselves when out of materials; Workshop crafting
+uses Machine and Electronic Parts only; the Parking Area is merged into the
+Storage Area (+2 spaces a level); the radio tower brings a recruit on 3% of
+turns (was 5%); the bots always ask neutral survivors to join, fall back to
+attacking a hostile one, and the Conservative bot builds its living quarters
+first. The baselines table above is the new build on `BASE-0..299`. Paired on
+`ABL-0..299` (the Conservative bot, mean day lost 40.1, median 42, against
+33.2 and 33 before; stress deaths 2.3 a run down to 0.2; 97% of its losses
+are now the base falling):
+
+| Feature                       | Before              | After                       |
+| ----------------------------- | ------------------- | --------------------------- |
+| Workshop given free           | −6.3 days           | **−1.2** (within noise)     |
+| Intimidate switched off       | −11.7 days (stuck)  | **−0.5** (attack fallback)  |
+| Radio tower (Watchtower Lv 2) | +14.3, 8.2 recruits | **+12.5**, 5.4 recruits     |
+| Training Area given free      | −6.9                | −6.5 (not changed)          |
+| Kitchen, Clinic, Dining given | −0.8, −0.1, +0.9    | −1.2, 0.0, +1.0 (no effect) |
+| Storage Area Lv 2 given       | (Parking: 0.0)      | 0.0                         |
+
+Still open: **the radio tower at 3% is still worth +12.5 days**, more than any
+other single feature, so it wants a further cut or a cost; the Training Area
+still costs 6.5 days; Static Defence 2 is reached in 46% of runs and 3 in 12%
+(Wood is the binding material), so most of the plan is still never built;
+Kitchen, Clinic and Dining Area still have no measurable effect.
 
 Measured with the switches above. **C1** is the Conservative bot as it is
 (mean day lost 33.2, median 33). **C3** is the same bot with three bot fixes

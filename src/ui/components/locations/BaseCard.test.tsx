@@ -190,22 +190,22 @@ describe('BaseCard', () => {
     expect(within(card).getByTestId('storage')).toHaveTextContent('20/1200 kg');
   });
 
-  it('shows parked vehicles against parking spaces, more with a Parking Area', () => {
+  it('shows parked vehicles against parking spaces, more with a Storage Area', () => {
     const { game } = setup();
     const state = {
       ...game,
       baseInventory: addItem(game.baseInventory, 'familySedan', 1),
       base: {
         ...game.base,
-        facilities: [...game.base.facilities, 'parkingArea' as const],
-        levels: { ...game.base.levels, parkingArea: 2 },
+        facilities: [...game.base.facilities, 'logistics' as const],
+        levels: { ...game.base.levels, logistics: 2 },
       },
     };
     const card = show(state);
     expect(within(card).getByTestId('parking')).toHaveTextContent(
       `${vehiclesAtBase(state)}/${parkingCapacity(state)}`,
     );
-    expect(parkingCapacity(state)).toBe(9);
+    expect(parkingCapacity(state)).toBe(7);
   });
 
   it('shows survivor slots, total fortification and the stored item count', () => {

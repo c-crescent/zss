@@ -31,4 +31,13 @@ describe('workshop content', () => {
       expect(s.turns).toBeGreaterThan(0);
     }
   });
+
+  it('only ever takes Machine and Electronic Parts, so it never competes with building and repairs', () => {
+    const recipes = [...tiers, ...Object.values(WORKSHOP_RULES.supplies)];
+    for (const { cost } of recipes) {
+      expect(Object.keys(cost).every((m) => m === 'machineParts' || m === 'electronicParts')).toBe(
+        true,
+      );
+    }
+  });
 });

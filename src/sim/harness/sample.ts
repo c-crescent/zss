@@ -5,6 +5,9 @@
  * Used by `npm run save-sample`; the save tests check every committed sample
  * with `missingSampleFeatures`.
  */
+import { FACILITY_IDS } from '@/content';
+import { canBuild, startBuilding } from '../base';
+import { addItem } from '../humans';
 import { DAYS_PER_WEEK, TURNS_PER_DAY } from '../time';
 import type { GameState } from '../state';
 import { balancedBot } from './balanced';
@@ -26,6 +29,21 @@ export function missingSampleFeatures(game: GameState): string[] {
     .map(([name]) => name);
 }
 
+/**
+ * The game with a build under way. The bots build little and wait for
+ * materials, so a build in progress is rare; when none is, a player's own
+ * action starts one with materials added to storage.
+ */
+function withConstruction(game: GameState): GameState | null {
+  if (game.base.construction.length > 0) return game;
+  let stocked = game;
+  for (const m of ['wood', 'components', 'machineParts', 'electronicParts'] as const) {
+    stocked = { ...stocked, baseInventory: addItem(stocked.baseInventory, m, 40) };
+  }
+  const id = FACILITY_IDS.find((f) => canBuild(stocked, f) === null);
+  return id ? startBuilding(stocked, id) : null;
+}
+
 /** Searched from the start of week 2 (the first week is too quiet) to the end of this day. */
 const FIRST_TURN = DAYS_PER_WEEK * TURNS_PER_DAY;
 const LAST_TURN = 30 * TURNS_PER_DAY;
@@ -37,7 +55,13 @@ const LAST_TURN = 30 * TURNS_PER_DAY;
 export function findSampleGame(maxSeeds = 500): GameState {
   for (let i = 0; i < maxSeeds; i++) {
     for (const game of playTurns(`SAMPLE-${i}`, balancedBot, { maxTurns: LAST_TURN })) {
-      if (game.turnsElapsed >= FIRST_TURN && missingSampleFeatures(game).length === 0) return game;
+      if (game.turnsElapsed < FIRST_TURN) continue;
+      const missing = missingSampleFeatures(game);
+      if (missing.length === 0) return game;
+      if (missing.length === 1 && missing[0] === 'construction') {
+        const built = withConstruction(game);
+        if (built) return built;
+      }
     }
   }
   throw new Error(`No sample game found in ${maxSeeds} seeds; loosen SAMPLE_FEATURES.`);

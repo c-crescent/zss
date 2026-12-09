@@ -114,7 +114,7 @@ export function BaseCard() {
                 </dd>
               </div>
             </Tip>
-            <Tip content="Vehicles at the base (stored or carried by survivors here) / parking spaces. A Parking Area adds more.">
+            <Tip content="Vehicles at the base (stored or carried by survivors here) / parking spaces. A Storage Area adds more.">
               <div tabIndex={0} className="flex cursor-help gap-1">
                 <dt className="text-muted">Parking</dt>
                 <dd className="tabular-nums" data-testid="parking">

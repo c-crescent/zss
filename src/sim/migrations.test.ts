@@ -103,6 +103,53 @@ describe('format steps', () => {
     expect(step.migrate({ seed: 'S' })).toEqual({ seed: 'S', upgradedFrom: null });
     expect(step.migrate({ upgradedFrom: 89 })).toEqual({ upgradedFrom: 89 });
   });
+
+  it('94: a built Parking Area becomes Storage Area levels', () => {
+    const step = MIGRATIONS[94];
+    if (step?.kind !== 'format') throw new Error('step 94 should change the format');
+    const state = (facilities: string[], levels: object) => ({
+      baseInventory: [],
+      base: { facilities, levels, builtAtTurn: { parkingArea: 7 }, construction: [] },
+    });
+    // No Storage Area yet: it is built at the Parking Area's level, on its turn.
+    expect(step.migrate(state(['well', 'parkingArea'], { parkingArea: 2 }))).toEqual({
+      baseInventory: [],
+      base: {
+        facilities: ['well', 'logistics'],
+        levels: { logistics: 2 },
+        builtAtTurn: { logistics: 7 },
+        construction: [],
+      },
+    });
+    // A Storage Area already there keeps the higher level.
+    const both = step.migrate(
+      state(['logistics', 'parkingArea'], { logistics: 4, parkingArea: 2 }),
+    ) as { base: { facilities: string[]; levels: object } };
+    expect(both.base.facilities).toEqual(['logistics']);
+    expect(both.base.levels).toEqual({ logistics: 4 });
+  });
+
+  it('94: a Parking Area under construction is dropped and its materials returned', () => {
+    const step = MIGRATIONS[94];
+    if (step?.kind !== 'format') throw new Error('step 94 should change the format');
+    const migrated = step.migrate({
+      baseInventory: [{ item: 'wood', quantity: 3 }],
+      base: {
+        facilities: [],
+        levels: {},
+        builtAtTurn: {},
+        construction: [
+          { facility: 'parkingArea', toLevel: 1, spent: { wood: 8, components: 5 } },
+          { facility: 'well', toLevel: 1, spent: {} },
+        ],
+      },
+    }) as { baseInventory: unknown[]; base: { construction: { facility: string }[] } };
+    expect(migrated.base.construction.map((c) => c.facility)).toEqual(['well']);
+    expect(migrated.baseInventory).toEqual([
+      { item: 'wood', quantity: 11 },
+      { item: 'components', quantity: 5 },
+    ]);
+  });
 });
 
 describe('migration helpers', () => {

@@ -264,9 +264,9 @@ describe('starting packages', () => {
     expect(of('weapon')).toHaveLength(2);
   });
 
-  it('warehouse: Storage Area, Parking Area and 40 extra materials', () => {
+  it('warehouse: Storage Area and 40 extra materials', () => {
     const { items, facilities } = rollStartingPackage('WARE', 'warehouse');
-    expect(facilities).toEqual(['logistics', 'parkingArea']);
+    expect(facilities).toEqual(['logistics']);
     const total = CONSTRUCTION_MATERIALS.reduce((n, m) => n + countItem(items, m), 0);
     expect(total).toBe(40);
   });

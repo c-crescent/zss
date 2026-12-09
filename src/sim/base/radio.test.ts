@@ -49,7 +49,7 @@ function hitTurn(seed: string, from = 0): number {
 describe('radio tower', () => {
   it('is Watchtower level 2, needs a Generator to upgrade, and only works with power', () => {
     expect(FACILITIES.watchtower.maxLevel).toBe(2);
-    expect(RULES).toEqual({ radioLevel: 2, recruitChance: 0.05, relationshipBonus: 5 });
+    expect(RULES).toEqual({ radioLevel: 2, recruitChance: 0.03, relationshipBonus: 5 });
     const noGenerator = {
       ...tower(1),
       base: { ...tower(1).base, facilities: ['watchtower' as const] },

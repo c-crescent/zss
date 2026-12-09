@@ -247,10 +247,10 @@ describe('ConstructionItem', () => {
         construction: [repair],
       },
     });
-    show(damaged(addItem(addItem(addItem([], 'wood', 9), 'components', 9), 'machineParts', 9)));
+    show(damaged(addItem([], 'wood', 9)));
     const row = screen.getByRole('listitem', { name: 'Repairing Static Defence' });
     expect(within(row).getByTestId('time-left')).toHaveTextContent(
-      'Waiting: needs 1 Electronic Parts more at the base.',
+      'Waiting: needs 1 Components more at the base.',
     );
   });
 

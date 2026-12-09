@@ -13,7 +13,7 @@ changes.
   **Fortification** (`src/sim/base/fortify.ts`): the base defends with
   `totalFortification()` = its Static Defence (`base.staticDefence`) + the
   fight score of everyone at the base; nothing else adds to it (there is no
-  Fortify job any more). 14 facilities (`src/content/base/facilities.ts`),
+  Fortify job any more). 13 facilities (`src/content/base/facilities.ts`),
   each buildable once (a facility with `disabled: true` in `FacilityDef`
   would be listed but refused by `canBuild`; none is now), into 10 facility slots (in-progress builds count). Some need another
   facility built first (`FACILITY_BUILD_NEEDS`: the Workshop needs a
@@ -31,7 +31,7 @@ changes.
   (`canAssign` refuses). `cancelConstruction()` (instant; the UI asks first)
   returns everything in `spent` to the base inventory.
 - **Facility levels and upgrades** (the Clinic, the Kitchen,
-  the Sleeping Area, the Training Area, the Watchtower, the Well, the Latrine & Showers, the Workshop, the Dining Area and the Generator have `maxLevel` 2, the Parking Area and the Garden 3, the Storage Area 5, the Static Defence 10;
+  the Sleeping Area, the Training Area, the Watchtower, the Well, the Latrine & Showers, the Workshop, the Dining Area and the Generator have `maxLevel` 2, the Garden 3, the Storage Area 5, the Static Defence 10;
   every facility has an upgrade). Some upgrades need another facility built first
   (`FACILITY_UPGRADE_NEEDS`: the Kitchen, the Watchtower, the Workshop and the Latrine & Showers need a
   Generator; `canUpgrade` refuses "Upgrading the Kitchen needs a Generator
@@ -86,16 +86,19 @@ changes.
   construction; each turn the `repairStaticDefence` phase (right after
   `advanceConstruction`) restores `repairablePoints()` = up to 100
   (`repairPerTurn`), what's missing, and what the materials allow, using
-  1 Components, Machine Parts and Electronic Parts per 10 points and a
-  quarter less Wood (`repairMaterialFactor` 0.75: 7.5 per 100 points),
-  each rounded up, so a full turn of 100 takes 8 Wood and 10 of the rest
-  (`repairCost`; `repairablePoints` goes as far as the scarcest material
-  pays for; the Repair tooltip lists a full turn's cost; base storage first, then survivors at the
-  base). With no materials it waits, whoever builds it: `repairStalledBy()`
-  names what's missing, and the repair job reads "Waiting: needs … more at
-  the base" (the base card: "waiting for materials") instead of a time
-  left. A survivor who leaves carrying the last of a material stalls it
-  until they're back. Back at full it ends (logged).
+  only Wood and Components (`repairMaterials`, 0.25 each: 1 per 40
+  points), each rounded up, so a full turn of 100 takes 3 Wood and 3
+  Components, and never Machine or Electronic Parts (`repairCost`;
+  `repairablePoints` goes as far as the scarcest material pays for; the
+  Repair tooltip lists a full turn's cost; base storage first, then survivors
+  at the base). With no materials left the repair **ends** at the next
+  turn (logged, warn: "… stopped repairing the Static Defence: out of
+  materials") instead of sitting in the queue: before this, a stalled
+  repair held the build queue about half the time in the balance runs.
+  While it's short, `repairStalledBy()` names what's missing and the repair job reads "Waiting:
+  needs … more at the base" (the base card: "waiting for materials")
+  instead of a time left. A survivor who leaves carrying the last of a
+  material stalls it until they're back. Back at full it ends (logged).
   Cancelling keeps what was repaired; materials used are gone. In the
   base panel the facility shows "Lv n/10 · points/max" and, while
   damaged, a **Repair** button instead of Upgrade; the repair job shows as
@@ -127,8 +130,8 @@ changes.
   a turn that starts powered counts): each turn it works, with nobody
   already waiting, room at the base, and no horde attack or raid hitting
   the base that turn (`attackAt`, `events/schedule.ts`; then no roll is
-  made at all), the `radio/turn<n>` stream rolls a 5% chance
-  (`recruitChance`); on a hit the same stream generates a friendly survivor
+  made at all), the `radio/turn<n>` stream rolls a 3% chance
+  (`recruitChance`: about one recruit every 8 days); on a hit the same stream generates a friendly survivor
   (`generateHuman`, id `radio-<turn>`, food dated that turn) who waits at
   the base in `GameState.radioRecruit` (logged). They wait until answered:
   `acceptRadioRecruit` (instant; `canAcceptRadioRecruit` needs room at the
@@ -139,9 +142,10 @@ changes.
   Both are logged. The offer shows on the Base card and in the base panel
   (`RadioRecruitOffer`: who, Welcome / Turn away).
 - **Parking** (`src/sim/base/parking.ts`): the base has room for
-  `parkingCapacity()` = `BASE_RULES.startingParkingSpaces` (3) + 3
-  (`FACILITY_EFFECTS.parkingArea.spacesPerLevel`) per **Parking Area** level
-  (max 3: 6, 9, 12). Parked = `vehiclesAtBase()`: vehicles in base storage
+  `parkingCapacity()` = `BASE_RULES.startingParkingSpaces` (3) + 2
+  (`FACILITY_EFFECTS.logistics.parkingSpacesPerLevel`) per **Storage Area** level
+  (max 5: 5, 7, 9, 11, 13; there is no separate Parking Area since
+  `SAVE_VERSION` 95, when old saves' Parking Area levels became Storage Area levels). Parked = `vehiclesAtBase()`: vehicles in base storage
   plus those carried by survivors at the base (broken ones too). Shown as
   "Parking n/max" on the Base card and in the base panel's subtitle.
   With no room: `canTrade` refuses a caravan trade that would leave more
@@ -162,7 +166,8 @@ changes.
 - **Storage** (`src/sim/storage.ts`): base storage holds
   `storageCapacity()` = `BASE_RULES.storageCapacityKg` (1000 kg) + 200 kg
   (`FACILITY_EFFECTS.logistics.storageKgPerLevel`) per **Storage Area**
-  level (facility id `logistics`, max level 5: up to 2000 kg). Stored =
+  level (facility id `logistics`, max level 5: up to 2000 kg; each level also
+  adds parking spaces, see Parking). Stored =
   `storedWeight()`: weight × quantity of everything in `baseInventory`
   except vehicles (they need parking instead). Shown as "Storage n/max kg"
   on the Base card and in the base panel's subtitle. Refused with "Base
@@ -202,8 +207,8 @@ changes.
   weapons, 2 each of Ammo, Projectiles and Whetstones. Green Thumb: a level 2
   Garden built, 3 different vegetables. Salt of the Earth: a level 2 Well
   built, 25 Water Bottles, 10 more materials. Lab Site: Generator and Clinic
-  built, 10 Gas Cans, 6 medicines, 2 weapons. Warehouse: Storage Area and
-  Parking Area level 1, 40 more materials. A package's `facilityLevels` sets a level above 1
+  built, 10 Gas Cans, 6 medicines, 2 weapons. Warehouse: Storage Area
+  (with 2 parking spaces), 40 more materials. A package's `facilityLevels` sets a level above 1
   (`StartingPackage.levels`: Garden and Well start at 2). All package names
   are Title Case. The packages are balanced against Helping Hand, not by what
   they cost: see "Starting packages" in [balance.md](balance.md).
@@ -252,13 +257,15 @@ crafter, level)`, `workshopLevel(state)`, `FACILITY_EFFECTS.workshop`; recipes i
   `base.crafting = { crafterId, item, workDone, spent }`. **Weapons:** every
   weapon can be crafted, at its tier's cost (`tier` on the weapon, see
   Weapon tiers in [items.md](items.md); `WORKSHOP_RULES.weaponTiers`):
-  Tier 1 2 Wood, 1 Components, 1 turn; Tier 2 3 Wood, 3 Components,
-  1 Machine Parts, 2 turns; Tier 3 4 Wood, 4 Components, 2 Machine Parts,
-  1 Electronic Parts, 3 turns; Tier 4 4 Wood, 6 Components, 4 Machine
-  Parts, 2 Electronic Parts, 4 turns. **Supplies**, 1 turn each:
-  Whetstone cheap (1 Wood, 1 Components, makes 4), Projectiles medium (2 Wood,
-  2 Components, makes 4), Ammo expensive (2 Components, 2 Machine Parts, 1
-  Electronic Parts, makes 6). `startCrafting` (instant; `canStartCrafting` needs the Workshop, no
+  Tier 1 1 Machine Parts, 1 turn; Tier 2 2 Machine Parts, 1 Electronic
+  Parts, 2 turns; Tier 3 3 Machine Parts, 2 Electronic Parts, 3 turns; Tier 4
+  4 Machine Parts, 3 Electronic Parts, 4 turns. **Supplies**, 1 turn each:
+  Whetstone cheap (1 Machine Parts, makes 4), Projectiles medium (2 Machine
+  Parts, makes 4), Ammo expensive (2 Machine Parts, 1 Electronic Parts, makes
+  6). Crafting uses **only Machine and Electronic Parts** (since `SAVE_VERSION` 95):
+  the Wood and Components that building and repairing need are never spent on
+  it (the audit in [balance.md](balance.md) found crafting cost the base its
+  defence). `startCrafting` (instant; `canStartCrafting` needs the Workshop, no
   job already, a crafter at the base who isn't building, cooking or training,
   and the materials) uses the materials like a build (base first, then
   survivors at the base) and records them in `spent`; `cancelCrafting`

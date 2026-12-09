@@ -10,6 +10,15 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 (What's new), so keep to headings, short paragraphs and "- " lists.
 -->
 
+## Unreleased
+
+### Changed
+
+- Repairing the Static Defence is much cheaper and uses only Wood and Components: 100 points cost 3 of each, and no Machine or Electronic Parts. A repair that runs out of materials now stops by itself, with a message, instead of staying in the build queue and holding up other projects.
+- Crafting at the Workshop now uses only Machine and Electronic Parts, so it no longer takes the Wood and Components that building and repairs need. Weapons and supplies cost fewer parts than before.
+- The Parking Area is gone: the Storage Area now also gives room for 2 more vehicles with each level. Existing runs keep what they had: a built Parking Area becomes Storage Area levels, and one still being built is cancelled with its materials returned. The Warehouse Package starts with a Storage Area only.
+- The radio tower brings a survivor on 3 turns in 100 instead of 5.
+
 ## 0.8.0-beta - 2026-12-09
 
 ### Saves

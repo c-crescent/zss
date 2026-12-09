@@ -28,8 +28,8 @@ const withLevel = (g: GameState, level: number): GameState => ({
   ...g,
   base: {
     ...g.base,
-    facilities: level > 0 ? [...g.base.facilities, 'parkingArea'] : g.base.facilities,
-    levels: { ...g.base.levels, ...(level > 0 ? { parkingArea: level } : {}) },
+    facilities: level > 0 ? [...g.base.facilities, 'logistics'] : g.base.facilities,
+    levels: { ...g.base.levels, ...(level > 0 ? { logistics: level } : {}) },
   },
 });
 const give = (g: GameState, id: string, items: InventoryStack[]): GameState => ({
@@ -40,11 +40,13 @@ const carsOf = (g: GameState, id: string) =>
   g.humans.find((h) => h.id === id)?.inventory.filter((s) => s.item === 'familySedan') ?? [];
 
 describe('parking capacity', () => {
-  it('starts at 3 and grows by 3 a Parking Area level, up to level 3', () => {
+  it('starts at 3 and grows by 2 a Storage Area level, up to level 5', () => {
     expect(BASE_RULES.startingParkingSpaces).toBe(3);
-    expect(FACILITY_EFFECTS.parkingArea.spacesPerLevel).toBe(3);
+    expect(FACILITY_EFFECTS.logistics.parkingSpacesPerLevel).toBe(2);
     expect(parkingCapacity(lot())).toBe(3);
-    expect([1, 2, 3].map((l) => parkingCapacity(withLevel(lot(), l)))).toEqual([6, 9, 12]);
+    expect([1, 2, 3, 4, 5].map((l) => parkingCapacity(withLevel(lot(), l)))).toEqual([
+      5, 7, 9, 11, 13,
+    ]);
   });
 });
 

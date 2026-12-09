@@ -26,29 +26,31 @@ import {
  * loss stays until it's repaired. Repairing stands in for upgrading while
  * it's damaged: a construction marked `repair`, which needs one builder at
  * the base like any other. Each turn the builder restores up to
- * `repairPerTurn` points, using 1 of each construction material per
- * `repairPointsPerMaterial` points, times its `repairMaterialFactor` (Wood
- * less), rounded up, as far as the materials
- * at the base go. It ends once it's back to full.
+ * `repairPerTurn` points, using only the common materials in
+ * `repairMaterials` (1 per `repairPointsPerMaterial` points, times its share,
+ * rounded up), as far as the materials at the base go. It ends once it's
+ * back to full, or when there is nothing to spend (so it never sits in the
+ * queue doing nothing).
  */
 
 const RULES = FACILITY_EFFECTS.staticDefence;
 
-/** A material's share of the repair cost: 1, or less where repairMaterialFactor says so. */
-const factorOf = (m: ConstructionMaterial): number =>
-  (RULES.repairMaterialFactor as Partial<Record<ConstructionMaterial, number>>)[m] ?? 1;
+/** The materials a repair uses, each with its share of the cost (see FACILITY_EFFECTS.staticDefence). */
+const REPAIR_SHARES = Object.entries(RULES.repairMaterials) as [ConstructionMaterial, number][];
 
 /**
- * Materials to restore `points`: of each construction material, 1 per
- * RULES.repairPointsPerMaterial times its factor (Wood 0.75), rounded up.
+ * Materials to restore `points`: of each material in RULES.repairMaterials,
+ * 1 per RULES.repairPointsPerMaterial times its share, rounded up. The others are 0.
  */
 export function repairCost(points: number): Record<ConstructionMaterial, number> {
-  return Object.fromEntries(
-    CONSTRUCTION_MATERIALS.map((m) => [
-      m,
-      Math.ceil((points * factorOf(m)) / RULES.repairPointsPerMaterial),
-    ]),
-  ) as Record<ConstructionMaterial, number>;
+  const cost = Object.fromEntries(CONSTRUCTION_MATERIALS.map((m) => [m, 0])) as Record<
+    ConstructionMaterial,
+    number
+  >;
+  for (const [m, share] of REPAIR_SHARES) {
+    cost[m] = Math.ceil((points * share) / RULES.repairPointsPerMaterial);
+  }
+  return cost;
 }
 
 /** Points a turn of repair can restore now: up to RULES.repairPerTurn, what's missing, and what the materials allow. */
@@ -57,8 +59,8 @@ export function repairablePoints(state: GameState): number {
   const have = materialsAtBase(state);
   // The most points each material pays for: repairCost(points)[m] <= have[m].
   const affordable = Math.min(
-    ...CONSTRUCTION_MATERIALS.map((m) =>
-      Math.floor((have[m] * RULES.repairPointsPerMaterial) / factorOf(m)),
+    ...REPAIR_SHARES.map(([m, share]) =>
+      Math.floor((have[m] * RULES.repairPointsPerMaterial) / share),
     ),
   );
   return Math.min(RULES.repairPerTurn, missing, affordable);
@@ -116,6 +118,15 @@ export function repairStaticDefence(draft: GameState): void {
   if (points > 0) {
     spendMaterials(draft, repairCost(points));
     draft.base.staticDefence += points;
+  } else if (draft.base.staticDefence < staticDefenceMax(draft)) {
+    // Nothing to spend: end the repair rather than leave it holding up the queue and its builder.
+    draft.base.construction = draft.base.construction.filter((c) => c !== repair);
+    addLog(draft, {
+      turn: draft.turnsElapsed,
+      tone: 'warn',
+      message: `${builder.info.firstName} stopped repairing the ${FACILITIES.staticDefence.name}: out of materials.`,
+    });
+    return;
   }
   if (draft.base.staticDefence >= staticDefenceMax(draft)) {
     draft.base.construction = draft.base.construction.filter((c) => c !== repair);

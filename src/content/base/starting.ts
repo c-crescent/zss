@@ -129,8 +129,8 @@ export const STARTING_PACKAGES = {
   },
   warehouse: {
     name: 'Warehouse Package',
-    description: 'A finished Storage Area and Parking Area, and 40 extra construction materials.',
-    facilities: ['logistics', 'parkingArea'],
+    description: 'A finished Storage Area (with parking) and 40 extra construction materials.',
+    facilities: ['logistics'],
     materials: 40,
   },
 } as const satisfies Record<string, StartingPackageDef>;

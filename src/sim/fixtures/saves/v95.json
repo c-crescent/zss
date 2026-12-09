@@ -1,0 +1,1539 @@
+{
+ "version": 95,
+ "state": {
+  "seed": "SAMPLE-5",
+  "rng": 3394322291,
+  "turnsElapsed": 42,
+  "humans": [
+   {
+    "id": "h1",
+    "info": {
+     "firstName": "Val",
+     "lastName": "Stuart",
+     "age": 36,
+     "gender": "female",
+     "occupation": "constructionWorker",
+     "relationships": {
+      "h2": 33,
+      "h3": 0
+     }
+    },
+    "traits": [
+     "fastHealer",
+     "packRat"
+    ],
+    "attributes": {
+     "strength": 12,
+     "speed": 3,
+     "intelligence": 12,
+     "perception": 8,
+     "mental": 16,
+     "luck": 13
+    },
+    "stats": {
+     "health": 70,
+     "level": 2,
+     "experience": 55,
+     "skillPoints": 0,
+     "stamina": 67,
+     "hunger": 64,
+     "thirst": 58,
+     "stress": 1,
+     "trauma": 0
+    },
+    "trainedSkills": {
+     "unarmed": 5,
+     "meleeWeapons": 0,
+     "endurance": 10,
+     "reflexes": 0,
+     "awareness": 10,
+     "athletics": 0,
+     "cooking": 0,
+     "engineering": 0,
+     "medicine": 0,
+     "rangedWeapons": 20,
+     "stealth": 0,
+     "firearms": 15,
+     "charm": 0,
+     "barter": 0,
+     "intimidate": 15
+    },
+    "colourTag": null,
+    "thumbnail": null,
+    "joinedAtTurn": 0,
+    "inventory": [
+     {
+      "item": "sawedOffShotgun",
+      "quantity": 1,
+      "durability": 30
+     },
+     {
+      "item": "compoundBow",
+      "quantity": 1,
+      "durability": 70
+     },
+     {
+      "item": "hagglingHandbook",
+      "quantity": 1
+     },
+     {
+      "item": "whetstone",
+      "quantity": 1
+     },
+     {
+      "item": "gasCan",
+      "quantity": 2
+     },
+     {
+      "item": "stalkingGuide",
+      "quantity": 1
+     },
+     {
+      "item": "etiquetteGuide",
+      "quantity": 1
+     },
+     {
+      "item": "submachineGun",
+      "quantity": 1,
+      "durability": 70
+     },
+     {
+      "item": "pistol",
+      "quantity": 1,
+      "durability": 80,
+      "equipped": true
+     },
+     {
+      "item": "gunOwnersManual",
+      "quantity": 1
+     },
+     {
+      "item": "waterBottle",
+      "quantity": 3
+     },
+     {
+      "item": "beefJerky",
+      "quantity": 1,
+      "expiresAtTurn": 672
+     },
+     {
+      "item": "painkillers",
+      "quantity": 1
+     }
+    ],
+    "infection": null
+   },
+   {
+    "id": "h2",
+    "info": {
+     "firstName": "Rose",
+     "lastName": "Lane",
+     "age": 30,
+     "gender": "nonbinary",
+     "occupation": "farmer",
+     "relationships": {
+      "h1": 6,
+      "h3": 24
+     }
+    },
+    "traits": [
+     "fastHealer",
+     "adrenalineJunkie"
+    ],
+    "attributes": {
+     "strength": 10,
+     "speed": 15,
+     "intelligence": 13,
+     "perception": 10,
+     "mental": 5,
+     "luck": 7
+    },
+    "stats": {
+     "health": 35,
+     "level": 2,
+     "experience": 0,
+     "skillPoints": 0,
+     "stamina": 70,
+     "hunger": 55,
+     "thirst": 69,
+     "stress": 0,
+     "trauma": 0
+    },
+    "trainedSkills": {
+     "unarmed": 15,
+     "meleeWeapons": 0,
+     "endurance": 10,
+     "reflexes": 0,
+     "awareness": 5,
+     "athletics": 15,
+     "cooking": 0,
+     "engineering": 5,
+     "medicine": 10,
+     "rangedWeapons": 15,
+     "stealth": 0,
+     "firearms": 0,
+     "charm": 0,
+     "barter": 0,
+     "intimidate": 0
+    },
+    "colourTag": null,
+    "thumbnail": null,
+    "joinedAtTurn": 0,
+    "inventory": [
+     {
+      "item": "throwingAxes",
+      "quantity": 1,
+      "durability": 0
+     }
+    ],
+    "infection": null
+   },
+   {
+    "id": "h3",
+    "info": {
+     "firstName": "Kai",
+     "lastName": "Baraka",
+     "age": 44,
+     "gender": "female",
+     "occupation": "soldier",
+     "relationships": {
+      "h1": 6,
+      "h2": 45
+     }
+    },
+    "traits": [
+     "bookworm",
+     "restless"
+    ],
+    "attributes": {
+     "strength": 10,
+     "speed": 16,
+     "intelligence": 7,
+     "perception": 13,
+     "mental": 9,
+     "luck": 6
+    },
+    "stats": {
+     "health": 65,
+     "level": 1,
+     "experience": 84,
+     "skillPoints": 0,
+     "stamina": 41,
+     "hunger": 54,
+     "thirst": 62,
+     "stress": 0,
+     "trauma": 0
+    },
+    "trainedSkills": {
+     "unarmed": 5,
+     "meleeWeapons": 5,
+     "endurance": 10,
+     "reflexes": 0,
+     "awareness": 0,
+     "athletics": 0,
+     "cooking": 0,
+     "engineering": 0,
+     "medicine": 0,
+     "rangedWeapons": 15,
+     "stealth": 0,
+     "firearms": 0,
+     "charm": 0,
+     "barter": 15,
+     "intimidate": 10
+    },
+    "colourTag": null,
+    "thumbnail": null,
+    "joinedAtTurn": 0,
+    "inventory": [
+     {
+      "item": "blowgun",
+      "quantity": 1,
+      "durability": 25
+     },
+     {
+      "item": "whetstone",
+      "quantity": 3
+     },
+     {
+      "item": "ammo",
+      "quantity": 1
+     },
+     {
+      "item": "gasCan",
+      "quantity": 1
+     },
+     {
+      "item": "hagglingHandbook",
+      "quantity": 1
+     },
+     {
+      "item": "reactionDrillCards",
+      "quantity": 1
+     },
+     {
+      "item": "slingshot",
+      "quantity": 1,
+      "durability": 40
+     },
+     {
+      "item": "doubleBarrelShotgun",
+      "quantity": 1,
+      "durability": 50,
+      "equipped": true
+     },
+     {
+      "item": "crowbar",
+      "quantity": 1,
+      "durability": 100
+     },
+     {
+      "item": "cannedSoup",
+      "quantity": 1,
+      "expiresAtTurn": 1344
+     },
+     {
+      "item": "painkillers",
+      "quantity": 1
+     }
+    ],
+    "infection": {
+     "bittenAtTurn": 29,
+     "incubation": 19,
+     "site": "arm",
+     "cutAttempted": false,
+     "cleanAttempted": false,
+     "suppressedFor": 0,
+     "suppressedTotal": 0
+    }
+   }
+  ],
+  "base": {
+   "name": "Base",
+   "survivorSlots": 10,
+   "staticDefence": 100,
+   "facilities": [
+    "well",
+    "staticDefence"
+   ],
+   "builtAtTurn": {
+    "well": 2,
+    "staticDefence": 25
+   },
+   "levels": {
+    "well": 1,
+    "staticDefence": 1
+   },
+   "construction": [
+    {
+     "facility": "clinic",
+     "toLevel": 1,
+     "builderId": null,
+     "workDone": 0,
+     "spent": {
+      "wood": 8,
+      "components": 6,
+      "electronicParts": 4
+     }
+    }
+   ],
+   "cooking": null,
+   "crafting": null,
+   "traineeId": null,
+   "generator": {
+    "on": true,
+    "fuelTurns": 0
+   },
+   "showeredAtTurn": {}
+  },
+  "baseInventory": [
+   {
+    "item": "throwingAxes",
+    "quantity": 1,
+    "durability": 40
+   },
+   {
+    "item": "revolver",
+    "quantity": 1,
+    "durability": 55
+   },
+   {
+    "item": "screwdriver",
+    "quantity": 1,
+    "durability": 25
+   },
+   {
+    "item": "painkillers",
+    "quantity": 4
+   },
+   {
+    "item": "wood",
+    "quantity": 39
+   },
+   {
+    "item": "components",
+    "quantity": 43
+   },
+   {
+    "item": "machineParts",
+    "quantity": 52
+   },
+   {
+    "item": "electronicParts",
+    "quantity": 51
+   },
+   {
+    "item": "whetstone",
+    "quantity": 2
+   },
+   {
+    "item": "projectiles",
+    "quantity": 2
+   },
+   {
+    "item": "ammo",
+    "quantity": 2
+   },
+   {
+    "item": "firstAidManual",
+    "quantity": 1
+   },
+   {
+    "item": "fieldGuide",
+    "quantity": 1
+   },
+   {
+    "item": "stalkingGuide",
+    "quantity": 1
+   },
+   {
+    "item": "leverActionRifle",
+    "quantity": 1,
+    "durability": 75
+   },
+   {
+    "item": "crossbow",
+    "quantity": 1,
+    "durability": 65
+   },
+   {
+    "item": "pumpShotgun",
+    "quantity": 1,
+    "durability": 70
+   },
+   {
+    "item": "shovel",
+    "quantity": 1,
+    "durability": 90
+   },
+   {
+    "item": "policeBaton",
+    "quantity": 1,
+    "durability": 70
+   },
+   {
+    "item": "nailGun",
+    "quantity": 1,
+    "durability": 50
+   },
+   {
+    "item": "splint",
+    "quantity": 4
+   },
+   {
+    "item": "plasters",
+    "quantity": 4
+   },
+   {
+    "item": "antiseptic",
+    "quantity": 2
+   },
+   {
+    "item": "firstAidKit",
+    "quantity": 3
+   },
+   {
+    "item": "sutureKit",
+    "quantity": 1
+   },
+   {
+    "item": "morphine",
+    "quantity": 2
+   },
+   {
+    "item": "antibiotics",
+    "quantity": 1
+   },
+   {
+    "item": "waterBottle",
+    "quantity": 14
+   },
+   {
+    "item": "bandages",
+    "quantity": 3
+   },
+   {
+    "item": "surgicalKit",
+    "quantity": 2
+   },
+   {
+    "item": "cheese",
+    "quantity": 1,
+    "expiresAtTurn": 56
+   },
+   {
+    "item": "crackers",
+    "quantity": 1,
+    "expiresAtTurn": 448
+   },
+   {
+    "item": "trailMix",
+    "quantity": 1,
+    "expiresAtTurn": 448
+   },
+   {
+    "item": "cannedPeaches",
+    "quantity": 2,
+    "expiresAtTurn": 1344
+   },
+   {
+    "item": "cannedHam",
+    "quantity": 1,
+    "expiresAtTurn": 1344
+   },
+   {
+    "item": "instantNoodles",
+    "quantity": 2,
+    "expiresAtTurn": 1344
+   }
+  ],
+  "locations": [
+   {
+    "id": "w2-31",
+    "name": "San Miguel Supermarket",
+    "type": "supermarket",
+    "week": 2,
+    "touchedAtTurn": 33,
+    "distance": 3,
+    "scouted": false,
+    "hidden": {
+     "zombies": "none",
+     "items": [
+      {
+       "item": "firstAidKit",
+       "quantity": 2
+      },
+      {
+       "item": "morphine",
+       "quantity": 1
+      },
+      {
+       "item": "wood",
+       "quantity": 1
+      },
+      {
+       "item": "waterJug",
+       "quantity": 1,
+       "expiresAtTurn": 257
+      },
+      {
+       "item": "fruitJuice",
+       "quantity": 1,
+       "expiresAtTurn": 145
+      },
+      {
+       "item": "beefJerky",
+       "quantity": 1,
+       "expiresAtTurn": 705
+      },
+      {
+       "item": "waterBottle",
+       "quantity": 1
+      },
+      {
+       "item": "energyBar",
+       "quantity": 1,
+       "expiresAtTurn": 481
+      },
+      {
+       "item": "peanutButter",
+       "quantity": 1,
+       "expiresAtTurn": 705
+      }
+     ],
+     "npc": null
+    }
+   },
+   {
+    "id": "w2-32",
+    "name": "Harlem Heights House",
+    "type": "house",
+    "week": 2,
+    "touchedAtTurn": 36,
+    "distance": 4,
+    "scouted": false,
+    "hidden": {
+     "zombies": "few",
+     "items": [
+      {
+       "item": "crowbar",
+       "quantity": 1,
+       "durability": 100
+      },
+      {
+       "item": "servicePistol",
+       "quantity": 1,
+       "durability": 60
+      },
+      {
+       "item": "huntingRifle",
+       "quantity": 1,
+       "durability": 75
+      }
+     ],
+     "npc": null
+    }
+   },
+   {
+    "id": "w1-24",
+    "name": "Karimabad Restaurant",
+    "type": "restaurant",
+    "week": 1,
+    "touchedAtTurn": 35,
+    "distance": 1,
+    "scouted": true,
+    "hidden": {
+     "zombies": "excessive",
+     "items": [
+      {
+       "item": "sparklingWater",
+       "quantity": 1,
+       "expiresAtTurn": 472
+      },
+      {
+       "item": "cheese",
+       "quantity": 2,
+       "expiresAtTurn": 80
+      },
+      {
+       "item": "cannedPeaches",
+       "quantity": 1,
+       "expiresAtTurn": 1368
+      },
+      {
+       "item": "crackers",
+       "quantity": 1,
+       "expiresAtTurn": 472
+      },
+      {
+       "item": "zucchini",
+       "quantity": 1,
+       "expiresAtTurn": 52
+      },
+      {
+       "item": "cannedSoup",
+       "quantity": 1,
+       "expiresAtTurn": 1368
+      },
+      {
+       "item": "icedTea",
+       "quantity": 1,
+       "expiresAtTurn": 248
+      },
+      {
+       "item": "coconutWater",
+       "quantity": 1,
+       "expiresAtTurn": 136
+      },
+      {
+       "item": "peanutButter",
+       "quantity": 1,
+       "expiresAtTurn": 696
+      },
+      {
+       "item": "carrots",
+       "quantity": 1,
+       "expiresAtTurn": 52
+      },
+      {
+       "item": "eggs",
+       "quantity": 1,
+       "expiresAtTurn": 52
+      },
+      {
+       "item": "ammo",
+       "quantity": 2
+      },
+      {
+       "item": "hagglingHandbook",
+       "quantity": 1
+      },
+      {
+       "item": "gunOwnersManual",
+       "quantity": 1
+      },
+      {
+       "item": "projectiles",
+       "quantity": 1
+      }
+     ],
+     "npc": null,
+     "traits": [
+      "plague"
+     ]
+    }
+   },
+   {
+    "id": "w1-20",
+    "name": "Tamarind Grove Hardware Store",
+    "type": "hardwareStore",
+    "week": 1,
+    "touchedAtTurn": 31,
+    "distance": 2,
+    "scouted": true,
+    "hidden": {
+     "zombies": "none",
+     "items": [
+      {
+       "item": "servicePistol",
+       "quantity": 1,
+       "durability": 60
+      },
+      {
+       "item": "flareGun",
+       "quantity": 1,
+       "durability": 20
+      },
+      {
+       "item": "revolver",
+       "quantity": 1,
+       "durability": 55
+      }
+     ],
+     "npc": null
+    }
+   },
+   {
+    "id": "w2-33",
+    "name": "Santa Lucía Garage",
+    "type": "garage",
+    "week": 2,
+    "touchedAtTurn": 36,
+    "distance": 5,
+    "scouted": false,
+    "hidden": {
+     "zombies": "overwhelming",
+     "items": [
+      {
+       "item": "engineeringTextbook",
+       "quantity": 1
+      },
+      {
+       "item": "etiquetteGuide",
+       "quantity": 1
+      },
+      {
+       "item": "projectiles",
+       "quantity": 1
+      }
+     ],
+     "npc": null,
+     "traits": [
+      "runners"
+     ]
+    }
+   },
+   {
+    "id": "w2-34",
+    "name": "Oakwood Sporting Goods Store",
+    "type": "sportingGoodsStore",
+    "week": 2,
+    "touchedAtTurn": 42,
+    "distance": 1,
+    "scouted": true,
+    "hidden": {
+     "zombies": "few",
+     "items": [
+      {
+       "item": "gasCan",
+       "quantity": 1
+      },
+      {
+       "item": "pistol",
+       "quantity": 1,
+       "durability": 80
+      },
+      {
+       "item": "sniperRifle",
+       "quantity": 1,
+       "durability": 80
+      }
+     ],
+     "npc": {
+      "human": {
+       "id": "npc-w2-34",
+       "info": {
+        "firstName": "Riley",
+        "lastName": "Lott",
+        "age": 22,
+        "gender": "male",
+        "occupation": "chef",
+        "relationships": {}
+       },
+       "traits": [
+        "fastidious",
+        "loner"
+       ],
+       "attributes": {
+        "strength": 12,
+        "speed": 6,
+        "intelligence": 11,
+        "perception": 16,
+        "mental": 8,
+        "luck": 12
+       },
+       "stats": {
+        "health": 74,
+        "level": 2,
+        "experience": 0,
+        "skillPoints": 0,
+        "stamina": 63,
+        "hunger": 76,
+        "thirst": 88,
+        "stress": 0,
+        "trauma": 0
+       },
+       "trainedSkills": {
+        "unarmed": 1,
+        "meleeWeapons": 6,
+        "endurance": 1,
+        "reflexes": 17,
+        "awareness": 1,
+        "athletics": 11,
+        "cooking": 2,
+        "engineering": 5,
+        "medicine": 0,
+        "rangedWeapons": 3,
+        "stealth": 10,
+        "firearms": 0,
+        "charm": 1,
+        "barter": 16,
+        "intimidate": 1
+       },
+       "colourTag": null,
+       "thumbnail": null,
+       "joinedAtTurn": 0,
+       "inventory": [
+        {
+         "item": "javelins",
+         "quantity": 1,
+         "durability": 35,
+         "equipped": true
+        },
+        {
+         "item": "plasters",
+         "quantity": 1
+        },
+        {
+         "item": "cannedBeans",
+         "quantity": 1,
+         "expiresAtTurn": 1380
+        }
+       ],
+       "infection": null
+      },
+      "attitude": "neutral",
+      "declined": true
+     },
+     "traits": [
+      "swarmers"
+     ]
+    }
+   },
+   {
+    "id": "w2-30",
+    "name": "Napoli Street Military Outpost",
+    "type": "militaryOutpost",
+    "week": 2,
+    "touchedAtTurn": 32,
+    "distance": 2,
+    "scouted": false,
+    "hidden": {
+     "zombies": "moderate",
+     "items": [
+      {
+       "item": "minivan",
+       "quantity": 1,
+       "durability": 150
+      },
+      {
+       "item": "fieldGuide",
+       "quantity": 1
+      },
+      {
+       "item": "stalkingGuide",
+       "quantity": 1
+      },
+      {
+       "item": "etiquetteGuide",
+       "quantity": 1
+      },
+      {
+       "item": "gunOwnersManual",
+       "quantity": 1
+      }
+     ],
+     "npc": null
+    }
+   },
+   {
+    "id": "w2-35",
+    "name": "Dublin Quay Supermarket",
+    "type": "supermarket",
+    "week": 2,
+    "touchedAtTurn": 36,
+    "distance": 1,
+    "scouted": false,
+    "hidden": {
+     "zombies": "moderate",
+     "items": [
+      {
+       "item": "cucumbers",
+       "quantity": 2,
+       "expiresAtTurn": 64
+      }
+     ],
+     "npc": null
+    }
+   },
+   {
+    "id": "w2-37",
+    "name": "Oakwood Farm",
+    "type": "farm",
+    "week": 2,
+    "touchedAtTurn": 38,
+    "distance": 1,
+    "scouted": false,
+    "hidden": {
+     "zombies": "many",
+     "items": [
+      {
+       "item": "cheese",
+       "quantity": 1,
+       "expiresAtTurn": 94
+      },
+      {
+       "item": "tomatoes",
+       "quantity": 1,
+       "expiresAtTurn": 66
+      },
+      {
+       "item": "cabbage",
+       "quantity": 1,
+       "expiresAtTurn": 66
+      },
+      {
+       "item": "cucumbers",
+       "quantity": 2,
+       "expiresAtTurn": 66
+      },
+      {
+       "item": "icedTea",
+       "quantity": 2,
+       "expiresAtTurn": 262
+      },
+      {
+       "item": "potatoes",
+       "quantity": 1,
+       "expiresAtTurn": 66
+      },
+      {
+       "item": "rainwater",
+       "quantity": 1,
+       "expiresAtTurn": 94
+      },
+      {
+       "item": "bread",
+       "quantity": 1,
+       "expiresAtTurn": 54
+      },
+      {
+       "item": "sportsDrink",
+       "quantity": 1,
+       "expiresAtTurn": 374
+      },
+      {
+       "item": "firstAidManual",
+       "quantity": 1
+      },
+      {
+       "item": "gasCan",
+       "quantity": 3
+      },
+      {
+       "item": "whetstone",
+       "quantity": 1
+      },
+      {
+       "item": "minivan",
+       "quantity": 1,
+       "durability": 150
+      }
+     ],
+     "npc": null,
+     "traits": [
+      "weatherBound"
+     ]
+    }
+   },
+   {
+    "id": "w2-36",
+    "name": "Havana Street Farm",
+    "type": "farm",
+    "week": 2,
+    "touchedAtTurn": 36,
+    "distance": 3,
+    "scouted": false,
+    "hidden": {
+     "zombies": "moderate",
+     "items": [
+      {
+       "item": "oranges",
+       "quantity": 1,
+       "expiresAtTurn": 92
+      },
+      {
+       "item": "energyBar",
+       "quantity": 2,
+       "expiresAtTurn": 484
+      },
+      {
+       "item": "cannedSoup",
+       "quantity": 1,
+       "expiresAtTurn": 1380
+      },
+      {
+       "item": "eggs",
+       "quantity": 1,
+       "expiresAtTurn": 64
+      },
+      {
+       "item": "riceBag",
+       "quantity": 1,
+       "expiresAtTurn": 2724
+      },
+      {
+       "item": "bellPeppers",
+       "quantity": 1,
+       "expiresAtTurn": 64
+      },
+      {
+       "item": "fruitJuice",
+       "quantity": 1,
+       "expiresAtTurn": 148
+      },
+      {
+       "item": "peanutButter",
+       "quantity": 2,
+       "expiresAtTurn": 708
+      },
+      {
+       "item": "zucchini",
+       "quantity": 1,
+       "expiresAtTurn": 64
+      },
+      {
+       "item": "onions",
+       "quantity": 1,
+       "expiresAtTurn": 64
+      },
+      {
+       "item": "waterBottle",
+       "quantity": 1
+      },
+      {
+       "item": "lettuce",
+       "quantity": 1,
+       "expiresAtTurn": 64
+      },
+      {
+       "item": "components",
+       "quantity": 2
+      },
+      {
+       "item": "electronicParts",
+       "quantity": 1
+      },
+      {
+       "item": "wood",
+       "quantity": 4
+      }
+     ],
+     "npc": null
+    }
+   }
+  ],
+  "locationsMade": 37,
+  "missions": [
+   {
+    "id": "m41-w2-34-visit",
+    "kind": "visit",
+    "locationId": "w2-34",
+    "humanIds": [
+     "h1",
+     "h3"
+    ],
+    "startedAtTurn": 41,
+    "outboundByVehicle": false
+   }
+  ],
+  "log": [
+   {
+    "turn": 1,
+    "tone": "warn",
+    "message": "⛈️ Storm: Thunder covers every sound, so sneaking is much easier, and a Well collects a bonus Water Bottle every turn. But the base loses power, the radio tower gets no calls, vehicles wear faster, and lightning may strike anyone away from the base."
+   },
+   {
+    "turn": 3,
+    "tone": "info",
+    "message": "The storm is over."
+   },
+   {
+    "turn": 4,
+    "tone": "danger",
+    "locationId": "w1-7",
+    "message": "Bellamy Massey wasn’t scared off at El Mirador Farm: they attack!"
+   },
+   {
+    "turn": 4,
+    "tone": "warn",
+    "locationId": "w1-7",
+    "message": "Val's Sawed-Off Shotgun broke."
+   },
+   {
+    "turn": 4,
+    "tone": "warn",
+    "locationId": "w1-7",
+    "message": "Rose's Throwing Axes broke."
+   },
+   {
+    "turn": 4,
+    "tone": "info",
+    "locationId": "w1-7",
+    "message": "Val shrugged off the attack."
+   },
+   {
+    "turn": 4,
+    "tone": "info",
+    "locationId": "w1-7",
+    "message": "Rose shrugged off the attack."
+   },
+   {
+    "turn": 4,
+    "tone": "warn",
+    "locationId": "w1-7",
+    "message": "The hostile survivor has 6 threat left (26% chance to flee)."
+   },
+   {
+    "turn": 5,
+    "tone": "warn",
+    "locationId": "w1-7",
+    "message": "Val fought bare-handed (−4 health)."
+   },
+   {
+    "turn": 5,
+    "tone": "warn",
+    "locationId": "w1-7",
+    "message": "Rose fought bare-handed (−3 health)."
+   },
+   {
+    "turn": 5,
+    "tone": "success",
+    "locationId": "w1-7",
+    "message": "The group beat Bellamy at El Mirador Farm, and they dropped everything they carried."
+   },
+   {
+    "turn": 6,
+    "tone": "info",
+    "message": "Val drank Water Bottle."
+   },
+   {
+    "turn": 6,
+    "tone": "info",
+    "message": "Rose drank Water Bottle."
+   },
+   {
+    "turn": 6,
+    "tone": "info",
+    "message": "Kai drank Jug of Rainwater."
+   },
+   {
+    "turn": 7,
+    "tone": "success",
+    "message": "Val repaired their Sawed-Off Shotgun with Ammo (+30 durability)."
+   },
+   {
+    "turn": 11,
+    "tone": "info",
+    "message": "Val drank Water Bottle."
+   },
+   {
+    "turn": 11,
+    "tone": "info",
+    "message": "Rose drank Water Bottle."
+   },
+   {
+    "turn": 11,
+    "tone": "info",
+    "message": "Kai drank Fruit Juice."
+   },
+   {
+    "turn": 11,
+    "tone": "info",
+    "message": "Kai drank Protein Shake."
+   },
+   {
+    "turn": 11,
+    "tone": "danger",
+    "locationId": "w1-9",
+    "message": "Val was heard taking the Splint. The horde is coming!"
+   },
+   {
+    "turn": 11,
+    "tone": "warn",
+    "locationId": "w1-9",
+    "message": "Val's Sawed-Off Shotgun broke. They switched to their Compound Bow."
+   },
+   {
+    "turn": 11,
+    "tone": "warn",
+    "locationId": "w1-9",
+    "message": "Rose fought bare-handed (−20 health)."
+   },
+   {
+    "turn": 11,
+    "tone": "info",
+    "locationId": "w1-9",
+    "message": "Val shrugged off the attack."
+   },
+   {
+    "turn": 11,
+    "tone": "info",
+    "locationId": "w1-9",
+    "message": "Rose shrugged off the attack."
+   },
+   {
+    "turn": 11,
+    "tone": "warn",
+    "locationId": "w1-9",
+    "message": "The horde has 34 threat left (36% chance to flee)."
+   },
+   {
+    "turn": 12,
+    "tone": "warn",
+    "locationId": "w1-9",
+    "message": "Rose fought bare-handed (−12 health)."
+   },
+   {
+    "turn": 12,
+    "tone": "success",
+    "locationId": "w1-9",
+    "message": "The group fought off the horde at Mumbai Market Hospital!"
+   },
+   {
+    "turn": 14,
+    "tone": "success",
+    "message": "Val repaired their Sawed-Off Shotgun with Ammo (+30 durability)."
+   },
+   {
+    "turn": 14,
+    "tone": "success",
+    "message": "Val repaired their Compound Bow with Projectiles (+23 durability)."
+   },
+   {
+    "turn": 15,
+    "tone": "warn",
+    "message": "🌫️ Fog: Sneaking and fleeing are easier. But vehicles can’t be driven, the watchtower sees only 2 turns ahead, and scouts notice half as much."
+   },
+   {
+    "turn": 16,
+    "tone": "info",
+    "message": "Kai drank Fruit Juice."
+   },
+   {
+    "turn": 16,
+    "tone": "info",
+    "message": "Kai drank Iced Tea."
+   },
+   {
+    "turn": 17,
+    "tone": "info",
+    "message": "Val drank Water Bottle."
+   },
+   {
+    "turn": 17,
+    "tone": "info",
+    "message": "Rose drank Sports Drink."
+   },
+   {
+    "turn": 17,
+    "tone": "info",
+    "message": "Rose ate Green Beans."
+   },
+   {
+    "turn": 17,
+    "tone": "info",
+    "message": "Rose ate Cucumbers."
+   },
+   {
+    "turn": 22,
+    "tone": "info",
+    "message": "Val drank Water Bottle."
+   },
+   {
+    "turn": 22,
+    "tone": "info",
+    "message": "Kai drank Water Bottle."
+   },
+   {
+    "turn": 23,
+    "tone": "info",
+    "message": "Rose drank Water Bottle."
+   },
+   {
+    "turn": 25,
+    "tone": "info",
+    "message": "The fog is over."
+   },
+   {
+    "turn": 25,
+    "tone": "success",
+    "message": "Rose reached level 2!"
+   },
+   {
+    "turn": 27,
+    "tone": "info",
+    "message": "Kai drank Water Bottle."
+   },
+   {
+    "turn": 27,
+    "tone": "success",
+    "message": "Val reached level 2!"
+   },
+   {
+    "turn": 28,
+    "tone": "info",
+    "message": "Val drank Water Bottle."
+   },
+   {
+    "turn": 28,
+    "tone": "info",
+    "message": "Rose drank Water Bottle."
+   },
+   {
+    "turn": 28,
+    "tone": "danger",
+    "locationId": "w1-20",
+    "message": "Kai was heard taking the Whetstone. The horde is coming!"
+   },
+   {
+    "turn": 28,
+    "tone": "warn",
+    "locationId": "w1-20",
+    "message": "Val's Sawed-Off Shotgun broke. They switched to their Compound Bow."
+   },
+   {
+    "turn": 28,
+    "tone": "warn",
+    "locationId": "w1-20",
+    "message": "Kai's Blowgun broke."
+   },
+   {
+    "turn": 28,
+    "tone": "info",
+    "locationId": "w1-20",
+    "message": "Val shrugged off the attack."
+   },
+   {
+    "turn": 28,
+    "tone": "info",
+    "locationId": "w1-20",
+    "message": "Kai shrugged off the attack."
+   },
+   {
+    "turn": 28,
+    "tone": "warn",
+    "locationId": "w1-20",
+    "message": "The horde has 13 threat left (18% chance to flee)."
+   },
+   {
+    "turn": 29,
+    "tone": "warn",
+    "locationId": "w1-20",
+    "message": "Kai fought bare-handed (−5 health)."
+   },
+   {
+    "turn": 29,
+    "tone": "success",
+    "locationId": "w1-20",
+    "message": "The group fought off the horde at Tamarind Grove Hardware Store!"
+   },
+   {
+    "turn": 29,
+    "tone": "danger",
+    "message": "Kai was bitten on the arm. About 5 days.",
+    "locationId": "w1-20"
+   },
+   {
+    "turn": 32,
+    "tone": "success",
+    "message": "A caravan has arrived at the base. Open the base to trade: it makes one deal, then moves on."
+   },
+   {
+    "turn": 32,
+    "tone": "info",
+    "message": "Val ate Watermelon."
+   },
+   {
+    "turn": 32,
+    "tone": "info",
+    "message": "Val ate Watermelon."
+   },
+   {
+    "turn": 32,
+    "tone": "info",
+    "message": "Val ate Energy Bar."
+   },
+   {
+    "turn": 32,
+    "tone": "success",
+    "message": "Val repaired their Sawed-Off Shotgun with Ammo (+30 durability)."
+   },
+   {
+    "turn": 32,
+    "tone": "success",
+    "message": "Val repaired their Compound Bow with Projectiles (+9 durability)."
+   },
+   {
+    "turn": 33,
+    "tone": "info",
+    "message": "Kai drank Water Bottle."
+   },
+   {
+    "turn": 34,
+    "tone": "info",
+    "message": "Rose drank Water Bottle."
+   },
+   {
+    "turn": 36,
+    "tone": "warn",
+    "message": "Kai has a fever. About 3 days left."
+   },
+   {
+    "turn": 38,
+    "tone": "info",
+    "message": "Val drank Water Bottle."
+   },
+   {
+    "turn": 38,
+    "tone": "info",
+    "message": "Kai drank Water Bottle."
+   },
+   {
+    "turn": 38,
+    "tone": "warn",
+    "locationId": "w2-34",
+    "message": "Riley Lott turned down the offer to join."
+   },
+   {
+    "turn": 39,
+    "tone": "info",
+    "message": "Rose drank Water Bottle."
+   },
+   {
+    "turn": 39,
+    "tone": "success",
+    "message": "Kai repaired their Blowgun with Projectiles (+25 durability)."
+   },
+   {
+    "turn": 42,
+    "tone": "warn",
+    "message": "🌧️ Rain: Travelling costs 1 more stamina a turn, and the watchtower sees only half as far ahead. The noise is covered, so sneaking is easier, and a Well collects a bonus Water Bottle every turn."
+   }
+  ],
+  "journal": [],
+  "fallen": [],
+  "caravan": {
+   "arrivedAtTurn": 32,
+   "leavesAtTurn": 44,
+   "stock": [
+    {
+     "item": "machete",
+     "quantity": 1,
+     "durability": 80
+    },
+    {
+     "item": "compactSedan",
+     "quantity": 1,
+     "durability": 110
+    },
+    {
+     "item": "nailGun",
+     "quantity": 1,
+     "durability": 50
+    },
+    {
+     "item": "muscleCar",
+     "quantity": 1,
+     "durability": 90
+    },
+    {
+     "item": "painkillers",
+     "quantity": 2
+    },
+    {
+     "item": "icedTea",
+     "quantity": 4,
+     "expiresAtTurn": 256
+    },
+    {
+     "item": "watermelon",
+     "quantity": 4,
+     "expiresAtTurn": 72
+    },
+    {
+     "item": "gasCan",
+     "quantity": 1
+    },
+    {
+     "item": "compoundBow",
+     "quantity": 1,
+     "durability": 70
+    },
+    {
+     "item": "splint",
+     "quantity": 5
+    },
+    {
+     "item": "magnumRevolver",
+     "quantity": 1,
+     "durability": 75
+    }
+   ]
+  },
+  "baseAttacks": [],
+  "radioRecruit": null,
+  "thumbnails": [],
+  "weather": {
+   "current": {
+    "kind": "rain",
+    "startedAtTurn": 42,
+    "endsAtTurn": 43
+   },
+   "lastKind": "rain",
+   "lastEndedAtTurn": 25
+  },
+  "warnedUntilTurn": 0,
+  "uniquesLooted": [],
+  "upgradedFrom": null
+ }
+}

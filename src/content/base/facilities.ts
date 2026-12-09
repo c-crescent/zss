@@ -57,13 +57,6 @@ export const FACILITIES = {
     buildTurns: 8,
     maxLevel: 10,
   },
-  parkingArea: {
-    name: 'Parking Area',
-    description: 'Room for 3 more vehicles at the base with each level.',
-    cost: { wood: 8, components: 5 },
-    buildTurns: 8,
-    maxLevel: 3,
-  },
   clinic: {
     name: 'Clinic',
     description:
@@ -155,7 +148,8 @@ export const FACILITIES = {
   },
   logistics: {
     name: 'Storage Area',
-    description: 'Shelving and organised storage: base storage holds 200 kg more per level.',
+    description:
+      'Shelving, a yard and a garage: base storage holds 200 kg more and there is room for 2 more vehicles with each level.',
     cost: { wood: 8, components: 6, electronicParts: 4 },
     buildTurns: 10,
     maxLevel: 5,
@@ -197,15 +191,16 @@ export const FACILITY_EFFECTS = {
    * Static Defence: the base's own fortification. Each level adds
    * `pointsPerLevel` (the new level comes at full strength). Attacks take it
    * off first. Repairing is a job for one builder at the base: up to
-   * `repairPerTurn` points a turn, using 1 of each construction material for
-   * every `repairPointsPerMaterial` points, times the material's
-   * `repairMaterialFactor` if it has one (Wood: 0.75, a quarter less), rounded up.
+   * `repairPerTurn` points a turn, using only the materials in `repairMaterials`
+   * (the common ones: the rare parts are kept for building and crafting): 1 of
+   * each for every `repairPointsPerMaterial` points, times its share there,
+   * rounded up. A repair with nothing to spend ends (see staticDefence.ts).
    */
   staticDefence: {
     pointsPerLevel: 100,
     repairPerTurn: 100,
     repairPointsPerMaterial: 10,
-    repairMaterialFactor: { wood: 0.75 },
+    repairMaterials: { wood: 0.25, components: 0.25 },
   },
   /**
    * Generator: runs on `fuelItem` fed in at the base; each one keeps it
@@ -226,7 +221,7 @@ export const FACILITY_EFFECTS = {
    * the base; if the player takes them in, they and everyone at the base
    * gain `relationshipBonus` towards each other.
    */
-  watchtower: { radioLevel: 2, recruitChance: 0.05, relationshipBonus: 5 },
+  watchtower: { radioLevel: 2, recruitChance: 0.03, relationshipBonus: 5 },
   /**
    * Training Area: one survivor at the base trains, spending
    * `staminaMultiplier` × the usual busy stamina a turn and earning
@@ -242,10 +237,11 @@ export const FACILITY_EFFECTS = {
     attributeChancePercent: 5,
     luckEffectiveness: 0.5,
   },
-  /** Storage Area (id `logistics`): each level adds this many kg to BASE_RULES.storageCapacityKg. */
-  logistics: { storageKgPerLevel: 200 },
-  /** Each level adds this many parking spaces to BASE_RULES.startingParkingSpaces. */
-  parkingArea: { spacesPerLevel: 3 },
+  /**
+   * Storage Area (id `logistics`): each level adds this many kg to
+   * BASE_RULES.storageCapacityKg and this many spaces to BASE_RULES.startingParkingSpaces.
+   */
+  logistics: { storageKgPerLevel: 200, parkingSpacesPerLevel: 2 },
   /**
    * Survivors resting at the base gain `restStaminaMultiplier` times the
    * usual stamina. From `level2`, that's `level2.staminaMultiplier` times
@@ -312,8 +308,8 @@ export const FACILITY_EFFECTS = {
     pointsPerLevel: number;
     repairPerTurn: number;
     repairPointsPerMaterial: number;
-    /** Multiplies a material's share of the repair cost (1 when left out). */
-    repairMaterialFactor: Partial<Record<ConstructionMaterial, number>>;
+    /** The materials a repair uses, each with its share of the cost (1 = 1 per `repairPointsPerMaterial` points). */
+    repairMaterials: Partial<Record<ConstructionMaterial, number>>;
   };
   generator: {
     fuelItem: ItemId;
@@ -330,8 +326,7 @@ export const FACILITY_EFFECTS = {
     luckEffectiveness: number;
   };
   watchtower: { radioLevel: number; recruitChance: number; relationshipBonus: number };
-  logistics: { storageKgPerLevel: number };
-  parkingArea: { spacesPerLevel: number };
+  logistics: { storageKgPerLevel: number; parkingSpacesPerLevel: number };
   sleepingArea: {
     restStaminaMultiplier: number;
     level2: { staminaMultiplier: number; extraStressRelief: number };
