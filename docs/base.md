@@ -190,19 +190,23 @@ changes.
   stream); `rollStartingPackage(seed, id, baseItems, takenNames)` rolls its
   contents from `packages/<id>`, picking random items the base doesn't
   already have where it can, so the recruit screen shows exactly what each
-  one holds. Scout: a random car, a Gas Can, 4 different foods, 1 weapon.
-  Visionary (key `builder`): 30 more materials spread at random, Watchtower
-  already built.
-  Wilderness: 6 different weapons, 6 medicines, 6 foods. Helping hand: one
+  one holds. Scout: two random cars, 6 Gas Cans, 8 different foods, 3
+  weapons. Visionary (key `builder`): 25 more materials spread at random,
+  Watchtower already built. Wilderness: 6 different weapons, 8 medicines, 6
+  foods, 2 each of Whetstone, Projectiles and Ammo, a First Aid Manual,
+  Birdwatcher’s Field Guide and Hunter’s Stalking Guide. Helping hand: one
   more random survivor (stream `survivors/extra1`; joins as h4, with
-  relationships). Chef: Kitchen already built, 3 Simple, 2 Fine and 1
-  Excellent Meal, 5 different foods. Fortress: Static Defence level 2 built
-  and at full strength (200), 5 weapons, 2 each of Ammo,
-  Projectiles and Whetstones. Green Thumb: Garden built,
-  3 different vegetables. Salt of the Earth: Well built, 5 Water Bottles.
-  Lab Site: Generator built, 5 Gas Cans. Warehouse: Storage Area and Parking
-  Area level 1, 30 more materials. A package's `facilityLevels` sets a level
-  above 1 (`StartingPackage.levels`). All package names are Title Case.
+  relationships). Chef: Kitchen and Dining Area already built, 8 Simple, 6
+  Fine and 3 Excellent Meals, 3 different foods, 20 more materials.
+  Fortress: Static Defence level 1 built and at full strength (100), 4
+  weapons, 2 each of Ammo, Projectiles and Whetstones. Green Thumb: a level 2
+  Garden built, 3 different vegetables. Salt of the Earth: a level 2 Well
+  built, 25 Water Bottles, 10 more materials. Lab Site: Generator and Clinic
+  built, 10 Gas Cans, 6 medicines, 2 weapons. Warehouse: Storage Area and
+  Parking Area level 1, 40 more materials. A package's `facilityLevels` sets a level above 1
+  (`StartingPackage.levels`: Garden and Well start at 2). All package names
+  are Title Case. The packages are balanced against Helping Hand, not by what
+  they cost: see "Starting packages" in [balance.md](balance.md).
   `newGame(seed, picks, package)` applies it; without a package the base has
   only its own supplies.
 - **Cooking** (`src/sim/base/cooking.ts`; rules in `src/content/cooking.ts`):

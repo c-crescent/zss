@@ -94,7 +94,16 @@ and replace them after any balance change.
   survivor to join only at 50%+ odds (a failed ask makes the site worse), and
   runs the economy: uses skill items, trades with caravans (spare weapons,
   vehicles and materials for Wood, repair supplies, medicine and better
-  weapons), cooks, crafts repair supplies and weapons, and trains. All three
+  weapons), cooks, crafts repair supplies and weapons, and trains. It also
+  **engages with the rest of the game** (`engage`, `src/sim/harness/engage.ts`;
+  off for the other two): feeds the Generator Gas Cans and keeps it on, takes a
+  car from storage for each party and refuels it with Gas Cans, mends worn
+  weapons with repair supplies and studies skill items that are lying in base
+  storage, uses medicine on the hurt at the base, takes in a survivor who
+  answers the radio, and plans the Latrine, a refrigerated Kitchen, the radio
+  tower and the Parking and Storage Areas at the end of its base. On 100 seeds
+  it did not change survival (Scout 33.6 to 34.1, Lab Site 33.5 to 34.3,
+  Fortress 34.5 to 34.5, mean day lost). All three
   bots top survivors up with eating and drinking to full when under 60%
   (survivors only look after themselves at 20, which keeps them near the
   low-needs stress line).
@@ -203,6 +212,34 @@ and replace them after any balance change.
   pushed the Balanced bot's day 40 below its band. Stress there is the
   Conservative bot's small group (it recruits less by design), which is a bot
   trait, not something to tune the game around.
+
+- **Starting packages** (0.7.7-beta): each package's **meta value** is the
+  shift in mean survival day against the other packages, played on the same
+  300 seeds (`PKG-0..299`) with the **engaged Conservative bot** only
+  (`npm run balance -- --bot conservative --package <id>`; noise about ±0.7
+  days a package). A package's price in dollars predicts nothing (a Scout's
+  car is worth $2,100 and it was below average), so survival is the measure.
+  **Helping Hand is the benchmark** (mean day 33.1), since one more survivor
+  can't be tuned in parts; the others were set to match it. Result, gap to
+  Helping Hand: Fortress +0.9, Green Thumb +0.5, Visionary +0.4, Warehouse
+  +0.2, Wilderness 0.0, Scout −0.4, Chef −0.6, Lab Site −0.7, Salt of the
+  Earth −0.7: all inside the noise. Each package is built around one theme and
+  differs from the rest (Scout: 2 cars, 6 Gas Cans, 8 foods, 3 weapons;
+  Wilderness: 6 weapons, 8 medicines, 6 foods, repair supplies and 3 field
+  guides; Chef: Kitchen, Dining Area, 17 ready meals, 20 materials; Lab Site:
+  Generator, Clinic, 10 Gas Cans, 6 medicines; Salt: a level 2 Well, 25 Water
+  Bottles, 10 materials; Fortress: level 1 Static Defence, 4 weapons;
+  Warehouse: 40 materials; Visionary: 25 materials and a Watchtower), with
+  materials (about 0.1 day each) as the fine adjustment. **Findings along the way:** the Latrine &
+  Showers is worth about **6 days** to this bot (Green Thumb with it sat at
+  39.4 against 33.1), since stress is its second killer, so it was taken out
+  of the package, and it deserves a look as a facility; a **pre-built
+  Workshop costs about 3 days** (the bot's crafting spends the Wood and
+  Components its Static Defence needs), so it needs 70 materials to break
+  even; a pre-built **Training Area is a disaster** (24.7, the trainee
+  exhausts themselves from turn 0), so neither is in a package. The Balanced
+  and Risky bots were not run. Not changed: the stored `balance/*.json`
+  baselines, which use the first package offered for each seed.
 
 Known limits of the bots: none fully optimises (they don't plan trades
 ahead, farm Wood on purpose, or manage stress with rest and relationships),

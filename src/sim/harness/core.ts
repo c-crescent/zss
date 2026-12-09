@@ -63,6 +63,7 @@ import {
 import type { MissionOrder } from '..';
 import type { GameState } from '../state';
 import type { Bot, BotTurn } from './bot';
+import { equipParty, keepEngaged } from './engage';
 import { keepEconomy, keepTraining } from './economy';
 
 /**
@@ -111,6 +112,13 @@ export interface BotConfig {
   economy: boolean;
   /** Keeps one rested survivor at the Training Area (the economy does this too). */
   train: boolean;
+  /**
+   * Also uses what the plain routine skips (engage.ts): the Generator's
+   * power, cars for the parties, repair supplies and skill items lying in
+   * base storage, medicine at the base and the radio. Off for the Balanced
+   * and Risky styles so their numbers stay as measured.
+   */
+  engage: boolean;
   /** Asks a neutral survivor to join when the group's chance (%) is at least this; above 100 never asks. */
   persuadeMin: number;
   /** Uses the Watchtower's view: recalls parties and stays home for an attack. */
@@ -293,7 +301,10 @@ function spendPoints(game: GameState, human: Human): GameState {
 /** Looks after the base: stores loot, repairs, builds, upgrades and assigns builders. */
 function keepBase(start: GameState, cfg: BotConfig): GameState {
   let game = start;
-  for (const filter of ['material', 'food', 'medicine'] as const) game = storeAll(game, filter);
+  const stored = cfg.engage
+    ? (['material', 'food', 'medicine', 'vehicle'] as const) // cars wait in storage for the next party
+    : (['material', 'food', 'medicine'] as const);
+  for (const filter of stored) game = storeAll(game, filter);
 
   for (const h of humansAtBase(game)) {
     game = spendPoints(game, h);
@@ -452,8 +463,9 @@ export function makeBot(cfg: BotConfig): Bot {
         game = runVisit(game, m.id, m.locationId, tactics, cfg);
       }
       game = keepBase(game, cfg);
-      if (cfg.economy) game = keepEconomy(game);
+      if (cfg.economy) game = keepEconomy(game, cfg.engage ? 2 : 1);
       else if (cfg.train) game = keepTraining(game);
+      if (cfg.engage) game = keepEngaged(game);
 
       // Rest anyone idle at the base who is worn out; send the fit ones out.
       const rests: string[] = [];
@@ -490,6 +502,12 @@ export function makeBot(cfg: BotConfig): Bot {
         }
         if (ready.length >= 2 || (ready.length === 1 && game.humans.length <= 2)) {
           for (const h of ready) game = provision(game, h.id, cfg);
+          if (cfg.engage) {
+            game = equipParty(
+              game,
+              ready.slice(0, cfg.partySize).map((h) => h.id),
+            );
+          }
           const fresh = ready.map((h) => game.humans.find((x) => x.id === h.id) ?? h);
           orders = sendParty(game, orders, fresh, cfg);
         }

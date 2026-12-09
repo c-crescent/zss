@@ -1,3 +1,4 @@
+import type { StartingPackageId } from '@/content';
 import { newGame } from '../newGame';
 import { startingPackageOffer } from '../base';
 import type { BaseAttack } from '../events';
@@ -38,14 +39,16 @@ export interface RunResult {
 export interface RunOptions {
   /** Stop after this many turns (default: 70 days). */
   maxTurns?: number;
+  /** The starting package to take (default: the first one offered for the seed). */
+  package?: StartingPackageId;
 }
 
 export const DEFAULT_MAX_TURNS = 70 * TURNS_PER_DAY;
 
-/** Plays a whole run of `seed` with `bot`, from the first recruit group and first starting package. */
+/** Plays a whole run of `seed` with `bot`, from the first recruit group and the first starting package offered (or `options.package`). */
 export function playRun(seed: string, bot: Bot, options: RunOptions = {}): RunResult {
   const maxTurns = options.maxTurns ?? DEFAULT_MAX_TURNS;
-  const [pkg] = startingPackageOffer(seed);
+  const pkg = options.package ?? startingPackageOffer(seed)[0];
   let game = newGame(seed, undefined, pkg);
   const weeks: RunResult['weeks'] = [];
   const attacks: AttackRecord[] = [];

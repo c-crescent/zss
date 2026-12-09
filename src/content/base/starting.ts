@@ -52,24 +52,33 @@ export interface StartingPackageDef {
 export const STARTING_PACKAGES = {
   scout: {
     name: 'Scout Package',
-    description: 'Wheels, fuel and food for the road, and something to fight with.',
-    vehicles: 1,
-    items: { gasCan: 1 },
-    foods: 4,
-    weapons: 1,
+    description: 'Two cars and plenty of fuel for the road, food, and weapons to fight with.',
+    vehicles: 2,
+    items: { gasCan: 6 },
+    foods: 8,
+    weapons: 3,
   },
   builder: {
     name: 'Visionary Package',
     description: 'A pile of building materials and a finished Watchtower.',
-    materials: 30,
+    materials: 25,
     facilities: ['watchtower'],
   },
   wilderness: {
     name: 'Wilderness Package',
-    description: 'Arms, first aid and food to live off the land.',
+    description:
+      'Arms, first aid and food to live off the land, repair supplies, and three field guides.',
     weapons: 6,
-    medicines: 6,
+    medicines: 8,
     foods: 6,
+    items: {
+      whetstone: 2,
+      projectiles: 2,
+      ammo: 2,
+      firstAidManual: 1,
+      fieldGuide: 1,
+      stalkingGuide: 1,
+    },
   },
   helpingHand: {
     name: 'Helping Hand Package',
@@ -78,45 +87,51 @@ export const STARTING_PACKAGES = {
   },
   chef: {
     name: 'Chef Package',
-    description: 'A finished Kitchen, meals ready to eat and ingredients to cook more.',
-    facilities: ['kitchen'],
-    items: { simpleMeal: 3, fineMeal: 2, excellentMeal: 1 },
-    foods: 5,
+    description:
+      'A finished Kitchen and Dining Area, meals ready to eat and ingredients to cook more.',
+    facilities: ['kitchen', 'diningArea'],
+    items: { simpleMeal: 8, fineMeal: 6, excellentMeal: 3 },
+    foods: 3,
+    materials: 20,
   },
   fortress: {
     name: 'Fortress Package',
     description:
-      'Level 2 Static Defence already standing, five weapons, and a couple of each repair supply.',
+      'Level 1 Static Defence already standing, four weapons, and a couple of each repair supply.',
     facilities: ['staticDefence'],
-    facilityLevels: { staticDefence: 2 },
-    weapons: 5,
+    weapons: 4,
     items: { ammo: 2, projectiles: 2, whetstone: 2 },
   },
   greenThumb: {
     name: 'Green Thumb Package',
     description:
-      'A finished Garden that can be upgraded to level 3 (more vegetables each level), and a few vegetables to start.',
+      'A finished level 2 Garden that can be upgraded to level 3 (more vegetables each level), and a few vegetables to start.',
     facilities: ['garden'],
+    facilityLevels: { garden: 2 },
     vegetables: 3,
   },
   saltOfTheEarth: {
     name: 'Salt of the Earth Package',
-    description:
-      'A finished Well that can be upgraded to level 2 (more water), and 5 Water Bottles.',
+    description: 'A finished level 2 Well (the most water it gives), and 25 Water Bottles.',
     facilities: ['well'],
-    items: { waterBottle: 5 },
+    facilityLevels: { well: 2 },
+    items: { waterBottle: 25 },
+    materials: 10,
   },
   labSite: {
     name: 'Lab Site Package',
-    description: 'A finished Generator, and 5 Gas Cans to run it.',
-    facilities: ['generator'],
-    items: { gasCan: 5 },
+    description:
+      'A finished Generator and Clinic, 10 Gas Cans to run the Generator, medicine and a couple of weapons.',
+    facilities: ['generator', 'clinic'],
+    items: { gasCan: 10 },
+    medicines: 6,
+    weapons: 2,
   },
   warehouse: {
     name: 'Warehouse Package',
-    description: 'A finished Storage Area and Parking Area, and 30 extra construction materials.',
+    description: 'A finished Storage Area and Parking Area, and 40 extra construction materials.',
     facilities: ['logistics', 'parkingArea'],
-    materials: 30,
+    materials: 40,
   },
 } as const satisfies Record<string, StartingPackageDef>;
 

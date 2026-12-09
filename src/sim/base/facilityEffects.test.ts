@@ -246,13 +246,14 @@ describe('Well', () => {
 describe('starting packages', () => {
   it('record their facilities as built at turn 0', () => {
     const g = newGame('PKG-BUILT', undefined, 'chef');
-    expect(g.base.builtAtTurn).toEqual({ kitchen: 0 });
+    expect(g.base.builtAtTurn).toEqual({ kitchen: 0, diningArea: 0 });
   });
 
-  it('start a facility at level 1, or the level the package gives', () => {
-    expect(newGame('PKG-LV', undefined, 'chef').base.levels).toEqual({ kitchen: 1 });
+  it('start a facility at level 1, and Static Defence at full strength for its level', () => {
+    expect(newGame('PKG-LV', undefined, 'chef').base.levels).toEqual({ kitchen: 1, diningArea: 1 });
+    expect(newGame('PKG-LV', undefined, 'greenThumb').base.levels).toEqual({ garden: 2 });
     const fort = newGame('PKG-LV', undefined, 'fortress');
-    expect(fort.base.levels).toEqual({ staticDefence: 2 });
-    expect(fort.base.staticDefence).toBe(200);
+    expect(fort.base.levels).toEqual({ staticDefence: 1 });
+    expect(fort.base.staticDefence).toBe(100);
   });
 });

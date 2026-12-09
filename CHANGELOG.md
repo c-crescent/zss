@@ -10,7 +10,11 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 (What's new), so keep to headings, short paragraphs and "- " lists.
 -->
 
-## Unreleased
+## 0.7.7-beta - 2026-12-09
+
+### Changed
+
+- Starting packages are better matched, so none is clearly the best or worst pick, and each is now built around what it is about. The Scout Package brings two cars, six Gas Cans, eight foods and three weapons. The Wilderness Package adds repair supplies, eight medicines and three field guides. The Chef Package adds a Dining Area and 17 ready meals. The Lab Site Package brings a Clinic and ten Gas Cans for its Generator. The Salt of the Earth Package brings 25 Water Bottles. The Fortress Package now has Static Defence at level 1 and four weapons, and the Green Thumb and Salt of the Earth packages start with their Garden and Well at level 2. The Warehouse and Visionary packages keep their large piles of construction materials.
 
 ### Fixed
 
