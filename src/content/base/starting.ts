@@ -57,12 +57,12 @@ export const STARTING_PACKAGES = {
     items: { gasCan: 1 },
     foods: 4,
     weapons: 1,
-    materials: 10,
+    materials: 30,
   },
   builder: {
     name: 'Visionary Package',
     description: 'A pile of building materials and a finished Watchtower.',
-    materials: 30,
+    materials: 35,
     facilities: ['watchtower'],
   },
   wilderness: {
@@ -71,7 +71,7 @@ export const STARTING_PACKAGES = {
     weapons: 6,
     medicines: 6,
     foods: 6,
-    materials: 10,
+    materials: 30,
   },
   helpingHand: {
     name: 'Helping Hand Package',
@@ -84,7 +84,7 @@ export const STARTING_PACKAGES = {
     facilities: ['kitchen'],
     items: { simpleMeal: 3, fineMeal: 2, excellentMeal: 1 },
     foods: 5,
-    materials: 25,
+    materials: 35,
   },
   fortress: {
     name: 'Fortress Package',
@@ -93,33 +93,37 @@ export const STARTING_PACKAGES = {
     facilities: ['staticDefence'],
     weapons: 5,
     items: { ammo: 2, projectiles: 2, whetstone: 2 },
+    materials: 10,
   },
   greenThumb: {
     name: 'Green Thumb Package',
     description:
-      'A finished Garden that can be upgraded to level 3 (more vegetables each level), and a few vegetables to start.',
+      'A finished level 2 Garden that can be upgraded to level 3 (more vegetables each level), and a few vegetables to start.',
     facilities: ['garden'],
+    facilityLevels: { garden: 2 },
     vegetables: 3,
+    materials: 10,
   },
   saltOfTheEarth: {
     name: 'Salt of the Earth Package',
-    description:
-      'A finished Well that can be upgraded to level 2 (more water), and 5 Water Bottles.',
+    description: 'A finished level 2 Well (the most water it gives), and 5 Water Bottles.',
     facilities: ['well'],
+    facilityLevels: { well: 2 },
     items: { waterBottle: 5 },
+    materials: 15,
   },
   labSite: {
     name: 'Lab Site Package',
     description: 'A finished Generator, and 5 Gas Cans to run it.',
     facilities: ['generator'],
     items: { gasCan: 5 },
-    materials: 20,
+    materials: 45,
   },
   warehouse: {
     name: 'Warehouse Package',
     description: 'A finished Storage Area and Parking Area, and 30 extra construction materials.',
     facilities: ['logistics', 'parkingArea'],
-    materials: 30,
+    materials: 40,
   },
 } as const satisfies Record<string, StartingPackageDef>;
 
