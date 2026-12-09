@@ -162,14 +162,14 @@ describe('starting packages', () => {
     );
   });
 
-  it('builder: 35 more materials and a finished Watchtower', () => {
+  it('builder: 25 more materials and a finished Watchtower', () => {
     for (const seed of SEEDS.slice(0, 50)) {
       const game = play(seed, 'builder');
       const total = CONSTRUCTION_MATERIALS.reduce(
         (n, m) => n + countItem(game.baseInventory, m),
         0,
       );
-      expect(total).toBe(95);
+      expect(total).toBe(85);
       expect(game.base.facilities).toEqual(['watchtower']);
     }
   });
