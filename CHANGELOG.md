@@ -10,6 +10,12 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 (What's new), so keep to headings, short paragraphs and "- " lists.
 -->
 
+## 0.7.7-beta - 2026-12-09
+
+### Changed
+
+- Starting packages are better matched. The Fortress Package now brings Static Defence at level 1 instead of level 2. The Scout, Wilderness, Chef and Lab Site packages each come with extra construction materials (10, 10, 25 and 20).
+
 ## 0.7.6-beta - 2026-12-08
 
 ### Fixed

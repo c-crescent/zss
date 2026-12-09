@@ -204,6 +204,25 @@ and replace them after any balance change.
   Conservative bot's small group (it recruits less by design), which is a bot
   trait, not something to tune the game around.
 
+- **Starting packages** (0.7.7-beta): each package's **meta value** is the
+  shift in mean survival day against the average of all ten, played on the
+  same 300 seeds (`PKG-0..299`) with a bot taking that package
+  (`npm run balance -- --package <id>`). The package's price in dollars
+  predicts nothing (a Scout's car is worth $2,100 and it was below average),
+  so the measure is survival. Averaged over the Balanced and Conservative
+  bots, before: Fortress +3.1, Helping Hand +1.7, Visionary +1.5, Warehouse
+  +0.4, Green Thumb −0.2, Salt of the Earth −0.6, Wilderness −0.9, Scout
+  −1.0, Chef −1.8, Lab Site −2.4 (a 5.7-day gap; noise about ±0.7 a package).
+  Fortress's free level 2 Static Defence was the outlier (1% lost by day 14,
+  against 8 to 14% for the rest). Changed: Fortress to Static Defence level 1,
+  and extra materials for Lab Site (20), Chef (25), Wilderness (10) and Scout
+  (10); extra materials are the cheap lever, since the bots turn them into
+  facilities. After: Helping Hand +1.4, Visionary +1.2, Fortress +1.0, Chef
+  +0.4, Warehouse +0.1, Green Thumb −0.5, Wilderness −0.7, Scout −0.9, Salt
+  −0.9, Lab Site −1.1 (a 2.5-day gap, most of it inside the noise). The
+  Risky bot was not run. Lab Site is still lowest and Helping Hand highest
+  (a survivor can't be split into smaller parts).
+
 Known limits of the bots: none fully optimises (they don't plan trades
 ahead, farm Wood on purpose, or manage stress with rest and relationships),
 so the targets are for the band between them, and the Conservative bot is a

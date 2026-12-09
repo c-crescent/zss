@@ -190,19 +190,21 @@ changes.
   stream); `rollStartingPackage(seed, id, baseItems, takenNames)` rolls its
   contents from `packages/<id>`, picking random items the base doesn't
   already have where it can, so the recruit screen shows exactly what each
-  one holds. Scout: a random car, a Gas Can, 4 different foods, 1 weapon.
+  one holds. Scout: a random car, a Gas Can, 4 different foods, 1 weapon, 10 more materials.
   Visionary (key `builder`): 30 more materials spread at random, Watchtower
   already built.
-  Wilderness: 6 different weapons, 6 medicines, 6 foods. Helping hand: one
+  Wilderness: 6 different weapons, 6 medicines, 6 foods, 10 more materials. Helping hand: one
   more random survivor (stream `survivors/extra1`; joins as h4, with
   relationships). Chef: Kitchen already built, 3 Simple, 2 Fine and 1
-  Excellent Meal, 5 different foods. Fortress: Static Defence level 2 built
-  and at full strength (200), 5 weapons, 2 each of Ammo,
+  Excellent Meal, 5 different foods, 25 more materials. Fortress: Static Defence level 1 built
+  and at full strength (100), 5 weapons, 2 each of Ammo,
   Projectiles and Whetstones. Green Thumb: Garden built,
   3 different vegetables. Salt of the Earth: Well built, 5 Water Bottles.
-  Lab Site: Generator built, 5 Gas Cans. Warehouse: Storage Area and Parking
+  Lab Site: Generator built, 5 Gas Cans, 20 more materials. Warehouse: Storage Area and Parking
   Area level 1, 30 more materials. A package's `facilityLevels` sets a level
-  above 1 (`StartingPackage.levels`). All package names are Title Case.
+  above 1 (`StartingPackage.levels`; none uses it now). All package names are Title Case.
+  The packages are balanced against each other, not by what they cost: see
+  "Starting packages" in [balance.md](balance.md).
   `newGame(seed, picks, package)` applies it; without a package the base has
   only its own supplies.
 - **Cooking** (`src/sim/base/cooking.ts`; rules in `src/content/cooking.ts`):
