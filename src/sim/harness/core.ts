@@ -65,6 +65,7 @@ import type { GameState } from '../state';
 import type { Bot, BotTurn } from './bot';
 import { equipParty, keepEngaged } from './engage';
 import { keepEconomy, keepTraining } from './economy';
+import { step, uses, type FeatureSwitches } from './features';
 
 /**
  * The shared core of the play-style bots (see docs/balance.md): a
@@ -83,7 +84,7 @@ import { keepEconomy, keepTraining } from './economy';
  * alert chance and the horde's threat. Zombie counts are read only once a
  * location is scouted, and the event schedule only through the Watchtower.
  */
-export interface BotConfig {
+export interface BotConfig extends FeatureSwitches {
   name: string;
   /**
    * The base plan, in order: each step brings a facility to a level (1 = build
@@ -255,10 +256,12 @@ function runVisit(
   const npcHere = activeVisitAt(game, locationId);
   if (
     npcHere &&
+    uses(cfg, 'persuade') &&
     !canRecruitNpc(game, locationId, 'neutral') &&
     persuadeChance(npcHere.party).result >= cfg.persuadeMin
   ) {
     game = persuadeNpc(game, locationId).state;
+    cfg.onUse?.('persuade');
   }
   const looted = lootVisit(game, locationId, cfg);
   game = looted.game;
@@ -270,11 +273,12 @@ function runVisit(
     (h) => h.stats.stamina - now.location.distance * 5 < 25 || h.stats.thirst < 25,
   );
   // With a Watchtower, head home in time to be back before an attack.
-  const recall = cfg.planAttacks && turnsToAttack(game) <= now.location.distance + 2;
+  const recall =
+    cfg.planAttacks && uses(cfg, 'planAttacks') && turnsToAttack(game) <= now.location.distance + 2;
   if (looted.done || weary || recall || shunned) {
     // A hostile survivor won't let the group walk away: scare them off first.
     if (now.location.hidden.npc?.attitude === 'hostile' && canLeave(game, locationId)) {
-      game = intimidateNpc(game, locationId).state;
+      game = step(cfg, 'intimidate', game, (g) => intimidateNpc(g, locationId).state);
     }
     if (!canLeave(game, locationId)) game = leaveLocation(game, locationId);
   }
@@ -307,11 +311,11 @@ function keepBase(start: GameState, cfg: BotConfig): GameState {
   for (const filter of stored) game = storeAll(game, filter);
 
   for (const h of humansAtBase(game)) {
-    game = spendPoints(game, h);
+    game = step(cfg, 'skillPoints', game, (g) => spendPoints(g, h));
     const stacks = game.humans.find((x) => x.id === h.id)?.inventory ?? [];
     stacks.forEach((s, i) => {
       if (ITEMS[s.item].category === 'consumable' && !canRepair(game, h.id, i)) {
-        game = repairWeapon(game, h.id, i);
+        game = step(cfg, 'repairWeapons', game, (g) => repairWeapon(g, h.id, i));
       }
     });
     const gun = (game.humans.find((x) => x.id === h.id)?.inventory ?? [])
@@ -321,7 +325,7 @@ function keepBase(start: GameState, cfg: BotConfig): GameState {
     if (gun && !gun.s.equipped) game = equipWeapon(game, h.id, gun.i);
   }
 
-  if (!canRepairDefence(game)) game = startDefenceRepair(game);
+  if (!canRepairDefence(game)) game = step(cfg, 'repairDefence', game, startDefenceRepair);
   if (game.base.construction.length === 0) game = nextStep(game, cfg);
   for (const c of game.base.construction) {
     // Building costs stamina every turn and a rest order does nothing to a busy
@@ -456,16 +460,16 @@ export function makeBot(cfg: BotConfig): Bot {
   return {
     name: cfg.name,
     play(start: GameState): BotTurn {
-      let game = topUp(start);
+      let game = step(cfg, 'topUp', start, topUp);
       const tactics: Record<string, Tactic> = {};
 
       for (const m of start.missions.filter((x) => x.kind === 'visit')) {
         game = runVisit(game, m.id, m.locationId, tactics, cfg);
       }
       game = keepBase(game, cfg);
-      if (cfg.economy) game = keepEconomy(game, cfg.engage ? 2 : 1);
-      else if (cfg.train) game = keepTraining(game);
-      if (cfg.engage) game = keepEngaged(game);
+      if (cfg.economy) game = keepEconomy(game, cfg.engage ? 2 : 1, cfg);
+      else if (cfg.train) game = step(cfg, 'train', game, keepTraining);
+      if (cfg.engage) game = keepEngaged(game, cfg);
 
       // Rest anyone idle at the base who is worn out; send the fit ones out.
       const rests: string[] = [];
@@ -488,25 +492,26 @@ export function makeBot(cfg: BotConfig): Bot {
         if (!atBase.includes(h) && ratio(h, 'stamina') < 0.4) rests.push(h.id);
       }
       // An attack the Watchtower shows: nobody goes out, everyone is home and rested.
-      const attackSoon = cfg.planAttacks && turnsToAttack(game) <= 8;
+      const attackSoon = cfg.planAttacks && uses(cfg, 'planAttacks') && turnsToAttack(game) <= 8;
       const sendable = attackSoon ? [] : fit.slice(0, Math.max(0, atBase.length - keepHome));
       if (sendable.length >= 2 || (sendable.length === 1 && game.humans.length <= 2)) {
         let ready = sendable;
         // Scout only with someone to spare, and only when fewer than two scouted
         // places are worth a visit (otherwise the group is better off looting).
         const known = visitTargets(game, cfg).filter((l) => l.scouted).length;
-        if (cfg.scout && ready.length >= 3 && known < 2) {
+        if (cfg.scout && uses(cfg, 'scout') && ready.length >= 3 && known < 2) {
+          const before = orders.length;
           orders = sendScout(game, orders, ready);
+          if (orders.length > before) cfg.onUse?.('scout');
           const scouting = new Set(orders.flatMap((o) => o.humanIds));
           ready = ready.filter((h) => !scouting.has(h.id));
         }
         if (ready.length >= 2 || (ready.length === 1 && game.humans.length <= 2)) {
-          for (const h of ready) game = provision(game, h.id, cfg);
+          for (const h of ready)
+            game = step(cfg, 'provision', game, (g) => provision(g, h.id, cfg));
           if (cfg.engage) {
-            game = equipParty(
-              game,
-              ready.slice(0, cfg.partySize).map((h) => h.id),
-            );
+            const ids = ready.slice(0, cfg.partySize).map((h) => h.id);
+            game = step(cfg, 'cars', game, (g) => equipParty(g, ids));
           }
           const fresh = ready.map((h) => game.humans.find((x) => x.id === h.id) ?? h);
           orders = sendParty(game, orders, fresh, cfg);

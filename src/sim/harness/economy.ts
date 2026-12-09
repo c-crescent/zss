@@ -26,6 +26,7 @@ import {
   type TradeLine,
 } from '..';
 import type { GameState } from '../state';
+import { step, type FeatureSwitches } from './features';
 
 /**
  * What the Skilled bot does with the base economy: skill items, caravan
@@ -201,12 +202,12 @@ export function keepTraining(start: GameState): GameState {
 }
 
 /** The Skilled bot's base economy for one turn. */
-export function keepEconomy(start: GameState, keepVehicles = 1): GameState {
-  let game = study(start);
-  game = dealWithCaravan(game, keepVehicles);
-  game = armUp(game);
-  game = cook(game);
-  game = craft(game);
-  game = keepTraining(game);
+export function keepEconomy(start: GameState, keepVehicles = 1, sw?: FeatureSwitches): GameState {
+  let game = step(sw, 'study', start, study);
+  game = step(sw, 'trade', game, (g) => dealWithCaravan(g, keepVehicles));
+  game = step(sw, 'armUp', game, armUp);
+  game = step(sw, 'cook', game, cook);
+  game = step(sw, 'craft', game, craft);
+  game = step(sw, 'train', game, keepTraining);
   return game;
 }

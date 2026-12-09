@@ -25,6 +25,7 @@ import {
   type HumanId,
 } from '..';
 import type { GameState } from '../state';
+import { step, type FeatureSwitches } from './features';
 
 /**
  * The parts of the game a careful player uses that the plain routine
@@ -175,10 +176,10 @@ export function equipParty(start: GameState, partyIds: readonly HumanId[]): Game
 }
 
 /** Everything the engaged style does at the base each turn, after the plain routine. */
-export function keepEngaged(start: GameState): GameState {
-  let game = keepPower(start);
-  game = mendFromStorage(game);
-  game = studyStoredSkillItems(game);
-  game = healAtBase(game);
-  return takeRadioRecruit(game);
+export function keepEngaged(start: GameState, sw?: FeatureSwitches): GameState {
+  let game = step(sw, 'power', start, keepPower);
+  game = step(sw, 'mend', game, mendFromStorage);
+  game = step(sw, 'studyStored', game, studyStoredSkillItems);
+  game = step(sw, 'heal', game, healAtBase);
+  return step(sw, 'radio', game, takeRadioRecruit);
 }
