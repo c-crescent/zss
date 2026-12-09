@@ -94,7 +94,16 @@ and replace them after any balance change.
   survivor to join only at 50%+ odds (a failed ask makes the site worse), and
   runs the economy: uses skill items, trades with caravans (spare weapons,
   vehicles and materials for Wood, repair supplies, medicine and better
-  weapons), cooks, crafts repair supplies and weapons, and trains. All three
+  weapons), cooks, crafts repair supplies and weapons, and trains. It also
+  **engages with the rest of the game** (`engage`, `src/sim/harness/engage.ts`;
+  off for the other two): feeds the Generator Gas Cans and keeps it on, takes a
+  car from storage for each party and refuels it with Gas Cans, mends worn
+  weapons with repair supplies and studies skill items that are lying in base
+  storage, uses medicine on the hurt at the base, takes in a survivor who
+  answers the radio, and plans the Latrine, a refrigerated Kitchen, the radio
+  tower and the Parking and Storage Areas at the end of its base. On 100 seeds
+  it did not change survival (Scout 33.6 to 34.1, Lab Site 33.5 to 34.3,
+  Fortress 34.5 to 34.5, mean day lost). All three
   bots top survivors up with eating and drinking to full when under 60%
   (survivors only look after themselves at 20, which keeps them near the
   low-needs stress line).
