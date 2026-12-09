@@ -82,6 +82,7 @@ counts save-format changes and goes up much more often.
 - Typecheck, lint and Prettier cache their results in `node_modules/.cache`,
   so repeat runs only redo changed files.
 - `npm run balance -- --seeds 300 --prefix BAL`: plays whole runs with the Risky, Balanced or Conservative bot (`--bot`, and one starting package with `--package <id>`) in worker threads and prints the survival report against the targets in [balance.md](docs/balance.md) (~10 s). Not part of `npm test`.
+- `npm run save-sample`: writes the sample save for the current `SAVE_VERSION` after a format change (it says so when none is needed; ~30 s). See [save-migrations.md](docs/save-migrations.md).
 - `npm run e2e`: Playwright browser tests. They start and stop their own throwaway
   server on port 5174 and never touch the dev server on 5173. **AI: don't run
   them unless the developer asks** (update them when needed, but leave running

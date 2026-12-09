@@ -45,6 +45,21 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   92: newRunsOnly('starting packages made more distinct'),
 };
 
+/**
+ * The newest save version that needs a committed sample save: the newest one
+ * reached by a 'format' step, or MIN_SUPPORTED_VERSION. A 'newRuns' step leaves
+ * the data as it was, so the sample before it still stands for it.
+ * (`current` is SAVE_VERSION, passed in because save.ts imports this file.)
+ */
+export function sampleVersionNeeded(
+  current: number,
+  steps: Readonly<Record<number, Migration>> = MIGRATIONS,
+): number {
+  let v = current;
+  while (v > MIN_SUPPORTED_VERSION && steps[v - 1]?.kind !== 'format') v--;
+  return v;
+}
+
 // Helpers for format steps. They read and change raw JSON objects in place.
 
 /** The value as a plain object, or an error naming `what` (e.g. "state.base"). */

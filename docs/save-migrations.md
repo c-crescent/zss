@@ -1,8 +1,8 @@
 # Save migrations
 
 **Status: being built.** The rule in [The rule from now on](#the-rule-from-now-on)
-holds from save version 93. Slice 1 (the migration table and `loadSave`) is
-built; progress is tracked in [Handoff](#handoff). This is the design. Once it is fully built, rewrite this
+holds from save version 93. Slices 1 (the migration table and `loadSave`)
+and 2 (sample saves and their tests) are built; progress is tracked in [Handoff](#handoff). This is the design. Once it is fully built, rewrite this
 doc to describe what the code does, as the other docs do. Part of the game
 design notes indexed in [CLAUDE.md](../CLAUDE.md), which holds the
 architecture and coding rules.
@@ -56,7 +56,12 @@ it current: a session that leaves it out of date leaves the next one guessing.
       Older saves already load in the game: `db.ts` calls `deserialize`, which
       now upgrades, and the next autosave writes the current version. What's
       missing is slice 3's pre-migration copy and the notices.
-- [ ] Slice 2: sample saves and tests.
+- [x] Slice 2: sample saves and tests. `npm run save-sample`
+      (`scripts/save-sample.mjs`), `playTurns` and `findSampleGame` in the
+      harness, `sampleVersionNeeded` in `migrations.ts`, the `v89.json` sample
+      from 0.7.6-beta, and the sample tests in `src/sim/migrations.test.ts`.
+      The persistence tests (`db.test.ts`) and the e2e check belong to slices
+      3 and 4.
 - [ ] Slice 3: persistence (pre-migration slot, re-save, notices).
 - [ ] Slice 4: UI texts, e2e check, changelog, `0.8.0-beta`.
 - [ ] Slice 5 (optional): `upgradedFrom` in run reports.
@@ -96,6 +101,26 @@ it current: a session that leaves it out of date leaves the next one guessing.
 - **2026-12-09, no patch releases until 0.8.0-beta** (the developer's answer).
   Slices 1 to 4 ship together as 0.8.0-beta; don't bump `version` in
   `package.json` before slice 4, and don't release slices 1 and 2 early.
+
+- **2026-12-09 (slice 2), the sample is found, not fixed.** `findSampleGame`
+  plays the Balanced bot over seeds `SAMPLE-0`, `SAMPLE-1`, ... and takes the
+  first turn from day 8 to day 30 that has all of `SAMPLE_FEATURES`: a
+  mission under way, an infected survivor, weather, a construction job and a
+  caravan. A fixed seed would stop qualifying as soon as the harness or
+  generation changed. The bot never runs a Workshop crafting job, so that
+  isn't required. The search takes about 30 s.
+- **2026-12-09 (slice 2), `v89.json` is real 0.7.6-beta data.** It was
+  written with the `v0.7.6-beta` tag in a temporary worktree, by a one-off
+  script that ran the same search (seed `SAMPLE-147`, turn 77, day 20, 44 kB).
+- **2026-12-09 (slice 2), samples are pretty-printed JSON**, one space per
+  level, so a diff between samples can be read. They're in `.prettierignore`,
+  because Prettier would reflow them and they must stay as the script wrote
+  them.
+- **2026-12-09 (slice 2), `npm run save-sample` refuses when no sample is
+  needed** (the last step was `newRuns`), so start-only bumps don't add
+  files. `--out <file>` writes one anyway, for a look.
+- **2026-12-09 (slice 2), `playRun` now uses `playTurns`.** A 40-seed balance
+  run gave the same output before and after.
 
 ### Open questions
 
@@ -281,16 +306,17 @@ It's a small slice and comes last; drop it if bug reports never need it.
 - Make it in the same commit as the bump, **after** the format change: the
   sample for version N has to be written by the build at N. The sample for the
   version before it is already in the repository from its own bump.
-- `npm run save-sample` writes the one for the current version. It loads the
-  harness through Vite, like `scripts/balance.mjs`, plays a fixed seed with the
-  Balanced bot to a fixed day (around day 20), and writes the state at that
-  point. The harness needs a small export that returns the final state
-  (`playRun` returns only a summary today).
-- The sample should be mid-game: missions under way, an infected survivor,
-  a caravan or an event scheduled, weather, a Workshop job. A test checks
-  those are present, so a future harness change can't quietly make the sample
-  too thin to test with. Pick a seed that has them; no thumbnails, to keep the
-  file small (expect tens of kB).
+- `npm run save-sample` writes the one for the current version (built). It
+  loads the harness through Vite, like `scripts/balance.mjs`, and
+  `findSampleGame` (`src/sim/harness/sample.ts`) plays seeds `SAMPLE-0`,
+  `SAMPLE-1`, ... with the Balanced bot until a turn from day 8 to day 30 has
+  every one of `SAMPLE_FEATURES`. If no sample is needed, the script says so
+  and writes nothing.
+- A sample is mid-game: a mission under way, an infected survivor, weather, a
+  construction job and a caravan (the bot never crafts, so a Workshop job
+  isn't asked for). A test checks every sample with `missingSampleFeatures`,
+  so a future harness change can't quietly make a sample too thin to test
+  with. Bot games have no thumbnails, which keeps a sample at about 40 kB.
 - 89 to 93 share one format (no schema change in that range), and 90 to 93
   are all `newRuns` steps. So the first sample, `v89.json`, should come from a
   real 0.7.6-beta save: check out the `v0.7.6-beta` tag in a temporary
@@ -304,20 +330,24 @@ It's a small slice and comes last; drop it if bug reports never need it.
 - **Coverage (built in slice 1):** every version from `MIN_SUPPORTED_VERSION` to
   `SAVE_VERSION - 1` has a migration, and none lies outside that range. This
   fails as soon as someone bumps without one.
-- **Sample present:** a sample exists for the newest version that needs one
-  (the newest version reached by a `format` step, or `MIN_SUPPORTED_VERSION`).
-  This forces `npm run save-sample` on each format change.
-- **Every sample upgrades:** each one loads with `loadSave`, passes the
-  schema, and plays 20 turns with `resolveTurn` without throwing. Load the
-  samples once at module level, as `yearOf` does, to keep the sim project fast.
-- **Same result every time:** migrating the same sample twice gives the same
-  state.
+- **Sample present (built):** a sample exists for the newest version that
+  needs one (`sampleVersionNeeded`: the newest version reached by a `format`
+  step, or `MIN_SUPPORTED_VERSION`). This forces `npm run save-sample` on each
+  format change. A second test fails on a sample no version needs (below
+  `MIN_SUPPORTED_VERSION`, or after a `newRuns` step), so raising the minimum
+  means deleting the old samples.
+- **Every sample upgrades (built):** each one loads with `loadSave` from the
+  version in its name, has every sample feature, and plays 20 turns with
+  `resolveTurn`, after which it still saves and loads. The samples are read
+  with `import.meta.glob` and parsed once at module level.
+- **Same result every time (built):** migrating the same sample twice gives
+  the same result.
 - **Each `format` migration** has a test on a tiny hand-written input that
   shows exactly what it changes.
-- **Boundaries:** `MIN_SUPPORTED_VERSION - 1` is rejected as too old; a save
-  from a newer version is rejected as now; a step that throws names its
-  version.
-- Replace "rejects older saves that have no migration" with the tests above.
+- **Boundaries (built in slice 1, `save.test.ts`):** `MIN_SUPPORTED_VERSION - 1`
+  is rejected as too old; a save from a newer version is rejected as before; a
+  step that throws names its version. The old "rejects older saves that have
+  no migration" test is gone.
 - `src/persistence/db.test.ts`: an old-version autosave loads, the original
   lands in `autosave-pre-migration`, the autosave is rewritten at the current
   version, and a `newRuns` step gives the `'upgraded'` notice.

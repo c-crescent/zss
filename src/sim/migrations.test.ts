@@ -1,3 +1,4 @@
+import { missingSampleFeatures } from './harness';
 import {
   addField,
   asRecord,
@@ -6,8 +7,23 @@ import {
   newRunsOnly,
   removeField,
   renameField,
+  sampleVersionNeeded,
+  type Migration,
 } from './migrations';
-import { SAVE_VERSION } from './save';
+import { loadSave, SAVE_VERSION, serialize } from './save';
+import { resolveTurn } from './turn';
+
+// The committed sample saves (docs/save-migrations.md), written by
+// `npm run save-sample` (or, for 89, by the 0.7.6-beta build), parsed once.
+const SAMPLE_FILES = import.meta.glob<string>('./fixtures/saves/*.json', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+const samples = Object.entries(SAMPLE_FILES).map(([path, text]) => {
+  const version = Number(/\/v(\d+)\.json$/.exec(path)?.[1]);
+  return { path, version, text, loaded: loadSave(text) };
+});
 
 describe('migration table', () => {
   it('has a step from every supported version up to the current one', () => {
@@ -64,5 +80,70 @@ describe('migration helpers', () => {
     const obj: Record<string, unknown> = { gone: 1, kept: 2 };
     removeField(obj, 'gone');
     expect(obj).toEqual({ kept: 2 });
+  });
+});
+
+describe('sampleVersionNeeded', () => {
+  const format: Migration = { kind: 'format', note: 'test', migrate: (data) => data };
+  const newRuns = newRunsOnly('test');
+  const min = MIN_SUPPORTED_VERSION;
+
+  it('is the oldest supported version when every step only changes new runs', () => {
+    expect(
+      sampleVersionNeeded(min + 3, { [min]: newRuns, [min + 1]: newRuns, [min + 2]: newRuns }),
+    ).toBe(min);
+  });
+
+  it('is the version the newest format step reaches', () => {
+    expect(
+      sampleVersionNeeded(min + 3, { [min]: newRuns, [min + 1]: format, [min + 2]: newRuns }),
+    ).toBe(min + 2);
+    expect(
+      sampleVersionNeeded(min + 3, { [min]: newRuns, [min + 1]: newRuns, [min + 2]: format }),
+    ).toBe(min + 3);
+  });
+});
+
+describe('sample saves', () => {
+  it('there is a sample for the newest version that needs one', () => {
+    // After a format change, run `npm run save-sample` (docs/save-migrations.md).
+    const needed = sampleVersionNeeded(SAVE_VERSION);
+    expect(samples.map((s) => s.version)).toContain(needed);
+  });
+
+  it('there is no sample a version does not need', () => {
+    // Below MIN_SUPPORTED_VERSION a sample can't load any more: delete it.
+    // After a newRuns step it only repeats the sample before it.
+    const stray = samples
+      .map((s) => s.version)
+      .filter(
+        (v) =>
+          v < MIN_SUPPORTED_VERSION ||
+          v > SAVE_VERSION ||
+          (v > MIN_SUPPORTED_VERSION && MIGRATIONS[v - 1]?.kind !== 'format'),
+      );
+    expect(stray).toEqual([]);
+  });
+
+  describe.each(samples)('$path', ({ version, text, loaded }) => {
+    it('is a save of the version in its name', () => {
+      expect(loaded.from).toBe(version);
+      expect((JSON.parse(text) as { version: unknown }).version).toBe(version);
+    });
+
+    it('is a mid-game save with the systems in use', () => {
+      expect(missingSampleFeatures(loaded.state)).toEqual([]);
+    });
+
+    it('upgrades to the same game every time', () => {
+      expect(loadSave(text)).toEqual(loaded);
+    });
+
+    it('plays on for 20 turns and still saves and loads', () => {
+      let game = loaded.state;
+      for (let i = 0; i < 20; i++) game = resolveTurn(game);
+      expect(game.turnsElapsed).toBe(loaded.state.turnsElapsed + 20);
+      expect(loadSave(serialize(game)).state).toEqual(game);
+    });
   });
 });
