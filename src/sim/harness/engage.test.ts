@@ -24,7 +24,7 @@ describe('engaged bot', () => {
     expect(game.base.generator.fuelTurns).toBe(0);
     const fed = keepPower(game);
     expect(fed.base.generator.fuelTurns).toBeGreaterThan(0);
-    expect(countItem(fed.baseInventory, 'gasCan')).toBeLessThan(5);
+    expect(countItem(fed.baseInventory, 'gasCan')).toBeLessThan(10);
     // With the switch off, it goes back on.
     const off = keepPower({
       ...game,

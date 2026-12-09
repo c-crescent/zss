@@ -52,12 +52,11 @@ export interface StartingPackageDef {
 export const STARTING_PACKAGES = {
   scout: {
     name: 'Scout Package',
-    description: 'Two cars and fuel for the road, food, and something to fight with.',
+    description: 'Two cars and plenty of fuel for the road, food, and weapons to fight with.',
     vehicles: 2,
-    items: { gasCan: 3 },
-    foods: 4,
-    weapons: 1,
-    materials: 20,
+    items: { gasCan: 6 },
+    foods: 8,
+    weapons: 3,
   },
   builder: {
     name: 'Visionary Package',
@@ -70,7 +69,7 @@ export const STARTING_PACKAGES = {
     description:
       'Arms, first aid and food to live off the land, repair supplies, and three field guides.',
     weapons: 6,
-    medicines: 6,
+    medicines: 8,
     foods: 6,
     items: {
       whetstone: 2,
@@ -80,7 +79,6 @@ export const STARTING_PACKAGES = {
       fieldGuide: 1,
       stalkingGuide: 1,
     },
-    materials: 15,
   },
   helpingHand: {
     name: 'Helping Hand Package',
@@ -92,9 +90,9 @@ export const STARTING_PACKAGES = {
     description:
       'A finished Kitchen and Dining Area, meals ready to eat and ingredients to cook more.',
     facilities: ['kitchen', 'diningArea'],
-    items: { simpleMeal: 3, fineMeal: 2, excellentMeal: 1 },
-    foods: 5,
-    materials: 30,
+    items: { simpleMeal: 8, fineMeal: 6, excellentMeal: 3 },
+    foods: 3,
+    materials: 10,
   },
   fortress: {
     name: 'Fortress Package',
@@ -114,18 +112,19 @@ export const STARTING_PACKAGES = {
   },
   saltOfTheEarth: {
     name: 'Salt of the Earth Package',
-    description: 'A finished level 2 Well (the most water it gives), and 15 Water Bottles.',
+    description: 'A finished level 2 Well (the most water it gives), and 25 Water Bottles.',
     facilities: ['well'],
     facilityLevels: { well: 2 },
-    items: { waterBottle: 15 },
-    materials: 20,
+    items: { waterBottle: 25 },
   },
   labSite: {
     name: 'Lab Site Package',
-    description: 'A finished Generator and Clinic, and 5 Gas Cans to run the Generator.',
+    description:
+      'A finished Generator and Clinic, 10 Gas Cans to run the Generator, medicine and a couple of weapons.',
     facilities: ['generator', 'clinic'],
-    items: { gasCan: 5 },
-    materials: 25,
+    items: { gasCan: 10 },
+    medicines: 6,
+    weapons: 2,
   },
   warehouse: {
     name: 'Warehouse Package',

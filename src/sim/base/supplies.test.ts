@@ -144,7 +144,7 @@ describe('starting packages', () => {
     });
   };
 
-  it('scout: two vehicles, 3 gas cans, 4 different foods and a weapon', () => {
+  it('scout: two vehicles, 6 gas cans, 8 different foods and 3 weapons', () => {
     for (const seed of SEEDS.slice(0, 50)) {
       const { items } = rollStartingPackage(
         seed,
@@ -153,9 +153,9 @@ describe('starting packages', () => {
       );
       const of = (c: string) => items.filter((s) => ITEMS[s.item].category === c);
       expect(of('vehicle')).toHaveLength(2);
-      expect(countItem(items, 'gasCan')).toBe(3);
-      expect(new Set(of('food').map((s) => s.item)).size).toBe(4);
-      expect(of('weapon')).toHaveLength(1);
+      expect(countItem(items, 'gasCan')).toBe(6);
+      expect(new Set(of('food').map((s) => s.item)).size).toBe(8);
+      expect(of('weapon')).toHaveLength(3);
     }
     expect(extraItems('SCOUT', 'scout').some((s) => ITEMS[s.item].category === 'vehicle')).toBe(
       true,
@@ -174,14 +174,19 @@ describe('starting packages', () => {
     }
   });
 
-  it('wilderness: 6 different weapons, medicines and foods, avoiding what the base has', () => {
+  it('wilderness: 6 different weapons, 8 medicines and 6 foods, avoiding what the base has where it can', () => {
     for (const seed of SEEDS.slice(0, 50)) {
       const baseItems = startingBaseInventory(seed).map((s) => s.item);
       const { items } = rollStartingPackage(seed, 'wilderness', baseItems);
-      for (const c of ['weapon', 'medicine', 'food']) {
+      for (const [c, count] of [
+        ['weapon', 6],
+        ['medicine', 8],
+        ['food', 6],
+      ] as const) {
         const ofC = items.filter((s) => ITEMS[s.item].category === c).map((s) => s.item);
-        expect(new Set(ofC).size).toBe(6);
-        for (const item of ofC) expect(baseItems).not.toContain(item);
+        expect(new Set(ofC).size).toBe(count);
+        // The base's 3 medicines leave only 7 of the 10 findable ones, so 8 can't all be new.
+        if (c !== 'medicine') for (const item of ofC) expect(baseItems).not.toContain(item);
       }
     }
   });
@@ -208,17 +213,17 @@ describe('starting packages', () => {
     expect(game.humans[0]?.info.relationships.h4).toBeDefined();
   });
 
-  it('chef: a Kitchen and Dining Area, 3 Simple, 2 Fine and 1 Excellent Meal, and 5 different foods', () => {
+  it('chef: a Kitchen and Dining Area, 8 Simple, 6 Fine and 3 Excellent Meals, and 3 different foods', () => {
     const game = play('CHEF', 'chef');
     expect(game.base.facilities).toEqual(['kitchen', 'diningArea']);
-    expect(countItem(game.baseInventory, 'simpleMeal')).toBe(3);
-    expect(countItem(game.baseInventory, 'fineMeal')).toBe(2);
-    expect(countItem(game.baseInventory, 'excellentMeal')).toBe(1);
+    expect(countItem(game.baseInventory, 'simpleMeal')).toBe(8);
+    expect(countItem(game.baseInventory, 'fineMeal')).toBe(6);
+    expect(countItem(game.baseInventory, 'excellentMeal')).toBe(3);
     const { items } = rollStartingPackage('CHEF', 'chef');
     const ingredients = items.filter(
       (s) => ITEMS[s.item].category === 'food' && !MEALS.includes(s.item),
     );
-    expect(new Set(ingredients.map((s) => s.item)).size).toBe(5);
+    expect(new Set(ingredients.map((s) => s.item)).size).toBe(3);
   });
 
   it('fortress: Static Defence level 1 at full strength, 4 weapons, 2 each of Ammo, Projectiles and Whetstone', () => {
@@ -243,17 +248,20 @@ describe('starting packages', () => {
     for (const s of vegetables) expect(FACILITY_EFFECTS.garden.crops).toContain(s.item);
   });
 
-  it('salt of the earth: a level 2 Well and 15 Water Bottles', () => {
+  it('salt of the earth: a level 2 Well and 25 Water Bottles', () => {
     const game = play('SALT', 'saltOfTheEarth');
     expect(game.base.facilities).toEqual(['well']);
     expect(game.base.levels.well).toBe(2);
-    expect(countItem(rollStartingPackage('SALT', 'saltOfTheEarth').items, 'waterBottle')).toBe(15);
+    expect(countItem(rollStartingPackage('SALT', 'saltOfTheEarth').items, 'waterBottle')).toBe(25);
   });
 
-  it('lab site: a Generator, a Clinic and 5 Gas Cans', () => {
+  it('lab site: a Generator, a Clinic, 10 Gas Cans, 6 medicines and 2 weapons', () => {
     const { items, facilities } = rollStartingPackage('LAB', 'labSite');
     expect(facilities).toEqual(['generator', 'clinic']);
-    expect(countItem(items, 'gasCan')).toBe(5);
+    expect(countItem(items, 'gasCan')).toBe(10);
+    const of = (c: string) => items.filter((s) => ITEMS[s.item].category === c);
+    expect(of('medicine')).toHaveLength(6);
+    expect(of('weapon')).toHaveLength(2);
   });
 
   it('warehouse: Storage Area, Parking Area and 40 extra materials', () => {
