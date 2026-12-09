@@ -221,13 +221,13 @@ describe('starting packages', () => {
     expect(new Set(ingredients.map((s) => s.item)).size).toBe(5);
   });
 
-  it('fortress: Static Defence level 1 at full strength, 5 weapons, 2 each of Ammo, Projectiles and Whetstone', () => {
+  it('fortress: Static Defence level 1 at full strength, 4 weapons, 2 each of Ammo, Projectiles and Whetstone', () => {
     const game = play('FORT', 'fortress');
     expect(game.base.facilities).toEqual(['staticDefence']);
     expect(game.base.levels.staticDefence).toBe(1);
     expect(game.base.staticDefence).toBe(100);
     const { items } = rollStartingPackage('FORT', 'fortress');
-    expect(items.filter((s) => ITEMS[s.item].category === 'weapon')).toHaveLength(5);
+    expect(items.filter((s) => ITEMS[s.item].category === 'weapon')).toHaveLength(4);
     for (const item of ['ammo', 'projectiles', 'whetstone'] as const) {
       expect(countItem(items, item)).toBe(2);
     }
@@ -250,9 +250,9 @@ describe('starting packages', () => {
     expect(countItem(rollStartingPackage('SALT', 'saltOfTheEarth').items, 'waterBottle')).toBe(15);
   });
 
-  it('lab site: a Generator, a Workshop and 5 Gas Cans', () => {
+  it('lab site: a Generator, a Clinic and 5 Gas Cans', () => {
     const { items, facilities } = rollStartingPackage('LAB', 'labSite');
-    expect(facilities).toEqual(['generator', 'workshop']);
+    expect(facilities).toEqual(['generator', 'clinic']);
     expect(countItem(items, 'gasCan')).toBe(5);
   });
 

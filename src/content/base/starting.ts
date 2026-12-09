@@ -57,7 +57,7 @@ export const STARTING_PACKAGES = {
     items: { gasCan: 3 },
     foods: 4,
     weapons: 1,
-    materials: 25,
+    materials: 20,
   },
   builder: {
     name: 'Visionary Package',
@@ -99,9 +99,9 @@ export const STARTING_PACKAGES = {
   fortress: {
     name: 'Fortress Package',
     description:
-      'Level 1 Static Defence already standing, five weapons, and a couple of each repair supply.',
+      'Level 1 Static Defence already standing, four weapons, and a couple of each repair supply.',
     facilities: ['staticDefence'],
-    weapons: 5,
+    weapons: 4,
     items: { ammo: 2, projectiles: 2, whetstone: 2 },
   },
   greenThumb: {
@@ -111,7 +111,6 @@ export const STARTING_PACKAGES = {
     facilities: ['garden'],
     facilityLevels: { garden: 2 },
     vegetables: 3,
-    materials: 10,
   },
   saltOfTheEarth: {
     name: 'Salt of the Earth Package',
@@ -123,10 +122,10 @@ export const STARTING_PACKAGES = {
   },
   labSite: {
     name: 'Lab Site Package',
-    description: 'A finished Generator and Workshop, and 5 Gas Cans to run them.',
-    facilities: ['generator', 'workshop'],
+    description: 'A finished Generator and Clinic, and 5 Gas Cans to run the Generator.',
+    facilities: ['generator', 'clinic'],
     items: { gasCan: 5 },
-    materials: 40,
+    materials: 25,
   },
   warehouse: {
     name: 'Warehouse Package',
