@@ -1,8 +1,8 @@
 # Save migrations
 
 **Status: being built.** The rule in [The rule from now on](#the-rule-from-now-on)
-holds from save version 93. Slices 1 (the migration table and `loadSave`)
-and 2 (sample saves and their tests) are built; progress is tracked in [Handoff](#handoff). This is the design. Once it is fully built, rewrite this
+holds from save version 93. Slices 1 (the migration table and `loadSave`),
+2 (sample saves and their tests) and 3 (persistence) are built; progress is tracked in [Handoff](#handoff). This is the design. Once it is fully built, rewrite this
 doc to describe what the code does, as the other docs do. Part of the game
 design notes indexed in [CLAUDE.md](../CLAUDE.md), which holds the
 architecture and coding rules.
@@ -62,7 +62,11 @@ it current: a session that leaves it out of date leaves the next one guessing.
       from 0.7.6-beta, and the sample tests in `src/sim/migrations.test.ts`.
       The persistence tests (`db.test.ts`) and the e2e check belong to slices
       3 and 4.
-- [ ] Slice 3: persistence (pre-migration slot, re-save, notices).
+- [x] Slice 3: persistence. `PRE_MIGRATION_SLOT`, the re-save, and the
+      `'upgraded'` and `'tooOld'` notices in `src/persistence/db.ts`;
+      `readSaveVersion` in `src/sim/save.ts`; tests in `db.test.ts`. **Slice 4
+      must handle the two new notices in `SaveNotice`**: for now it shows the
+      "could not be read" text and the download button for them too.
 - [ ] Slice 4: UI texts, e2e check, changelog, `0.8.0-beta`.
 - [ ] Slice 5 (optional): `upgradedFrom` in run reports.
 
@@ -121,6 +125,24 @@ it current: a session that leaves it out of date leaves the next one guessing.
   files. `--out <file>` writes one anyway, for a look.
 - **2026-12-09 (slice 2), `playRun` now uses `playTurns`.** A 40-seed balance
   run gave the same output before and after.
+
+- **2026-12-09 (slice 3), `'tooOld'` only when no backup loads.** A good
+  backup wins, with the `'backup'` notice, as for any other unreadable save.
+  `'tooOld'` is told apart from `'unreadable'` with `readSaveVersion`, which
+  reads the version without loading the save.
+- **2026-12-09 (slice 3), storage failures don't count as unreadable saves.**
+  The pre-migration copy and the re-save run outside the `try` around
+  `loadSave`. If either fails, the upgraded game still loads, and the next
+  autosave writes it.
+- **2026-12-09 (slice 3), a backup from an older version is upgraded but not
+  re-saved**, and gets the `'backup'` notice, not `'upgraded'`: losing
+  progress matters more to the player. The store's next autosave writes the
+  current version.
+- **2026-12-09 (slice 3), no `db.test.ts` case for a format-only upgrade.**
+  `loadAutosaveWithRecovery` can't be given a step table, and every real step
+  is `newRuns` so far. Silence for a format-only upgrade rests on `olderStart`,
+  which `save.test.ts` covers. Add a `db.test.ts` case when the first `format`
+  step lands.
 
 ### Open questions
 
@@ -246,7 +268,7 @@ export function deserialize(json: string): GameState; // = loadSave(json).state,
   so the kept save and any bug report say which step failed.
 - The schema check stays the last step and decides, as it does now.
 
-### Persistence (`src/persistence/db.ts`)
+### Persistence (`src/persistence/db.ts`, built in slice 3)
 
 - `loadAutosaveWithRecovery` uses `loadSave`. When `from < SAVE_VERSION`:
   1. it copies the original row to a new `autosave-pre-migration` slot (one

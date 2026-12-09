@@ -336,7 +336,14 @@ export { canRepair, repairTarget, repairWeapon } from './repair';
 export { applySkillItem, canApplySkillItem, skillTaught } from './consumables';
 export { isUnique, unavailableUniques } from './uniques';
 export { newGame } from './newGame';
-export { deserialize, loadSave, serialize, SAVE_VERSION, type LoadedSave } from './save';
+export {
+  deserialize,
+  loadSave,
+  readSaveVersion,
+  serialize,
+  SAVE_VERSION,
+  type LoadedSave,
+} from './save';
 export { MIN_SUPPORTED_VERSION, sampleVersionNeeded } from './migrations';
 export { generateSeed, normalizeSeed } from './seed';
 export type { GameState } from './state';

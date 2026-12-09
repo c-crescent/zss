@@ -114,6 +114,20 @@ export function serialize(state: GameState): string {
   return JSON.stringify(file);
 }
 
+/**
+ * The version a save says it is, without loading it; null if the text isn't a
+ * save at all. Persistence uses it to tell a save too old to upgrade from one
+ * that is broken.
+ */
+export function readSaveVersion(json: string): number | null {
+  try {
+    const raw = z.object({ version: z.number().int() }).safeParse(JSON.parse(json));
+    return raw.success ? raw.data.version : null;
+  } catch {
+    return null;
+  }
+}
+
 /** A save after loading: the game, and what upgrading it did. */
 export interface LoadedSave {
   state: GameState;

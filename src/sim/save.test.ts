@@ -1,6 +1,6 @@
 import { newGame } from './newGame';
 import { MIN_SUPPORTED_VERSION, type Migration } from './migrations';
-import { deserialize, loadSave, SAVE_VERSION, serialize } from './save';
+import { deserialize, loadSave, readSaveVersion, SAVE_VERSION, serialize } from './save';
 import { resolveTurn } from './turn';
 
 describe('save/load', () => {
@@ -76,5 +76,13 @@ describe('save/load', () => {
   it('rejects saves from a newer version', () => {
     const future = JSON.stringify({ version: SAVE_VERSION + 1, state: newGame('TEST-1') });
     expect(() => deserialize(future)).toThrow(/newer version/);
+  });
+
+  it('reads the version of a save without loading it', () => {
+    expect(readSaveVersion(serialize(newGame('TEST-1')))).toBe(SAVE_VERSION);
+    expect(readSaveVersion('{"version":12,"state":"broken"}')).toBe(12);
+    expect(readSaveVersion('not json')).toBeNull();
+    expect(readSaveVersion('{"state":{}}')).toBeNull();
+    expect(readSaveVersion('[1]')).toBeNull();
   });
 });
