@@ -10,6 +10,7 @@ import { BaseStateSchema } from './base';
 import { HumanSchema, InventorySchema } from './humans';
 import { LocationSchema } from './locations';
 import { MissionSchema } from './missions';
+import { MIGRATIONS, MIN_SUPPORTED_VERSION, type Migration } from './migrations';
 import type { GameState } from './state';
 import { isPngDataUrl } from './text';
 
@@ -23,8 +24,8 @@ import { isPngDataUrl } from './text';
  *     relationships became random). Otherwise an old autosave that still
  *     passes validation keeps loading, and the change seems not to work.
  *
- * Every bump also adds MIGRATIONS[previous version] in the same commit, so
- * testers' saves carry over: `(data) => data` when only new runs change, or a
+ * Every bump also adds MIGRATIONS[previous version] (migrations.ts) in the same commit, so
+ * testers' saves carry over: `newRunsOnly(...)` when only new runs change, or a
  * function that upgrades the old JSON when the shape changed. The design,
  * and how far it's built, is in docs/save-migrations.md.
  */
@@ -108,26 +109,57 @@ export interface SaveFile {
   state: GameState;
 }
 
-/** MIGRATIONS[n] upgrades raw data from version n to n + 1. */
-const MIGRATIONS: Record<number, (data: unknown) => unknown> = {
-  // 1: (data) => ({ ...(data as object), newField: defaultValue }),
-};
-
 export function serialize(state: GameState): string {
   const file: SaveFile = { version: SAVE_VERSION, state };
   return JSON.stringify(file);
 }
 
-export function deserialize(json: string): GameState {
+/** A save after loading: the game, and what upgrading it did. */
+export interface LoadedSave {
+  state: GameState;
+  /** The save's version before upgrading (SAVE_VERSION when no step ran). */
+  from: number;
+  /** True if any step was 'newRuns': the run started under older rules for new runs. */
+  olderStart: boolean;
+}
+
+/**
+ * Reads a save, upgrading it through MIGRATIONS if it is older than
+ * SAVE_VERSION, and validates the result. Throws if the save is unreadable,
+ * newer than this build, older than MIN_SUPPORTED_VERSION, or a step fails.
+ * `steps` is only ever given by tests.
+ */
+export function loadSave(
+  json: string,
+  steps: Readonly<Record<number, Migration>> = MIGRATIONS,
+): LoadedSave {
   const raw = z.object({ version: z.number().int(), state: z.unknown() }).parse(JSON.parse(json));
   if (raw.version > SAVE_VERSION) {
     throw new Error(`Save is from a newer version of the game (v${raw.version}).`);
   }
-  let data = raw.state;
-  for (let v = raw.version; v < SAVE_VERSION; v++) {
-    const migrate = MIGRATIONS[v];
-    if (!migrate) throw new Error(`No migration from save version ${v}.`);
-    data = migrate(data);
+  if (raw.version < MIN_SUPPORTED_VERSION) {
+    throw new Error(
+      `Save version ${raw.version} is too old to upgrade (oldest is ${MIN_SUPPORTED_VERSION}).`,
+    );
   }
-  return GameStateSchema.parse(data);
+  let data = raw.state;
+  let olderStart = false;
+  for (let v = raw.version; v < SAVE_VERSION; v++) {
+    const step = steps[v];
+    // The tests check every version has a step; this is the backstop.
+    if (!step) throw new Error(`No migration from save version ${v}.`);
+    if (step.kind === 'newRuns') olderStart = true;
+    try {
+      data = step.migrate(data);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      throw new Error(`Could not upgrade save from version ${v}: ${reason}`, { cause: error });
+    }
+  }
+  return { state: GameStateSchema.parse(data), from: raw.version, olderStart };
+}
+
+/** Reads a save (upgrading it if older), for callers that only need the game. */
+export function deserialize(json: string): GameState {
+  return loadSave(json).state;
 }

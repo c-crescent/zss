@@ -166,7 +166,7 @@ orders in the store until the player ends the turn.
 `SAVE_VERSION` in `src/sim/save.ts` (and update `GameStateSchema` if the shape
 changed). This matters even when the shape is unchanged: otherwise the
 developer's old autosave keeps loading and a generation change looks broken.
-**Every bump also adds a migration to `MIGRATIONS` in the same commit**, so
+**Every bump also adds a migration to `MIGRATIONS` (`src/sim/migrations.ts`) in the same commit**, so
 testers keep their runs: a step that leaves the data as it is when only new
 runs change, or a function that upgrades the old JSON when the shape changed.
 See [save-migrations.md](docs/save-migrations.md) for the rules, the sample

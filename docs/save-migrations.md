@@ -1,8 +1,8 @@
 # Save migrations
 
 **Status: being built.** The rule in [The rule from now on](#the-rule-from-now-on)
-holds from save version 93. The code isn't built yet; progress is tracked in
-[Handoff](#handoff). This is the design. Once it is fully built, rewrite this
+holds from save version 93. Slice 1 (the migration table and `loadSave`) is
+built; progress is tracked in [Handoff](#handoff). This is the design. Once it is fully built, rewrite this
 doc to describe what the code does, as the other docs do. Part of the game
 design notes indexed in [CLAUDE.md](../CLAUDE.md), which holds the
 architecture and coding rules.
@@ -51,7 +51,11 @@ it current: a session that leaves it out of date leaves the next one guessing.
 - [x] Plan written and revised (this doc), the rule started, and CLAUDE.md
       and the comment on `SAVE_VERSION` point here. Branch
       `claude/save-migrations`.
-- [ ] Slice 1: migration table, `loadSave`, entries 89 to 92.
+- [x] Slice 1: migration table, `loadSave`, entries 89 to 92. Also the
+      coverage tests (planned for slice 2), since they enforce the rule.
+      Older saves already load in the game: `db.ts` calls `deserialize`, which
+      now upgrades, and the next autosave writes the current version. What's
+      missing is slice 3's pre-migration copy and the notices.
 - [ ] Slice 2: sample saves and tests.
 - [ ] Slice 3: persistence (pre-migration slot, re-save, notices).
 - [ ] Slice 4: UI texts, e2e check, changelog, `0.8.0-beta`.
@@ -74,8 +78,17 @@ it current: a session that leaves it out of date leaves the next one guessing.
   repository doesn't gain a file with most commits.
 - **2026-12-09, the rule starts before the code.** The existing loop in
   `deserialize` already runs `MIGRATIONS`, so every bump from 93 on adds an
-  entry, even before slice 1 exists. (Until slice 1, an entry is a plain
-  `(data) => data` function in the current table.)
+  entry, even before slice 1 exists.
+- **2026-12-09 (slice 1), only the generic helpers for now.** `asRecord`,
+  `addField`, `renameField` and `removeField` are built and tested.
+  `eachHuman`, `eachStack` and `renameItemId` wait for the first format step
+  that needs them: they encode where survivors and stacks sit in the save,
+  which is better written against the shape at that time. They must not
+  import the current types (see [Design](#design)).
+- **2026-12-09 (slice 1), `loadSave` takes the step table as an optional
+  second argument**, used only by tests, to check failing, missing and
+  `format` steps without changing the real table. A failing step's error
+  names its version and keeps the original error as `cause`.
 
 - **2026-12-09, the `'upgraded'` banner shows for every `newRuns` upgrade**
   (the developer's answer), for players and in development alike, once per
@@ -145,8 +158,9 @@ same commit:
 - **New runs only:** the step changes nothing in the data (`newRunsOnly`).
 - **Format change:** a function that turns the old JSON into the new one.
 
-This works with the current `deserialize` loop before any other slice is
-built, so it starts now. Slice 1 adds the entries for 89 to 92.
+Add a `newRuns` entry with `newRunsOnly('<what changed>')`. Add a `format`
+entry as `{ kind: 'format', note, migrate }`, plus its test. The coverage test
+in `src/sim/migrations.test.ts` fails if a version has no step.
 
 ## Design
 
@@ -174,7 +188,8 @@ export const MIN_SUPPORTED_VERSION = 89;
   or id map a migration needs is written into it as a fixed value.
 - Small helpers in the same file read and change raw objects without `any`:
   `asRecord`, `addField(obj, key, value)` (only if missing),
-  `renameField(obj, from, to)`, `removeField(obj, key)`, `eachHuman(state, fn)`,
+  `renameField(obj, from, to)`, `removeField(obj, key)` (built). Still to come,
+  with the first step that needs them: `eachHuman(state, fn)`,
   `eachStack(state, fn)` (base inventory, survivor inventories, caravan stock,
   location items), `renameItemId(state, map)`.
 - A migration that needs randomness (rare: for example, giving a new random
@@ -286,9 +301,9 @@ It's a small slice and comes last; drop it if bug reports never need it.
 
 ### Tests (`src/sim/save.test.ts`, `src/sim/migrations.test.ts`)
 
-- **Coverage:** every version from `MIN_SUPPORTED_VERSION` to
-  `SAVE_VERSION - 1` has a migration. This fails as soon as someone bumps
-  without one.
+- **Coverage (built in slice 1):** every version from `MIN_SUPPORTED_VERSION` to
+  `SAVE_VERSION - 1` has a migration, and none lies outside that range. This
+  fails as soon as someone bumps without one.
 - **Sample present:** a sample exists for the newest version that needs one
   (the newest version reached by a `format` step, or `MIN_SUPPORTED_VERSION`).
   This forces `npm run save-sample` on each format change.
