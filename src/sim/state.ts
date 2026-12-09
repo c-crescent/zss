@@ -17,7 +17,7 @@ import type { WeatherState } from './weather';
  *    derive day and time slot with getClock(); store missions, derive where
  *    each survivor is with whereabouts()).
  *  - If you add or rename a field, update GameStateSchema and bump
- *    SAVE_VERSION in save.ts.
+ *    SAVE_VERSION in save.ts, with a migration (docs/save-migrations.md).
  */
 export interface GameState {
   /** The run's public seed, e.g. "K7M2-QX9D". See seed.ts. */
@@ -68,4 +68,10 @@ export interface GameState {
    * never turn up again, wherever they end up (see uniques.ts).
    */
   uniquesLooted: ItemId[];
+  /**
+   * The oldest save version this run was loaded from and upgraded
+   * (docs/save-migrations.md), or null if it never needed upgrading. Set by
+   * loadSave; shown in run reports, so a bug report says the run was carried over.
+   */
+  upgradedFrom: number | null;
 }

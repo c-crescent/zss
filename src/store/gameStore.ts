@@ -816,4 +816,4 @@ export const useGameStore = create<GameStore>()((set, get) =>
 export const useGameOver = () => useGameStore((s) => isGameOver(s.game));
 
 /** The kept text of an autosave that couldn't be read, for the player to download. */
-export { readUnreadableSave } from '@/persistence/db';
+export { readUnreadableSave, type LoadNotice } from '@/persistence/db';

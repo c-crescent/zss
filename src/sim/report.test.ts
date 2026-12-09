@@ -16,6 +16,7 @@ describe('run report', () => {
       format: 'zss-report',
       seed: 'REPORT SEED/1',
       saveVersion: SAVE_VERSION,
+      upgradedFrom: null,
       turnsElapsed: 6,
       clock: 'Day 2, evening',
       exportedAt: '2026-12-03T10:00:00.000Z',
@@ -61,5 +62,9 @@ describe('run report', () => {
   it('makes a safe file name from the seed', () => {
     expect(runReportFileName(game)).toBe('zss-REPORT-SEED-1-day2.json');
     expect(runReportFileName({ seed: '///', turnsElapsed: 0 })).toBe('zss-run-day1.json');
+  });
+
+  it('says which save version an upgraded run came from', () => {
+    expect(buildRunReport({ ...game, upgradedFrom: 89 }, 'x', '0.2.0').upgradedFrom).toBe(89);
   });
 });

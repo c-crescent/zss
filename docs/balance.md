@@ -50,8 +50,8 @@ The tuning bullets below give the `HOLD` numbers for each change.
 `balance/*.json` hold the current build's `BASE` runs. Re-run `npm run balance`
 and replace them after any balance change.
 
-- **Harness:** `src/sim/harness/` (`playRun`, `summarize`, `formatSummary`,
-  `TARGETS`, `CHECK_DAYS`) and `scripts/balance.mjs`, run as
+- **Harness:** `src/sim/harness/` (`playRun`, `playTurns` for each turn's game, `summarize`, `formatSummary`,
+  `TARGETS`, `CHECK_DAYS`; `findSampleGame` serves the save tests, see [save-migrations.md](save-migrations.md)) and `scripts/balance.mjs`, run as
   `npm run balance -- --seeds 300 --prefix BASE [--bot balanced] [--max-days 70] [--json out.json]`.
   Seeds are `<prefix>-<n>`, so arguments replay the same runs; about 30 ms a
   run, so 300 runs take about 10 s on 8 threads. Unit tests in

@@ -1,5 +1,6 @@
 import { newGame } from './newGame';
-import { deserialize, SAVE_VERSION, serialize } from './save';
+import { MIN_SUPPORTED_VERSION } from './migrations';
+import { deserialize, loadSave, readSaveVersion, SAVE_VERSION, serialize } from './save';
 import { resolveTurn } from './turn';
 
 describe('save/load', () => {
@@ -20,13 +21,49 @@ describe('save/load', () => {
     expect(() => deserialize(bad)).toThrow();
   });
 
-  it('rejects older saves that have no migration, so a fresh run starts', () => {
-    const old = JSON.stringify({ version: SAVE_VERSION - 1, state: newGame('TEST-1') });
-    expect(() => deserialize(old)).toThrow(/No migration/);
+  it('upgrades an older save and says it was upgraded', () => {
+    const state = newGame('TEST-1');
+    const old = JSON.stringify({ version: MIN_SUPPORTED_VERSION, state });
+    const loaded = loadSave(old);
+    expect(loaded.state).toEqual({ ...state, upgradedFrom: MIN_SUPPORTED_VERSION });
+    expect(loaded.from).toBe(MIN_SUPPORTED_VERSION);
+    expect(loaded.olderStart).toBe(true);
+  });
+
+  it('remembers the oldest version a run was upgraded from', () => {
+    const state = newGame('TEST-1');
+    expect(loadSave(serialize(state)).state.upgradedFrom).toBeNull();
+    const once = JSON.stringify({ version: SAVE_VERSION - 1, state });
+    expect(loadSave(once).state.upgradedFrom).toBe(SAVE_VERSION - 1);
+    // Upgraded again later: it keeps the first, older version.
+    const twice = JSON.stringify({
+      version: SAVE_VERSION - 1,
+      state: { ...state, upgradedFrom: 89 },
+    });
+    expect(loadSave(twice).state.upgradedFrom).toBe(89);
+  });
+
+  it('a current save needs no upgrade', () => {
+    const loaded = loadSave(serialize(newGame('TEST-1')));
+    expect(loaded.from).toBe(SAVE_VERSION);
+    expect(loaded.olderStart).toBe(false);
+  });
+
+  it('rejects saves older than the oldest it can upgrade, so a fresh run starts', () => {
+    const old = JSON.stringify({ version: MIN_SUPPORTED_VERSION - 1, state: newGame('TEST-1') });
+    expect(() => deserialize(old)).toThrow(/too old to upgrade/);
   });
 
   it('rejects saves from a newer version', () => {
     const future = JSON.stringify({ version: SAVE_VERSION + 1, state: newGame('TEST-1') });
     expect(() => deserialize(future)).toThrow(/newer version/);
+  });
+
+  it('reads the version of a save without loading it', () => {
+    expect(readSaveVersion(serialize(newGame('TEST-1')))).toBe(SAVE_VERSION);
+    expect(readSaveVersion('{"version":12,"state":"broken"}')).toBe(12);
+    expect(readSaveVersion('not json')).toBeNull();
+    expect(readSaveVersion('{"state":{}}')).toBeNull();
+    expect(readSaveVersion('[1]')).toBeNull();
   });
 });

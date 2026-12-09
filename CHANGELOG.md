@@ -10,6 +10,15 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 (What's new), so keep to headings, short paragraphs and "- " lists.
 -->
 
+## 0.8.0-beta - 2026-12-09
+
+### Saves
+
+- Runs now carry over to new versions of the game, instead of a new game starting after an update. Saves from 0.7.3-beta onward are kept.
+- When a run is carried over, a message says so, and that new runs may start a little differently.
+- If a save is from a version too old to carry over, the message says so, and the old save can still be downloaded.
+- Exported run reports say whether the run was carried over from an older version, and from which one.
+
 ## 0.7.7-beta - 2026-12-09
 
 ### Changed

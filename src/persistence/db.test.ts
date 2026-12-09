@@ -1,10 +1,20 @@
 import 'fake-indexeddb/auto';
 import Dexie from 'dexie';
-import { newGame, resolveTurn, serialize } from '@/sim';
+import {
+  loadSave,
+  MIN_SUPPORTED_VERSION,
+  newGame,
+  readSaveVersion,
+  resolveTurn,
+  SAVE_VERSION,
+  serialize,
+  type GameState,
+} from '@/sim';
 import {
   AUTOSAVE_SLOT,
   BACKUP_EVERY_MS,
   BACKUP_SLOT,
+  PRE_MIGRATION_SLOT,
   UNREADABLE_SLOT,
   deleteSave,
   loadAutosaveWithRecovery,
@@ -21,8 +31,22 @@ async function putRaw(id: string, data: string, savedAt = Date.now()): Promise<v
   db.close();
 }
 
+/** The raw text stored in a slot, or null. */
+async function getRaw(id: string): Promise<string | null> {
+  const db = new Dexie('zss');
+  db.version(1).stores({ saves: 'id, savedAt' });
+  const row = (await db.table('saves').get(id)) as { data: string } | undefined;
+  db.close();
+  return row?.data ?? null;
+}
+
+/** A save of `state` as an older build would have written it. */
+const saveAt = (version: number, state: GameState) => JSON.stringify({ version, state });
+
 const clear = async () => {
-  for (const id of [AUTOSAVE_SLOT, BACKUP_SLOT, UNREADABLE_SLOT]) await deleteSave(id);
+  for (const id of [AUTOSAVE_SLOT, BACKUP_SLOT, UNREADABLE_SLOT, PRE_MIGRATION_SLOT]) {
+    await deleteSave(id);
+  }
 };
 
 describe('persistence', () => {
@@ -96,5 +120,72 @@ describe('loading the autosave with recovery', () => {
     await saveGame(AUTOSAVE_SLOT, newGame('RECOVER-C')); // a fresh run overwrites the autosave
     expect((await readUnreadableSave())?.data).toBe('not json at all');
     expect(await loadGame(BACKUP_SLOT)).toBeNull();
+  });
+
+  it('upgrades an older autosave, keeps the original, and saves the upgrade at once', async () => {
+    // Every step from MIN_SUPPORTED_VERSION so far only changes new runs, hence the notice.
+    const s = resolveTurn(newGame('UPGRADE-A'));
+    const old = saveAt(MIN_SUPPORTED_VERSION, s);
+    await putRaw(AUTOSAVE_SLOT, old);
+    expect(await loadAutosaveWithRecovery()).toEqual({
+      state: { ...s, upgradedFrom: MIN_SUPPORTED_VERSION },
+      notice: 'upgraded',
+    });
+    expect(await getRaw(PRE_MIGRATION_SLOT)).toBe(old);
+    const now = await getRaw(AUTOSAVE_SLOT);
+    expect(now && readSaveVersion(now)).toBe(SAVE_VERSION);
+    expect(await readUnreadableSave()).toBeNull();
+  });
+
+  it('upgrades only once: the next load is quiet and keeps the first original', async () => {
+    const s = newGame('UPGRADE-B');
+    const old = saveAt(MIN_SUPPORTED_VERSION, s);
+    await putRaw(AUTOSAVE_SLOT, old);
+    await loadAutosaveWithRecovery();
+    expect(await loadAutosaveWithRecovery()).toEqual({
+      state: { ...s, upgradedFrom: MIN_SUPPORTED_VERSION },
+      notice: null,
+    });
+    expect(await getRaw(PRE_MIGRATION_SLOT)).toBe(old);
+  });
+
+  it('upgrades an older backup when the autosave is unreadable', async () => {
+    const good = newGame('UPGRADE-C');
+    await putRaw(BACKUP_SLOT, saveAt(MIN_SUPPORTED_VERSION, good));
+    await putRaw(AUTOSAVE_SLOT, 'not json at all');
+    expect(await loadAutosaveWithRecovery()).toEqual({
+      state: { ...good, upgradedFrom: MIN_SUPPORTED_VERSION },
+      notice: 'backup',
+    });
+  });
+
+  it('says nothing when the upgrade only changed the format', async () => {
+    // Save version 93's step only adds a field. If a later step changes new
+    // runs, a save from 93 passes through it too, and the notice is 'upgraded'
+    // as loadSave's olderStart says; until then this checks the quiet case.
+    const s = newGame('UPGRADE-F');
+    const text = saveAt(93, s);
+    await putRaw(AUTOSAVE_SLOT, text);
+    const { olderStart } = loadSave(text);
+    expect(await loadAutosaveWithRecovery()).toEqual({
+      state: { ...s, upgradedFrom: 93 },
+      notice: olderStart ? 'upgraded' : null,
+    });
+    expect(await getRaw(PRE_MIGRATION_SLOT)).toBe(text);
+  });
+
+  it('says a save too old to upgrade is too old, and keeps it', async () => {
+    const tooOld = saveAt(MIN_SUPPORTED_VERSION - 1, newGame('UPGRADE-D'));
+    await putRaw(AUTOSAVE_SLOT, tooOld);
+    expect(await loadAutosaveWithRecovery()).toEqual({ state: null, notice: 'tooOld' });
+    expect((await readUnreadableSave())?.data).toBe(tooOld);
+    expect(await getRaw(PRE_MIGRATION_SLOT)).toBeNull();
+  });
+
+  it('prefers a good backup over a save too old to upgrade', async () => {
+    const good = newGame('UPGRADE-E');
+    await putRaw(BACKUP_SLOT, serialize(good));
+    await putRaw(AUTOSAVE_SLOT, saveAt(MIN_SUPPORTED_VERSION - 1, newGame('UPGRADE-E')));
+    expect(await loadAutosaveWithRecovery()).toEqual({ state: good, notice: 'backup' });
   });
 });

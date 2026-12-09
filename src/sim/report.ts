@@ -15,13 +15,15 @@ import type { GameState } from './state';
 
 export interface RunReport {
   format: 'zss-report';
-  /** Bumped if this report's shape changes. */
-  reportVersion: 1;
+  /** Bumped if this report's shape changes (2: upgradedFrom). */
+  reportVersion: 2;
   exportedAt: string;
   /** The game's version (package.json), e.g. "0.2.0". */
   gameVersion: string;
   seed: string;
   saveVersion: number;
+  /** The save version the run was carried over from (docs/save-migrations.md), or null. */
+  upgradedFrom: number | null;
   turnsElapsed: number;
   /** "Day 3, afternoon", for a quick look. */
   clock: string;
@@ -45,11 +47,12 @@ export function buildRunReport(
   const now = getClock(state.turnsElapsed);
   return {
     format: 'zss-report',
-    reportVersion: 1,
+    reportVersion: 2,
     exportedAt,
     gameVersion,
     seed: state.seed,
     saveVersion: SAVE_VERSION,
+    upgradedFrom: state.upgradedFrom,
     turnsElapsed: state.turnsElapsed,
     clock: `Day ${now.day}, ${now.slot}`,
     log: state.log.map((e) => `${stamp(e.turn)} [${e.tone}] ${e.message}`),

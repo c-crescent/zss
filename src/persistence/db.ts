@@ -1,5 +1,14 @@
 import Dexie, { type EntityTable } from 'dexie';
-import { deserialize, serialize, type GameState } from '@/sim';
+import {
+  deserialize,
+  loadSave,
+  MIN_SUPPORTED_VERSION,
+  readSaveVersion,
+  SAVE_VERSION,
+  serialize,
+  type GameState,
+  type LoadedSave,
+} from '@/sim';
 
 /**
  * Browser storage for save slots, using IndexedDB through Dexie.
@@ -22,6 +31,14 @@ export const AUTOSAVE_SLOT = 'autosave';
 export const BACKUP_SLOT = 'autosave-backup';
 /** The raw text of an autosave that could not be read, kept (never deleted by the game) so it can be exported. */
 export const UNREADABLE_SLOT = 'autosave-unreadable';
+
+/**
+ * The autosave as it was before the game upgraded it to a newer save version
+ * (docs/save-migrations.md). Overwritten by the next upgrade, never deleted by
+ * the game: if an upgrade step turns out wrong, it can be fixed and run again
+ * on the original.
+ */
+export const PRE_MIGRATION_SLOT = 'autosave-pre-migration';
 
 /** The backup is refreshed from the autosave at most this often. */
 export const BACKUP_EVERY_MS = 10 * 60 * 1000;
@@ -73,25 +90,47 @@ export async function deleteSave(slot: string): Promise<void> {
 
 /**
  * What loading the autosave turned up besides the game itself:
+ * - `upgraded`: the autosave was from an older version and was carried over,
+ *   and new runs start differently now (a 'newRuns' step ran). An upgrade that
+ *   only changed the save's format says nothing.
  * - `backup`: the autosave couldn't be read, so the backup was loaded instead.
+ * - `tooOld`: it was from a version too old to upgrade, and there was no usable backup.
  * - `unreadable`: it couldn't be read and there was no usable backup.
- * In both cases the unreadable autosave is kept (see `readUnreadableSave`).
+ * Whenever the autosave couldn't be read, it is kept (see `readUnreadableSave`).
  */
-export type LoadNotice = 'backup' | 'unreadable';
+export type LoadNotice = 'upgraded' | 'backup' | 'tooOld' | 'unreadable';
 
 export interface AutosaveLoad {
   state: GameState | null;
   notice: LoadNotice | null;
 }
 
-/** Loads the autosave; if it can't be read, keeps its raw text aside and falls back to the backup. */
+/**
+ * Loads the autosave, upgrading it if it's from an older save version: the
+ * original is kept in PRE_MIGRATION_SLOT and the upgraded game is saved at
+ * once, so the upgrade runs only once. If the autosave can't be read, keeps
+ * its raw text aside and falls back to the backup.
+ */
 export async function loadAutosaveWithRecovery(): Promise<AutosaveLoad> {
   const row = await db.saves.get(AUTOSAVE_SLOT);
   if (!row) return { state: null, notice: null };
+  let loaded: LoadedSave | null = null;
   try {
-    return { state: deserialize(row.data), notice: null };
+    loaded = loadSave(row.data);
   } catch {
     await db.saves.put({ ...row, id: UNREADABLE_SLOT });
+  }
+  if (loaded) {
+    if (loaded.from < SAVE_VERSION) {
+      try {
+        await db.saves.put({ ...row, id: PRE_MIGRATION_SLOT });
+        await saveGame(AUTOSAVE_SLOT, loaded.state);
+      } catch {
+        // Storage failed, not the save: play on. The next autosave writes the
+        // upgraded game; until then, loading upgrades the original again.
+      }
+    }
+    return { state: loaded.state, notice: loaded.olderStart ? 'upgraded' : null };
   }
   const backup = await db.saves.get(BACKUP_SLOT);
   if (backup) {
@@ -101,7 +140,9 @@ export async function loadAutosaveWithRecovery(): Promise<AutosaveLoad> {
       // The backup is unreadable too; fall through.
     }
   }
-  return { state: null, notice: 'unreadable' };
+  const version = readSaveVersion(row.data);
+  const tooOld = version !== null && version < MIN_SUPPORTED_VERSION;
+  return { state: null, notice: tooOld ? 'tooOld' : 'unreadable' };
 }
 
 /** The kept text of an unreadable autosave, for the player to export, or null. */
