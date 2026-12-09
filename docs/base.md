@@ -190,20 +190,22 @@ changes.
   stream); `rollStartingPackage(seed, id, baseItems, takenNames)` rolls its
   contents from `packages/<id>`, picking random items the base doesn't
   already have where it can, so the recruit screen shows exactly what each
-  one holds. Scout: a random car, a Gas Can, 4 different foods, 1 weapon,
-  30 more materials. Visionary (key `builder`): 35 more materials spread at
-  random, Watchtower already built. Wilderness: 6 different weapons, 6
-  medicines, 6 foods, 30 more materials. Helping hand: one more random
-  survivor (stream `survivors/extra1`; joins as h4, with relationships).
-  Chef: Kitchen already built, 3 Simple, 2 Fine and 1 Excellent Meal, 5
-  different foods, 35 more materials. Fortress: Static Defence level 1 built
-  and at full strength (100), 5 weapons, 2 each of Ammo, Projectiles and
-  Whetstones, 10 more materials. Green Thumb: a level 2 Garden built, 3
-  different vegetables, 20 more materials. Salt of the Earth: a level 2 Well
-  built, 5 Water Bottles, 25 more materials. Lab Site: Generator built, 5
-  Gas Cans, 50 more materials. Warehouse: Storage Area and Parking Area
-  level 1, 40 more materials. A package's `facilityLevels` sets a level above
-  1 (`StartingPackage.levels`: Garden and Well start at 2). All package names
+  one holds. Scout: two random cars, 3 Gas Cans, 4 different foods, 1
+  weapon, 20 more materials. Visionary (key `builder`): 25 more materials
+  spread at random, Watchtower already built. Wilderness: 6 different
+  weapons, 6 medicines, 6 foods, 2 each of Whetstone, Projectiles and Ammo, a
+  First Aid Manual, Birdwatcher’s Field Guide and Hunter’s Stalking Guide,
+  15 more materials. Helping hand: one more random survivor (stream
+  `survivors/extra1`; joins as h4, with relationships). Chef: Kitchen and
+  Dining Area already built, 3 Simple, 2 Fine and 1 Excellent Meal, 5
+  different foods, 30 more materials. Fortress: Static Defence level 1 built
+  and at full strength (100), 4 weapons, 2 each of Ammo, Projectiles and
+  Whetstones. Green Thumb: a level 2 Garden built, 3 different vegetables.
+  Salt of the Earth: a level 2 Well built, 15 Water Bottles, 20 more
+  materials. Lab Site: Generator and Clinic built, 5 Gas Cans, 25 more
+  materials. Warehouse: Storage Area and Parking Area level 1, 40 more
+  materials. A package's `facilityLevels` sets a level above 1
+  (`StartingPackage.levels`: Garden and Well start at 2). All package names
   are Title Case. The packages are balanced against Helping Hand, not by what
   they cost: see "Starting packages" in [balance.md](balance.md).
   `newGame(seed, picks, package)` applies it; without a package the base has

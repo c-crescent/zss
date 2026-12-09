@@ -14,7 +14,7 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 
 ### Changed
 
-- Starting packages are better matched, so none is clearly the best or worst pick. The Fortress Package now brings Static Defence at level 1 instead of level 2. The Green Thumb and Salt of the Earth packages start with their Garden and Well already at level 2. Every package except Helping Hand now comes with extra construction materials, and the Scout, Wilderness, Chef, Lab Site, Warehouse and Visionary packages have more than before.
+- Starting packages are better matched, so none is clearly the best or worst pick, and several are now built around what they are about. The Scout Package brings two cars and three Gas Cans. The Wilderness Package adds repair supplies and three field guides. The Chef Package adds a Dining Area. The Lab Site Package brings a Clinic as well as the Generator. The Salt of the Earth Package brings 15 Water Bottles. The Fortress Package now has Static Defence at level 1 and four weapons, and the Green Thumb and Salt of the Earth packages start with their Garden and Well at level 2. Most packages come with some extra construction materials, in different amounts.
 
 ## 0.7.6-beta - 2026-12-08
 

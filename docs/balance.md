@@ -214,32 +214,31 @@ and replace them after any balance change.
   trait, not something to tune the game around.
 
 - **Starting packages** (0.7.7-beta): each package's **meta value** is the
-  shift in mean survival day against the average of all ten, played on the
-  same 300 seeds (`PKG-0..299`) with a bot taking that package
-  (`npm run balance -- --package <id>`; noise about ±0.7 days a package and
-  bot). A package's price in dollars predicts nothing (a Scout's car is worth
-  $2,100 and it was below average), so survival is the measure. Averaged
-  over the Balanced and Conservative bots, the first sweep gave Fortress
-  +3.1, Helping Hand +1.7, Visionary +1.5, Warehouse +0.4, Green Thumb
-  −0.2, Salt of the Earth −0.6, Wilderness −0.9, Scout −1.0, Chef −1.8, Lab
-  Site −2.4: a 5.7-day gap. Fortress's free level 2 Static Defence was the
-  outlier (1% lost by day 14, against 8 to 14% for the rest). **Helping Hand
-  is the benchmark** (mean day 33.3 Balanced, 32.8 Conservative), since one
-  more survivor can't be tuned in parts; the others were raised or trimmed
-  to match. Extra materials are the cheap lever (the bots turn them into
-  facilities; about 0.1 day per material); Fortress went to Static Defence
-  level 1, and Green Thumb and Salt of the Earth start with their Garden and
-  Well at level 2 to keep their identity. Now (extra materials): Scout 30,
-  Visionary 35, Wilderness 30, Chef 35, Fortress 10, Green Thumb 20, Salt 25,
-  Lab Site 50, Warehouse 40. Result, gap to Helping Hand averaged over the two
-  bots: all nine within ±0.5 days (Green Thumb +0.4, Fortress +0.3, Salt and
-  Warehouse +0.2, Wilderness +0.1, Chef and Visionary −0.1, Lab Site and
-  Scout −0.5), inside the noise. The two bots disagree by design: the
-  Balanced bot recruits and does best with Helping Hand (the others sit 0 to 2
-  days below it), the Conservative bot does best with the material packages
-  (0 to 2 days above). The Risky bot was not run. Not changed: the stored
-  `balance/*.json` baselines, which use the first package offered for each
-  seed.
+  shift in mean survival day against the other packages, played on the same
+  300 seeds (`PKG-0..299`) with the **engaged Conservative bot** only
+  (`npm run balance -- --bot conservative --package <id>`; noise about ±0.7
+  days a package). A package's price in dollars predicts nothing (a Scout's
+  car is worth $2,100 and it was below average), so survival is the measure.
+  **Helping Hand is the benchmark** (mean day 33.1), since one more survivor
+  can't be tuned in parts; the others were set to match it. Result, gap to
+  Helping Hand: Fortress +0.7, Green Thumb +0.3, Visionary +0.2, Wilderness
+  +0.1, Scout 0.0, Warehouse 0.0, Lab Site −0.1, Chef −0.3, Salt of the Earth
+  −0.3: all inside the noise. Each package is built around what it is about
+  (Scout: 2 cars and 3 Gas Cans; Wilderness: repair supplies and 3 field
+  guides; Chef: Kitchen and Dining Area; Lab Site: Generator and Clinic; Salt:
+  a level 2 Well and 15 Water Bottles; Fortress: level 1 Static Defence), with
+  extra materials (0.1 day each, about) as the fine adjustment: Scout 20,
+  Visionary 25, Wilderness 15, Chef 30, Salt 20, Lab Site 25, Warehouse 40,
+  Fortress and Green Thumb none. **Findings along the way:** the Latrine &
+  Showers is worth about **6 days** to this bot (Green Thumb with it sat at
+  39.4 against 33.1), since stress is its second killer, so it was taken out
+  of the package, and it deserves a look as a facility; a **pre-built
+  Workshop costs about 3 days** (the bot's crafting spends the Wood and
+  Components its Static Defence needs), so it needs 70 materials to break
+  even; a pre-built **Training Area is a disaster** (24.7, the trainee
+  exhausts themselves from turn 0), so neither is in a package. The Balanced
+  and Risky bots were not run. Not changed: the stored `balance/*.json`
+  baselines, which use the first package offered for each seed.
 
 Known limits of the bots: none fully optimises (they don't plan trades
 ahead, farm Wood on purpose, or manage stress with rest and relationships),
