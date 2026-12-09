@@ -84,7 +84,7 @@ export const STARTING_PACKAGES = {
     facilities: ['kitchen'],
     items: { simpleMeal: 3, fineMeal: 2, excellentMeal: 1 },
     foods: 5,
-    materials: 15,
+    materials: 25,
   },
   fortress: {
     name: 'Fortress Package',
