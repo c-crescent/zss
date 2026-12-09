@@ -249,10 +249,10 @@ describe('starting packages', () => {
     expect(g.base.builtAtTurn).toEqual({ kitchen: 0 });
   });
 
-  it('start a facility at level 1, or the level the package gives', () => {
+  it('start a facility at level 1, and Static Defence at full strength for its level', () => {
     expect(newGame('PKG-LV', undefined, 'chef').base.levels).toEqual({ kitchen: 1 });
     const fort = newGame('PKG-LV', undefined, 'fortress');
-    expect(fort.base.levels).toEqual({ staticDefence: 2 });
-    expect(fort.base.staticDefence).toBe(200);
+    expect(fort.base.levels).toEqual({ staticDefence: 1 });
+    expect(fort.base.staticDefence).toBe(100);
   });
 });

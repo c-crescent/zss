@@ -57,6 +57,7 @@ export const STARTING_PACKAGES = {
     items: { gasCan: 1 },
     foods: 4,
     weapons: 1,
+    materials: 10,
   },
   builder: {
     name: 'Visionary Package',
@@ -70,6 +71,7 @@ export const STARTING_PACKAGES = {
     weapons: 6,
     medicines: 6,
     foods: 6,
+    materials: 10,
   },
   helpingHand: {
     name: 'Helping Hand Package',
@@ -82,13 +84,13 @@ export const STARTING_PACKAGES = {
     facilities: ['kitchen'],
     items: { simpleMeal: 3, fineMeal: 2, excellentMeal: 1 },
     foods: 5,
+    materials: 15,
   },
   fortress: {
     name: 'Fortress Package',
     description:
-      'Level 2 Static Defence already standing, five weapons, and a couple of each repair supply.',
+      'Level 1 Static Defence already standing, five weapons, and a couple of each repair supply.',
     facilities: ['staticDefence'],
-    facilityLevels: { staticDefence: 2 },
     weapons: 5,
     items: { ammo: 2, projectiles: 2, whetstone: 2 },
   },
@@ -111,6 +113,7 @@ export const STARTING_PACKAGES = {
     description: 'A finished Generator, and 5 Gas Cans to run it.',
     facilities: ['generator'],
     items: { gasCan: 5 },
+    materials: 20,
   },
   warehouse: {
     name: 'Warehouse Package',

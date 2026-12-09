@@ -211,11 +211,11 @@ describe('starting packages', () => {
     expect(new Set(ingredients.map((s) => s.item)).size).toBe(5);
   });
 
-  it('fortress: Static Defence level 2 at full strength, 5 weapons, 2 each of Ammo, Projectiles and Whetstone', () => {
+  it('fortress: Static Defence level 1 at full strength, 5 weapons, 2 each of Ammo, Projectiles and Whetstone', () => {
     const game = play('FORT', 'fortress');
     expect(game.base.facilities).toEqual(['staticDefence']);
-    expect(game.base.levels.staticDefence).toBe(2);
-    expect(game.base.staticDefence).toBe(200);
+    expect(game.base.levels.staticDefence).toBe(1);
+    expect(game.base.staticDefence).toBe(100);
     const { items } = rollStartingPackage('FORT', 'fortress');
     expect(items.filter((s) => ITEMS[s.item].category === 'weapon')).toHaveLength(5);
     for (const item of ['ammo', 'projectiles', 'whetstone'] as const) {
