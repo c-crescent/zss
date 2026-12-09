@@ -102,7 +102,7 @@ export const STARTING_PACKAGES = {
     facilities: ['garden'],
     facilityLevels: { garden: 2 },
     vegetables: 3,
-    materials: 10,
+    materials: 20,
   },
   saltOfTheEarth: {
     name: 'Salt of the Earth Package',
@@ -110,14 +110,14 @@ export const STARTING_PACKAGES = {
     facilities: ['well'],
     facilityLevels: { well: 2 },
     items: { waterBottle: 5 },
-    materials: 15,
+    materials: 25,
   },
   labSite: {
     name: 'Lab Site Package',
     description: 'A finished Generator, and 5 Gas Cans to run it.',
     facilities: ['generator'],
     items: { gasCan: 5 },
-    materials: 45,
+    materials: 50,
   },
   warehouse: {
     name: 'Warehouse Package',
