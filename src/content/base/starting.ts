@@ -57,12 +57,12 @@ export const STARTING_PACKAGES = {
     items: { gasCan: 3 },
     foods: 4,
     weapons: 1,
-    materials: 10,
+    materials: 25,
   },
   builder: {
     name: 'Visionary Package',
     description: 'A pile of building materials and a finished Watchtower.',
-    materials: 35,
+    materials: 25,
     facilities: ['watchtower'],
   },
   wilderness: {
@@ -80,7 +80,7 @@ export const STARTING_PACKAGES = {
       fieldGuide: 1,
       stalkingGuide: 1,
     },
-    materials: 10,
+    materials: 15,
   },
   helpingHand: {
     name: 'Helping Hand Package',
@@ -94,7 +94,7 @@ export const STARTING_PACKAGES = {
     facilities: ['kitchen', 'diningArea'],
     items: { simpleMeal: 3, fineMeal: 2, excellentMeal: 1 },
     foods: 5,
-    materials: 15,
+    materials: 30,
   },
   fortress: {
     name: 'Fortress Package',
@@ -103,13 +103,12 @@ export const STARTING_PACKAGES = {
     facilities: ['staticDefence'],
     weapons: 5,
     items: { ammo: 2, projectiles: 2, whetstone: 2 },
-    materials: 10,
   },
   greenThumb: {
     name: 'Green Thumb Package',
     description:
-      'A finished level 2 Garden and a Latrine & Showers (its compost brings the first harvest sooner), and a few vegetables to start.',
-    facilities: ['garden', 'latrine'],
+      'A finished level 2 Garden that can be upgraded to level 3 (more vegetables each level), and a few vegetables to start.',
+    facilities: ['garden'],
     facilityLevels: { garden: 2 },
     vegetables: 3,
     materials: 10,
@@ -120,14 +119,14 @@ export const STARTING_PACKAGES = {
     facilities: ['well'],
     facilityLevels: { well: 2 },
     items: { waterBottle: 15 },
-    materials: 10,
+    materials: 20,
   },
   labSite: {
     name: 'Lab Site Package',
     description: 'A finished Generator and Workshop, and 5 Gas Cans to run them.',
     facilities: ['generator', 'workshop'],
     items: { gasCan: 5 },
-    materials: 20,
+    materials: 40,
   },
   warehouse: {
     name: 'Warehouse Package',

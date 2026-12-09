@@ -233,10 +233,10 @@ describe('starting packages', () => {
     }
   });
 
-  it('green thumb: a level 2 Garden, a Latrine and 3 different vegetables', () => {
+  it('green thumb: a level 2 Garden and 3 different vegetables', () => {
     const { items, facilities, levels } = rollStartingPackage('GREEN', 'greenThumb');
-    expect(facilities).toEqual(['garden', 'latrine']);
-    expect(levels).toEqual({ garden: 2, latrine: 1 });
+    expect(facilities).toEqual(['garden']);
+    expect(levels).toEqual({ garden: 2 });
     const vegetables = items.filter((s) => ITEMS[s.item].category === 'food');
     expect(vegetables).toHaveLength(3);
     expect(new Set(vegetables.map((s) => s.item)).size).toBe(3);
