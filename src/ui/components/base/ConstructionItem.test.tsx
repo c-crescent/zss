@@ -129,6 +129,22 @@ describe('ConstructionItem', () => {
     expect(game.base.cooking).toBeNull();
   });
 
+  it('shows each candidate’s time left, not the total, once work is done', async () => {
+    const { state, third } = setup();
+    show({
+      ...state,
+      base: { ...state.base, construction: [kitchen({ builderId: null, workDone: 2 })] },
+    });
+    fireEvent.keyDown(within(item()).getByRole('button', { name: 'Assign a builder to Kitchen' }), {
+      key: 'Enter',
+    });
+    const options = await screen.findAllByRole('menuitem');
+    const option = options.find((o) => o.textContent?.includes(fullName(third)));
+    expect(option).toHaveTextContent(
+      `${fullName(third)}${duration(Math.max(0, buildTime('kitchen', third).result - 2))}`,
+    );
+  });
+
   it('puts the best Engineering first among free survivors', async () => {
     const { state, first, second, third } = setup();
     const boosted = (h: typeof first, engineering: number) => ({

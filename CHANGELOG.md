@@ -10,6 +10,12 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 (What's new), so keep to headings, short paragraphs and "- " lists.
 -->
 
+## Unreleased
+
+### Fixed
+
+- The list for assigning a builder to a project already under way now shows the time each survivor would need to finish it, not the time for the whole project.
+
 ## 0.7.6-beta - 2026-12-08
 
 ### Fixed

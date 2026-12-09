@@ -223,7 +223,13 @@ export function ConstructionItem({ construction }: { construction: Construction 
                       </span>
                       {!repair && (
                         <span className="opacity-70">
-                          {duration(constructionTime(construction, h).result)}
+                          {/* Time left with them: work already done carries over to the next builder. */}
+                          {duration(
+                            Math.max(
+                              0,
+                              constructionTime(construction, h).result - construction.workDone,
+                            ),
+                          )}
                         </span>
                       )}
                     </DropdownMenu.Item>
