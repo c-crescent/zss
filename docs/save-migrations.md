@@ -1,7 +1,6 @@
 # Save migrations
 
-**Status: built** (since 0.8.0-beta). One optional piece is left: see
-[Still to do](#still-to-do). Part of the game design notes indexed in
+**Status: built** (since 0.8.0-beta). Part of the game design notes indexed in
 [CLAUDE.md](../CLAUDE.md), which holds the architecture and coding rules.
 
 When `SAVE_VERSION` (`src/sim/save.ts`) goes up, an autosave from an older
@@ -24,9 +23,8 @@ Every commit that raises `SAVE_VERSION` adds `MIGRATIONS[old version]` in
   2. test it on a tiny hand-written input that shows exactly what it changes;
   3. after the change, run `npm run save-sample` and commit the new
      `src/sim/fixtures/saves/v<N>.json` (the tests require it);
-  4. for the first `format` step ever, also add a `db.test.ts` case showing
-     that a format-only upgrade loads with no notice (see
-     [Decisions](#decisions)).
+  4. if a field was added, check the tests that compare whole loaded states
+     (`save.test.ts`, `db.test.ts`): an upgraded run's `upgradedFrom` is set.
 
 ## Migration table (`src/sim/migrations.ts`)
 
@@ -154,17 +152,20 @@ A banner above the board, dismissed with **Dismiss**:
     step, and none lies outside that range;
   - a sample exists for `sampleVersionNeeded`, and none for a version that
     doesn't need one (raising the minimum means deleting old samples);
-  - every sample loads from the version in its name, has every sample
-    feature, upgrades the same way twice, and plays 20 turns that still save
-    and load.
+  - every sample loads from the version in its name, remembers it in
+    `upgradedFrom`, has every sample feature, upgrades the same way twice, and
+    plays 20 turns that still save and load;
+  - each `format` step does what it says on a tiny input.
 
   It also covers `sampleVersionNeeded` and the helpers.
 
 - `src/sim/save.test.ts`: upgrading, too old, newer, a failing step named, a
   missing step, a step that breaks the data, `readSaveVersion`.
 - `src/persistence/db.test.ts`: an old autosave upgrades, keeps its
-  original, is saved at the current version, and the next load is quiet; an
-  old backup upgrades; too old with and without a backup.
+  original, is saved at the current version, and the next load is quiet; a
+  format-only upgrade (from 93) says nothing; an old backup upgrades; too old
+  with and without a backup.
+- `src/sim/report.test.ts`: the report carries `upgradedFrom`.
 - `src/ui/components/SaveNotice.test.tsx`: each notice's text, and the
   download button only where a save was kept.
 - `e2e/saves.spec.ts`: the oldest sample, put in IndexedDB as the autosave,
@@ -181,26 +182,26 @@ tagged builds were:
 | 0.7.0-beta               | 87             |
 | 0.7.3-beta to 0.7.6-beta | 89             |
 | 0.7.7-beta               | 93             |
-| 0.8.0-beta               | 93             |
+| 0.8.0-beta               | 94             |
 
 From 89 to 93 there was no schema change (90 to 93 only re-tuned the
-starting packages), so steps 89 to 92 are `newRunsOnly`. 87 gave scheduled
+starting packages), so steps 89 to 92 are `newRunsOnly`. 93 to 94 is the
+first `format` step (`upgradedFrom`, see [Run reports](#run-reports)): an
+example of a small one, with its test in `migrations.test.ts`. 87 gave scheduled
 raids a type (`ScheduledEvent.raiders`), which a step would have to roll for
 raids already on the way, so 0.7.0 is left out.
 
-## Still to do
+## Run reports
 
-- **Optional: `upgradedFrom` in run reports.** `buildRunReport`
-  (`src/sim/report.ts`) writes `saveVersion`. Writing `upgradedFrom` as well
-  would show in a tester's bug report that the run went through an upgrade.
-  The store can't just remember it, because the upgraded autosave is written
-  back at the current version, so it has to live in the run:
-  - `GameState.upgradedFrom: number | null`, set to `null` by `newGame`;
-  - its `format` step adds `upgradedFrom: null`;
-  - after the steps, `loadSave` sets it to `from` if `from < SAVE_VERSION` and
-    it is still `null` (a run upgraded twice keeps the older version).
-
-  Do it when a bug report needs it.
+A run keeps `GameState.upgradedFrom`: the oldest save version it was loaded
+from and upgraded, or `null` for a run never upgraded. `newGame` sets `null`,
+and the first format step (93 to 94) adds it as `null` to older saves. After
+the steps, `loadSave` sets it to `from` if the save was older and the field is
+still `null`, so a run upgraded twice keeps the older version. It has to live
+in the run: the upgraded autosave is written back at the current version, so
+nothing else remembers it. `buildRunReport` (`src/sim/report.ts`, report
+version 2) writes it as `upgradedFrom` next to `saveVersion`, so a tester's bug
+report says the run was carried over and from where.
 
 ## Handoff
 
@@ -208,9 +209,9 @@ The work was done over several sessions, possibly by different agents. This
 section records where it stands and why things are the way they are. Keep it
 current.
 
-- **Branch:** `claude/save-migrations` (slices 1 to 4, released as
-  0.8.0-beta once merged into `main`). For the optional slice, start from
-  `main` on a new branch.
+- **Branch:** `claude/save-migrations` (slices 1 to 5, released as
+  0.8.0-beta once merged into `main`). All planned work is done; later changes
+  start from `main` on a new branch.
 - **Before trusting this doc**, check that every `SAVE_VERSION` bump since the
   last entry under [Decisions](#decisions) has a step:
   `git log -p -S "SAVE_VERSION =" -- src/sim/save.ts`.
@@ -230,8 +231,9 @@ src/sim/migrations src/persistence src/ui/components/SaveNotice`. Don't run
       (`e2e/saves.spec.ts`, written, left for the developer to run; the same
       flow was checked by hand on the dev server), the changelog, and
       0.8.0-beta.
-- [ ] Slice 5 (optional): `upgradedFrom` in run reports (see
-      [Still to do](#still-to-do)).
+- [x] Slice 5: `GameState.upgradedFrom` (save version 94, the first `format`
+      step, and the `v94.json` sample), filled in by `loadSave`, written into
+      run reports (report version 2).
 
 ### Decisions
 
@@ -274,10 +276,15 @@ src/sim/migrations src/persistence src/ui/components/SaveNotice`. Don't run
   re-saved**, and gets the `backup` notice, not `upgraded`: losing progress
   matters more to the player. The store's next autosave writes the current
   version.
-- **2026-12-09, no `db.test.ts` case for a format-only upgrade yet.**
-  `loadAutosaveWithRecovery` can't be given a step table, and every real step
-  is `newRuns` so far. Silence for a format-only upgrade rests on `olderStart`,
-  which `save.test.ts` covers. Add the case with the first `format` step.
+- **2026-12-09 (slice 5), the format-only `db.test.ts` case loads a save
+  from 93**, whose step only adds `upgradedFrom`. Its expected notice follows
+  `loadSave`'s `olderStart`, so a later `newRuns` bump (which a save from 93
+  would pass through) doesn't break it; today it checks the quiet case.
+- **2026-12-09 (slice 5), `upgradedFrom` is set by `loadSave`, not by a
+  step.** A step can't know where the upgrade started, and every upgrade, from
+  any version, should record it.
+- **2026-12-09 (slice 5), `reportVersion` 2**, as its comment asks when the
+  report's shape changes.
 - **2026-12-09, the `upgraded` banner uses the accent border**, the others
   the warning border: nothing went wrong, so it shouldn't look like a warning.
   It keeps `role="alert"` like the others, so it is announced on load.

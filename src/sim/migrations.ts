@@ -43,6 +43,14 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   90: newRunsOnly('starting packages tuned to Helping Hand'),
   91: newRunsOnly('starting packages built around their theme'),
   92: newRunsOnly('starting packages made more distinct'),
+  93: {
+    kind: 'format',
+    note: 'GameState.upgradedFrom (loadSave fills it in for an upgraded run)',
+    migrate: (data) => {
+      addField(asRecord(data, 'state'), 'upgradedFrom', null);
+      return data;
+    },
+  },
 };
 
 /**

@@ -20,7 +20,7 @@ changes.
   checkbox (see survival.md); clicking it copies it. Below the seed,
   **Export logs** downloads a report of the run (`src/sim/report.ts`,
   `buildRunReport`): a JSON file `zss-<seed>-day<n>.json` with the seed, game version
-  (`gameVersion`), save version, export time, the log and the **run journal** as dated lines, and the whole
+  (`gameVersion`), save version (and `upgradedFrom`, the save version the run was carried over from, if it was), export time, the log and the **run journal** as dated lines, and the whole
   game state (as in a save), so a player's run can be sent in and reviewed.
   **Saves** (`src/persistence/db.ts`, IndexedDB): one `autosave` slot, written
   after every action. A `autosave-backup` slot gets a copy of the previous

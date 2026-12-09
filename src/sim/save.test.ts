@@ -25,9 +25,22 @@ describe('save/load', () => {
     const state = newGame('TEST-1');
     const old = JSON.stringify({ version: MIN_SUPPORTED_VERSION, state });
     const loaded = loadSave(old);
-    expect(loaded.state).toEqual(state);
+    expect(loaded.state).toEqual({ ...state, upgradedFrom: MIN_SUPPORTED_VERSION });
     expect(loaded.from).toBe(MIN_SUPPORTED_VERSION);
     expect(loaded.olderStart).toBe(true);
+  });
+
+  it('remembers the oldest version a run was upgraded from', () => {
+    const state = newGame('TEST-1');
+    expect(loadSave(serialize(state)).state.upgradedFrom).toBeNull();
+    const once = JSON.stringify({ version: SAVE_VERSION - 1, state });
+    expect(loadSave(once).state.upgradedFrom).toBe(SAVE_VERSION - 1);
+    // Upgraded again later: it keeps the first, older version.
+    const twice = JSON.stringify({
+      version: SAVE_VERSION - 1,
+      state: { ...state, upgradedFrom: 89 },
+    });
+    expect(loadSave(twice).state.upgradedFrom).toBe(89);
   });
 
   it('a current save needs no upgrade', () => {

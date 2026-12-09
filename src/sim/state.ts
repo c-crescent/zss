@@ -68,4 +68,10 @@ export interface GameState {
    * never turn up again, wherever they end up (see uniques.ts).
    */
   uniquesLooted: ItemId[];
+  /**
+   * The oldest save version this run was loaded from and upgraded
+   * (docs/save-migrations.md), or null if it never needed upgrading. Set by
+   * loadSave; shown in run reports, so a bug report says the run was carried over.
+   */
+  upgradedFrom: number | null;
 }

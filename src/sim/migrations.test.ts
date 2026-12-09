@@ -53,6 +53,15 @@ describe('migration table', () => {
   });
 });
 
+describe('format steps', () => {
+  it('93: adds upgradedFrom as null, keeping a value already there', () => {
+    const step = MIGRATIONS[93];
+    expect(step?.kind).toBe('format');
+    expect(step?.migrate({ seed: 'S' })).toEqual({ seed: 'S', upgradedFrom: null });
+    expect(step?.migrate({ upgradedFrom: 89 })).toEqual({ upgradedFrom: 89 });
+  });
+});
+
 describe('migration helpers', () => {
   it('asRecord accepts plain objects and names what is wrong otherwise', () => {
     const obj = { a: 1 };
@@ -129,6 +138,10 @@ describe('sample saves', () => {
     it('is a save of the version in its name', () => {
       expect(loaded.from).toBe(version);
       expect((JSON.parse(text) as { version: unknown }).version).toBe(version);
+    });
+
+    it('remembers the version it was upgraded from', () => {
+      expect(loaded.state.upgradedFrom).toBe(version < SAVE_VERSION ? version : null);
     });
 
     it('is a mid-game save with the systems in use', () => {

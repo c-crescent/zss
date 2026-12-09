@@ -65,5 +65,6 @@ export function newGame(
     weather: noWeather(),
     warnedUntilTurn: 0,
     uniquesLooted: [],
+    upgradedFrom: null,
   };
 }
