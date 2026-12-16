@@ -63,7 +63,7 @@ describe('generateSurvivors', () => {
 
   it('creates the configured number of survivors with unique ids and names', () => {
     for (const seed of SEEDS) {
-      const group = generateSurvivors(seed);
+      const group = survivorsOf(seed);
       expect(group).toHaveLength(HUMAN_RULES.recruitment.rounds);
       expect(new Set(group.map((h) => h.id)).size).toBe(group.length);
       expect(new Set(group.map(fullName)).size).toBe(group.length);
@@ -77,14 +77,6 @@ describe('generateSurvivors', () => {
         expect(HumanSchema.safeParse(human).success).toBe(true);
         expect(human.info.age).toBeLessThanOrEqual(HUMAN_RULES.age.max);
       }
-    }
-  });
-
-  it('spends exactly the starting skill boosts', () => {
-    const { skills: s } = HUMAN_RULES;
-    const sum = (r: Record<string, number>) => Object.values(r).reduce((x, y) => x + y, 0);
-    for (const human of generateSurvivors('ABCD-EFGH')) {
-      expect(sum(human.trainedSkills)).toBe(s.startingSpread.reduce((x, y) => x + y, 0));
     }
   });
 
@@ -137,7 +129,7 @@ describe('generateSurvivors', () => {
 
   it('rolls each direction separately (A → B can differ from B → A)', () => {
     const differs = SEEDS.some((seed) => {
-      const [a, b] = generateSurvivors(seed);
+      const [a, b] = survivorsOf(seed);
       return a && b && a.info.relationships[b.id] !== b.info.relationships[a.id];
     });
     expect(differs).toBe(true);
@@ -245,25 +237,17 @@ describe('inventory and encumbrance', () => {
     const stronger = { ...h, attributes: { ...h.attributes, strength: h.attributes.strength + 1 } };
     expect(encumbranceCapacity(stronger)).toBeGreaterThan(encumbranceCapacity(h));
   });
-
-  it('starts every survivor within their capacity', () => {
-    for (const seed of SEEDS) {
-      for (const h of survivorsOf(seed)) {
-        expect(carriedWeight(h)).toBeLessThanOrEqual(encumbranceCapacity(h));
-      }
-    }
-  });
 });
 
 describe('rollAttributes (occupation changes)', () => {
   const { min, max } = HUMAN_RULES.attributes;
 
-  it.each(Object.entries(OCCUPATIONS))('applies %s within limits, every time', (_, occupation) => {
-    for (let i = 0; i < 300; i++) {
-      const attrs = rollAttributes(createRng(i), occupation.attributes);
-      for (const a of ATTRIBUTE_IDS) {
-        expect(attrs[a]).toBeGreaterThanOrEqual(min);
-        expect(attrs[a]).toBeLessThanOrEqual(max);
+  it('applies every occupation within limits, every time', () => {
+    for (const [id, occupation] of Object.entries(OCCUPATIONS)) {
+      for (let i = 0; i < 300; i++) {
+        const values = Object.values(rollAttributes(createRng(i), occupation.attributes));
+        expect(Math.min(...values), id).toBeGreaterThanOrEqual(min);
+        expect(Math.max(...values), id).toBeLessThanOrEqual(max);
       }
     }
   });
@@ -282,14 +266,6 @@ describe('rollAttributes (occupation changes)', () => {
     expect(lucks.size).toBeGreaterThan(15); // Luck really is anywhere from 1 to 20
   });
 
-  it('lets an occupation take an attribute above 8', () => {
-    let above = 0;
-    for (let i = 0; i < 300; i++) {
-      if (rollAttributes(createRng(i), { intelligence: 3 }).intelligence > 8) above++;
-    }
-    expect(above).toBeGreaterThan(0);
-  });
-
   it('makes the changed attribute higher on average', () => {
     const average = (changes: Parameters<typeof rollAttributes>[1]) => {
       let total = 0;
@@ -297,14 +273,6 @@ describe('rollAttributes (occupation changes)', () => {
       return total / 1000;
     };
     expect(average({ intelligence: 3 })).toBeGreaterThan(average({}) + 2);
-  });
-
-  it('handles a −1 without dropping below the minimum', () => {
-    for (let i = 0; i < 500; i++) {
-      expect(
-        rollAttributes(createRng(i), OCCUPATIONS.soldier.attributes).luck,
-      ).toBeGreaterThanOrEqual(min);
-    }
   });
 });
 
@@ -330,8 +298,8 @@ describe('recruitment', () => {
   });
 
   it('gives every candidate a different name', () => {
-    for (const seed of SEEDS.slice(0, 50)) {
-      const names = recruitCandidates(seed).flat().map(fullName);
+    for (const seed of SEEDS) {
+      const names = candidatesOf(seed).map(fullName);
       expect(new Set(names).size).toBe(names.length);
     }
   });

@@ -65,26 +65,19 @@ describe('human content', () => {
     expect(counts).toEqual(expected);
   });
 
-  it.each(Object.entries(OCCUPATIONS))(
-    'occupation %s changes attributes by exactly +3 in total',
-    (_, occupation) => {
+  it('has occupations that change attributes by exactly +3 in total, each within the limits', () => {
+    const { min, max } = HUMAN_RULES.attributes;
+    for (const [id, occupation] of Object.entries(OCCUPATIONS)) {
       const changes = Object.values(occupation.attributes) as number[];
       for (const n of changes) {
-        expect(Number.isInteger(n) && n !== 0).toBe(true);
+        expect(Number.isInteger(n) && n !== 0, id).toBe(true);
+        // Results are kept within min–max, so a change just can't be bigger than the range.
+        expect(Math.abs(n), id).toBeLessThanOrEqual(max - min);
       }
-      expect(changes.reduce((a, b) => a + b, 0)).toBe(HUMAN_RULES.occupationAttributeTotal);
-    },
-  );
-
-  it.each(Object.entries(OCCUPATIONS))(
-    'occupation %s can always be applied within attribute limits',
-    (_, occupation) => {
-      const { min, max } = HUMAN_RULES.attributes;
-      const changes = Object.values(occupation.attributes) as number[];
-      // Results are kept within min–max, so a change just can't be bigger than the range.
-      for (const n of changes) expect(Math.abs(n)).toBeLessThanOrEqual(max - min);
-    },
-  );
+      const total = changes.reduce((a, b) => a + b, 0);
+      expect(total, id).toBe(HUMAN_RULES.occupationAttributeTotal);
+    }
+  });
 
   it('has enough unique names for a starting group', () => {
     for (const pool of Object.values(FIRST_NAMES)) expect(pool.length).toBeGreaterThan(0);

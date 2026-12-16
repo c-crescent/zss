@@ -94,27 +94,32 @@ describe('voluntary exile', () => {
     });
   });
 
-  it('grieves exactly as a turning exile does', () => {
-    const g = group({ h2: 50, h3: 70, h4: 90, h5: 30 });
-    const exiled = exileHuman(g, 'h1');
-    // The same group, but h1 turns at the end of their countdown instead.
-    const turned: GameState = structuredClone({ ...g, turnsElapsed: 1 });
-    const sick = human(turned, 'h1');
-    if (!sick) throw new Error('no h1');
-    sick.infection = {
-      bittenAtTurn: 0,
-      incubation: 1,
-      site: 'leg',
-      cutAttempted: false,
-      cleanAttempted: false,
-      suppressedFor: 0,
-      suppressedTotal: 0,
-    };
-    advanceInfections(turned);
-    expect(human(turned, 'h1')).toBeUndefined();
-    expect(exiled.humans.map((h) => h.id)).toEqual(turned.humans.map((h) => h.id));
-    for (const h of exiled.humans) expect(h.stats).toEqual(human(turned, h.id)?.stats);
-    expect(exiled.baseInventory).toEqual(turned.baseInventory);
+  it('is the same as turning, at the base or on a visit, alone or not', () => {
+    const bonds = { h2: 50, h3: 70, h4: 90, h5: 30 };
+    const atBase = { ...group(bonds), turnsElapsed: 1 };
+    const games = [atBase, visiting(group(bonds), ['h1', 'h2']), visiting(group(bonds), ['h1'])];
+    for (const g of games) {
+      const exiled = exileHuman(g, 'h1');
+      // The same group, but h1 turns at the end of their countdown instead.
+      const turned: GameState = structuredClone(g);
+      const sick = human(turned, 'h1');
+      if (!sick) throw new Error('no h1');
+      sick.infection = {
+        bittenAtTurn: g.turnsElapsed - 1,
+        incubation: 1,
+        site: 'leg',
+        cutAttempted: false,
+        cleanAttempted: false,
+        suppressedFor: 0,
+        suppressedTotal: 0,
+      };
+      advanceInfections(turned);
+      expect(human(turned, 'h1')).toBeUndefined();
+      // Only what is said about it differs.
+      const told = { log: [], fallen: [] };
+      expect({ ...turned, ...told }).toEqual({ ...exiled, ...told });
+      expect(turned.fallen).toHaveLength(1);
+    }
   });
 
   it('on a visit: the group grieves in full, those at base by half, and the location keeps their things', () => {

@@ -4,7 +4,7 @@ import type { Location } from '../locations';
 import { missionProgress, whereabouts } from '../missions';
 import { newGame } from '../newGame';
 import { createRng } from '../rng';
-import { withoutTraits } from '../testing';
+import { sharedGame, withDiceOf, withoutTraits } from '../testing';
 import { deserialize, serialize } from '../save';
 import type { GameState } from '../state';
 import { resolveTurn } from '../turn';
@@ -64,7 +64,11 @@ function arrived(
   seed = 'VISIT',
   startTurn = 0,
 ) {
-  const game = { ...withoutTraits(newGame(seed)), turnsElapsed: startTurn };
+  // Everything that matters here is set below, so seeds only need to differ in their dice.
+  const game = {
+    ...withDiceOf(withoutTraits(sharedGame('VISIT')), seed),
+    turnsElapsed: startTurn,
+  };
   const first = game.locations[0];
   if (!first) throw new Error('no location');
   const plainHidden = { ...first.hidden }; // no horde traits: plain numbers

@@ -12,9 +12,11 @@ const human = (traits: Human['traits']): Human => {
 };
 
 describe('rollTraits', () => {
+  // Rolled once for the tests below; enough of them for the rarest trait to turn up.
+  const rolls = Array.from({ length: 5000 }, (_, i) => rollTraits(createRng(i + 1)));
+
   it('gives the right number, never repeating or pairing excluded traits', () => {
-    for (let seed = 1; seed <= 3000; seed++) {
-      const traits = rollTraits(createRng(seed));
+    for (const traits of rolls) {
       expect(traits).toHaveLength(TRAIT_RULES.perSurvivor);
       expect(new Set(traits).size).toBe(traits.length);
       for (const a of traits)
@@ -23,8 +25,8 @@ describe('rollTraits', () => {
   });
 
   it('always gives something that helps and something that costs', () => {
-    for (let seed = 1; seed <= 3000; seed++) {
-      const kinds = rollTraits(createRng(seed)).map((id) => traitDef(id).kind);
+    for (const traits of rolls) {
+      const kinds = traits.map((id) => traitDef(id).kind);
       expect(kinds.some((k) => k === 'boon' || k === 'mixed')).toBe(true);
       expect(kinds.some((k) => k === 'flaw' || k === 'mixed')).toBe(true);
       expect(kinds[0]).not.toBe('flaw');
@@ -33,22 +35,15 @@ describe('rollTraits', () => {
   });
 
   it('is repeatable for a seed, and can reach every trait', () => {
-    expect(rollTraits(createRng(42))).toEqual(rollTraits(createRng(42)));
-    const seen = new Set<string>();
-    for (let seed = 1; seed <= 20000 && seen.size < TRAIT_IDS.length; seed++) {
-      for (const t of rollTraits(createRng(seed))) seen.add(t);
-    }
-    expect([...seen].sort()).toEqual([...TRAIT_IDS].sort());
+    expect(rollTraits(createRng(42))).toEqual(rolls[41]);
+    expect([...new Set(rolls.flat())].sort()).toEqual([...TRAIT_IDS].sort());
   });
 
   it('favours common traits over rare ones', () => {
-    const counts: Record<string, number> = { common: 0, uncommon: 0, rare: 0 };
-    for (let seed = 1; seed <= 5000; seed++) {
-      for (const t of rollTraits(createRng(seed)))
-        counts[traitDef(t).rarity] = (counts[traitDef(t).rarity] ?? 0) + 1;
-    }
-    const perTrait = (r: string) =>
-      (counts[r] ?? 0) / TRAIT_IDS.filter((id) => TRAITS[id].rarity === r).length;
+    const perTrait = (rarity: string) => {
+      const ofRarity = (id: (typeof TRAIT_IDS)[number]) => TRAITS[id].rarity === rarity;
+      return rolls.flat().filter(ofRarity).length / TRAIT_IDS.filter(ofRarity).length;
+    };
     expect(perTrait('common')).toBeGreaterThan(perTrait('uncommon'));
     expect(perTrait('uncommon')).toBeGreaterThan(perTrait('rare'));
   });

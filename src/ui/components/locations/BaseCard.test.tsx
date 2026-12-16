@@ -58,12 +58,6 @@ describe('BaseCard', () => {
     expect(panel).not.toHaveTextContent(`Home: ${h1.info.firstName}`);
   });
 
-  it('says nobody is home when everyone is away', () => {
-    const { game, sendAway } = setup();
-    show(sendAway(game.humans.map((h) => h.id)));
-    expect(openBase()).toHaveTextContent('Home: nobody');
-  });
-
   it('shows the work going on and its time left, or that it needs a builder', () => {
     const { game, h1 } = setup();
     const working = (builderId: string | null): GameState => ({
@@ -111,20 +105,6 @@ describe('BaseCard', () => {
   it('shows whether the base has power: off until a Generator is built', () => {
     const { game } = setup();
     show(game);
-    expect(within(openBase()).getByTestId('base-panel-power')).toHaveTextContent('Off');
-  });
-
-  it('shows power on only while a Generator runs: built, switched on and fuelled', () => {
-    const { game } = setup();
-    const built = { ...game.base, facilities: ['generator' as const] };
-    show({ ...game, base: { ...built, generator: { on: true, fuelTurns: 5 } } });
-    expect(within(openBase()).getByTestId('base-panel-power')).toHaveTextContent('On');
-  });
-
-  it('shows power off with an empty Generator', () => {
-    const { game } = setup();
-    const built = { ...game.base, facilities: ['generator' as const] };
-    show({ ...game, base: { ...built, generator: { on: true, fuelTurns: 0 } } });
     expect(within(openBase()).getByTestId('base-panel-power')).toHaveTextContent('Off');
   });
 

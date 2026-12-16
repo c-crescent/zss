@@ -1,5 +1,6 @@
 import { CAPPED_STATS, statMax } from './humans';
 import { newGame } from './newGame';
+import { deriveSeed, STREAMS } from './seed';
 import type { GameState } from './state';
 
 /**
@@ -35,4 +36,13 @@ export function sharedGame(seed: string): GameState {
     games.set(seed, game);
   }
   return game;
+}
+
+/**
+ * Test helper: `game` as it is, but with another seed's dice from here on. For
+ * a test that plays one situation hundreds of times to count how often
+ * something happens: generating a new game each time is most of the cost.
+ */
+export function withDiceOf(game: GameState, seed: string): GameState {
+  return { ...game, seed, rng: deriveSeed(seed, STREAMS.turns) };
 }

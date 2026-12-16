@@ -189,23 +189,15 @@ describe('SurvivorCard formula tooltips', () => {
   ] as const)('shows the %s formula with real numbers', async (label, stat) => {
     renderCard();
     const worked = explainMax(human, stat);
-    fireEvent.focus(screen.getByRole('group', { name: label }));
+    // The bar or pips are inside the hoverable area, not just the name.
+    const group = screen.getByRole('group', { name: label });
+    expect(group).toContainElement(screen.getByRole('meter', { name: label }));
+    expect(group).toHaveTextContent(label);
+    fireEvent.focus(group);
     const tips = await screen.findAllByText(worked.formula, { exact: false });
     expect(tips.length).toBeGreaterThan(0);
     expect(screen.getAllByText(worked.working, { exact: false }).length).toBeGreaterThan(0);
   });
-});
-
-describe('SurvivorCard stat hover area', () => {
-  it.each(['Health', 'Stamina', 'Hunger', 'Thirst', 'Encumbrance', 'Stress', 'Trauma'])(
-    '%s: the bar or pips are inside the hoverable area, not just the name',
-    (label) => {
-      renderCard();
-      const group = screen.getByRole('group', { name: label });
-      expect(group).toContainElement(screen.getByRole('meter', { name: label }));
-      expect(group).toHaveTextContent(label);
-    },
-  );
 });
 
 describe('SurvivorCard relationships', () => {

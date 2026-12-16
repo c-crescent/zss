@@ -16,7 +16,7 @@ import { newGame } from '../newGame';
 import { createRng } from '../rng';
 import { deriveSeed } from '../seed';
 import type { GameState } from '../state';
-import { withoutTraits } from '../testing';
+import { sharedGame, withoutTraits } from '../testing';
 import { TURNS_PER_DAY } from '../time';
 import { resolveTurn } from '../turn';
 import type { Human } from '../humans';
@@ -199,7 +199,7 @@ describe('bites from plague carriers', () => {
     expect(HORDE_TRAIT_RULES.plague.biteMultiplier).toBe(1.5);
     let compared = 0;
     for (let turn = 1; turn < 400; turn++) {
-      const base: GameState = { ...newGame('PLAGUE'), turnsElapsed: turn };
+      const base: GameState = { ...sharedGame('PLAGUE'), turnsElapsed: turn };
       const plainGame = structuredClone(base);
       const plagueGame = structuredClone(base);
       const p = plainGame.humans[0];

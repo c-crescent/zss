@@ -1,11 +1,11 @@
-import { CONSTRUCTION_MATERIALS, GRIEF_RULES, INFECTION_RULES } from '@/content';
+import { CONSTRUCTION_MATERIALS, INFECTION_RULES } from '@/content';
 import { startBuilding, canAssignBuilder } from '../base/building';
 import { canStartCooking } from '../base/cooking';
 import { canTrain } from '../base/training';
 import { fightScore } from '../encounters';
 import { eventsBetween } from '../events/schedule';
 import { isGameOver } from '../gameOver';
-import { addItem, countItem, type Human, type Infection } from '../humans';
+import { addItem, type Human, type Infection } from '../humans';
 import { canAssign } from '../missions';
 import { newGame } from '../newGame';
 import type { GameState } from '../state';
@@ -125,6 +125,7 @@ describe('the countdown', () => {
   });
 });
 
+// Their grief, belongings and mission are as for a voluntary exile: exile.test.ts compares the two.
 describe('turning: exile', () => {
   it('exiles them when the countdown ends, not before', () => {
     const g = sick({ incubation: 8 });
@@ -149,97 +150,6 @@ describe('turning: exile', () => {
       expect(h.infection).toBeNull();
     }
     expect(after.base.staticDefence).toBe(control.base.staticDefence);
-  });
-
-  it('leaves their belongings in base storage', () => {
-    const g = sick({ incubation: 8 });
-    const loaded: GameState = {
-      ...g,
-      humans: g.humans.map((h) =>
-        h.id === 'h1' ? { ...h, inventory: addItem([], 'serum', 2) } : h,
-      ),
-    };
-    const before = countItem(loaded.baseInventory, 'serum');
-    expect(countItem(play(loaded, 9).baseInventory, 'serum')).toBe(before + 2);
-  });
-
-  it('grieves by how close they were', () => {
-    const grief = GRIEF_RULES.loss;
-    const bonds = { h2: 50, h3: 70, h4: 90, h5: 30 };
-    const g = sick({ incubation: 8 }, bonds);
-    const ctrl = play({ ...healthyTwin(g), humans: healthyTwin(g).humans.map((h) => h) }, 9);
-    const after = play(g, 9);
-    const delta = (id: string, stat: 'trauma' | 'stress') =>
-      (human(after, id)?.stats[stat] ?? 0) - (human(ctrl, id)?.stats[stat] ?? 0);
-    if (human(after, 'h2')) {
-      expect(delta('h2', 'trauma')).toBe(grief.Friend.trauma);
-      expect(delta('h2', 'stress')).toBeGreaterThanOrEqual(grief.Friend.stress);
-    }
-    if (human(after, 'h3')) expect(delta('h3', 'trauma')).toBe(grief['Close Friend'].trauma);
-    if (human(after, 'h4')) expect(delta('h4', 'trauma')).toBe(grief.Partners.trauma);
-    if (human(after, 'h5')) expect(delta('h5', 'trauma')).toBe(0);
-  });
-
-  it('on a visit: the group grieves in full, those at base by half, and the location keeps their things', () => {
-    const game = newGame(SEED);
-    const first = game.locations[0];
-    if (!first) throw new Error('no location');
-    const humans = game.humans.map((h) => {
-      const relationships = { ...h.info.relationships, h1: 90 };
-      return { ...h, info: { ...h.info, relationships } };
-    });
-    let g: GameState = {
-      ...game,
-      humans: humans.map((h) =>
-        h.id === 'h1' ? { ...h, inventory: addItem([], 'bandages', 2) } : h,
-      ),
-      locations: [
-        { ...first, distance: 1, hidden: { ...first.hidden, zombies: 'none', npc: null } },
-        ...game.locations.slice(1),
-      ],
-    };
-    g = resolveTurn(g, [{ kind: 'visit', locationId: first.id, humanIds: ['h1', 'h2'] }]);
-    g = {
-      ...g,
-      humans: g.humans.map((h) =>
-        h.id === 'h1' ? { ...h, infection: bite({ incubation: 1 }) } : h,
-      ),
-    };
-    const baseTrauma = human(g, 'h3')?.stats.trauma ?? 0;
-    const partnerTrauma = human(g, 'h2')?.stats.trauma ?? 0;
-    const before = countItem(g.locations[0]?.hidden.items ?? [], 'bandages');
-    const after = resolveTurn(g);
-    expect(human(after, 'h1')).toBeUndefined();
-    expect(human(after, 'h2')?.stats.trauma).toBe(partnerTrauma + GRIEF_RULES.loss.Partners.trauma);
-    expect(human(after, 'h3')?.stats.trauma).toBe(
-      baseTrauma + Math.floor(GRIEF_RULES.loss.Partners.trauma * GRIEF_RULES.awayShare),
-    );
-    expect(countItem(after.locations[0]?.hidden.items ?? [], 'bandages')).toBe(before + 2);
-    expect(after.missions[0]?.humanIds).toEqual(['h2']);
-  });
-
-  it('alone on a visit, they just go and the mission ends', () => {
-    const game = newGame(SEED);
-    const first = game.locations[0];
-    if (!first) throw new Error('no location');
-    let g: GameState = {
-      ...game,
-      locations: [
-        { ...first, distance: 1, hidden: { ...first.hidden, zombies: 'none', npc: null } },
-        ...game.locations.slice(1),
-      ],
-    };
-    g = resolveTurn(g, [{ kind: 'visit', locationId: first.id, humanIds: ['h1'] }]);
-    g = {
-      ...g,
-      humans: g.humans.map((h) =>
-        h.id === 'h1' ? { ...h, infection: bite({ incubation: 1 }) } : h,
-      ),
-    };
-    const after = resolveTurn(g);
-    expect(human(after, 'h1')).toBeUndefined();
-    expect(after.missions).toEqual([]);
-    expect(after.fallen).toHaveLength(1);
   });
 
   it('ends the run if the last survivor turns', () => {

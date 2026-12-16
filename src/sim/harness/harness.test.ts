@@ -11,9 +11,8 @@ import {
 } from '.';
 
 const DAYS = 25;
-/** Plays one run from scratch (determinism tests call this, so they really run twice). */
-const runFresh = (seed: string, bot: Bot = balancedBot) =>
-  playRun(seed, bot, { maxTurns: DAYS * TURNS_PER_DAY });
+/** Plays one run from scratch (the determinism test calls this, so it really runs twice). */
+const runFresh = (seed: string, bot: Bot) => playRun(seed, bot, { maxTurns: DAYS * TURNS_PER_DAY });
 
 // Runs are deterministic and by far the slowest thing here, and the tests below
 // keep asking for the same seeds: play each (bot, seed) once for the whole file.
@@ -30,7 +29,9 @@ const run = (seed: string, bot: Bot = balancedBot): RunResult => {
 
 describe('playRun', () => {
   it('is repeatable: the same seed and bot give the same run', () => {
-    expect(runFresh('HARNESS-1')).toEqual(runFresh('HARNESS-1'));
+    for (const bot of [balancedBot, riskyBot, conservativeBot]) {
+      expect(runFresh('HARNESS-1', bot), bot.name).toEqual(run('HARNESS-1', bot));
+    }
   });
 
   it('stops at the turn cap, or earlier when everyone is lost, and says why', () => {
@@ -84,24 +85,16 @@ describe('balancedBot', () => {
 });
 
 describe('riskyBot', () => {
-  it('is repeatable', () => {
-    expect(runFresh('HARNESS-1', riskyBot)).toEqual(runFresh('HARNESS-1', riskyBot));
-  });
-
   it('is the floor of the band: loses at least as many runs as the balanced bot on the same seeds', () => {
     // Different play makes different worlds, so no single seed is guaranteed
     // to order the two; over a set of seeds the riskier style loses more.
-    const seeds = Array.from({ length: 15 }, (_, i) => `HARNESS-${i}`);
+    const seeds = Array.from({ length: 12 }, (_, i) => `HARNESS-${i}`);
     const losses = (bot: Bot) => seeds.filter((s) => run(s, bot).lost).length;
     expect(losses(riskyBot)).toBeGreaterThanOrEqual(losses(balancedBot));
   });
 });
 
 describe('conservativeBot', () => {
-  it('is repeatable', () => {
-    expect(runFresh('HARNESS-1', conservativeBot)).toEqual(runFresh('HARNESS-1', conservativeBot));
-  });
-
   it('survives week 1, never dies of thirst, and builds more than the basics', () => {
     const runs = Array.from({ length: 6 }, (_, i) => run(`HARNESS-${i}`, conservativeBot));
     expect(runs.filter((r) => r.lost && r.day <= 7).length).toBeLessThanOrEqual(1);

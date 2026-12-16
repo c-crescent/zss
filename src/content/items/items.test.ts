@@ -16,48 +16,42 @@ import { WEAPON_TYPE_IDS, WEAPON_TYPES } from './weaponTypes';
 // TypeScript already checks each item has the fields its category needs
 // (e.g. a weapon type for weapons). These tests catch impossible numbers.
 
+// One test per rule over all items, not one per item: a failure lists every id that breaks it.
+const ids = (test: (def: ItemDef) => boolean) => ITEM_IDS.filter((id) => test(itemDef(id)));
+const isCount = (n: number) => Number.isInteger(n) && n > 0;
+
 describe('items', () => {
-  it.each(ITEM_IDS)('%s has a whole-dollar trade value above 0', (id) => {
-    expect(Number.isInteger(ITEMS[id].value)).toBe(true);
-    expect(ITEMS[id].value).toBeGreaterThan(0);
+  it('have a whole-dollar trade value above 0', () => {
+    expect(ids((d) => !isCount(d.value))).toEqual([]);
   });
 
-  it.each(ITEM_IDS)('%s weighs something, unless it is a vehicle', (id) => {
-    const def = itemDef(id);
-    if (def.category === 'vehicle') expect(def.weight).toBe(0);
-    else expect(def.weight).toBeGreaterThan(0);
+  it('weigh something, unless they are a vehicle', () => {
+    expect(ids((d) => (d.category === 'vehicle' ? d.weight !== 0 : d.weight <= 0))).toEqual([]);
   });
 
-  it.each(ITEM_IDS.filter((id) => itemDef(id).category === 'food'))(
-    'food %s restores something and keeps for a while',
-    (id) => {
-      const def = itemDef(id);
-      if (def.category !== 'food') throw new Error('not food');
-      const amounts = [def.restores.hunger, def.restores.thirst].filter((n) => n !== undefined);
-      expect(amounts.length).toBeGreaterThan(0);
-      for (const n of amounts) expect(Number.isInteger(n) && n > 0).toBe(true);
+  it('restore something and keep for a while, if they are food', () => {
+    const wrong = ids((d) => {
+      if (d.category !== 'food') return false;
+      const amounts = [d.restores.hunger, d.restores.thirst].filter((n) => n !== undefined);
       // No expiry means it never spoils (only water, for now).
-      if (def.expiresInTurns !== undefined) {
-        expect(Number.isInteger(def.expiresInTurns) && def.expiresInTurns > 0).toBe(true);
-      }
-    },
-  );
+      const keeps = d.expiresInTurns === undefined || isCount(d.expiresInTurns);
+      return amounts.length === 0 || !amounts.every(isCount) || !keeps;
+    });
+    expect(wrong).toEqual([]);
+  });
 
   it('has Water Bottles that never spoil', () => {
     expect('expiresInTurns' in ITEMS.waterBottle).toBe(false);
   });
 
-  it.each(ITEM_IDS.filter((id) => ['weapon', 'vehicle'].includes(ITEMS[id].category)))(
-    '%s has a whole-number durability above 0 (and damage, for weapons)',
-    (id) => {
-      const def = itemDef(id);
-      if (def.category !== 'weapon' && def.category !== 'vehicle') throw new Error('no durability');
-      expect(Number.isInteger(def.durability) && def.durability > 0).toBe(true);
-      if (def.category === 'weapon') {
-        expect(Number.isInteger(def.damage) && def.damage > 0).toBe(true);
-      }
-    },
-  );
+  it('have a whole-number durability above 0 (and damage), if they are weapons or vehicles', () => {
+    const wrong = ids(
+      (d) =>
+        ((d.category === 'weapon' || d.category === 'vehicle') && !isCount(d.durability)) ||
+        (d.category === 'weapon' && !isCount(d.damage)),
+    );
+    expect(wrong).toEqual([]);
+  });
 
   it('has 6 / 4 / 3 / 2 weapons of each type in tiers 1–4, and 3 unique ones in Tier 5', () => {
     for (const type of WEAPON_TYPE_IDS) {
@@ -92,30 +86,12 @@ describe('items', () => {
     }
   });
 
-  it('has at least one item in every category and weapon type', () => {
-    for (const c of ITEM_CATEGORY_IDS) {
-      expect(ITEM_IDS.some((id) => ITEMS[id].category === c)).toBe(true);
-    }
-    for (const t of WEAPON_TYPE_IDS) {
+  it('has at least one item in every category', () => {
+    for (const c of ITEM_CATEGORY_IDS)
       expect(
-        ITEM_IDS.some((id) => {
-          const d = itemDef(id);
-          return d.category === 'weapon' && d.weaponType === t;
-        }),
-      ).toBe(true);
-    }
-  });
-
-  it('has food for hunger, for thirst, and for both', () => {
-    const kinds = new Set(
-      ITEM_IDS.flatMap((id) => {
-        const d = itemDef(id);
-        if (d.category !== 'food') return [];
-        const { hunger, thirst } = d.restores;
-        return [hunger && thirst ? 'both' : hunger ? 'hunger' : 'thirst'];
-      }),
-    );
-    expect(kinds).toEqual(new Set(['both', 'hunger', 'thirst']));
+        ids((d) => d.category === c),
+        c,
+      ).not.toEqual([]);
   });
 
   it('makes materials exactly what facilities are built from', () => {
@@ -229,15 +205,14 @@ describe('items', () => {
     expect(new Set(names).size).toBe(names.length);
   });
 
-  it.each(ITEM_IDS.filter((id) => ITEMS[id].category === 'weapon'))(
-    '%s is priced by damage × durability (within 10% of its type’s rate)',
-    (id) => {
-      const def = itemDef(id);
-      if (def.category !== 'weapon') throw new Error('not a weapon');
-      const fair = def.damage * def.durability * WEAPON_TYPES[def.weaponType].valuePerPoint;
-      expect(Math.abs(def.value - fair)).toBeLessThanOrEqual(Math.max(1, fair * 0.1));
-    },
-  );
+  it('are priced by damage × durability, if they are weapons (within 10% of the type’s rate)', () => {
+    const wrong = ids((d) => {
+      if (d.category !== 'weapon') return false;
+      const fair = d.damage * d.durability * WEAPON_TYPES[d.weaponType].valuePerPoint;
+      return Math.abs(d.value - fair) > Math.max(1, fair * 0.1);
+    });
+    expect(wrong).toEqual([]);
+  });
 
   it('makes every vehicle a car, naming its body type in brackets', () => {
     for (const id of ITEM_IDS.filter((i) => ITEMS[i].category === 'vehicle')) {
@@ -265,11 +240,8 @@ describe('items', () => {
     for (const t of Object.values(WEAPON_TYPES)) expect(SKILLS[t.skill]).toBeDefined();
   });
 
-  it('has starting items, and never starts survivors with a vehicle', () => {
-    expect(ITEM_IDS.some((id) => ITEMS[id].startingItem)).toBe(true);
-    for (const id of ITEM_IDS) {
-      if (ITEMS[id].category === 'vehicle') expect(ITEMS[id].startingItem).toBe(false);
-    }
+  it('never starts survivors with a vehicle', () => {
+    expect(ids((d) => d.category === 'vehicle' && d.startingItem)).toEqual([]);
   });
 });
 

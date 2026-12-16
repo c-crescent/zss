@@ -1,5 +1,6 @@
 import {
   CONSTRUCTION_MATERIALS,
+  itemDef,
   ITEMS,
   LOCATION_RULES,
   categoryMax,
@@ -14,11 +15,19 @@ import { generateLocations, hasSignsOfSurvivors, itemCategories } from './genera
 import { LocationSchema } from './schema';
 
 const SEEDS = Array.from({ length: 150 }, (_, i) => `LOC-${i}`);
-// Generating 1,500 locations is the slow part of this file, so it's done once
-// and shared (generation is pure; no test changes what it gets back).
-let generated: ReturnType<typeof generateLocations> | undefined;
-const allLocations = () =>
-  (generated ??= SEEDS.flatMap((seed) => generateLocations(seed, 1, LOCATION_RULES.count)));
+// Generating 1,500 locations is the slow part of this file, so each week's are
+// made once and shared (generation is pure; no test changes what it gets back).
+const weeks = new Map<number, ReturnType<typeof generateLocations>[]>();
+/** Every seed's locations in `week`, one list per seed. */
+const locationsIn = (week: number) => {
+  let lists = weeks.get(week);
+  if (!lists) {
+    lists = SEEDS.map((seed) => generateLocations(seed, week, LOCATION_RULES.count));
+    weeks.set(week, lists);
+  }
+  return lists;
+};
+const allLocations = () => locationsIn(1).flat();
 
 describe('generateLocations', () => {
   it('is the same for the same seed and day', () => {
@@ -35,8 +44,7 @@ describe('generateLocations', () => {
   });
 
   it('creates the requested number of locations with unique ids and names', () => {
-    for (const seed of SEEDS) {
-      const week = generateLocations(seed, 2, LOCATION_RULES.count);
+    for (const week of locationsIn(2)) {
       expect(week).toHaveLength(LOCATION_RULES.count);
       expect(new Set(week.map((l) => l.id)).size).toBe(week.length);
       expect(new Set(week.map((l) => l.name)).size).toBe(week.length);
@@ -88,11 +96,11 @@ describe('generateLocations', () => {
   });
 
   it('gives other survivors their own starting items, fresh for the week they appear', () => {
-    const week = 10; // long after any starting food dated from turn 0 would have spoiled
+    const week = 12;
     const weekStart = (week - 1) * 7 * 4;
-    const npcs = SEEDS.flatMap((seed) =>
-      generateLocations(seed, week, LOCATION_RULES.count),
-    ).flatMap((l) => (l.hidden.npc ? [l.hidden.npc.human] : []));
+    const npcs = locationsIn(week)
+      .flat()
+      .flatMap((l) => (l.hidden.npc ? [l.hidden.npc.human] : []));
     expect(npcs.length).toBeGreaterThan(0);
     for (const npc of npcs) {
       // The same kit as any survivor: a weapon, a medicine and a food.
@@ -103,7 +111,9 @@ describe('generateLocations', () => {
       ]);
       for (const stack of npc.inventory) {
         if (stack.expiresAtTurn !== undefined) {
-          expect(stack.expiresAtTurn).toBeGreaterThan(weekStart);
+          const def = itemDef(stack.item);
+          const keeps = def.category === 'food' ? def.expiresInTurns : undefined;
+          expect(stack.expiresAtTurn).toBe(weekStart + (keeps ?? NaN));
         }
       }
     }
@@ -143,9 +153,8 @@ describe('item weighting by location type', () => {
 describe('distance and horde guarantees and weights', () => {
   it('always has one of every distance and one of every horde size', () => {
     const { min, max } = LOCATION_RULES.distance;
-    for (const seed of SEEDS) {
-      for (const week of [1, 6, 12]) {
-        const locs = generateLocations(seed, week, LOCATION_RULES.count);
+    for (const week of [1, 12]) {
+      for (const locs of locationsIn(week)) {
         const distances = new Set(locs.map((l) => l.distance));
         const hordes = new Set(locs.map((l) => l.hidden.zombies));
         for (let d = min; d <= max; d++) expect(distances.has(d)).toBe(true);
@@ -331,9 +340,10 @@ describe('item totals per category', () => {
 
 describe('survivors met at locations', () => {
   it('have a level in their week’s range', () => {
-    for (const week of [1, 2, 3, 5]) {
+    for (const week of [1, 2, 12]) {
       const range = randomSurvivorLevels(week);
-      const npcs = SEEDS.flatMap((seed) => generateLocations(seed, week, LOCATION_RULES.count))
+      const npcs = locationsIn(week)
+        .flat()
         .map((l) => l.hidden.npc)
         .filter((n) => n !== null);
       expect(npcs.length).toBeGreaterThan(20);

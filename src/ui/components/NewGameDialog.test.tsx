@@ -62,29 +62,21 @@ function choosePackage(index: number) {
 }
 
 describe('NewGameDialog', () => {
-  it('starts a run with a random seed when the field is left blank', () => {
-    const dialog = openDialog();
-    fireEvent.click(within(dialog).getByRole('button', { name: /start run/i }));
-    confirmAbandon();
-    recruitAll();
-    expect(seed()).not.toBe('TEST-1');
-    expect(seed()).toMatch(new RegExp(`^[${SEED_ALPHABET}]{4}-[${SEED_ALPHABET}]{4}$`));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  });
-
-  it('gives a different random seed each time', () => {
+  it('starts a run with a random seed when the field is left blank, different each time', () => {
     renderMenu();
-    const seeds = new Set<string>();
-    for (let i = 0; i < 5; i++) {
+    const seeds = ['TEST-1'];
+    for (let i = 0; i < 2; i++) {
       chooseNewGame();
       fireEvent.click(
         within(screen.getByRole('dialog')).getByRole('button', { name: /start run/i }),
       );
       confirmAbandon();
       recruitAll();
-      seeds.add(seed());
+      expect(seed()).toMatch(new RegExp(`^[${SEED_ALPHABET}]{4}-[${SEED_ALPHABET}]{4}$`));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      seeds.push(seed());
     }
-    expect(seeds.size).toBe(5);
+    expect(new Set(seeds).size).toBe(3);
   });
 
   it('starts a run from a typed seed when Enter is pressed', () => {

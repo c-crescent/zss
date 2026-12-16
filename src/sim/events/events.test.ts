@@ -8,13 +8,10 @@ import type { GameState } from '../state';
 import { TURNS_PER_DAY } from '../time';
 import { resolveTurn } from '../turn';
 import { caravanStock, upcomingEvents } from './run';
-import { attackStrengthRange, eventsBetween, type ScheduledEvent } from './schedule';
+import type { ScheduledEvent } from './schedule';
 import { yearOf } from './testing';
 import { canTrade, trade } from './trade';
 
-const PERIOD = EVENT_RULES.periodDays * TURNS_PER_DAY;
-const SPACING = EVENT_RULES.spacingDays * TURNS_PER_DAY;
-const SEEDS = Array.from({ length: 40 }, (_, i) => `EVENTS-${i}`);
 const first = (seed: string, kind: ScheduledEvent['kind']) => {
   const e = yearOf(seed).find((x) => x.kind === kind);
   if (!e) throw new Error(`no ${kind}`);
@@ -26,82 +23,6 @@ function justBefore(seed: string, turn: number, staticDefence = 0): GameState {
   const game = sharedGame(seed);
   return { ...game, turnsElapsed: turn - 1, base: { ...game.base, staticDefence } };
 }
-
-describe('event schedule', () => {
-  it('is the same for the same seed', () => {
-    expect(eventsBetween('SAME', 0, 365 * TURNS_PER_DAY)).toEqual(
-      eventsBetween('SAME', 0, 365 * TURNS_PER_DAY),
-    );
-  });
-
-  it('has one caravan in every two-week period, and one horde attack in every two weeks from day 8', () => {
-    const hordeStart = (EVENT_RULES.horde.startDay - 1) * TURNS_PER_DAY;
-    for (const seed of SEEDS) {
-      for (let p = 0; p < 20; p++) {
-        const inPeriod = eventsBetween(seed, p * PERIOD, (p + 1) * PERIOD - 1);
-        expect(inPeriod.filter((e) => e.kind === 'caravan')).toHaveLength(1);
-        const hordes = eventsBetween(
-          seed,
-          hordeStart + p * PERIOD,
-          hordeStart + (p + 1) * PERIOD - 1,
-        );
-        expect(
-          hordes.filter((e) => e.kind === 'horde' && (e.wave?.number ?? 1) === 1),
-        ).toHaveLength(1);
-      }
-      expect(eventsBetween(seed, 0, hordeStart - 1).some((e) => e.kind === 'horde')).toBe(false);
-    }
-  });
-
-  it('keeps horde attacks and raids at least a day clear of a caravan’s stay and of each other', () => {
-    for (const seed of SEEDS) {
-      const events = yearOf(seed);
-      const caravans = events.filter((e) => e.kind === 'caravan');
-      const hordes = events.filter((e) => e.kind === 'horde');
-      // A siege's later waves follow its first; only the first is placed clear of a caravan.
-      for (const attack of events.filter(
-        (e) => e.kind !== 'caravan' && (e.wave?.number ?? 1) === 1,
-      )) {
-        for (const c of caravans) {
-          const clear =
-            attack.turn < c.turn - SPACING || attack.turn > (c.leavesAtTurn ?? c.turn) + SPACING;
-          expect(clear).toBe(true);
-        }
-        if (attack.kind === 'raid') {
-          for (const h of hordes) expect(Math.abs(attack.turn - h.turn)).toBeGreaterThan(SPACING);
-        }
-      }
-    }
-  });
-
-  it('has no raids before day 15, then some on random days', () => {
-    let raids = 0;
-    for (const seed of SEEDS) {
-      for (const r of yearOf(seed).filter((e) => e.kind === 'raid')) {
-        raids++;
-        expect(Math.floor(r.turn / TURNS_PER_DAY) + 1).toBeGreaterThanOrEqual(
-          EVENT_RULES.raid.startDay,
-        );
-      }
-    }
-    expect(raids).toBeGreaterThan(0);
-  });
-
-  it('rolls strengths within range, and never starts an event on turn 0', () => {
-    for (const seed of SEEDS) {
-      for (const e of yearOf(seed)) {
-        expect(e.turn).toBeGreaterThan(0);
-        if (e.kind === 'caravan') continue;
-        if (e.wave) continue; // a siege's waves split a stronger total
-        const range = attackStrengthRange(e.kind, e.turn);
-        // A raid's strength is the baseline times its raiders' multiplier.
-        const k = e.raiders ? RAIDER_TYPES[e.raiders].strength : 1;
-        expect(e.strength).toBeGreaterThanOrEqual(Math.round(range.min * k));
-        expect(e.strength).toBeLessThanOrEqual(Math.round(range.max * k));
-      }
-    }
-  });
-});
 
 describe('caravans', () => {
   it('arrive with 5 to 10 different goods and leave after 3 days', () => {
@@ -369,8 +290,9 @@ describe('raider types', () => {
 
   it('every type turns up, and each raid has one', () => {
     const seen = new Set<string>();
-    for (const seed of SEEDS) {
-      for (const e of yearOf(seed).filter((x) => x.kind === 'raid')) {
+    // Ten of the seeds raidOf looks through, so their years are only rolled once.
+    for (let i = 0; i < 10; i++) {
+      for (const e of yearOf(`RAIDERS-${i}`).filter((x) => x.kind === 'raid')) {
         expect(e.raiders).toBeDefined();
         seen.add(e.raiders ?? '');
       }

@@ -1,8 +1,8 @@
 import { SCOUT_RULES } from '@/content';
 import { addItem, countItem, skillValue, type Human } from '../humans';
 import type { Location } from '../locations';
-import { newGame } from '../newGame';
 import type { GameState } from '../state';
+import { sharedGame, withDiceOf } from '../testing';
 import { resolveTurn } from '../turn';
 
 /** `human` with their Awareness set to a total of `value` (whatever their attribute). */
@@ -20,7 +20,7 @@ function scouted(
   items: ReturnType<typeof addItem>,
   seed = 'AWARE',
 ): { game: GameState; location: Location } {
-  const base = newGame(seed);
+  const base = withDiceOf(sharedGame('AWARE'), seed);
   const first = base.locations[0];
   if (!first) throw new Error('no location');
   const location: Location = {

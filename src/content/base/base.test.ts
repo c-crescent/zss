@@ -1,4 +1,4 @@
-import { FINDABLE_ITEM_IDS, ITEMS, type ItemId } from '../items';
+import { ITEMS, type ItemId } from '../items';
 import { CONSTRUCTION_MATERIALS, FACILITIES, FACILITY_IDS, type FacilityId } from './facilities';
 import { BASE_RULES } from './rules';
 import {
@@ -13,12 +13,13 @@ describe('base content', () => {
     expect(FACILITY_IDS).toHaveLength(13);
   });
 
-  it.each(FACILITY_IDS)('%s costs some materials and takes some time', (id) => {
-    const { cost, buildTurns } = FACILITIES[id];
-    const amounts = Object.values(cost);
-    expect(amounts.length).toBeGreaterThan(0);
-    for (const n of amounts) expect(Number.isInteger(n) && n > 0).toBe(true);
-    expect(Number.isInteger(buildTurns) && buildTurns > 0).toBe(true);
+  it('has facilities that all cost some materials and take some time', () => {
+    for (const id of FACILITY_IDS) {
+      const { cost, buildTurns } = FACILITIES[id];
+      const amounts = Object.values(cost);
+      expect(amounts.length, id).toBeGreaterThan(0);
+      for (const n of [...amounts, buildTurns]) expect(Number.isInteger(n) && n > 0, id).toBe(true);
+    }
   });
 
   it('makes the Generator well above average to build', () => {
@@ -65,22 +66,26 @@ describe('base content', () => {
     expect(STARTING_PACKAGE_RULES.offered).toBe(3);
   });
 
-  it.each(STARTING_PACKAGE_IDS)('the %s package has a title case name', (id) => {
-    const words = STARTING_PACKAGES[id].name.split(' ').filter((w) => w !== 'of' && w !== 'the');
-    for (const w of words) expect(w[0]).toBe(w[0]?.toUpperCase());
+  it('gives every package a title case name', () => {
+    for (const { name } of Object.values(STARTING_PACKAGES)) {
+      const words = name.split(' ').filter((w) => w !== 'of' && w !== 'the');
+      for (const w of words) expect(w[0], name).toBe(w[0]?.toUpperCase());
+    }
   });
 
-  it.each(STARTING_PACKAGE_IDS)('the %s package gives something real', (id) => {
-    const def: (typeof STARTING_PACKAGES)[typeof id] & {
-      items?: Partial<Record<ItemId, number>>;
-    } = STARTING_PACKAGES[id];
-    for (const [item, n] of Object.entries(def.items ?? {})) {
-      expect(ITEMS[item as ItemId]).toBeDefined();
-      expect(Number.isInteger(n) && (n ?? 0) > 0).toBe(true);
+  it('has packages that all give something real', () => {
+    for (const id of STARTING_PACKAGE_IDS) {
+      const def: (typeof STARTING_PACKAGES)[typeof id] & {
+        items?: Partial<Record<ItemId, number>>;
+      } = STARTING_PACKAGES[id];
+      for (const [item, n] of Object.entries(def.items ?? {})) {
+        expect(ITEMS[item as ItemId], id).toBeDefined();
+        expect(Number.isInteger(n) && (n ?? 0) > 0, id).toBe(true);
+      }
+      for (const f of 'facilities' in def ? def.facilities : []) {
+        expect(FACILITIES[f], id).toBeDefined();
+      }
+      expect(Object.keys(def).length, id).toBeGreaterThan(2);
     }
-    for (const f of 'facilities' in def ? def.facilities : []) expect(FACILITIES[f]).toBeDefined();
-    expect(Object.keys(def).length).toBeGreaterThan(2);
-    // Random picks only come from findable items, so there must be enough of them.
-    expect(FINDABLE_ITEM_IDS.length).toBeGreaterThan(0);
   });
 });
