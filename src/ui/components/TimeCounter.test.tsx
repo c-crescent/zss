@@ -6,7 +6,7 @@ import { useGameStore } from '@/store/gameStore';
 import { TimeCounter } from './TimeCounter';
 
 const at = (turnsElapsed: number, wonAtTurn: number | null = null) => {
-  const story = { pending: null, wonAtTurn };
+  const story = { pending: null, wonAtTurn, ending: null, event: null, told: [] };
   useGameStore.setState({ game: { ...newGame('TIME-COUNTER'), turnsElapsed, story } });
   render(<TimeCounter />, { wrapper: Tooltip.Provider });
 };

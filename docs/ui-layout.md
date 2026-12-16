@@ -137,7 +137,8 @@ the Tailwind variant for a phone held sideways.
   parts scroll together (`alwaysTabs` shows one part at a time on every screen: the guide). On a wide or sideways screen the picture is a column at the
   side. On a phone a long sheet shows **one part at a time**, with `tabs`. A
   sheet takes the focus itself when it opens, so no tooltip pops up.
-- **Stories and winning:** a milestone's story (`MilestoneStory`) comes first, then the
+- **Stories and winning:** a milestone's story (`MilestoneStory`) or a story event
+  (`StoryEventDialog`, see [story-events.md](story-events.md)) comes first, then the
   victory screen (`VictoryPanel`, for the winning one), then any level-up panels: one at a time
   (see [narrative.md](narrative.md)).
 - **Questions** (`AskDialog`): one question and its answers, quiet one first.

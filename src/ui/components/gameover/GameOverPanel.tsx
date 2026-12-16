@@ -1,5 +1,5 @@
 import { WIN_DAY } from '@/content';
-import { getClock, summarizeRun } from '@/sim';
+import { getClock, hasLeft, summarizeRun } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
 import { GravesScene } from '../../art/scenes';
 import { duration } from '../../format';
@@ -14,7 +14,9 @@ import { FallenList } from '../survivors/FallenList';
  * (every action stays disabled); the header's Game over button reopens it.
  */
 export function GameOverPanel() {
-  const over = useGameOver();
+  // A group that left on the trucks has the victory screen instead.
+  const left = useGameStore((s) => hasLeft(s.game));
+  const over = useGameOver() && !left;
   const open = useGameStore((s) => s.gameOverOpen && !s.recruit);
   const setOpen = useGameStore((s) => s.setGameOverOpen);
   const beginRecruitment = useGameStore((s) => s.beginRecruitment);

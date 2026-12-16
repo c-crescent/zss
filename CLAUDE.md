@@ -20,7 +20,8 @@ line here, for a new system).
 - [locations-and-missions.md](docs/locations-and-missions.md): The map and each location's refresh timer, special locations, scouting, missions, vehicles, visits.
 - [encounters.md](docs/encounters.md): Looting, alerts, horde fights, teamwork and Luck, other survivors (NPCs).
 - [events.md](docs/events.md): Caravans, horde attacks, raids, the Watchtower, trading.
-- [narrative.md](docs/narrative.md): Story pop-ups (text in `src/content/narrative.ts`), where each is shown; the ten-day milestones and winning on day 50.
+- [narrative.md](docs/narrative.md): Story pop-ups (text in `src/content/narrative.ts`), where each is shown; the ten-day milestones, winning on day 50 and its two endings.
+- [story-events.md](docs/story-events.md): Scenes with a choice between the milestones (text in `src/content/storyEvents.ts`): when they come, what answers do, the follow-ups that remember them.
 - [guide.md](docs/guide.md): The How to play guide (text in `src/content/guide.ts`): its parts, and keeping it true when a rule changes.
 - [weather.md](docs/weather.md): Random weather (rain, heat, cold snaps, storms, fog): when it comes, what it does, the badge by the clock.
 - [infection.md](docs/infection.md): Bites, the infection countdown, treatment, turning (exile).
@@ -200,6 +201,14 @@ for the steps (a format change also needs a test and `npm run save-sample`).
   in a module-level cache (see `yearOf` in `src/sim/events/testing.ts`, `sharedGame` in `src/sim/testing.ts` for a seed's starting game, and the run cache in `src/sim/harness/harness.test.ts`)
   instead of in every test; only do that for tests that don't change it, and
   keep determinism tests calling the generator directly.
+- **No repeated tests.** A rule is tested in one file, next to the code that owns
+  it (the event schedule in `events/schedule.test.ts`, not again in `events.test.ts`);
+  code that shares a function gets one test comparing the two, not a copy of each.
+  A rule over a whole list of content is one test that names the ids that break
+  it, not `it.each` over every id. Keep `it.each` for cases that behave differently.
+- To count how often something happens, play one starting game with different
+  dice (`withDiceOf(sharedGame('X'), seed)` in `src/sim/testing.ts`) rather than
+  generating a new game each time.
 - Helpers shared by UI tests (e.g. `endTurn`) live in `src/ui/testing.ts`; add to it rather than copying a helper into a second test file.
 - UI tests need `// @vitest-environment jsdom` on the first line, plus
   `import 'fake-indexeddb/auto'` if the code touches saves.

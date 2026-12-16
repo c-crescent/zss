@@ -1,6 +1,7 @@
 import type { FacilityId } from '@/content';
 import { facilityLevel } from './base';
 import type { FallenSurvivor } from './deaths';
+import { hasLeft } from './gameOver';
 import type { GameState } from './state';
 import { hasWon } from './story';
 import { getClock, type Clock } from './time';
@@ -19,7 +20,9 @@ export interface RunSummary {
   turns: number;
   /** The run was won (it may have gone on since). */
   won: boolean;
-  /** Survivors still alive: 0 once the run is over. */
+  /** The survivors took the seats on the trucks, which ended the run. */
+  left: boolean;
+  /** Survivors still alive: 0 if everyone died. */
   alive: number;
   /** Everyone who died this run, in order (at game over that is every survivor). */
   survivorsLost: number;
@@ -51,6 +54,7 @@ export function summarizeRun(state: GameState): RunSummary {
     clock: getClock(state.turnsElapsed),
     turns: state.turnsElapsed,
     won: hasWon(state),
+    left: hasLeft(state),
     alive: state.humans.length,
     survivorsLost: state.fallen.length,
     firstToFall: state.fallen[0] ?? null,

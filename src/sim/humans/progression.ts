@@ -44,7 +44,7 @@ export function roomInSkill(
 
 /** Why an allocation can't be spent, or null if it can. */
 export function canSpendSkillPoints(
-  state: Pick<GameState, 'humans'>,
+  state: Pick<GameState, 'humans' | 'story'>,
   humanId: HumanId,
   allocation: SkillAllocation,
 ): string | null {

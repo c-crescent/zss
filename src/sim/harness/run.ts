@@ -89,7 +89,7 @@ export function playRun(seed: string, bot: Bot, options: RunOptions = {}): RunRe
   }
   // No turns played (maxTurns 0): the run ends where it began.
   game ??= newGame(seed, undefined, options.package ?? startingPackageOffer(seed)[0]);
-  const lost = isGameOver(game);
+  const lost = game.humans.length === 0;
   return {
     seed: game.seed,
     bot: bot.name,

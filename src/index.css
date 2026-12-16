@@ -974,6 +974,95 @@ body {
     right: 12%;
     animation-delay: 1.5s;
   }
+  /* A story event: its captions down the left under the title, its answers along the bottom. */
+  .is-story:has(.story-event) .sheet-title h2 {
+    max-width: none;
+    font-size: 60px;
+  }
+  .story-event {
+    position: absolute;
+    inset: 112px 0 0;
+    pointer-events: auto;
+  }
+  .story-event-page {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 8px 40px 24px;
+  }
+  .story-captions {
+    display: flex;
+    flex-direction: column;
+    gap: inherit;
+  }
+  .story-event .story-caption {
+    position: static;
+    width: min(400px, 100%);
+  }
+  .story-event .story-caption:nth-of-type(2) {
+    margin-left: 28px;
+    animation-delay: 0.6s;
+  }
+  /* Read again, with the story reader's buttons under it. */
+  .story-event.is-reading {
+    bottom: 76px;
+  }
+  .story-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: auto;
+  }
+  .story-choices > * {
+    display: block;
+    flex: 1 1 0;
+  }
+  /* Not a `btn`: two lines, and they wrap. */
+  .story-choice {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    width: 100%;
+    height: 100%;
+    min-height: 62px;
+    padding: 8px 14px 10px;
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 400;
+    line-height: 1.15;
+    text-align: left;
+    color: var(--color-accent-ink);
+    background: var(--color-accent);
+    touch-action: manipulation;
+  }
+  .story-choice:hover:not(:disabled) {
+    background: var(--color-blood-ink);
+  }
+  .story-choice:disabled {
+    color: var(--color-faint);
+    background: var(--color-raised);
+  }
+  /* The winning story's two answers, where a story has its one button. */
+  .story-answers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    width: min(440px, 100vw - 52px);
+  }
+  .story-choice small {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: 0;
+  }
+  .story-result {
+    width: min(400px, 100%);
+    padding: 8px 14px 10px;
+    font-weight: 700;
+    color: var(--color-ink);
+    background: var(--color-surface);
+  }
   @keyframes land {
     from {
       opacity: 0;
@@ -1737,6 +1826,35 @@ body {
       right: auto;
       left: 20px;
     }
+    .is-story:has(.story-event) .sheet-title h2 {
+      font-size: 42px;
+    }
+    .story-event {
+      top: 78px;
+    }
+    .story-event-page {
+      gap: 10px;
+      padding: 6px 16px max(14px, env(safe-area-inset-bottom));
+    }
+    .story-event .story-caption {
+      width: 88%;
+      padding: 9px 13px 11px;
+      font-size: 16px;
+    }
+    .story-event .story-caption:nth-of-type(2) {
+      margin-left: auto;
+    }
+    .story-choices {
+      flex-direction: column;
+      gap: 7px;
+    }
+    .story-choices > * {
+      flex: 0 0 auto;
+    }
+    .story-choice {
+      min-height: 56px;
+      padding: 6px 13px 8px;
+    }
   }
 
   /* ---------- Phones on their side: the comic becomes a film strip, pushed sideways ---------- */
@@ -1758,6 +1876,13 @@ body {
 
   /* The narrowest phones. */
   @media (max-width: 350px) {
+    /* Three captions fit between the title and the button. */
+    .story-caption {
+      width: 84%;
+      padding: 8px 12px 9px;
+      font-size: 15px;
+      line-height: 1.25;
+    }
     .sheet-tabs > button {
       padding-inline: 4px;
       font-size: 14px;
@@ -2000,6 +2125,43 @@ body {
     .story-caption:nth-of-type(3) {
       top: 46%;
       right: 10%;
+    }
+    /* The answers beside the captions: there's no height for them below. */
+    .is-story:has(.story-event) .sheet-title h2 {
+      font-size: 36px;
+    }
+    .story-event {
+      top: 62px;
+    }
+    .story-event-page {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 10px 18px;
+      padding: 4px 22px 12px;
+    }
+    .story-event .story-caption {
+      width: auto;
+      margin: 0;
+    }
+    .story-captions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .story-choices {
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 0;
+    }
+    .story-choices > * {
+      flex: 0 0 auto;
+    }
+    .story-choice {
+      min-height: 52px;
+      padding: 5px 13px 7px;
+    }
+    .story-event.is-reading {
+      bottom: 62px;
     }
   }
 

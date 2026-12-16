@@ -11,6 +11,8 @@ import { useCallback, useRef, useState, type ReactNode } from 'react';
 export interface Framing {
   /** The y of the bottom edge. */
   bottom: number;
+  /** The bottom edge in a tall, narrow panel, where what lies over the drawing stacks up. */
+  tallBottom?: number;
   /** The x to centre on, and the one to use in a wide, small panel. */
   centre: number;
   wideCentre?: number;
@@ -82,15 +84,8 @@ export function Scene({
   }, []);
 
   const { ratio, small } = shape;
-  const {
-    bottom,
-    centre,
-    wideCentre = centre,
-    bandCentre = centre,
-    minWidth,
-    maxWidth,
-    height,
-  } = framing;
+  const { centre, wideCentre = centre, bandCentre = centre, minWidth, maxWidth, height } = framing;
+  const bottom = ratio < 0.8 ? (framing.tallBottom ?? framing.bottom) : framing.bottom;
   const width = Math.min(maxWidth, Math.max(minWidth, height * ratio));
   const x = (ratio > 5 ? bandCentre : ratio > 1.6 && small ? wideCentre : centre) - width / 2;
   return (

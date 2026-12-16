@@ -13,7 +13,10 @@ import type { GameState } from './state';
  * with no zombies left and no hostile survivor.
  */
 
-type RestState = Pick<GameState, 'humans' | 'missions' | 'locations' | 'turnsElapsed' | 'base'>;
+type RestState = Pick<
+  GameState,
+  'humans' | 'missions' | 'locations' | 'turnsElapsed' | 'base' | 'story'
+>;
 
 /** Why a survivor busy with `activity` can't rest. */
 const BUSY: Record<Exclude<Activity, 'idle' | 'resting'>, string> = {

@@ -8,6 +8,7 @@ import type { GameState } from '../state';
  */
 export const BOT_FEATURES = [
   // The plain routine (core.ts)
+  'story', // answers story events with the first free, certain choice
   'topUp', // eats and drinks to full under 60%
   'provision', // packs drinks, food and medicine before a trip
   'skillPoints', // spends skill points on the weapon skill

@@ -1,5 +1,5 @@
 import { GENDERS } from '@/content';
-import { canAcceptRadioRecruit, fullName } from '@/sim';
+import { cameByRadio, canAcceptRadioRecruit, fullName } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
 import { Icon } from '../../art/Icon';
 import { OccupationTag } from '../survivors/OccupationTag';
@@ -7,8 +7,8 @@ import { TraitTags } from '../survivors/TraitTags';
 import { Tip } from '../Tip';
 
 /**
- * A friendly survivor who answered the radio tower's call, waiting at the
- * base: take them in or turn them away. Shown in the base's sheet; nothing
+ * A friendly survivor waiting at the base, who answered the radio tower's call
+ * or came in a story event: take them in or turn them away. Shown in the base's sheet; nothing
  * while nobody is waiting.
  */
 export function RadioRecruitOffer() {
@@ -18,11 +18,12 @@ export function RadioRecruitOffer() {
   const recruit = game.radioRecruit;
   if (!recruit) return null;
   const first = recruit.info.firstName;
+  const heading = cameByRadio(recruit) ? 'Radio call answered' : 'Someone at the gate';
   const blocked = canAcceptRadioRecruit(game);
 
   return (
     <section
-      aria-label="Radio call answered"
+      aria-label={heading}
       className="space-y-2 border-3 border-success bg-panel px-3 py-2.5"
     >
       <div className="flex items-center gap-3">
@@ -31,7 +32,7 @@ export function RadioRecruitOffer() {
         </span>
         <p className="min-w-0">
           <span className="block font-display text-xl leading-tight">
-            Radio call answered: {fullName(recruit)}
+            {heading}: {fullName(recruit)}
           </span>
           <span className="text-sm">
             {recruit.info.age}, {GENDERS[recruit.info.gender].name.toLowerCase()},{' '}

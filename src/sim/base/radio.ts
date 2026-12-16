@@ -10,7 +10,7 @@ import {
   type Human,
 } from '../humans';
 import { addLog } from '../log';
-import { createRng } from '../rng';
+import { createRng, type Rng } from '../rng';
 import { deriveSeed, STREAMS } from '../seed';
 import type { GameState } from '../state';
 import { humansAtBase } from '../transfer';
@@ -27,7 +27,7 @@ import { hasElectricity } from './generator';
  * survivor). They wait at the base (GameState.radioRecruit) until the
  * player takes them in (`acceptRadioRecruit`) or turns them away
  * (`declineRadioRecruit`). Joining rolls relationships both ways, like any
- * recruit, then adds `relationshipBonus` both ways with everyone at the
+ * recruit (a story event can also bring someone to the gate, see bringToGate), then adds `relationshipBonus` both ways with everyone at the
  * base at that moment.
  */
 
@@ -40,6 +40,23 @@ export function radioWorking(state: Pick<GameState, 'base' | 'weather' | 'turnsE
 
 const hasRoom = (state: Pick<GameState, 'humans' | 'base'>) =>
   state.humans.length < state.base.survivorSlots;
+
+/**
+ * A new survivor of this week's level waits at the gate (mutates the draft;
+ * nobody may be waiting already). Their id says what brought them:
+ * `radio-<turn>` the radio tower, `story-<turn>` a story event.
+ */
+export function bringToGate(draft: GameState, from: 'radio' | 'story', rng: Rng): Human {
+  const turn = draft.turnsElapsed;
+  const taken = new Set([...draft.humans.map(fullName), ...draft.fallen.map((f) => f.name)]);
+  const recruit = generateHuman(`${from}-${turn}`, rng, taken, turn, getClock(turn).week);
+  draft.radioRecruit = recruit;
+  return recruit;
+}
+
+/** Whether the survivor waiting at the gate answered the radio (or came in a story event). */
+export const cameByRadio = (recruit: Pick<Human, 'id'>): boolean =>
+  !recruit.id.startsWith('story-');
 
 /**
  * Turn phase (before the Generator burns this turn's fuel): a working radio
@@ -62,9 +79,7 @@ export function radioCall(draft: GameState, underAttack: boolean): void {
   // Radio Voice: the best at the base adds to the chance (points, not a share).
   const voice = Math.max(0, ...humansAtBase(draft).map((h) => traitMod(h, 'radioChance')));
   if (!rng.chance(RULES.recruitChance + voice / 100)) return;
-  const taken = new Set([...draft.humans.map(fullName), ...draft.fallen.map((f) => f.name)]);
-  const recruit = generateHuman(`radio-${turn}`, rng, taken, turn, getClock(turn).week);
-  draft.radioRecruit = recruit;
+  const recruit = bringToGate(draft, 'radio', rng);
   addLog(draft, {
     turn,
     tone: 'success',

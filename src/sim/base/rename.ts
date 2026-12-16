@@ -10,7 +10,10 @@ import { cleanText } from '../text';
  */
 
 /** Why the base can't be given this name, or null if it can. */
-export function canRenameBase(state: Pick<GameState, 'humans'>, name: string): string | null {
+export function canRenameBase(
+  state: Pick<GameState, 'humans' | 'story'>,
+  name: string,
+): string | null {
   const over = gameOverBlock(state);
   if (over) return over;
   const trimmed = cleanText(name);

@@ -53,7 +53,7 @@ export interface GameState {
    * after a quiet turn. The balance harness measures with it.
    */
   baseAttacks: BaseAttack[];
-  /** A survivor who answered the radio tower's call, waiting at the base for an answer, or null (see base/radio.ts). */
+  /** A survivor waiting at the gate, brought by the radio tower or a story event, for an answer, or null (see base/radio.ts). */
   radioRecruit: Human | null;
   /** The pictures survivors can show by their name (see thumbnail.ts), oldest first. */
   thumbnails: string[];

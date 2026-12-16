@@ -19,7 +19,7 @@ export const isThumbnail = (url: string) => isPngDataUrl(url, THUMBNAIL_RULES.ma
 
 /** Why `humanId` can't be given the picture `url` (or have it cleared, with null), or null if they can. */
 export function canSetThumbnail(
-  state: Pick<GameState, 'humans' | 'thumbnails'>,
+  state: Pick<GameState, 'humans' | 'thumbnails' | 'story'>,
   humanId: HumanId,
   url: string | null,
 ): string | null {
@@ -57,7 +57,7 @@ export function setThumbnail(state: GameState, humanId: HumanId, url: string | n
 
 /** Why the picture `url` can't be deleted from the library, or null if it can. */
 export function canRemoveThumbnail(
-  state: Pick<GameState, 'humans' | 'thumbnails'>,
+  state: Pick<GameState, 'humans' | 'thumbnails' | 'story'>,
   url: string,
 ): string | null {
   const over = gameOverBlock(state);

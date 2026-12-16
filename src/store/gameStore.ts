@@ -6,6 +6,7 @@ import type {
   ItemId,
   MissionKindId,
   StartingPackageId,
+  EndingId,
 } from '@/content';
 import {
   AUTOSAVE_SLOT,
@@ -17,6 +18,9 @@ import { journalActions } from './journal';
 import {
   acceptNpc,
   acceptRadioRecruit,
+  answerRoad,
+  answerStoryEvent,
+  closeStoryEvent,
   declineRadioRecruit,
   amputate,
   applyMedicine,
@@ -142,8 +146,14 @@ export interface GameStore {
   saveNotice: LoadNotice | null;
   /** Opens or closes the game-over popup (it only shows while the run is over). */
   setGameOverOpen: (open: boolean) => void;
-  /** The waiting milestone story (GameState.story) has been read (the winning one leads to the victory screen), or the victory screen closed. */
+  /** The waiting milestone story (GameState.story) has been read or the victory screen closed. */
   dismissStory: () => void;
+  /** Answers the winning story: take the seats (the run ends, won) or stay. Leads to the victory screen. Instant. */
+  answerRoad: (ending: EndingId) => void;
+  /** Answers the story event in front of the player with one of its choices. Instant. */
+  answerStoryEvent: (choice: string) => void;
+  /** The answered story event has been read. */
+  closeStoryEvent: () => void;
   dismissSaveNotice: () => void;
 
   /** Assigns a survivor to a mission. Returns why it isn't allowed, or null. */
@@ -326,6 +336,21 @@ export const useGameStore = create<GameStore>()((set, get) =>
       if (next === game) return;
       set({ game: next });
       void saveGame(AUTOSAVE_SLOT, next);
+    },
+    answerRoad: (ending) => {
+      const game = answerRoad(get().game, ending);
+      set({ game, gameOverOpen: true });
+      void saveGame(AUTOSAVE_SLOT, game);
+    },
+    answerStoryEvent: (choice) => {
+      const game = answerStoryEvent(get().game, choice);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
+    },
+    closeStoryEvent: () => {
+      const game = closeStoryEvent(get().game);
+      set({ game });
+      void saveGame(AUTOSAVE_SLOT, game);
     },
     dismissSaveNotice: () => set({ saveNotice: null }),
 
@@ -737,7 +762,7 @@ export const useGameStore = create<GameStore>()((set, get) =>
     endTurn: () => {
       const { game, orders, tactics, autoRest } = get();
       const rests = autoRest ? withAutoRest(game, orders, get().rests) : get().rests;
-      if (isGameOver(game)) return; // nothing more can happen once everyone has died
+      if (isGameOver(game)) return; // nothing more can happen once everyone has died or left
       const next = resolveTurn(game, orders, tactics, rests);
       // Anyone who levelled up this turn gets the level-up panel.
       const levelledUp = next.humans
@@ -832,7 +857,7 @@ export const useGameStore = create<GameStore>()((set, get) =>
   }),
 );
 
-/** True once everyone has died: the UI disables every action button. */
+/** True once everyone has died, or left on the trucks: the UI disables every action button. */
 export const useGameOver = () => useGameStore((s) => isGameOver(s.game));
 
 /** The kept text of an autosave that couldn't be read, for the player to download. */

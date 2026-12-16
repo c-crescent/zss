@@ -65,7 +65,7 @@ export function SurvivorPanel() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [canStep, humanId, humans, openSurvivor]);
-  if (!panel || !human || game.story.pending) return null;
+  if (!panel || !human || game.story.pending || game.story.event) return null;
   const step = (by: number) => {
     const i = humans.findIndex((h) => h.id === human.id);
     const next = humans[(i + by + humans.length) % humans.length];

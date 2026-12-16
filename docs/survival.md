@@ -110,7 +110,9 @@ changes.
   `turnsSurvived(human, now)` (`deaths.ts`) is `now − joinedAtTurn`, and the
   value is stored as `survivedTurns` in the `GameState.fallen` entry when they
   die (also when the base falls). The run summary shows the longest-lived.
-- **Game over** (`src/sim/gameOver.ts`): once nobody is alive
+- **Game over** (`src/sim/gameOver.ts`): once nobody is alive, or the group won and
+  left on the trucks (`hasLeft`, see [narrative.md](narrative.md); `LEFT_REASON`, and the
+  victory screen in place of this panel)
   (`isGameOver`), every `can…` check returns `GAME_OVER_REASON` first
   (`gameOverBlock`), so all actions are refused and their buttons disabled
   with that reason; `cancelConstruction` and the store's `endTurn` do

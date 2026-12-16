@@ -18,8 +18,9 @@ import { EVENT_RULES } from './events';
 import { INFECTION_RULES } from './infection';
 import { LOCATION_RULES } from './locations';
 import { MISSION_KINDS } from './missions';
-import { MILESTONES, WIN_DAY } from './narrative';
+import { ENDINGS, MILESTONES, WIN_DAY } from './narrative';
 import { PROGRESSION_RULES } from './progression';
+import { STORY_EVENT_RULES } from './storyEvents';
 import { SURVIVAL_RULES } from './survival';
 
 export type GuideCatalogue = 'facilities' | 'needs' | 'skills' | 'hordeTraits' | 'weather';
@@ -161,8 +162,18 @@ export const GUIDE: readonly GuidePart[] = [
         title: 'Winning',
         points: [
           `You win if anyone is still alive at dawn on **day ${WIN_DAY}**. If everyone dies before then, the run is lost.`,
-          'After winning you can keep going for as long as anyone is alive. Attacks keep getting stronger.',
+          `Then you choose. **${ENDINGS.seats.label}** ends the run there. **${ENDINGS.stay.label}** plays on for as long as anyone is alive, and attacks keep getting stronger.`,
           `Part of the story is told every ${MILESTONES[0].day} days on the way there. **Story** in the game menu has all of it so far, to read again.`,
+        ],
+      },
+      {
+        title: 'Story events',
+        points: [
+          'On some mornings something happens at the base, and you choose what to do about it.',
+          `An answer shows what it costs and does, or its chance of working. The chance comes from two skills together, and goes up to ${STORY_EVENT_RULES.maxChance}% at most. Whoever at the base is best at both does it.`,
+          'Costs come from base storage, and effects are for everyone at the base.',
+          'Some answers lead to another event days later. Now and then someone asks to join: open the base to welcome them or turn them away.',
+          'One answer is always free. No answer kills anyone or starts an attack.',
         ],
       },
       {

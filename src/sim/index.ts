@@ -196,6 +196,7 @@ export {
   setTrainee,
   trainsAttributes,
   acceptRadioRecruit,
+  cameByRadio,
   canAcceptRadioRecruit,
   canDeclineRadioRecruit,
   declineRadioRecruit,
@@ -233,10 +234,33 @@ export {
   type Construction,
 } from './base';
 export { causeOfDeath, type FallenSurvivor } from './deaths';
-export { GAME_OVER_REASON, gameOverBlock, isGameOver } from './gameOver';
+export { GAME_OVER_REASON, gameOverBlock, hasLeft, isGameOver, LEFT_REASON } from './gameOver';
 export { turnsSurvived } from './deaths';
 export { isFree, sortForJob, takeOffJobs, type JobCandidate } from './jobs';
-export { hasWon, readStory, storiesTold, VICTORY, type StoryState } from './story';
+export {
+  answerStoryEvent,
+  canAnswerStoryEvent,
+  closeStoryEvent,
+  storyAnswer,
+  storyChance,
+  storyChanges,
+  storyDoer,
+  storyText,
+  type ToldStoryEvent,
+  type WaitingStoryEvent,
+} from './storyEvents';
+export {
+  answerRoad,
+  endingText,
+  hasWon,
+  isWinStory,
+  readStory,
+  storiesTold,
+  storySoFar,
+  VICTORY,
+  type StoryPage,
+  type StoryState,
+} from './story';
 export { summarizeRun, type RunSummary } from './summary';
 export {
   activeVisitAt,

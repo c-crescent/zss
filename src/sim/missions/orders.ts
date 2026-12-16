@@ -21,7 +21,7 @@ export function humansOnMissions(state: Pick<GameState, 'missions'>): Set<HumanI
  * Returns a reason it can't, or null if it can.
  */
 export function canSendMission(
-  state: Pick<GameState, 'humans' | 'locations' | 'missions'>,
+  state: Pick<GameState, 'humans' | 'locations' | 'missions' | 'story'>,
   locationId: LocationId,
   kind: MissionKindId,
 ): string | null {
@@ -73,7 +73,7 @@ export function isSlotFull(
  * this turn's orders, to check the slot isn't full.
  */
 export function canAssign(
-  state: Pick<GameState, 'humans' | 'locations' | 'missions' | 'base' | 'turnsElapsed'>,
+  state: Pick<GameState, 'humans' | 'locations' | 'missions' | 'base' | 'turnsElapsed' | 'story'>,
   humanId: HumanId,
   locationId: LocationId,
   kind: MissionKindId,

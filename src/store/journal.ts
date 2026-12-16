@@ -1,6 +1,13 @@
-import { FACILITIES, ITEMS, MISSION_KINDS, type ItemId } from '@/content';
+import { ENDINGS, FACILITIES, ITEMS, MISSION_KINDS, storyEventDef, type ItemId } from '@/content';
 import { AUTOSAVE_SLOT, saveGame } from '@/persistence/db';
-import { recordJournal, type GameState, type MissionOrder } from '@/sim';
+import {
+  cameByRadio,
+  recordJournal,
+  storyDoer,
+  storyText,
+  type GameState,
+  type MissionOrder,
+} from '@/sim';
 import type { GameStore } from './gameStore';
 
 /**
@@ -50,8 +57,15 @@ const DESCRIBE: { [K in ActionName]?: Describer<K> } = {
   },
   answerNpcOffer: (g, [loc, accept]) =>
     `${accept ? 'Welcomes' : 'Turns away'} the survivor at ${place(g, loc)}`,
-  answerRadioRecruit: (_g, [accept]) =>
-    `${accept ? 'Welcomes' : 'Turns away'} the survivor from the radio`,
+  answerRadioRecruit: (g, [accept]) =>
+    `${accept ? 'Welcomes' : 'Turns away'} the survivor ${g.radioRecruit && !cameByRadio(g.radioRecruit) ? 'at the gate' : 'from the radio'}`,
+  answerRoad: (_g, [ending]) => `Answers the trucks: ${ENDINGS[ending].label}`,
+  answerStoryEvent: (g, [choice]) => {
+    const def = g.story.event && storyEventDef(g.story.event.id);
+    const picked = def?.choices[choice];
+    if (!picked) return 'Answers a story event';
+    return `Story event "${def.title}": ${storyText(picked.label, storyDoer(g, picked)?.info.firstName ?? null)}`;
+  },
   persuadeNpc: (g, [loc], joined) =>
     `Asks the survivor at ${place(g, loc)} to join${joined ? ' (they joined)' : ' (they refused)'}`,
   intimidateNpc: (g, [loc], ok) =>

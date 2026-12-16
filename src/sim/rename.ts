@@ -16,7 +16,7 @@ import { cleanText } from './text';
 
 /** Why `humanId` can't be given this name, or null if they can. */
 export function canRenameHuman(
-  state: Pick<GameState, 'humans' | 'radioRecruit'>,
+  state: Pick<GameState, 'humans' | 'radioRecruit' | 'story'>,
   humanId: HumanId,
   name: string,
 ): string | null {

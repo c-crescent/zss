@@ -1,5 +1,6 @@
 import * as Tooltip from '@radix-ui/react-tooltip';
 import { useEffect } from 'react';
+import { hasLeft } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
 import { GameLogo } from './art/GameLogo';
 import { ArtDefs } from './art/Scene';
@@ -11,6 +12,7 @@ import { GuideButton } from './components/guide/GuideButton';
 import { HistoryLog } from './components/HistoryLog';
 import { MainBoard } from './components/MainBoard';
 import { MilestoneStory } from './components/MilestoneStory';
+import { StoryEventDialog } from './components/StoryEventDialog';
 import { SaveNotice } from './components/SaveNotice';
 import { RecruitPanel } from './components/recruit/RecruitPanel';
 import { SurvivorPanel } from './components/survivors/SurvivorPanel';
@@ -22,6 +24,7 @@ import { WeatherBadge } from './components/WeatherBadge';
 export function App() {
   const loadAutosave = useGameStore((s) => s.loadAutosave);
   const over = useGameOver();
+  const left = useGameStore((s) => hasLeft(s.game));
   const setGameOverOpen = useGameStore((s) => s.setGameOverOpen);
 
   useEffect(() => {
@@ -52,7 +55,7 @@ export function App() {
                 onClick={() => setGameOverOpen(true)}
                 className="btn max-sm:px-3"
               >
-                Game over
+                {left ? 'The end' : 'Game over'}
               </button>
             )}
             {!over && (
@@ -69,6 +72,7 @@ export function App() {
         <TurnBanner />
         <SurvivorPanel />
         <MilestoneStory />
+        <StoryEventDialog />
         <VictoryPanel />
         <GameOverPanel />
         <RecruitPanel />

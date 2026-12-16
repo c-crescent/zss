@@ -1,6 +1,25 @@
-import { MILESTONES, STORIES, WIN_DAY } from '@/content';
 import {
+  ENDING_IDS,
+  ENDING_THREADS,
+  ENDINGS,
+  MILESTONES,
+  STORIES,
+  storyEventDef,
+  WIN_DAY,
+  type StoryDef,
+  type StoryEventId,
+} from '@/content';
+import {
+  answerRoad,
+  canDrop,
+  endingText,
   eventsBetween,
+  hasLeft,
+  isGameOver,
+  isWinStory,
+  LEFT_REASON,
+  storySoFar,
+  summarizeRun,
   hasWon,
   newGame,
   readStory,
@@ -33,8 +52,11 @@ describe('milestones', () => {
   it('each has its own story, with something to read', () => {
     expect(new Set(MILESTONES.map((m) => m.story)).size).toBe(MILESTONES.length);
     for (const { story } of MILESTONES) {
-      const { title, paragraphs, button } = STORIES[story];
-      expect(title && button).toBeTruthy();
+      const def: StoryDef = STORIES[story];
+      const { title, paragraphs, button } = def;
+      expect(title).toBeTruthy();
+      // The winning one is answered instead of closed.
+      expect(button === undefined).toBe(isWinStory(story));
       // The page has places for three captions (.story-caption in index.css).
       expect(paragraphs).toHaveLength(3);
       // StoryDialog keys paragraphs by their text.
@@ -92,23 +114,25 @@ describe('winning', () => {
 
   it('is being alive at dawn on the win day, and is logged', () => {
     const won = resolveTurn(before(WIN_TURN));
-    expect(won.story).toEqual({ pending: 'day50', wonAtTurn: WIN_TURN });
+    expect(won.story).toMatchObject({ pending: 'day50', wonAtTurn: WIN_TURN });
     expect(won.log.at(-1)).toMatchObject({ turn: WIN_TURN, tone: 'success' });
   });
 
   it('leads from its story to the victory screen, which is saved until closed', () => {
-    const screen = readStory(resolveTurn(before(WIN_TURN)));
+    const won = resolveTurn(before(WIN_TURN));
+    expect(readStory(won)).toBe(won); // it has to be answered
+    const screen = answerRoad(won, 'stay');
     expect(screen.story.pending).toBe('victory');
     expect(deserialize(serialize(screen)).story).toEqual(screen.story);
-    expect(readStory(screen).story).toEqual({ pending: null, wonAtTurn: WIN_TURN });
+    expect(readStory(screen).story).toMatchObject({ pending: null, wonAtTurn: WIN_TURN });
   });
 
   it('stands when the run goes on and everyone dies', () => {
-    let game = readStory(readStory(resolveTurn(before(WIN_TURN))));
+    let game = readStory(answerRoad(resolveTurn(before(WIN_TURN)), 'stay'));
     for (let t = 0; t < 400 && game.humans.length > 0; t++) game = resolveTurn(game);
     expect(game.humans).toHaveLength(0);
     expect(game.turnsElapsed).toBeGreaterThan(WIN_TURN);
-    expect(game.story).toEqual({ pending: null, wonAtTurn: WIN_TURN });
+    expect(game.story).toMatchObject({ pending: null, wonAtTurn: WIN_TURN });
   });
 
   it('is not given to a group that falls at that very dawn', () => {
@@ -125,6 +149,70 @@ describe('winning', () => {
     });
     expect(fell.turnsElapsed).toBe(WIN_TURN);
     expect(fell.humans).toHaveLength(0);
-    expect(fell.story).toEqual({ pending: null, wonAtTurn: null });
+    expect(fell.story).toMatchObject({ pending: null, wonAtTurn: null });
+  });
+});
+
+describe('the endings', () => {
+  const WIN_TURN = dawnOf(WIN_DAY);
+  const won = resolveTurn(before(WIN_TURN));
+  const told = (id: StoryEventId, choice: string, worked = true) => ({
+    id,
+    turn: dawnOf(30),
+    choice,
+    worked,
+    by: null,
+  });
+
+  it('staying plays on; taking the seats ends the run, won, with everyone alive', () => {
+    const stayed = answerRoad(won, 'stay');
+    expect(isGameOver(stayed)).toBe(false);
+    const left = answerRoad(won, 'seats');
+    expect(hasLeft(left) && isGameOver(left) && hasWon(left)).toBe(true);
+    expect(left.humans).toEqual(won.humans);
+    expect(summarizeRun(left)).toMatchObject({ won: true, left: true, alive: won.humans.length });
+    expect(deserialize(serialize(left))).toEqual(left);
+    expect(left.log.at(-1)?.tone).toBe('success');
+    // They saw day 50, unlike a group that fell that dawn.
+    expect(storySoFar(left).at(-1)).toEqual({ kind: 'story', story: 'day50' });
+  });
+
+  it('nothing can be done once they have left', () => {
+    const left = answerRoad(won, 'seats');
+    const id = left.humans[0]?.id ?? '';
+    expect(canDrop(left, id, 0, 1)).toBe(LEFT_REASON);
+    expect(canDrop(won, id, 0, 1)).not.toBe(LEFT_REASON);
+  });
+
+  it('is only answered once, when asked', () => {
+    const early = sharedGame('STORY');
+    expect(answerRoad(early, 'seats')).toBe(early);
+    const stayed = answerRoad(won, 'stay');
+    expect(answerRoad(stayed, 'seats')).toBe(stayed);
+  });
+
+  it('have a line for each thread the run followed, by its last answer', () => {
+    const text = (...events: ReturnType<typeof told>[]) =>
+      endingText({ story: { ...won.story, ending: 'seats', told: events } });
+    expect(endingText(won)).toEqual([]);
+    expect(text()).toEqual([ENDINGS.seats.text]);
+    expect(text(told('dog', 'feed'))).toHaveLength(1);
+    expect(text(told('pencil', 'truth'), told('sickChild', 'send'))).toHaveLength(3);
+    const answered = text(told('shortWave', 'answer'));
+    const fuelled = text(told('shortWave', 'answer'), told('favour', 'fuel'));
+    expect(fuelled).toHaveLength(2);
+    expect(fuelled).not.toEqual(answered);
+    expect(text(told('favour', 'mend', false))).not.toEqual(text(told('favour', 'mend')));
+  });
+
+  it('name real answers, and say something for both endings', () => {
+    for (const line of Object.values(ENDING_THREADS).flat()) {
+      const { choices } = storyEventDef(line.event);
+      for (const answer of line.answers) {
+        expect(Object.keys(choices)).toContain(answer);
+        if (line.failed) expect(choices[answer]?.check).toBeDefined();
+      }
+      for (const ending of ENDING_IDS) expect(line[ending]).toBeTruthy();
+    }
   });
 });

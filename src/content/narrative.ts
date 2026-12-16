@@ -1,3 +1,5 @@
+import type { StoryEventId } from './storyEvents';
+
 /**
  * The story told in dialogue pop-ups at set points in the game. This file is
  * hand-edited: change the `title` and `paragraphs` of an entry to rewrite it
@@ -16,8 +18,8 @@ export interface StoryDef {
   title: string;
   /** One string per paragraph. */
   paragraphs: readonly string[];
-  /** Label of the button that closes the pop-up. */
-  button: string;
+  /** Label of the button that closes the pop-up. Missing on the winning story, which is answered instead (ENDINGS). */
+  button?: string;
 }
 
 export const STORIES = {
@@ -77,7 +79,6 @@ export const STORIES = {
       'A woman with a clipboard wrote down how many you were, then looked at your walls for a while.',
       '“There are seats,” she said. “Or you could stay. People are going to need somewhere on this road.”',
     ],
-    button: 'Answer her',
   },
 } as const satisfies Record<string, StoryDef>;
 
@@ -96,3 +97,119 @@ export type MilestoneStoryId = (typeof MILESTONES)[number]['story'];
 
 /** Being alive at dawn on this day wins the run (it can be played on). Must be a milestone's day. */
 export const WIN_DAY = 50;
+
+/**
+ * THE ENDINGS
+ *
+ * The two answers to the winning story. Both win the run; `seats` also ends it.
+ * `text` is shown on the victory screen, followed by a line from each thread
+ * of story events the run followed (ENDING_THREADS).
+ */
+export const ENDINGS = {
+  seats: {
+    label: 'Take the seats',
+    /** Under the label: what it does to the run. */
+    detail: 'Won, and the run ends',
+    title: 'You took the seats',
+    text: 'You left the gate open behind you, in case somebody needed it. Nobody looked back until the first bend, and then everybody did.',
+  },
+  stay: {
+    label: 'Stay',
+    detail: 'Won, and the run goes on',
+    title: 'You stayed',
+    text: 'She left you a crate, a radio and a number to call, and painted a small white circle on the gate. It means: somebody lives here.',
+  },
+} as const satisfies Record<string, { label: string; detail: string; title: string; text: string }>;
+
+export type EndingId = keyof typeof ENDINGS;
+export const ENDING_IDS = Object.keys(ENDINGS) as EndingId[];
+
+/** A line on the victory screen for how one story event (storyEvents.ts) was answered. */
+export interface EndingLine {
+  event: StoryEventId;
+  /** The choices it is for, by id. A gamble counts only if it worked, or with `failed` only if it didn't. */
+  answers: readonly string[];
+  failed?: true;
+  seats: string;
+  stay: string;
+}
+
+/**
+ * Per thread of story events, its lines: the first that fits is shown, so put
+ * the latest event first. A thread the run never met says nothing.
+ */
+export const ENDING_THREADS: Readonly<Record<string, readonly EndingLine[]>> = {
+  radio: [
+    {
+      event: 'favour',
+      answers: ['fuel', 'mend'],
+      seats:
+        'There was a man in the second truck reading the passenger list aloud. You knew the voice before you saw him.',
+      stay: 'That night the man on the short wave read your names last. Still there, he said. Still there.',
+    },
+    {
+      event: 'favour',
+      answers: ['mend'],
+      failed: true,
+      seats: 'The driver kept the radio on for company. There was only the hiss.',
+      stay: 'You still switch the old radio on at dawn. There is only the hiss.',
+    },
+    {
+      event: 'favour',
+      answers: ['refuse'],
+      seats: 'The driver kept the radio on for company. There was only the hiss.',
+      stay: 'You still switch the old radio on at dawn. There is only the hiss.',
+    },
+    {
+      event: 'shortWave',
+      answers: ['answer', 'listen'],
+      seats: 'Somebody asked who you’d like told that you were alive. You gave them a frequency.',
+      stay: 'You gave the woman a frequency, and asked her to tell him you were staying.',
+    },
+  ],
+  readers: [
+    {
+      event: 'pencil',
+      answers: ['truth'],
+      seats: 'Your number was already on her clipboard. Somebody had put a small tick beside it.',
+      stay: 'She crossed your number off her list, and wrote it on another one headed: open.',
+    },
+    {
+      event: 'pencil',
+      answers: ['bigger'],
+      seats:
+        'Her clipboard had you down as a great many more people. She counted the seats, and said nothing.',
+      stay: 'Her clipboard had you down as a great many more people. She left food for all of them.',
+    },
+    {
+      event: 'pencil',
+      answers: ['bigger'],
+      failed: true,
+      seats: 'Her clipboard had your number crossed out, and the right one written under it.',
+      stay: 'Her clipboard had your number crossed out, and the right one written under it.',
+    },
+  ],
+  couple: [
+    {
+      event: 'boyWalks',
+      answers: ['eat'],
+      seats:
+        'The couple had kept seats for you. The boy had put his toy car on one, so nobody would take it.',
+      stay: 'The boy waved from the last truck until the bend. There was a toy car on the gatepost.',
+    },
+    {
+      event: 'sickChild',
+      answers: ['give', 'look'],
+      seats:
+        'The couple were in the last truck. The boy was asleep across both of them, breathing easily.',
+      stay: 'The couple waved from the last truck. The boy was asleep, or he would have too.',
+    },
+    {
+      event: 'sickChild',
+      answers: ['send'],
+      seats:
+        'There was a couple in the last truck who looked at you, and then looked at the floor.',
+      stay: 'There was a couple in the last truck. They didn’t wave, and you didn’t either.',
+    },
+  ],
+};

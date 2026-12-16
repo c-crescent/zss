@@ -105,4 +105,6 @@ export const STREAMS = {
   discipline: 'discipline',
   /** Who is behind a raid: one sub-stream per raid, `raiders/turn40` (never the events stream). */
   raiders: 'raiders',
+  /** Story events: `storyEvents/slot2/day` (when), `storyEvents/slot2/event` (which), `storyEvents/knock/ask` (how a choice goes). */
+  storyEvents: 'storyEvents',
 } as const;

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { StoryId } from '@/content';
+import type { StoryId, StorySceneId } from '@/content';
 import { Person, Zed } from './figures';
 import { Halftone, Rays, Scene, Sky, type Framing } from './Scene';
 import { scatter, times } from './repeat';
@@ -69,9 +69,9 @@ function LeafletsScene() {
 }
 
 /** Day 20: a leaflet nailed to the gate with a question on it, and strangers on the rise behind. */
-function OtherReadersScene() {
+function OtherReadersScene({ framing = PAGE }: { framing?: Framing }) {
   return (
-    <Scene framing={PAGE}>
+    <Scene framing={framing}>
       <Sky fill="var(--art-choice-2)" />
       <Rays x={470} y={400} fill="var(--art-bone)" opacity={0.16} />
       <Halftone height={560} />
@@ -88,7 +88,7 @@ function OtherReadersScene() {
         {times(60, (i) => (
           <path
             key={i}
-            d={`M${i * 46 - 900} 570V${418 + scatter(i) * 16}l20-${8 + scatter(i * 3) * 8} 21 ${6 + scatter(i * 5) * 8}v160z`}
+            d={`M${i * 46 - 900} 960V${418 + scatter(i) * 16}l20-${8 + scatter(i * 3) * 8} 21 ${6 + scatter(i * 5) * 8}V960z`}
           />
         ))}
       </g>
@@ -306,7 +306,7 @@ export function RoadNorthScene() {
 const ART: Record<StoryId, () => ReactNode> = {
   intro: RuinsScene,
   day10: LeafletsScene,
-  day20: OtherReadersScene,
+  day20: () => <OtherReadersScene />,
   day30: NoPlanesScene,
   day40: LightsScene,
   day50: RoadNorthScene,
@@ -314,5 +314,210 @@ const ART: Record<StoryId, () => ReactNode> = {
 
 export function StoryScene({ story }: { story: StoryId }) {
   const Art = ART[story];
+  return <Art />;
+}
+
+/**
+ * The pictures story events share (StorySceneId). Their buttons run along the
+ * bottom, so the page reaches further down than a story's: what each is about
+ * stands between y 330 and 540, with plain ground below.
+ */
+const EVENT_PAGE: Framing = {
+  bottom: 660,
+  tallBottom: 780,
+  centre: 440,
+  minWidth: 420,
+  maxWidth: 1100,
+  height: 560,
+};
+
+/** A plank wall from `from` to `to`, standing on y = 560. */
+const Planks = ({ from, to }: { from: number; to: number }) => (
+  <g fill="var(--art-ink)">
+    {times(Math.round((to - from) / 24), (i) => (
+      <path key={i} d={`M${from + i * 24} 566V${402 - scatter(i + from) * 14}l10-11 11 11v164z`} />
+    ))}
+    <path d={`M${from} 430H${to}v9H${from}zM${from} 510H${to}v9H${from}z`} />
+  </g>
+);
+
+/** Outside the gate at night, seen past its bars: somebody, a couple with a boy, or a box. */
+function GateScene({ what = 'person' }: { what?: 'person' | 'family' | 'box' }) {
+  return (
+    <Scene framing={EVENT_PAGE}>
+      <Sky fill="var(--art-night)" />
+      <Rays x={460} y={420} fill="var(--art-night-ray)" />
+      <circle cx="560" cy="250" r="42" fill="var(--art-bone)" />
+      <Halftone height={660} />
+      <path
+        fill="var(--art-night-hill)"
+        d="M-900 490c500-24 1000-30 1400-18s900 10 1400 26v200H-900z"
+      />
+      <path fill="var(--art-lamp)" opacity=".3" d="M376 560l34-190h104l40 190z" />
+      <g className="text-(--art-ink)">
+        {what === 'person' && <Person pose="wait" x={462} y={556} scale={1.35} />}
+        {what === 'family' && (
+          <>
+            <Person pose="wait" x={412} y={556} scale={1.35} />
+            <Person pose="wait" x={462} y={556} scale={0.95} />
+            <Person pose="wait" x={512} y={556} scale={1.28} />
+          </>
+        )}
+      </g>
+      {what === 'box' && (
+        <g>
+          <path fill="var(--art-sand)" d="M410 480h104v78H410z" />
+          <path fill="var(--art-sand-far)" d="M410 480h104v16H410z" />
+          <path
+            fill="none"
+            stroke="var(--art-bone)"
+            strokeWidth="5"
+            d="M462 480v78M410 524h104M462 480c-26-26-36-4 0 0 36-4 26-26 0 0"
+          />
+        </g>
+      )}
+      <g stroke="var(--art-ink)" strokeWidth="6" fill="none">
+        {times(8, (i) => (
+          <path key={i} d={`M${368 + i * 27} 566V388`} />
+        ))}
+        <path strokeWidth="9" d="M360 396h200M360 520h200" />
+      </g>
+      <Planks from={-904} to={352} />
+      <Planks from={568} to={1888} />
+      <path fill="var(--art-ink)" d="M-900 556h2800v600H-900z" />
+    </Scene>
+  );
+}
+
+/** An old radio on a shelf, its dial lit. */
+function RadioScene() {
+  return (
+    <Scene framing={EVENT_PAGE}>
+      <Sky fill="var(--art-house)" />
+      <Rays x={440} y={440} fill="var(--art-siege)" opacity={0.6} />
+      <Halftone height={660} />
+      <g fill="none" stroke="var(--art-amber)" strokeWidth="5" strokeLinecap="round">
+        {[26, 48, 70].map((r) => (
+          <path key={r} d={`M${560 - r * 0.7} ${300 - r * 0.7}a${r} ${r} 0 0 1 ${r * 1.4} 0`} />
+        ))}
+        <path stroke="var(--art-ink)" strokeWidth="6" d="M520 400l40-96" />
+      </g>
+      <circle cx="560" cy="302" r="6" fill="var(--art-ink)" />
+      <g transform="translate(300 392)">
+        <rect width="290" height="158" rx="12" fill="var(--art-ink)" />
+        <rect x="14" y="14" width="262" height="130" rx="6" fill="var(--art-sand-far)" />
+        <circle cx="82" cy="79" r="50" fill="var(--art-ink)" />
+        {times(5, (i) => (
+          <path
+            key={i}
+            stroke="var(--art-sand-far)"
+            strokeWidth="5"
+            d={`M${82 - 38 + Math.abs(i - 2) * 8} ${55 + i * 12}H${82 + 38 - Math.abs(i - 2) * 8}`}
+          />
+        ))}
+        <rect x="150" y="32" width="112" height="38" fill="var(--art-lamp)" />
+        {times(9, (i) => (
+          <path
+            key={i}
+            stroke="var(--art-ink)"
+            strokeWidth="2.5"
+            d={`M${160 + i * 11.5} 38v${i % 4 === 0 ? 16 : 9}`}
+          />
+        ))}
+        <path stroke="var(--art-red)" strokeWidth="4" d="M218 34v34" />
+        <g fill="var(--art-bone)" stroke="var(--art-ink)" strokeWidth="5">
+          <circle cx="176" cy="106" r="17" />
+          <circle cx="236" cy="106" r="17" />
+        </g>
+        <path stroke="var(--art-ink)" strokeWidth="5" d="M176 106l-8-11M236 106l11-7" />
+      </g>
+      <path fill="var(--art-ink)" d="M-900 550h2800v16H-900z" />
+      <path fill="var(--art-ruin-near)" d="M-900 566h2800v600H-900z" />
+    </Scene>
+  );
+}
+
+/** The street beyond the wall, with a thread of smoke over the roofs, or a truck left across it. */
+function StreetScene({ smoke = false, truck = false }: { smoke?: boolean; truck?: boolean }) {
+  return (
+    <Scene framing={EVENT_PAGE}>
+      <Sky fill="var(--art-amber)" />
+      <Rays x={450} y={470} fill="var(--art-lamp)" opacity={0.45} />
+      <Halftone height={660} />
+      {smoke && (
+        <path
+          fill="none"
+          stroke="var(--art-sand-far)"
+          strokeWidth="11"
+          strokeLinecap="round"
+          d="M520 400c-8-40 14-60 6-100s14-70 4-120 18-90 8-160 20-200 10-400"
+        />
+      )}
+      <path transform="translate(0 -40)" fill="var(--art-sand-far)" d={SKYLINE} />
+      <g fill="var(--art-ink)">
+        {/* Houses on both sides, closing in on the far end of the street. */}
+        <path d="M-900 580V300h1010l30 34h60l14 40h40v50h30v156z" />
+        <path d="M1900 580V290H800l-34 40h-58l-16 46h-40v54h-34v150z" />
+      </g>
+      <g fill="var(--art-lamp)">
+        <path d="M60 366h26v34H60zM112 366h22v34h-22zM760 372h26v36h-26z" />
+      </g>
+      <path fill="var(--art-sand)" d="M284 580l90-120h170l74 120z" />
+      <g stroke="var(--art-ink)" strokeWidth="5" opacity=".5">
+        <path d="M458 468v12M457 494v18M455 528v26" />
+      </g>
+      <g className="text-(--art-ink)">
+        <Zed i={1} x={truck ? 340 : 424} y={truck ? 512 : 480} scale={0.34} />
+        {!truck && <Zed i={6} x={492} y={492} scale={0.42} />}
+      </g>
+      {truck && <Truck x={408} y={516} scale={0.8} />}
+      <path fill="var(--art-ink)" d="M-900 572h2800v600H-900z" />
+    </Scene>
+  );
+}
+
+/** Inside the base in the evening: two people at a table, one lamp. */
+function InsideScene() {
+  return (
+    <Scene framing={EVENT_PAGE}>
+      <Sky fill="var(--art-home)" />
+      <Rays x={446} y={330} fill="var(--art-home-ray)" />
+      <Halftone height={660} />
+      <g stroke="var(--art-house)" strokeWidth="3" opacity=".5">
+        {times(28, (i) => (
+          <path key={i} d={`M${-340 + i * 58} -900V560`} />
+        ))}
+      </g>
+      <path fill="none" stroke="var(--art-ink)" strokeWidth="4" d="M446-900V306" />
+      <path fill="var(--art-lamp)" opacity=".5" d="M410 336L270 560h352L482 336z" />
+      <path fill="var(--art-ink)" d="M446 298l40 40h-80z" />
+      <circle cx="446" cy="342" r="10" fill="var(--art-lamp)" />
+      <g className="text-(--art-ink)">
+        <Person pose="wait" x={334} y={560} scale={1.35} />
+        <Person pose="wave" x={566} y={560} scale={1.35} />
+      </g>
+      <g fill="var(--art-ink)">
+        <path d="M378 492h140v12H378zM390 504h10v58h-10zM496 504h10v58h-10z" />
+        <path d="M424 470h16v22h-16zM452 478h22v14h-22z" />
+      </g>
+      <path fill="var(--art-house)" d="M-900 558h2800v600H-900z" />
+    </Scene>
+  );
+}
+
+const EVENT_ART: Record<StorySceneId, () => ReactNode> = {
+  gate: () => <GateScene />,
+  family: () => <GateScene what="family" />,
+  box: () => <GateScene what="box" />,
+  radio: RadioScene,
+  street: () => <StreetScene />,
+  inside: InsideScene,
+  smoke: () => <StreetScene smoke />,
+  truck: () => <StreetScene truck />,
+  leaflet: () => <OtherReadersScene framing={EVENT_PAGE} />,
+};
+
+export function StoryEventScene({ scene }: { scene: StorySceneId }) {
+  const Art = EVENT_ART[scene];
   return <Art />;
 }

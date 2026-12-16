@@ -17,7 +17,10 @@ import type { GameState } from './state';
 export const EXILE_CAUSE = 'Exiled';
 
 /** Why `humanId` can't be exiled now, or null. */
-export function canExileHuman(state: Pick<GameState, 'humans'>, humanId: HumanId): string | null {
+export function canExileHuman(
+  state: Pick<GameState, 'humans' | 'story'>,
+  humanId: HumanId,
+): string | null {
   const over = gameOverBlock(state);
   if (over) return over;
   const human = state.humans.find((h) => h.id === humanId);
@@ -31,7 +34,7 @@ export function canExileHuman(state: Pick<GameState, 'humans'>, humanId: HumanId
  * table as a death or a turning exile (grief.ts), for the confirm dialog.
  */
 export function exileGrief(
-  state: Pick<GameState, 'humans' | 'missions'>,
+  state: Pick<GameState, 'humans' | 'missions' | 'story'>,
   humanId: HumanId,
 ): { name: string; trauma: number; stress: number }[] {
   const human = state.humans.find((h) => h.id === humanId);

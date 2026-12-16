@@ -1,29 +1,36 @@
 import { useState } from 'react';
-import { STORIES } from '@/content';
-import { storiesTold } from '@/sim';
+import { STORIES, storyEventDef } from '@/content';
+import { storySoFar } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
-import { StoryScene } from '../art/storyScenes';
+import { StoryEventScene, StoryScene } from '../art/storyScenes';
 import { PopupPanel } from './PopupPanel';
 import { StoryCaptions } from './StoryDialog';
+import { StoryEventPage, StoryEventRecap } from './StoryEventPage';
 
 /**
- * The stories told so far this run, to read again: the latest first, with
+ * The stories told and events answered so far this run, to read again: the latest first, with
  * buttons to go between them. Opened from the game menu, which mounts it anew
  * each time, so it always starts at the latest.
  */
 export function StoryReader({ onClose }: { onClose: () => void }) {
   const game = useGameStore((s) => s.game);
-  const told = storiesTold(game);
+  const told = storySoFar(game);
   const [index, setIndex] = useState(told.length - 1);
-  const story = told[index] ?? 'intro';
+  const page = told[index] ?? { kind: 'story' as const, story: 'intro' as const };
 
   return (
     <PopupPanel
       open
       onOpenChange={(open) => !open && onClose()}
       variant="story"
-      art={<StoryScene story={story} />}
-      title={STORIES[story].title}
+      art={
+        page.kind === 'event' ? (
+          <StoryEventScene scene={storyEventDef(page.told.id).scene} />
+        ) : (
+          <StoryScene story={page.story} />
+        )
+      }
+      title={page.kind === 'event' ? storyEventDef(page.told.id).title : STORIES[page.story].title}
       footer={
         <>
           {told.length > 1 && (
@@ -60,7 +67,13 @@ export function StoryReader({ onClose }: { onClose: () => void }) {
         </>
       }
     >
-      <StoryCaptions story={story} still />
+      {page.kind === 'event' ? (
+        <StoryEventPage key={page.told.id} reading>
+          <StoryEventRecap told={page.told} />
+        </StoryEventPage>
+      ) : (
+        <StoryCaptions story={page.story} still />
+      )}
     </PopupPanel>
   );
 }

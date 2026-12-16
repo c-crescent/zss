@@ -12,7 +12,7 @@ import type { GameState } from './state';
 
 /** Why `humanId` can't be given `tag` (or have it cleared, with null), or null if they can. */
 export function canSetColourTag(
-  state: Pick<GameState, 'humans'>,
+  state: Pick<GameState, 'humans' | 'story'>,
   humanId: HumanId,
   tag: ColourTagId | null,
 ): string | null {

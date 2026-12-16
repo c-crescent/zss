@@ -92,6 +92,8 @@ export {
 } from './generator';
 export {
   acceptRadioRecruit,
+  bringToGate,
+  cameByRadio,
   canAcceptRadioRecruit,
   canDeclineRadioRecruit,
   declineRadioRecruit,

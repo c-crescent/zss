@@ -2,12 +2,17 @@ import {
   ITEMS,
   ZOMBIE_TIERS,
   itemDef,
+  storyEventDef,
   type FacilityId,
   type HordeTraitId,
   type ItemId,
 } from '@/content';
 import {
   activeVisitAt,
+  answerRoad,
+  answerStoryEvent,
+  closeStoryEvent,
+  readStory,
   alertChance,
   assignBuilder,
   assignToOrders,
@@ -454,11 +459,26 @@ function sendScout(game: GameState, orders: MissionOrder[], ready: Human[]): Mis
   return assignToOrders(orders, scout.id, target.id, 'scout');
 }
 
+/**
+ * Reads any milestone story, then answers a story event with its first choice
+ * that costs and risks nothing (every event has one). An unread story would
+ * hold back the next event.
+ */
+function answerStory(start: GameState): GameState {
+  let game = start;
+  // (The bots stay when the trucks come, so a run still shows how long they last.)
+  while (game.story.pending) game = readStory(answerRoad(game, 'stay'));
+  const { event } = game.story;
+  if (!event) return game;
+  const free = Object.entries(storyEventDef(event.id).choices).find(([, c]) => !c.cost && !c.check);
+  return closeStoryEvent(free ? answerStoryEvent(game, free[0]) : game);
+}
+
 export function makeBot(cfg: BotConfig): Bot {
   return {
     name: cfg.name,
     play(start: GameState): BotTurn {
-      let game = step(cfg, 'topUp', start, topUp);
+      let game = step(cfg, 'topUp', step(cfg, 'story', start, answerStory), topUp);
       const tactics: Record<string, Tactic> = {};
 
       for (const m of start.missions.filter((x) => x.kind === 'visit')) {

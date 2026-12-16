@@ -11,7 +11,7 @@ export function summaryText(s: Summary): string {
   const lines = [
     `Zombie survival run ${s.seed}`,
     ...(s.won ? [`Won on Day ${WIN_DAY}`] : []),
-    `${s.alive > 0 ? `Still holding out on` : 'Held out until'} Day ${s.clock.day}, ${SLOT_LABEL[s.clock.slot]} (${duration(s.turns)})`,
+    `${s.left ? 'Left on the trucks on' : s.alive > 0 ? 'Still holding out on' : 'Held out until'} Day ${s.clock.day}, ${SLOT_LABEL[s.clock.slot]} (${duration(s.turns)})`,
     ...(s.alive > 0 ? [`Survivors alive: ${s.alive}`] : []),
     `Survivors lost: ${s.survivorsLost}`,
   ];

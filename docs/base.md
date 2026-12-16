@@ -140,7 +140,8 @@ changes.
   (`relationshipBonus`) both ways with everyone at the base at that moment
   (not those away), capped at 100; `declineRadioRecruit` turns them away.
   Both are logged. The offer shows on the base's tile and in its sheet
-  (`RadioRecruitOffer`: who, Welcome / Turn away).
+  (`RadioRecruitOffer`: who, Welcome / Turn away). A [story event](story-events.md)
+  can also bring someone to the gate, with the same rules.
 - **Parking** (`src/sim/base/parking.ts`): the base has room for
   `parkingCapacity()` = `BASE_RULES.startingParkingSpaces` (3) + 2
   (`FACILITY_EFFECTS.logistics.parkingSpacesPerLevel`) per **Storage Area** level

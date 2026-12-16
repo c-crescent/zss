@@ -107,6 +107,27 @@ export const MIGRATIONS: Migrations = {
       return data;
     },
   },
+  96: {
+    kind: 'format',
+    note: 'story events (GameState.story.event and .told)',
+    migrate: (data) => {
+      const story = asRecord(asRecord(data, 'state').story, 'state.story');
+      addField(story, 'event', null);
+      addField(story, 'told', []);
+      return data;
+    },
+  },
+  97: {
+    kind: 'format',
+    note: 'the answer to the winning story (GameState.story.ending)',
+    migrate: (data) => {
+      const story = asRecord(asRecord(data, 'state').story, 'state.story');
+      // A run that was won and has played on since stayed; one still reading the story gets to choose.
+      const playedOn = story.wonAtTurn !== null && story.pending !== 'day50';
+      addField(story, 'ending', playedOn ? 'stay' : null);
+      return data;
+    },
+  },
 };
 
 /**

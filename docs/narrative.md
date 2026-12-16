@@ -27,12 +27,8 @@ shows one entry; it can only be dismissed with its button.
   `MilestoneStory` shows it over the board, before any level-up panel, and its
   button calls the store's `dismissStory` (`readStory` in the sim).
 - **Winning:** being alive at dawn on `WIN_DAY` (50, turn 196) sets
-  `GameState.story.wonAtTurn`, kept for good, and logs it. Once the story is
-  read, `VictoryPanel` opens (`pending` becomes `'victory'`, so it is saved and a
-  reload brings it back until it's closed): the run summary,
-  **Keep going**, and **Start a new run**, which asks first because the run is
-  still alive. Nothing else in the sim depends on a win: a won run plays on
-  under the same rules, with attacks still growing.
+  `GameState.story.wonAtTurn`, kept for good, and logs it. The winning story is
+  answered rather than closed (below).
 - **Story only:** milestones give and take nothing, so they don't affect balance.
 - **Writing one:** it shows whatever state the run is in, so don't mention
   things that may not have happened (a horde, a death, a facility) or that need
@@ -43,10 +39,36 @@ shows one entry; it can only be dismissed with its button.
 - **The goal** is also told before a run starts: a line on the survivor and
   supplies screens (`RecruitPanel`).
 
+The scenes with a choice between the milestones are in [story-events.md](story-events.md).
+
+## The endings
+
+The winning story has two answers (`ENDINGS`, `answerRoad`), each saying what it
+does to the run. Both win it, and the answer is kept in `GameState.story.ending`.
+
+- **Stay:** the run goes on under the same rules, with attacks still growing.
+- **Take the seats:** the run ends, won, with everyone alive. `isGameOver` is then
+  true (`hasLeft`), so every action is refused, as after a game over
+  ([survival.md](survival.md)), with its own reason.
+
+Either way `VictoryPanel` opens (`pending` becomes `'victory'`, so it is saved and a
+reload brings it back until it's closed). It has the ending's text, then one line for
+each thread of [story events](story-events.md) the run followed (`endingText`): per thread
+in `ENDING_THREADS`, the first line whose answer was given, so the latest event goes
+first. Then the run summary and the buttons:
+
+- After staying: **Keep going**, and **Start a new run**, which asks first because the run
+  is still alive.
+- After leaving: who was on the trucks, **Look around** (the header's **The end** button
+  brings the screen back) and **Start a new run**.
+
+The harness bots stay, so their runs still show how long a group lasts.
+
 ## Reading it again
 
 **Story** in the game menu opens `StoryReader`: the latest story, with buttons to
-go between all those told so far. `storiesTold` works them out from how far the
+go between all those told so far, with the answered [story events](story-events.md)
+among them (`storySoFar`). `storiesTold` works them out from how far the
 run got, so nothing is stored, and a run from before milestones has them too.
 
 ## Pictures

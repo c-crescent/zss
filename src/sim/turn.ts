@@ -33,6 +33,7 @@ import { createRng } from './rng';
 import { selfRepairWeapons } from './selfRepair';
 import { spoilFood } from './spoilage';
 import { advanceStory } from './story';
+import { advanceStoryEvents } from './storyEvents';
 import { runWeather } from './weather';
 import { lightningStrikes } from './weatherEffects';
 import type { HumanId } from './humans';
@@ -106,6 +107,7 @@ export function resolveTurn(
     refreshLocations(draft); // empty or long-untouched locations make way for new ones
     runWeather(draft); // weather ends or begins (before the watchtower looks out)
     runEvents(draft); // caravans, horde attacks and raids arriving now
+    advanceStoryEvents(draft); // a scene with a choice, between the milestones
     advanceStory(draft); // a milestone's story, and the win, for those still alive
   });
 }

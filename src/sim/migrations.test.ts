@@ -176,6 +176,27 @@ describe('95: story milestones', () => {
   });
 });
 
+it('96: a run gets an empty place for story events, and keeps its story', () => {
+  const step = MIGRATIONS[96];
+  if (step?.kind !== 'format') throw new Error('96 is a format step');
+  expect(step.migrate({ story: { pending: 'day10', wonAtTurn: null } })).toEqual({
+    story: { pending: 'day10', wonAtTurn: null, event: null, told: [] },
+  });
+});
+
+it('97: a won run that played on has stayed; one still reading the story gets to answer', () => {
+  const step = MIGRATIONS[97];
+  if (step?.kind !== 'format') throw new Error('97 is a format step');
+  const ending = (pending: string | null, wonAtTurn: number | null) =>
+    (step.migrate({ story: { pending, wonAtTurn } }) as { story: { ending: unknown } }).story
+      .ending;
+  expect(ending(null, null)).toBeNull();
+  expect(ending('day10', null)).toBeNull();
+  expect(ending('day50', 196)).toBeNull();
+  expect(ending('victory', 196)).toBe('stay');
+  expect(ending(null, 196)).toBe('stay');
+});
+
 describe('migration helpers', () => {
   it('asRecord accepts plain objects and names what is wrong otherwise', () => {
     const obj = { a: 1 };
@@ -249,20 +270,11 @@ describe('sample saves', () => {
   });
 
   describe.each(samples)('$path', ({ version, text, loaded }) => {
-    it('is a save of the version in its name', () => {
+    it('is a mid-game save of the version in its name, and upgrades the same way every time', () => {
       expect(loaded.from).toBe(version);
       expect((JSON.parse(text) as { version: unknown }).version).toBe(version);
-    });
-
-    it('remembers the version it was upgraded from', () => {
       expect(loaded.state.upgradedFrom).toBe(version < SAVE_VERSION ? version : null);
-    });
-
-    it('is a mid-game save with the systems in use', () => {
       expect(missingSampleFeatures(loaded.state)).toEqual([]);
-    });
-
-    it('upgrades to the same game every time', () => {
       expect(loadSave(text)).toEqual(loaded);
     });
 
