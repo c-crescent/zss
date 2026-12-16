@@ -316,15 +316,3 @@ bite chance on any horde fight, not only on a wound).
 2. **Are the numbers right?** The targets above were only checked against
    simulations made before or during the build. The feature audit in
    [balance.md](balance.md) didn't cover infection.
-
-## Later
-
-Ideas that aren't built:
-
-- **Immunity:** a very rare survivor whose bite does not infect (hidden until
-  tried). Today's immunity traits only change the odds and the countdown.
-- **Concealed bites:** someone hides a bite for a turn or two, so the player sees
-  the fever first.
-- **Prosthetics:** a Workshop item that removes the amputation's attribute
-  penalty.
-- **Zombie types** with their own bite chances, beyond the plague horde trait.

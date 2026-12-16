@@ -108,7 +108,7 @@ counts save-format changes and goes up much more often.
 ## Architecture: four layers, one direction
 
 ```
-src/content/      Static game data (survivor traits, items, zombie types, ...). Plain objects, no logic.
+src/content/      Static game data (survivor traits, items, horde traits, ...). Plain objects, no logic.
 src/sim/          Game rules. Pure TypeScript. Imports content only.
 src/persistence/  IndexedDB save slots (Dexie). Imports sim.
 src/store/        Zustand store: current GameState + UI-only state. Imports sim, persistence.
@@ -155,7 +155,7 @@ call it from the component. The store only holds state and calls the sim.
 
 ## Common tasks
 
-**Add game content** (an item, survivor trait, zombie type): define it as a
+**Add game content** (an item, survivor trait, horde trait): define it as a
 typed `as const satisfies Record<string, Def>` object in `src/content/`, so ids
 are checked by TypeScript. Add a test that checks the numbers make sense.
 Content files are meant to be hand-edited by the designer: keep a header
@@ -175,9 +175,10 @@ their current survivors as far as possible.
 a phase function called from `resolveTurn` in `turn.ts`, and test it over many
 turns. Export what the UI needs from `src/sim/index.ts`.
 
-**Add player actions (orders):** when the first one is needed, add an `Action`
-union type to `src/sim`, pass `actions` into `resolveTurn`, and keep queued
-orders in the store until the player ends the turn.
+**Add player actions (orders):** orders are arguments of `resolveTurn` (mission
+`orders`, fight `tactics`, `rests`). Follow those: define the type in `src/sim`,
+pass it into `resolveTurn`, and keep queued orders in the store until the
+player ends the turn.
 
 **Change the shape of `GameState`, or what a new run starts with:** bump
 `SAVE_VERSION` in `src/sim/save.ts` (and update `GameStateSchema` if the shape

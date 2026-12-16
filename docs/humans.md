@@ -6,8 +6,8 @@ Part of the game design notes indexed in [CLAUDE.md](../CLAUDE.md), which holds
 the architecture and coding rules. Keep this file up to date when the system
 changes.
 
-There are two kinds of character, humans and zombies (zombies not built
-yet). This file covers humans.
+Every character is a human. Zombies aren't characters: they're hordes, with a size and
+traits (see [encounters.md](encounters.md)).
 
 - Humans: data in `src/content/humans/` (attributes, skills, names,
   genders, occupations, and all limits in `rules.ts`). Model in

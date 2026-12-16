@@ -24,7 +24,6 @@ also summarised in [humans.md](humans.md).
 ## Not in scope
 
 - Gaining or losing traits in play (injuries, phobias from trauma, mutations).
-  The data shape leaves room for it later; nothing here depends on it.
 - Traits for zombies or NPC non-members.
 - Trait-locked orders or items (e.g. "only a Cook may…"). Traits only modify.
 
@@ -82,8 +81,6 @@ Each is read through one sim helper, `traitMod(human, key)`, at one call site.
 | `hungerPerTurn`, `thirstPerTurn`       | flat add to the turn's loss, before the weapon share                        | `applyNeeds` → `needsDrain`                                     |
 | `busyStamina`                          | flat add to the busy cost                                                   | `applyNeeds`                                                    |
 | `restStamina`                          | flat add to the base gain, before facility multipliers                      | `restStamina` (`base/facilityEffects.ts`)                       |
-| `restStress`                           | flat add to stress eased resting                                            | `applyNeeds`                                                    |
-| `stressWhenLow`                        | flat add to the low-needs stress                                            | `stressFromLowNeeds`                                            |
 | `xpPercent`                            | % on experience gained                                                      | `gainExperience`                                                |
 | `skillPoints`                          | extra skill points per level                                                | `progression.ts`                                                |
 | `medicinePercent`                      | % on health healed by medicine                                              | `medicineHealth`                                                |
@@ -317,9 +314,6 @@ Found on the rescan; each changes the plan.
   Sentimental, Loner, Social Butterfly), not the one lost.
 - **Luck** is an attribute used flat in many rolls, and legendary weapons add
   to it (`effectiveLuck`). Lucky and Jinxed bake into the attribute.
-- **Run reports and the journal.** The journal export and `FallenSurvivor`
-  records should carry trait names, so balance reviews can say which traits
-  survive longest. Add them to `report.ts` and the fallen entry.
 - **Weapons have layers too.** Damage is the weapon's base through
   `damageAt` (day and trauma and age factors), plus the weapon-type skill; a
   fight then wears the weapon by the fight score. Damage traits go inside
@@ -370,7 +364,7 @@ Found on the rescan; each changes the plan.
 2. Max-stat, need and rest mods (the simplest sites).
 3. Skill, XP and medicine mods.
 4. Combat, bonds, grief, weather mods.
-5. Infection mods (`incubationPercent`) and the report and journal additions.
+5. Infection mods (`incubationPercent`).
 
 Each step is shippable on its own.
 

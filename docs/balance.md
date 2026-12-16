@@ -203,8 +203,7 @@ and replace them after any balance change.
   stamina, and every turn under 20 adds stress; parties also set out on trips
   too long for their stamina. Both are now handled (take worn-out builders and
   trainees off the job, only send a party where the round trip leaves 20+
-  stamina, head home early). A real player can fall into the same trap, which
-  is a possible UI hint (a tired builder) rather than a balance change.
+  stamina, head home early). A real player can fall into the same trap.
 - **Fourth tuning change** (0.7.1-beta): the late horde ramp cut from +60 to
   +40 a week (`horde.ramp.perWeek`). The scheduled attack strength was
   climbing about +200 a week from week 5 on while a typical base's defence
@@ -443,7 +442,7 @@ Not yet audited (the bot never touches them, or they aren't switches): weather,
 infection, traits, relationships, vehicles beyond the party car, and the
 special locations.
 
-## Step 1: the harness (the TODO item)
+## Step 1: the harness
 
 A headless runner, not part of the app and not in the default test suite.
 
@@ -516,9 +515,7 @@ and `tippingWeek`, alert minimums. Move them behind **one difficulty curve**
 The curve is what gives "safe early, hard later": at or below 1 through week
 2, climbing from week 3, and past the typical bot's capacity in week 5 (so the
 median loss lands near day 31) and well past it by week 6, when 80% are lost.
-It is also the natural hook for the planned **Difficulties** feature (easy and
-hard are multipliers on, or shifts of, the same curve) and keeps every other
-balance number about the economy.
+It also keeps every other balance number about the economy.
 
 Set the curve **backwards from capacity**: pick the week where median defence
 capacity should be overtaken (week 5), put attack strength there at about
@@ -591,5 +588,5 @@ fix traits.
   and facility, so economy numbers (prices, supply rates, build costs) get a
   second pass after the pressure curve is set.
 - **Number of weeks.** If 80% of runs end by day 40, content past
-  week 6 (late tiers, Upgrade Branches) is barely seen; decide whether late
+  week 6 (late tiers, facility upgrades) is barely seen; decide whether late
   content should move earlier or be dropped.

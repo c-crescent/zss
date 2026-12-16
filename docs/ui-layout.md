@@ -199,7 +199,7 @@ the Tailwind variant for a phone held sideways.
   first (`isFree`: idle at the base, not set up for a mission and not ordered to rest this turn; a survivor ordered to rest is marked (resting), and picking them cancels the rest),
   and, if the job uses a skill, the highest skill first (builder:
   Engineering; cook: Cooking; a mission kind can name one in
-  `MissionKindDef.skill`, none do yet); ties keep the roster order. A survivor
+  `MissionKindDef.skill`: scouting uses Awareness); ties keep the roster order. A survivor
   who isn't free is marked (busy) (`BusyMark`, or `busyWord` in a native select) but
   can still be picked as an **override**: the store takes them off what they
   were doing first (`takeOffJobs`: builder, cook or trainee; a mission order

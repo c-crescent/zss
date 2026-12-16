@@ -37,7 +37,7 @@ npx playwright install --with-deps chromium
 
 ```
 src/
-  content/      Game data (survivor traits, items, zombie types, ...)
+  content/      Game data (survivor traits, items, horde traits, ...)
   sim/          Game rules: pure, deterministic, no UI (start with turn.ts)
   persistence/  Save slots in the browser's IndexedDB
   store/        Connects the simulation to the UI (Zustand)
