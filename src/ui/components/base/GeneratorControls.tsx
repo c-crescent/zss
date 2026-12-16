@@ -3,6 +3,7 @@ import { FACILITY_EFFECTS, ITEMS } from '@/content';
 import { canFuelGenerator, fuelAtBase, hasElectricity, turnsPerFuel } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
 import { duration } from '../../format';
+import { ButtonTip } from '../ButtonTip';
 
 const FUEL = ITEMS[FACILITY_EFFECTS.generator.fuelItem].name;
 
@@ -29,30 +30,38 @@ export function GeneratorControls() {
         {fuelTurns > 0 ? `${duration(fuelTurns)} of fuel` : 'No fuel'}
         {!on && ' · off'}
       </span>
-      <button
-        type="button"
-        disabled={over || blocked !== null}
-        title={
+      <ButtonTip
+        content={
           blocked ??
           `Put in a ${FUEL} (${fuelAtBase(game)} at the base): +${duration(turnsPerFuel(game))} of power. It can't be taken back out.`
         }
-        aria-label={`Fuel the Generator with a ${FUEL}`}
-        onClick={() => setError(fuel(1))}
-        className="btn btn-sm btn-line"
+        disabled={over || blocked !== null}
       >
-        + {FUEL}
-      </button>
-      <button
-        type="button"
+        <button
+          type="button"
+          disabled={over || blocked !== null}
+          aria-label={`Fuel the Generator with a ${FUEL}`}
+          onClick={() => setError(fuel(1))}
+          className="btn btn-sm btn-line"
+        >
+          + {FUEL}
+        </button>
+      </ButtonTip>
+      <ButtonTip
+        content={on ? 'Switch it off to stop using fuel.' : 'Switch it on to power the base.'}
         disabled={over}
-        aria-pressed={on}
-        aria-label="Generator on"
-        title={on ? 'Switch it off to stop using fuel.' : 'Switch it on to power the base.'}
-        onClick={() => setError(setOn(!on))}
-        className={`btn btn-sm ${on ? '' : 'btn-line'}`}
       >
-        {on ? 'On' : 'Off'}
-      </button>
+        <button
+          type="button"
+          disabled={over}
+          aria-pressed={on}
+          aria-label="Generator on"
+          onClick={() => setError(setOn(!on))}
+          className={`btn btn-sm ${on ? '' : 'btn-line'}`}
+        >
+          {on ? 'On' : 'Off'}
+        </button>
+      </ButtonTip>
       {error && (
         <span role="alert" className="w-full text-sm text-warn">
           {error}

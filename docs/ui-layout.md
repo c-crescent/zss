@@ -108,6 +108,27 @@ they need different markup):
 A small card is the first name and the one stat in the worst shape. `short:` is
 the Tailwind variant for a phone held sideways.
 
+## Tips
+
+- A **tip** (`Tip`) explains a word, a number or a button. It shows on hover and
+  on keyboard focus; by **touch**:
+  - a tap on words or a number opens it, and the next tap anywhere closes it
+    (a tap beside a sheet then only closes the tip, not the sheet: `PopupPanel`);
+  - a tap on a **disabled** button says why it is;
+  - a button that works does its job on a tap, and shows its tip when held for
+    half a second (`HOLD_MS`), without being pressed.
+- A button that can be disabled goes in a `ButtonTip`, whose span gets the hover,
+  focus and touch that a disabled button doesn't. One that opens a menu or a
+  `MovePopover` can't have it between the trigger and the button: use it only
+  while disabled (see `AssignAct`).
+- **Don't use `title=` for anything the player needs**: touch screens never show
+  it. It's only for what is already clear, or said elsewhere (a colour tag's name).
+- An **item a survivor can use** is one click with a mouse. A tap opens its details
+  first (`ItemPanel`), with the button that uses it.
+- Small things to tap (a trait, an item's name) take `tap-more`: a finger gets a
+  little room around them.
+- Write tips for both: say what happens ("Eat one: +25 hunger."), not "click to".
+
 ## Sheets and dialogs
 
 - **Sheets** (`PopupPanel`): everything bigger than a question. A picture with the
@@ -171,11 +192,11 @@ the Tailwind variant for a phone held sideways.
 - **Turn banner:** `TurnBanner` drops in from the top for 3 seconds when the clock advances by one turn (not on load or new game); no motion with reduced-motion.
 - **Survivor pickers** (the Scout and Visit menus, a construction's builder, the cook,
   the trainee): `sortForJob()` (`src/sim/jobs.ts`) lists **free** survivors
-  first (`isFree`: idle at the base, not set up for a mission and not ordered to rest this turn; a survivor ordered to rest is marked with the same asterisk, tooltip "Resting", and picking them cancels the rest),
+  first (`isFree`: idle at the base, not set up for a mission and not ordered to rest this turn; a survivor ordered to rest is marked (resting), and picking them cancels the rest),
   and, if the job uses a skill, the highest skill first (builder:
   Engineering; cook: Cooking; a mission kind can name one in
   `MissionKindDef.skill`, none do yet); ties keep the roster order. A survivor
-  who isn't free gets an asterisk (`BusyMark`, or ` *` in a native select) but
+  who isn't free is marked (busy) (`BusyMark`, or `busyWord` in a native select) but
   can still be picked as an **override**: the store takes them off what they
   were doing first (`takeOffJobs`: builder, cook or trainee; a mission order
   is moved as before), then runs the usual checks. Survivors away on a

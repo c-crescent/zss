@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
+import * as Tooltip from '@radix-ui/react-tooltip';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useGameStore } from '@/store/gameStore';
 import { APP_VERSION } from '../version';
@@ -15,7 +16,7 @@ describe('Game menu', () => {
   });
 
   it('hides the seed and New game behind the cog', () => {
-    render(<GameMenu />);
+    render(<GameMenu />, { wrapper: Tooltip.Provider });
     expect(screen.queryByTestId('seed')).not.toBeInTheDocument();
     openMenu();
     expect(screen.getByTestId('seed')).toHaveTextContent('MENU-SEED');
@@ -25,7 +26,7 @@ describe('Game menu', () => {
   it('copies the seed when it is clicked, and says so', async () => {
     const writeText = vi.fn(() => Promise.resolve());
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
-    render(<GameMenu />);
+    render(<GameMenu />, { wrapper: Tooltip.Provider });
     openMenu();
     fireEvent.click(screen.getByRole('menuitem', { name: /^Seed MENU-SEED/ }));
     expect(writeText).toHaveBeenCalledWith('MENU-SEED');
@@ -34,7 +35,7 @@ describe('Game menu', () => {
   });
 
   it('lists New game first, with the seed below it', () => {
-    render(<GameMenu />);
+    render(<GameMenu />, { wrapper: Tooltip.Provider });
     openMenu();
     const items = screen.getAllByRole('menuitem');
     expect(items[0]).toHaveTextContent(/new game/i);
@@ -42,14 +43,14 @@ describe('Game menu', () => {
   });
 
   it('has no separate copy button', () => {
-    render(<GameMenu />);
+    render(<GameMenu />, { wrapper: Tooltip.Provider });
     openMenu();
     expect(screen.queryByRole('button', { name: /copy/i })).not.toBeInTheDocument();
   });
 
   it('turns Auto-Rest on and off, and remembers it', () => {
     useGameStore.getState().setAutoRest(false);
-    render(<GameMenu />);
+    render(<GameMenu />, { wrapper: Tooltip.Provider });
     openMenu();
     const box = screen.getByRole('menuitemcheckbox', { name: /auto-rest/i });
     expect(box).toHaveAttribute('aria-checked', 'false');
@@ -77,7 +78,7 @@ describe('Game menu', () => {
     ) {
       clicked.push(this.download);
     });
-    render(<GameMenu />);
+    render(<GameMenu />, { wrapper: Tooltip.Provider });
     openMenu();
     fireEvent.click(screen.getByRole('menuitem', { name: 'Export logs' }));
     expect(clicked).toEqual(['zss-MENU-SEED-day1.json']);
@@ -92,14 +93,14 @@ describe('Game menu', () => {
   });
 
   it('shows the game version at the bottom, matching package.json', () => {
-    render(<GameMenu />);
+    render(<GameMenu />, { wrapper: Tooltip.Provider });
     openMenu();
     expect(screen.getByTestId('version')).toHaveTextContent(`ZSS v${APP_VERSION}`);
     expect(APP_VERSION).toBe(pkg.version);
   });
 
   it("opens What's new, with the current version's changes", () => {
-    render(<GameMenu />);
+    render(<GameMenu />, { wrapper: Tooltip.Provider });
     openMenu();
     fireEvent.click(screen.getByRole('menuitem', { name: "What's new" }));
     const dialog = screen.getByRole('dialog', { name: "What's new" });

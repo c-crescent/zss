@@ -4,6 +4,7 @@ import { ITEM_CATEGORY_IDS } from '@/content';
 import { canStoreAll, carriedAtBase, gameOverBlock, type StoreFilter } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { CATEGORY_PLURAL } from '../../labels';
+import { ButtonTip } from '../ButtonTip';
 import { Tip } from '../Tip';
 
 const FILTERS: { id: StoreFilter; label: string }[] = [
@@ -56,20 +57,25 @@ export function StoreItemsButton() {
           {FILTERS.map(({ id, label }) => {
             const blocked = canStoreAll(game, id);
             return (
-              <DropdownMenu.Item
+              <ButtonTip
                 key={id}
-                disabled={blocked !== null}
-                title={blocked ?? undefined}
-                onSelect={(e) => {
-                  // Stay open so several categories can be stored in a row.
-                  e.preventDefault();
-                  storeAllItems(id);
-                }}
-                className="menu-item justify-between"
+                content={blocked}
+                disabled={false}
+                className="block border-t border-hair first:border-t-0"
               >
-                <span className={id === 'all' ? 'font-extrabold' : undefined}>{label}</span>
-                <span className="tabular-nums">{carriedAtBase(game, id)}</span>
-              </DropdownMenu.Item>
+                <DropdownMenu.Item
+                  disabled={blocked !== null}
+                  onSelect={(e) => {
+                    // Stay open so several categories can be stored in a row.
+                    e.preventDefault();
+                    storeAllItems(id);
+                  }}
+                  className="menu-item justify-between"
+                >
+                  <span className={id === 'all' ? 'font-extrabold' : undefined}>{label}</span>
+                  <span className="tabular-nums">{carriedAtBase(game, id)}</span>
+                </DropdownMenu.Item>
+              </ButtonTip>
             );
           })}
         </DropdownMenu.Content>

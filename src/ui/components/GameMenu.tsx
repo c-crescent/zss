@@ -6,6 +6,7 @@ import { Icon } from '../art/Icon';
 import { APP_VERSION } from '../version';
 import { ChangelogDialog } from './ChangelogDialog';
 import { NewGameDialog } from './NewGameDialog';
+import { ButtonTip } from './ButtonTip';
 
 /**
  * The menu in the header: New game, the Auto-Rest setting, and
@@ -74,22 +75,27 @@ export function GameMenu() {
             >
               New game…
             </DropdownMenu.Item>
-            <DropdownMenu.CheckboxItem
-              className="menu-item"
-              checked={autoRest}
-              onCheckedChange={setAutoRest}
-              // Stay open, so the player sees the box tick.
-              onSelect={(e) => e.preventDefault()}
-              title="End turn sets every idle survivor who can rest to rest, without asking."
+            <ButtonTip
+              content="End turn sets every idle survivor who can rest to rest, without asking."
+              disabled={false}
+              className="block border-t border-hair"
             >
-              <span
-                aria-hidden
-                className="flex h-5 w-5 items-center justify-center border-2 border-current text-base leading-none"
+              <DropdownMenu.CheckboxItem
+                className="menu-item"
+                checked={autoRest}
+                onCheckedChange={setAutoRest}
+                // Stay open, so the player sees the box tick.
+                onSelect={(e) => e.preventDefault()}
               >
-                <DropdownMenu.ItemIndicator>✓</DropdownMenu.ItemIndicator>
-              </span>
-              Auto-Rest
-            </DropdownMenu.CheckboxItem>
+                <span
+                  aria-hidden
+                  className="flex h-5 w-5 items-center justify-center border-2 border-current text-base leading-none"
+                >
+                  <DropdownMenu.ItemIndicator>✓</DropdownMenu.ItemIndicator>
+                </span>
+                Auto-Rest
+              </DropdownMenu.CheckboxItem>
+            </ButtonTip>
             <DropdownMenu.Separator className="h-0.75 bg-accent" />
             <DropdownMenu.Item
               className="menu-item"
@@ -109,13 +115,15 @@ export function GameMenu() {
                 </code>
               </span>
             </DropdownMenu.Item>
-            <DropdownMenu.Item
-              className="menu-item"
-              onSelect={exportReport}
-              title="Saves a file with your seed, the event log and the full game state, so your run can be reviewed."
+            <ButtonTip
+              content="Saves a file with your seed, the event log and the full game state, so your run can be reviewed."
+              disabled={false}
+              className="block border-t border-hair"
             >
-              Export logs
-            </DropdownMenu.Item>
+              <DropdownMenu.Item className="menu-item" onSelect={exportReport}>
+                Export logs
+              </DropdownMenu.Item>
+            </ButtonTip>
             <DropdownMenu.Item className="menu-item" onSelect={() => setChangelogOpen(true)}>
               What's new
             </DropdownMenu.Item>

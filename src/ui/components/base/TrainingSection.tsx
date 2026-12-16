@@ -13,7 +13,7 @@ import {
 } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
 import { Icon } from '../../art/Icon';
-import { busyTitle } from '../survivors/busy';
+import { busyTitle, busyWord } from '../survivors/busy';
 import { SurvivorName } from '../survivors/SurvivorName';
 import { whole, wholeXp } from '../../format';
 
@@ -104,7 +104,7 @@ export function TrainingSection() {
               <option key={h.id} value={h.id} title={busyTitle({ free, resting })}>
                 {fullName(h)} · Lv {h.stats.level} · {wholeXp(h.stats.experience)}/
                 {experienceToNextLevel(h.stats.level)} XP
-                {free ? '' : ' *'}
+                {busyWord({ free, resting })}
               </option>
             ))}
           </select>

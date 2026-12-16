@@ -177,7 +177,7 @@ describe('ItemRow food in a survivor’s inventory', () => {
     renderRow(inv[0] as InventoryStack, { usable: 0 });
     const button = screen.getByRole('button', { name: 'Eat Canned Beans' });
     fireEvent.focus(button);
-    expect((await screen.findAllByText('Click to eat one: +25 hunger.')).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText('Eat one: +25 hunger.')).length).toBeGreaterThan(0);
     fireEvent.click(button);
     expect(me().stats.hunger).toBe(Math.min(statMax(first, 'hunger'), 55));
     expect(me().inventory[0]?.quantity).toBe(1);
@@ -229,7 +229,7 @@ describe('ItemRow medicine in a survivor’s inventory', () => {
     expect(
       (
         await screen.findAllByText(
-          `Click to use one: −1 trauma, +${15 + medicine} health (15 × trauma healed + Medicine = 15 × 1 + ${medicine}).`,
+          `Use one: −1 trauma, +${15 + medicine} health (15 × trauma healed + Medicine = 15 × 1 + ${medicine}).`,
         )
       ).length,
     ).toBeGreaterThan(0);
@@ -248,7 +248,7 @@ describe('ItemRow repair supplies in a survivor’s inventory', () => {
     const button = screen.getByRole('button', { name: 'Repair with Whetstone' });
     fireEvent.focus(button);
     expect(
-      (await screen.findAllByText('Click to repair: +50 durability to their Crowbar.')).length,
+      (await screen.findAllByText('Repair: +50 durability to their Crowbar.')).length,
     ).toBeGreaterThan(0);
     fireEvent.click(button);
     expect(me().inventory[0]?.durability).toBe(90);
@@ -284,11 +284,8 @@ describe('ItemRow gas cans in a survivor’s inventory', () => {
     const button = screen.getByRole('button', { name: 'Refuel with Gas Can' });
     fireEvent.focus(button);
     expect(
-      (
-        await screen.findAllByText(
-          'Click to refuel: +50 durability to their Volkmann Pixel (hatchback).',
-        )
-      ).length,
+      (await screen.findAllByText('Refuel: +50 durability to their Volkmann Pixel (hatchback).'))
+        .length,
     ).toBeGreaterThan(0);
     fireEvent.click(button);
     expect(me().inventory[0]?.durability).toBe(80);
@@ -411,5 +408,39 @@ describe('weapon names by tier', () => {
     const button = screen.getByRole('button', { name: 'Equip Kitchen Knife' });
     expect(button).toHaveClass('text-ink');
     expect(button.className).not.toMatch(/text-tier/);
+  });
+});
+
+describe('ItemRow on a touch screen', () => {
+  const tap = (el: HTMLElement) => {
+    fireEvent.pointerDown(el, { pointerType: 'touch' });
+    fireEvent.pointerUp(el, { pointerType: 'touch' });
+    fireEvent.click(el);
+  };
+
+  it('opens the details on a tap, with a button that eats it', async () => {
+    const inv: InventoryStack[] = [{ item: 'cannedBeans', quantity: 2, expiresAtTurn: 1000 }];
+    setup(inv, { hunger: 30 });
+    renderRow(inv[0] as InventoryStack, { usable: 0 });
+    tap(screen.getByRole('button', { name: 'Eat Canned Beans' }));
+    const panel = await screen.findByRole('dialog', { name: 'Canned Beans' });
+    expect(panel).toHaveTextContent(ITEMS.cannedBeans.description);
+    expect(panel).toHaveTextContent('Eat one: +25 hunger.');
+    expect(me().inventory[0]?.quantity).toBe(2);
+    fireEvent.click(within(panel).getByRole('button', { name: 'Eat one' }));
+    expect(me().inventory[0]?.quantity).toBe(1);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('shows why an item can’t be used on a tap, without a panel', async () => {
+    const inv: InventoryStack[] = [{ item: 'cannedBeans', quantity: 1, expiresAtTurn: 1000 }];
+    setup(inv, { hunger: statMax(first, 'hunger') });
+    renderRow(inv[0] as InventoryStack, { usable: 0 });
+    const around = screen.getByRole('button', { name: 'Eat Canned Beans' })
+      .parentElement as HTMLElement;
+    fireEvent.pointerDown(around, { pointerType: 'touch' });
+    fireEvent.pointerUp(around, { pointerType: 'touch' });
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(/too full to eat it/);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

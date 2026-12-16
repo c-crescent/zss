@@ -1,6 +1,7 @@
 import { ITEMS, type ConstructionMaterial } from '@/content';
 import { Icon } from '../../art/Icon';
 import { MATERIAL_ICON } from '../../labels';
+import { Tip } from '../Tip';
 
 /**
  * What something costs in materials, an icon and a number each. With `have`,
@@ -20,15 +21,15 @@ export function CostList({
       {(Object.entries(cost) as [ConstructionMaterial, number][]).map(([m, n]) => {
         const short = have !== undefined && have[m] < n;
         return (
-          <li
-            key={m}
-            title={ITEMS[m].name}
-            className={`flex items-center gap-1 font-extrabold tabular-nums ${short ? 'text-danger' : 'text-ink'}`}
-          >
-            <Icon name={MATERIAL_ICON[m]} className="h-5 w-5" />
-            <span className="sr-only">{ITEMS[m].name}</span> {n}
-            {short && <span className="text-sm font-semibold"> (have {have[m]})</span>}
-          </li>
+          <Tip key={m} content={ITEMS[m].name}>
+            <li
+              className={`flex cursor-help items-center gap-1 font-extrabold tabular-nums ${short ? 'text-danger' : 'text-ink'}`}
+            >
+              <Icon name={MATERIAL_ICON[m]} className="h-5 w-5" />
+              <span className="sr-only">{ITEMS[m].name}</span> {n}
+              {short && <span className="text-sm font-semibold"> (have {have[m]})</span>}
+            </li>
+          </Tip>
         );
       })}
     </ul>

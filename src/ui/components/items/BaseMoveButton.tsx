@@ -13,6 +13,7 @@ import { middleAmount } from '../../itemLabels';
 import { AmountPicker } from './AmountPicker';
 import { MoveFooter, MovePopover } from './MovePopover';
 import { CarrierPicker } from './CarrierPicker';
+import { ButtonTip } from '../ButtonTip';
 
 interface BaseMoveButtonProps {
   stack: InventoryStack;
@@ -44,6 +45,24 @@ export function BaseMoveButton({ stack, stackIndex }: BaseMoveButtonProps) {
       : 'Nobody here can carry this.'
     : canTakeFromBase(game, stackIndex, chosen, amount);
 
+  const button = (
+    <button
+      type="button"
+      aria-label={`Give ${name} to a survivor`}
+      disabled={over}
+      className="btn btn-sm btn-line"
+    >
+      Give
+    </button>
+  );
+  if (over) {
+    return (
+      <ButtonTip content={GAME_OVER_REASON} disabled>
+        {button}
+      </ButtonTip>
+    );
+  }
+
   return (
     <MovePopover
       open={open}
@@ -55,17 +74,7 @@ export function BaseMoveButton({ stack, stackIndex }: BaseMoveButtonProps) {
         setOpen(next);
       }}
       title={`Give ${name} to…`}
-      trigger={
-        <button
-          type="button"
-          aria-label={`Give ${name} to a survivor`}
-          title={over ? GAME_OVER_REASON : `Give ${name} to a survivor`}
-          disabled={over}
-          className="btn btn-sm btn-line"
-        >
-          Give
-        </button>
-      }
+      trigger={button}
     >
       {candidates.length > 0 && (
         <CarrierPicker

@@ -22,10 +22,13 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 - A survivor's sheet has their heartbeat beside their name in a slim band along the top, with their level, XP, load and weapon in a strip under it.
 - On a wide screen that sheet has three columns: attributes and skills on the left, condition and traits in the middle, and what they carry and who they know on the right. Each column scrolls by itself.
 - On a wide screen the base's window gives most of its space to storage, with items two across. Jobs are above the rooms beside it, each side scrolls by itself, and the house is in a band along the top.
+- In lists of who can do a job, a survivor with something else to do is marked (busy) or (resting) instead of with an asterisk, and one carrying too much to travel shows their load.
+- On a touch screen, tapping an item a survivor carries opens its details, with a button to eat, use, equip or study it. With a mouse it is still one click.
 
 ### Fixed
 
 - The Well's description says how often it really gives water: three turns out of four, and more when it rains or storms.
+- Explanations can be read on phones and tablets. A tap on a trait, a number or a greyed-out button shows what it means or why it can't be used, and holding a button shows what it does without pressing it.
 
 ## 0.9.0-beta - 2026-12-16
 

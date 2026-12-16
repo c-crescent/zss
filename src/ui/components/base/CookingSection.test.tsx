@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
+import * as Tooltip from '@radix-ui/react-tooltip';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import {
   addItem,
@@ -19,7 +20,7 @@ if (!h1 || !h2) throw new Error('no survivors');
 
 const show = (game: GameState) => {
   useGameStore.setState({ game, orders: [], tactics: {}, survivorPanel: null });
-  render(<CookingSection />);
+  render(<CookingSection />, { wrapper: Tooltip.Provider });
   return screen.getByRole('region', { name: 'Cooking' });
 };
 
@@ -99,7 +100,7 @@ describe('CookingSection', () => {
     expect(countItem(after.baseInventory, 'cannedBeans')).toBe(1);
   });
 
-  it('lists free cooks first, best Cooking skill first, with busy ones marked *', () => {
+  it('lists free cooks first, best Cooking skill first, with busy ones marked', () => {
     const game = withKitchen();
     const humans = game.humans.map((h, i) => ({
       ...h,
@@ -117,8 +118,8 @@ describe('CookingSection', () => {
       .map((o) => o.textContent ?? '');
     const trainee = humans[1];
     if (!trainee) throw new Error('no survivor');
-    expect(options.at(-1)).toBe(`${fullName(trainee)} *`);
-    expect(options.slice(0, -1).some((t) => t.endsWith('*'))).toBe(false);
+    expect(options.at(-1)).toBe(`${fullName(trainee)} (busy)`);
+    expect(options.slice(0, -1).some((t) => t.endsWith('(busy)'))).toBe(false);
     // Picking the busy cook is allowed and takes them off training.
     fireEvent.change(within(section).getByLabelText('Cook'), { target: { value: trainee.id } });
     fireEvent.change(within(section).getByLabelText('Ingredient 1'), {

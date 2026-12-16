@@ -4,6 +4,7 @@ import { Icon } from '../../art/Icon';
 import { AssignMenu } from './AssignMenu';
 import { missionTime } from './missionTime';
 import type { Assignment } from './useAssignment';
+import { ButtonTip } from '../ButtonTip';
 
 /**
  * Scout or Visit along the foot of a place on the board: the whole block is
@@ -42,7 +43,6 @@ export function AssignAct({
       type="button"
       className="act w-full"
       disabled={blocked !== null}
-      title={blocked ?? undefined}
       aria-label={`Add survivor to ${def.name.toLowerCase()} ${location.name}`}
     >
       {words}
@@ -50,7 +50,13 @@ export function AssignAct({
   );
   return (
     <div data-testid={`slot-${kind}`} className="grid min-w-0">
-      {blocked ? button : <AssignMenu assignment={assignment}>{button}</AssignMenu>}
+      {blocked ? (
+        <ButtonTip content={blocked} disabled className="grid">
+          {button}
+        </ButtonTip>
+      ) : (
+        <AssignMenu assignment={assignment}>{button}</AssignMenu>
+      )}
     </div>
   );
 }

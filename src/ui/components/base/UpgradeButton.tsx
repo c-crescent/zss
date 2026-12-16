@@ -13,6 +13,7 @@ import {
 } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
 import { duration } from '../../format';
+import { ButtonTip } from '../ButtonTip';
 
 /**
  * Next to a built facility that can go up a level: its level, and a button
@@ -64,28 +65,30 @@ export function UpgradeButton({ facility }: { facility: FacilityId }) {
         )}
       </span>
       {damaged && !repairing && (
-        <button
-          type="button"
-          disabled={over || repairReason !== null}
-          title={repairDetails}
-          aria-label={`Repair ${name}`}
-          onClick={() => setError(repairDefence())}
-          className="btn btn-sm btn-line"
-        >
-          Repair
-        </button>
+        <ButtonTip content={repairDetails} disabled={over || repairReason !== null}>
+          <button
+            type="button"
+            disabled={over || repairReason !== null}
+            aria-label={`Repair ${name}`}
+            onClick={() => setError(repairDefence())}
+            className="btn btn-sm btn-line"
+          >
+            Repair
+          </button>
+        </ButtonTip>
       )}
       {!atMax && !damaged && (
-        <button
-          type="button"
-          disabled={over || reason !== null}
-          title={details}
-          aria-label={`Upgrade ${name} to level ${level + 1}`}
-          onClick={() => setError(upgrade(facility))}
-          className="btn btn-sm btn-line"
-        >
-          Upgrade
-        </button>
+        <ButtonTip content={details} disabled={over || reason !== null}>
+          <button
+            type="button"
+            disabled={over || reason !== null}
+            aria-label={`Upgrade ${name} to level ${level + 1}`}
+            onClick={() => setError(upgrade(facility))}
+            className="btn btn-sm btn-line"
+          >
+            Upgrade
+          </button>
+        </ButtonTip>
       )}
       {error && (
         <span role="alert" className="w-full text-sm text-warn">

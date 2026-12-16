@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import {
   itemDef,
   SKILLS,
@@ -31,7 +31,9 @@ import { barTone } from '../../barTone';
 import { Icon } from '../../art/Icon';
 import { categoryLabel, formatDollars, SPOILING_SOON_TURNS, tierTextClass } from '../../itemLabels';
 import { CATEGORY_ICON } from '../../labels';
+import { ButtonTip } from '../ButtonTip';
 import { Tip } from '../Tip';
+import { ItemPanel } from './ItemPanel';
 import { ItemTip } from './ItemTip';
 
 interface ItemRowProps {
@@ -85,6 +87,7 @@ export function ItemRow({ stack, priced = false, action, usableBy }: ItemRowProp
             <ClickableName
               name={def.name}
               label={`Use ${def.name}`}
+              action="Use one"
               details={<ItemTip stack={stack} turnsLeft={turnsLeft} />}
               blocked={canApplyMedicine(game, usableBy.humanId, usableBy.stackIndex)}
               hint={owner ? medicineHint(game, def, owner) : ''}
@@ -94,6 +97,7 @@ export function ItemRow({ stack, priced = false, action, usableBy }: ItemRowProp
             <ClickableName
               name={def.name}
               label={`${def.repairs.target === 'vehicle' ? 'Refuel' : 'Repair'} with ${def.name}`}
+              action={def.repairs.target === 'vehicle' ? 'Refuel' : 'Repair'}
               details={<ItemTip stack={stack} turnsLeft={turnsLeft} />}
               blocked={canRepair(game, usableBy.humanId, usableBy.stackIndex)}
               hint={repairHint(owner, usableBy.stackIndex, def.repairs.amount)}
@@ -103,15 +107,17 @@ export function ItemRow({ stack, priced = false, action, usableBy }: ItemRowProp
             <ClickableName
               name={def.name}
               label={`Study ${def.name}`}
+              action="Study"
               details={<ItemTip stack={stack} turnsLeft={turnsLeft} />}
               blocked={canApplySkillItem(game, usableBy.humanId, usableBy.stackIndex)}
-              hint={`Click to study it: +1 ${SKILLS[def.teaches].name} (now ${skillValue(owner, def.teaches)}). Used up.`}
+              hint={`Study it: +1 ${SKILLS[def.teaches].name} (now ${skillValue(owner, def.teaches)}). Used up.`}
               onClick={() => study(usableBy.humanId, usableBy.stackIndex)}
             />
           ) : usableBy && def.category === 'food' ? (
             <ClickableName
               name={def.name}
               label={`${isDrink(stack.item) ? 'Drink' : 'Eat'} ${def.name}`}
+              action={isDrink(stack.item) ? 'Drink one' : 'Eat one'}
               details={<ItemTip stack={stack} turnsLeft={turnsLeft} />}
               blocked={canEatFood(game, usableBy.humanId, usableBy.stackIndex)}
               hint={foodHint(game, usableBy.humanId, stack.item)}
@@ -122,9 +128,10 @@ export function ItemRow({ stack, priced = false, action, usableBy }: ItemRowProp
               name={def.name}
               tone={tierTextClass(stack.item)}
               label={`Equip ${def.name}`}
+              action="Equip"
               details={<ItemTip stack={stack} turnsLeft={turnsLeft} />}
               blocked={canEquipWeapon(game, usableBy.humanId, usableBy.stackIndex)}
-              hint="Click to equip: they fight with this from now on."
+              hint="Equip: they fight with this from now on."
               onClick={() => equip(usableBy.humanId, usableBy.stackIndex)}
             />
           ) : (
@@ -155,33 +162,37 @@ export function ItemRow({ stack, priced = false, action, usableBy }: ItemRowProp
           {priced && <span className="text-ink">{formatDollars(def.value)} each</span>}
           <span>{categoryLabel(def)}</span>
           {def.category === 'weapon' && (
-            <span
-              className="whitespace-nowrap text-ink tabular-nums"
-              data-testid="damage"
-              aria-label={
-                damage
-                  ? `Damage ${damage.base} + ${weaponSkillName(def)} ${damage.skill}`
-                  : `Damage ${def.damage}`
-              }
-              title={
+            <Tip
+              content={
                 damage
                   ? `Base damage + ${weaponSkillName(def)} = ${damage.total} (their fight score with it)`
                   : 'Damage'
               }
             >
-              {damage ? `${damage.base} + ${damage.skill}` : def.damage} dmg
-            </span>
+              <span
+                className="cursor-help whitespace-nowrap text-ink tabular-nums"
+                data-testid="damage"
+                aria-label={
+                  damage
+                    ? `Damage ${damage.base} + ${weaponSkillName(def)} ${damage.skill}`
+                    : `Damage ${def.damage}`
+                }
+              >
+                {damage ? `${damage.base} + ${damage.skill}` : def.damage} dmg
+              </span>
+            </Tip>
           )}
           {/* Weapons and vehicles never stack: show durability instead of a count. */}
           {(def.category === 'weapon' || def.category === 'vehicle') && (
-            <span
-              className={`whitespace-nowrap tabular-nums ${barTone(stack.durability ?? def.durability, def.durability) === 'ok' ? '' : 'text-warn'}`}
-              data-testid="durability"
-              aria-label={`Durability ${whole(stack.durability ?? def.durability)} of ${def.durability}`}
-              title="Durability: current / max"
-            >
-              {whole(stack.durability ?? def.durability)}/{def.durability}
-            </span>
+            <Tip content="Durability: current / max">
+              <span
+                className={`cursor-help whitespace-nowrap tabular-nums ${barTone(stack.durability ?? def.durability, def.durability) === 'ok' ? '' : 'text-warn'}`}
+                data-testid="durability"
+                aria-label={`Durability ${whole(stack.durability ?? def.durability)} of ${def.durability}`}
+              >
+                {whole(stack.durability ?? def.durability)}/{def.durability}
+              </span>
+            </Tip>
           )}
           {turnsLeft !== undefined && (
             <span
@@ -216,7 +227,7 @@ export function ItemRow({ stack, priced = false, action, usableBy }: ItemRowProp
   );
 }
 
-/** "Click to eat one: +25 hunger." (with the Dining Area's bonus when it applies) */
+/** "Eat one: +25 hunger." (with the Dining Area's bonus when it applies) */
 function foodHint(game: GameState, humanId: HumanId, item: ItemId): string {
   const gain = foodGain(game, humanId, item);
   const relief = foodReliefFor(game, humanId, item);
@@ -226,28 +237,28 @@ function foodHint(game: GameState, humanId: HumanId, item: ItemId): string {
     relief.stamina > 0 ? `+${relief.stamina} stamina` : null,
     relief.stress > 0 ? `−${relief.stress} stress` : null,
   ].filter((p) => p !== null);
-  return `Click to ${isDrink(item) ? 'drink' : 'eat'} one: ${parts.join(', ')}.`;
+  return `${isDrink(item) ? 'Drink' : 'Eat'} one: ${parts.join(', ')}.`;
 }
 
-/** "Click to use one: −1 trauma, +27 health (15 × trauma healed + Medicine = 15 × 1 + 12)." */
+/** "Use one: −1 trauma, +27 health (15 × trauma healed + Medicine = 15 × 1 + 12)." */
 function medicineHint(game: GameState, def: MedicineItemDef, user: Human): string {
   if (def.treatsInfection) {
-    return 'Click to use one: holds the infection back for about 2 days (never cures it).';
+    return 'Use one: holds the infection back for about 2 days (never cures it).';
   }
-  if (def.curesInfection) return 'Click to use one: cures the infection, at any stage.';
+  if (def.curesInfection) return 'Use one: cures the infection, at any stage.';
   const e = medicineEffect(game, user, def.heals);
   const clean = def.cleansWounds ? ' It also tries to clean a fresh bite.' : '';
-  return `Click to use one: −${e.trauma} trauma, +${e.health} health (${e.formula} = ${e.working}).${clean}`;
+  return `Use one: −${e.trauma} trauma, +${e.health} health (${e.formula} = ${e.working}).${clean}`;
 }
 
-/** "Click to repair: +25 durability to their Crowbar." (or "Click to refuel: …" for a vehicle) */
+/** "Repair: +25 durability to their Crowbar." (or "Refuel: …" for a vehicle) */
 function repairHint(owner: Human, stackIndex: number, amount: number): string {
   const target = repairTarget(owner, stackIndex);
   const fixed = target === null ? undefined : owner.inventory[target];
   if (!fixed) return '';
   const def = itemDef(fixed.item);
-  const verb = def.category === 'vehicle' ? 'refuel' : 'repair';
-  return `Click to ${verb}: +${amount} durability to their ${def.name}.`;
+  const verb = def.category === 'vehicle' ? 'Refuel' : 'Repair';
+  return `${verb}: +${amount} durability to their ${def.name}.`;
 }
 
 /** The skill a weapon uses, by name (e.g. "Melee Weapons"). */
@@ -255,11 +266,15 @@ function weaponSkillName(def: Extract<ItemDef, { category: 'weapon' }>): string 
   return SKILLS[WEAPON_TYPES[def.weaponType].skill].name;
 }
 
-/** An item name in a survivor's inventory that does something when clicked (use, equip). */
+/**
+ * An item name in a survivor's inventory that does something when clicked
+ * (use, equip). A tap opens its details instead, with a button that does it.
+ */
 function ClickableName({
   name,
   tone = null,
   label,
+  action,
   details,
   blocked,
   hint,
@@ -269,34 +284,53 @@ function ClickableName({
   /** A colour class for the name (a weapon's tier) instead of the plain one. */
   tone?: string | null;
   label: string;
+  /** What its button says in the panel a tap opens. */
+  action: string;
   details: ReactNode;
   blocked: string | null;
   hint: string;
   onClick: () => void;
 }) {
+  const [open, setOpen] = useState(false);
+  // How it was last pressed: a key press clicks without any pointer.
+  const pointer = useRef<string | null>(null);
+  const about = (
+    <div className="space-y-1">
+      {details}
+      <p className={blocked ? 'text-warn' : 'text-success'}>{blocked ?? hint}</p>
+    </div>
+  );
   return (
-    <Tip
-      content={
-        <div className="space-y-1">
-          {details}
-          <p className={blocked ? 'text-warn' : 'text-success'}>{blocked ?? hint}</p>
-        </div>
-      }
+    <ItemPanel
+      open={open && blocked === null}
+      onOpenChange={setOpen}
+      title={name}
+      details={about}
+      action={action}
+      onAction={onClick}
     >
-      {/* Wrapper keeps the tooltip working while the button is disabled. */}
-      <span tabIndex={blocked ? 0 : -1} className="inline-flex">
-        <button
-          type="button"
-          disabled={blocked !== null}
-          onClick={onClick}
-          aria-label={label}
-          className={`py-0.5 text-left underline decoration-dotted underline-offset-3 disabled:cursor-not-allowed disabled:no-underline ${
-            tone ? `${tone} hover:brightness-125` : 'text-ink hover:text-warn'
-          }`}
-        >
-          {name}
-        </button>
+      <span className="inline-flex">
+        <ButtonTip content={about} disabled={blocked !== null}>
+          <button
+            type="button"
+            disabled={blocked !== null}
+            onPointerDown={(e) => {
+              pointer.current = e.pointerType;
+            }}
+            onClick={() => {
+              if (pointer.current === 'touch') setOpen(true);
+              else onClick();
+              pointer.current = null;
+            }}
+            aria-label={label}
+            className={`tap-more py-0.5 text-left underline decoration-dotted underline-offset-3 disabled:cursor-not-allowed disabled:no-underline ${
+              tone ? `${tone} hover:brightness-125` : 'text-ink hover:text-warn'
+            }`}
+          >
+            {name}
+          </button>
+        </ButtonTip>
       </span>
-    </Tip>
+    </ItemPanel>
   );
 }

@@ -93,7 +93,7 @@ describe('ConstructionItem', () => {
     expect(item()).toHaveTextContent('Paused: needs a builder');
   });
 
-  it('lists free survivors first, marks busy ones *, and leaves out those away', async () => {
+  it('lists free survivors first, marks busy ones, and leaves out those away', async () => {
     const { state, first, second, third } = setup();
     const location = state.locations[0];
     if (!location) throw new Error('no locations');
@@ -118,9 +118,9 @@ describe('ConstructionItem', () => {
     expect(options[0]).toHaveTextContent(
       `${fullName(third)}${duration(buildTime('kitchen', third).result)}`,
     );
-    expect(options[0]).not.toHaveTextContent('*');
+    expect(options[0]).not.toHaveTextContent('busy');
     expect(options[1]).toHaveTextContent(
-      `${fullName(first)}*${duration(buildTime('kitchen', first).result)}`,
+      `${fullName(first)}(busy)${duration(buildTime('kitchen', first).result)}`,
     );
     // The busy cook can still be picked: it takes them off cooking.
     fireEvent.click(options[1] as HTMLElement);

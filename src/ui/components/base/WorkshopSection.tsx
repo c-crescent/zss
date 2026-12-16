@@ -15,9 +15,10 @@ import {
 import { useGameOver, useGameStore } from '@/store/gameStore';
 import { duration } from '../../format';
 import { Icon } from '../../art/Icon';
-import { busyTitle } from '../survivors/busy';
+import { busyTitle, busyWord } from '../survivors/busy';
 import { SurvivorName } from '../survivors/SurvivorName';
 import { WorkshopDialog } from './WorkshopDialog';
+import { ButtonTip } from '../ButtonTip';
 
 /**
  * In the base panel: the Workshop, once built. Shows what's being crafted
@@ -105,21 +106,21 @@ export function WorkshopSection() {
               {candidates.map(({ human: h, free, resting }) => (
                 <option key={h.id} value={h.id} title={busyTitle({ free, resting })}>
                   {fullName(h)}
-                  {free ? '' : ' *'}
+                  {busyWord({ free, resting })}
                 </option>
               ))}
             </select>
           </>
         )}
-        <button
-          type="button"
+        <ButtonTip
+          content={'Stop crafting; the materials go back to base storage'}
           disabled={over}
-          onClick={cancel}
-          title="Stop crafting; the materials go back to base storage"
-          className="ml-auto btn btn-sm btn-line"
+          className="ml-auto inline-flex"
         >
-          Cancel
-        </button>
+          <button type="button" disabled={over} onClick={cancel} className="btn btn-sm btn-line">
+            Cancel
+          </button>
+        </ButtonTip>
       </div>
       {error && (
         <p role="alert" className="mt-1.5 text-warn">

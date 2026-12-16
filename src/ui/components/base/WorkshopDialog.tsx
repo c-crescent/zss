@@ -28,8 +28,9 @@ import { WeaponEmblem } from '../../art/WeaponEmblem';
 import { duration } from '../../format';
 import { tierTextClass } from '../../itemLabels';
 import { PopupPanel } from '../PopupPanel';
-import { busyTitle } from '../survivors/busy';
+import { busyTitle, busyWord } from '../survivors/busy';
 import { CostList } from './CostList';
+import { ButtonTip } from '../ButtonTip';
 
 /** Craftable items grouped as the dialog lists them: weapon tiers, then supplies. */
 function groups(level: number): { name: string; recipe: Recipe; items: ItemId[] }[] {
@@ -154,29 +155,30 @@ export function WorkshopDialog() {
                 {crafters.map(({ human: h, free, resting }) => (
                   <option key={h.id} value={h.id} title={busyTitle({ free, resting })}>
                     {fullName(h)}
-                    {free ? '' : ' *'}
+                    {busyWord({ free, resting })}
                   </option>
                 ))}
               </select>
             </label>
-            <button
-              type="button"
-              disabled={reason !== null}
-              title={reason ?? undefined}
-              onClick={() => {
-                if (!crafter || !item) return;
-                const refused = start(crafter.id, item);
-                setError(refused);
-                if (!refused) {
-                  setItem(null);
-                  setCrafterId('');
-                  setOpen(false);
-                }
-              }}
-              className="btn"
-            >
-              Craft
-            </button>
+            <ButtonTip content={reason} disabled={reason !== null}>
+              <button
+                type="button"
+                disabled={reason !== null}
+                onClick={() => {
+                  if (!crafter || !item) return;
+                  const refused = start(crafter.id, item);
+                  setError(refused);
+                  if (!refused) {
+                    setItem(null);
+                    setCrafterId('');
+                    setOpen(false);
+                  }
+                }}
+                className="btn"
+              >
+                Craft
+              </button>
+            </ButtonTip>
           </>
         }
       >

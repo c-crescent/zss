@@ -17,6 +17,7 @@ import {
   type Human,
 } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
+import { tipOf } from '../../testing';
 import { SurvivorCard } from './SurvivorCard';
 import { SurvivorPanel } from './SurvivorPanel';
 
@@ -434,14 +435,14 @@ describe('eating and drinking with one click', () => {
   };
   const storedHunger = () => useGameStore.getState().game.humans[0]?.stats.hunger;
 
-  it('fills hunger from the card’s quick stats', () => {
+  it('fills hunger from the card’s quick stats', async () => {
     renderRow(hungry);
     fireEvent.click(screen.getByRole('button', { name: 'Eat until full' }));
     expect(storedHunger()).toBe(statMax(human, 'hunger'));
     // Thirst is already full: nothing to do, and the button says why.
     const drink = screen.getByRole('button', { name: 'Drink until full' });
     expect(drink).toBeDisabled();
-    expect(drink).toHaveAttribute('title', expect.stringMatching(/isn’t thirsty/));
+    expect(await tipOf(drink)).toMatch(/isn’t thirsty/);
     // Using it didn't open the panel.
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });

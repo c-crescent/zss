@@ -111,7 +111,7 @@ export const GUIDE: readonly GuidePart[] = [
       {
         title: 'Weapons and carrying',
         points: [
-          'A survivor fights with their **equipped** weapon. Click another weapon in their items to switch.',
+          'A survivor fights with their **equipped** weapon. Choose another weapon in their items to switch.',
           'Weapons wear out as they’re used. Whetstones repair melee weapons, Projectiles ranged ones and Ammo firearms.',
           'Strength sets how much they can carry. Someone carrying too much can’t travel, or flee from a fight.',
           'At the base, items can be moved between survivors and storage.',
@@ -154,6 +154,14 @@ export const GUIDE: readonly GuidePart[] = [
           '**Scout** a nearby location with one survivor to learn what’s there.',
           'Or **Visit** one with two or three. Bring water, food and a medicine.',
           'Rest anyone left over, then press **End turn**.',
+        ],
+      },
+      {
+        title: 'Finding out more',
+        points: [
+          'Most names, numbers and greyed-out buttons explain themselves: point at one with a mouse, or tap it on a touch screen.',
+          'On a touch screen, hold a button that works to read about it without pressing it.',
+          'On a touch screen, tapping an item a survivor carries opens its details, with a button to use it.',
         ],
       },
       {

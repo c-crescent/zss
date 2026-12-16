@@ -27,7 +27,7 @@ export function AssignMenu({
           sideOffset={4}
           collisionPadding={8}
           align="end"
-          className="menu max-h-(--radix-dropdown-menu-content-available-height) min-w-64"
+          className="menu max-h-(--radix-dropdown-menu-content-available-height) max-w-[min(24rem,calc(100vw-16px))] min-w-64"
         >
           {available.length === 0 ? (
             <div className="px-3 py-3 text-muted">Nobody available</div>
@@ -39,14 +39,13 @@ export function AssignMenu({
                 <DropdownMenu.Item
                   key={h.id}
                   disabled={heavy !== null}
-                  title={heavy ?? undefined}
                   onSelect={() => add(h.id)}
                   className={`menu-item ${heavy ? 'text-warn' : ''}`}
                 >
-                  <span className="flex-1">
+                  <span className="min-w-0 flex-1">
                     <SurvivorName human={h} />
                     {!free && <BusyMark resting={resting} />}
-                    {heavy && <span className="ml-1 text-sm">(too heavy)</span>}
+                    {heavy && <span className="block text-sm">{heavy}</span>}
                   </span>
                   <span aria-hidden className="flex gap-2.5 text-sm">
                     <span className="flex items-center gap-1">

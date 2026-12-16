@@ -297,6 +297,21 @@ body {
   [aria-disabled='true'] {
     cursor: not-allowed;
   }
+
+  /* What has a tip (Tip.tsx): a disabled button in it swallows touches, so they go to what wraps it. */
+  [data-tip] :disabled {
+    pointer-events: none;
+  }
+  [data-tip]:has(> :disabled) {
+    cursor: not-allowed;
+  }
+  /* A finger holding something to read its tip doesn't select its words. */
+  @media (pointer: coarse) {
+    [data-tip] {
+      -webkit-touch-callout: none;
+      user-select: none;
+    }
+  }
 }
 
 /*
@@ -469,6 +484,17 @@ body {
 }
 
 /* A pop-up menu or a small panel beside a button. Scrolls inside itself when the screen is short. */
+/* A small thing to tap (a name, a tag) takes a finger's touch a little way around it too. */
+@utility tap-more {
+  @media (pointer: coarse) {
+    position: relative;
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -0.45rem -0.2rem;
+    }
+  }
+}
 @utility menu {
   z-index: 60;
   border: 3px solid var(--color-accent);

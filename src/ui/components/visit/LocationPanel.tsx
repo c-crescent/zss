@@ -25,6 +25,7 @@ import { SickWarning } from './SickWarning';
 import { ItemRow } from '../items/ItemRow';
 import { TransferButton } from '../items/TransferButton';
 import { PopupPanel, SheetSection } from '../PopupPanel';
+import { ButtonTip } from '../ButtonTip';
 import { Tip } from '../Tip';
 import { EncounterSection } from './EncounterSection';
 import { LootButton } from './LootButton';
@@ -163,19 +164,25 @@ export function LocationPanel({ visit, open, onOpenChange }: LocationPanelProps)
         ) : (
           <>
             <p>{leaveBlocked ?? 'Ending the turn keeps them inside.'}</p>
-            <button
-              type="button"
+            <ButtonTip
+              content={
+                leaveBlocked ?? `Head home: ${duration(location.distance)} back to the base.`
+              }
               disabled={leaveBlocked !== null}
-              title={`Head home: ${duration(location.distance)} back to the base.`}
-              onClick={() => {
-                leave(location.id);
-                onOpenChange(false);
-              }}
-              className="btn"
             >
-              <Icon name="home" />
-              Return home
-            </button>
+              <button
+                type="button"
+                disabled={leaveBlocked !== null}
+                onClick={() => {
+                  leave(location.id);
+                  onOpenChange(false);
+                }}
+                className="btn"
+              >
+                <Icon name="home" />
+                Return home
+              </button>
+            </ButtonTip>
           </>
         )
       }

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
+import * as Tooltip from '@radix-ui/react-tooltip';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { addItem, countItem, newGame, type GameState } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
@@ -11,7 +12,7 @@ if (!h1) throw new Error('no survivors');
 
 const show = (game: GameState) => {
   useGameStore.setState({ game, orders: [], rests: [], tactics: {}, survivorPanel: null });
-  render(<WorkshopSection />);
+  render(<WorkshopSection />, { wrapper: Tooltip.Provider });
   return screen.getByRole('region', { name: 'Workshop' });
 };
 

@@ -1,5 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Icon } from '../art/Icon';
 import { useMediaQuery } from '../useMediaQuery';
 import { ScrollArea } from './ScrollArea';
@@ -90,6 +90,8 @@ export function PopupPanel({
   const [picked, setPicked] = useState<string | null>(null);
   const tab = tabs?.find((t) => t.id === picked)?.id ?? tabs?.[0]?.id;
   const tabbed = (small || alwaysTabs) && !!tabs && tabs.length > 1;
+  /** A tap beside the sheet while a tip is showing (Tip.tsx) only hides the tip. */
+  const tipWasOpen = useRef(false);
   const block = (e: Event) => {
     if (!closable) e.preventDefault();
   };
@@ -108,10 +110,18 @@ export function PopupPanel({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-scrim/80" />
+        <Dialog.Overlay
+          className="fixed inset-0 z-40 bg-scrim/80"
+          onPointerDown={() => {
+            tipWasOpen.current = document.querySelector('[data-tip-open]') !== null;
+          }}
+        />
         <Dialog.Content
           onEscapeKeyDown={block}
-          onInteractOutside={block}
+          onInteractOutside={(e) => {
+            block(e);
+            if (tipWasOpen.current) e.preventDefault();
+          }}
           // The sheet itself takes the focus: the first thing in it is often a tip, which would pop open.
           onOpenAutoFocus={(e) => {
             e.preventDefault();

@@ -4,6 +4,7 @@ import { Icon, type IconName } from '../../art/Icon';
 import { barTone, type BarTone } from '../../barTone';
 import { whole } from '../../format';
 import { FILL_LABEL, STAT_LABEL } from '../../labels';
+import { ButtonTip } from '../ButtonTip';
 
 const STATS = [
   { stat: 'health', icon: 'heart' },
@@ -60,17 +61,22 @@ export function QuickStats({ human, single = false }: { human: Human; single?: b
         if (single || stat === 'stamina') return cell;
         const blocked = canFillNeed(game, human.id, stat);
         return (
-          <button
+          <ButtonTip
             key={stat}
-            type="button"
-            aria-label={FILL_LABEL[stat]}
-            title={blocked ?? `${FILL_LABEL[stat]}: click`}
+            content={blocked ?? FILL_LABEL[stat]}
             disabled={blocked !== null}
-            onClick={() => fillNeed(human.id, stat)}
-            className="pointer-events-auto enabled:hover:bg-hover"
+            className="pointer-events-auto inline-flex"
           >
-            {cell}
-          </button>
+            <button
+              type="button"
+              aria-label={FILL_LABEL[stat]}
+              disabled={blocked !== null}
+              onClick={() => fillNeed(human.id, stat)}
+              className="enabled:hover:bg-hover"
+            >
+              {cell}
+            </button>
+          </ButtonTip>
         );
       })}
     </dl>

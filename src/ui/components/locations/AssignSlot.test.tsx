@@ -156,7 +156,7 @@ describe('AssignSlot', () => {
     expect(within(menu).queryByRole('menuitem')).toBeNull();
   });
 
-  it('marks a busy survivor * and lists them after free ones, but still lets you pick them', async () => {
+  it('marks a busy survivor and lists them after free ones, but still lets you pick them', async () => {
     const { game, location, h1 } = setup();
     const slot = show(
       { ...game, base: { ...game.base, cooking: { cookId: h1.id, ingredients: ['cannedBeans'] } } },
@@ -166,8 +166,8 @@ describe('AssignSlot', () => {
     if (!plus) throw new Error('no +');
     const menu = await open(plus);
     const items = within(menu).getAllByRole('menuitem');
-    expect(items.at(-1)).toHaveTextContent(`${fullName(h1)}*`);
-    expect(items[0]).not.toHaveTextContent('*');
+    expect(items.at(-1)).toHaveTextContent(`${fullName(h1)}(busy)`);
+    expect(items[0]).not.toHaveTextContent('busy');
     fireEvent.click(items.at(-1) as HTMLElement);
     // Taken off cooking and set up for the scout.
     expect(useGameStore.getState().game.base.cooking).toBeNull();
@@ -177,7 +177,7 @@ describe('AssignSlot', () => {
     expect(within(slot).queryByRole('alert')).toBeNull();
   });
 
-  it('marks a survivor already set up for another mission *', async () => {
+  it('marks a survivor already set up for another mission', async () => {
     const { game, location, h1 } = setup();
     const other = game.locations[1];
     if (!other) throw new Error('need a second location');
@@ -189,7 +189,7 @@ describe('AssignSlot', () => {
     if (!plus) throw new Error('no +');
     const menu = await open(plus);
     expect(
-      within(menu).getByRole('menuitem', { name: new RegExp(`^${fullName(h1)}\\*`) }),
+      within(menu).getByRole('menuitem', { name: new RegExp(`^${fullName(h1)}.*busy`) }),
     ).toBeTruthy();
   });
 

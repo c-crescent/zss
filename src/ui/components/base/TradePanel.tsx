@@ -17,6 +17,7 @@ import { sortInventory } from '../../sortItems';
 import { ItemRow } from '../items/ItemRow';
 import { AskDialog } from '../AskDialog';
 import { PopupPanel, SheetSection } from '../PopupPanel';
+import { ButtonTip } from '../ButtonTip';
 
 interface TradePanelProps {
   open: boolean;
@@ -119,15 +120,16 @@ export function TradePanel({ open, onOpenChange }: TradePanelProps) {
               />
             </div>
           </div>
-          <button
-            type="button"
-            disabled={blocked !== null}
-            title={blocked ?? undefined}
-            onClick={() => setAsking(true)}
-            className="btn"
-          >
-            Trade…
-          </button>
+          <ButtonTip content={blocked} disabled={blocked !== null}>
+            <button
+              type="button"
+              disabled={blocked !== null}
+              onClick={() => setAsking(true)}
+              className="btn"
+            >
+              Trade…
+            </button>
+          </ButtonTip>
           {/* One deal per caravan: confirm before it goes through. */}
           <AskDialog
             open={asking}

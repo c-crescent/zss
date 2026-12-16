@@ -15,8 +15,9 @@ import {
 } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
 import { Icon } from '../../art/Icon';
-import { busyTitle } from '../survivors/busy';
+import { busyTitle, busyWord } from '../survivors/busy';
 import { SurvivorName } from '../survivors/SurvivorName';
+import { ButtonTip } from '../ButtonTip';
 
 /** What a meal will make: a Simple Meal, and the chances of an extra one (only with 2 ingredients). */
 function mealOutcome(chances: { excellent: number; fine: number }, ingredientCount: number) {
@@ -156,31 +157,32 @@ export function CookingSection() {
               {cooks.map(({ human: h, free, resting }) => (
                 <option key={h.id} value={h.id} title={busyTitle({ free, resting })}>
                   {fullName(h)}
-                  {free ? '' : ' *'}
+                  {busyWord({ free, resting })}
                 </option>
               ))}
             </select>
           </label>
           {ingredientSelect('Ingredient 1', first, setFirst, 'Pick…')}
           {ingredientSelect('Ingredient 2', second, setSecond, 'None')}
-          <button
-            type="button"
-            disabled={reason !== null}
-            title={reason ?? undefined}
-            onClick={() => {
-              if (!cook) return;
-              const refused = start(cook.id, ingredients);
-              setError(refused);
-              if (!refused) {
-                setCookId('');
-                setFirst('');
-                setSecond('');
-              }
-            }}
-            className="ml-auto btn"
-          >
-            Cook
-          </button>
+          <ButtonTip content={reason} disabled={reason !== null} className="ml-auto inline-flex">
+            <button
+              type="button"
+              disabled={reason !== null}
+              onClick={() => {
+                if (!cook) return;
+                const refused = start(cook.id, ingredients);
+                setError(refused);
+                if (!refused) {
+                  setCookId('');
+                  setFirst('');
+                  setSecond('');
+                }
+              }}
+              className="btn"
+            >
+              Cook
+            </button>
+          </ButtonTip>
         </div>
       )}
       {options.length > 0 && (reason || chances) && (

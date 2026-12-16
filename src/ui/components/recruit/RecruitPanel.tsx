@@ -10,6 +10,7 @@ import { ItemNameList } from '../items/ItemNameList';
 import { StoryDialog } from '../StoryDialog';
 import { ChoiceCard } from './ChoiceCard';
 import { PackageChoice } from './PackageChoice';
+import { Tip } from '../Tip';
 
 /**
  * Starting a run: the opening story, then pick one of three candidates, three times, then one of
@@ -121,14 +122,12 @@ function CandidateCard({
         aria-label="Attributes"
       >
         {ATTRIBUTE_IDS.map((id) => (
-          <li
-            key={id}
-            className="border-l-2 border-accent py-0.5 first:border-l-0"
-            title={ATTRIBUTES[id].name}
-          >
-            <div className="text-xs font-bold text-muted">{ATTRIBUTES[id].short}</div>
-            <div className="font-display text-xl leading-tight">{attributes[id]}</div>
-          </li>
+          <Tip key={id} content={`${ATTRIBUTES[id].name}. ${ATTRIBUTES[id].description}`}>
+            <li className="cursor-help border-l-2 border-accent py-0.5 first:border-l-0">
+              <div className="text-xs font-bold text-muted">{ATTRIBUTES[id].short}</div>
+              <div className="font-display text-xl leading-tight">{attributes[id]}</div>
+            </li>
+          </Tip>
         ))}
       </ul>
       <p>

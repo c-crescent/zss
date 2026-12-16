@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
+import * as Tooltip from '@radix-ui/react-tooltip';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import {
   addItem,
@@ -13,6 +14,7 @@ import {
   type InventoryStack,
 } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
+import { tipOf } from '../../testing';
 import { BaseMoveButton } from './BaseMoveButton';
 
 /** Base storage: 4 rope (stack 0), 1 hammer (stack 1). h1 already has a hatchback. */
@@ -34,7 +36,9 @@ const human = (id: string): Human => state().humans.find((h) => h.id === id) as 
 
 function renderFor(stackIndex: number, stack?: InventoryStack) {
   const s = stack ?? (state().baseInventory[stackIndex] as InventoryStack);
-  return render(<BaseMoveButton stack={s} stackIndex={stackIndex} />);
+  return render(<BaseMoveButton stack={s} stackIndex={stackIndex} />, {
+    wrapper: Tooltip.Provider,
+  });
 }
 
 async function open(name: string) {
@@ -122,12 +126,12 @@ describe('BaseMoveButton', () => {
     ).toBeChecked();
   });
 
-  it('is disabled once the run is over, with the reason', () => {
+  it('is disabled once the run is over, with the reason', async () => {
     const stack = state().baseInventory[0] as InventoryStack;
     use({ ...state(), humans: [] });
     renderFor(0, stack);
     const button = screen.getByRole('button', { name: 'Give Cookbook to a survivor' });
     expect(button).toBeDisabled();
-    expect(button).toHaveAttribute('title', GAME_OVER_REASON);
+    expect(await tipOf(button)).toBe(GAME_OVER_REASON);
   });
 });

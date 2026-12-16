@@ -11,6 +11,7 @@ import { useGameOver, useGameStore } from '@/store/gameStore';
 import { Icon } from '../../art/Icon';
 import { duration } from '../../format';
 import { AskDialog } from '../AskDialog';
+import { ButtonTip } from '../ButtonTip';
 
 /**
  * A × on a built facility's picture that starts demolishing it, after a
@@ -35,16 +36,21 @@ export function DemolishButton({ facility }: { facility: FacilityId }) {
 
   return (
     <>
-      <button
-        type="button"
-        aria-label={`Demolish ${name}`}
-        title={reason ?? `Demolish the ${name}`}
+      <ButtonTip
+        content={reason ?? `Demolish the ${name}`}
         disabled={over || reason !== null}
-        onClick={() => setOpen(true)}
-        className="absolute top-0 right-0 z-2 grid h-9 w-9 place-items-center bg-surface text-ink enabled:hover:bg-blood disabled:text-faint pointer-coarse:h-11 pointer-coarse:w-11"
+        className="absolute top-0 right-0 z-2 grid"
       >
-        <Icon name="close" />
-      </button>
+        <button
+          type="button"
+          aria-label={`Demolish ${name}`}
+          disabled={over || reason !== null}
+          onClick={() => setOpen(true)}
+          className="grid h-9 w-9 place-items-center bg-surface text-ink enabled:hover:bg-blood disabled:text-faint pointer-coarse:h-11 pointer-coarse:w-11"
+        >
+          <Icon name="close" />
+        </button>
+      </ButtonTip>
       <AskDialog
         open={open}
         onOpenChange={setOpen}

@@ -1,6 +1,7 @@
 import * as Popover from '@radix-ui/react-popover';
 import type { ReactNode } from 'react';
 import { useMediaQuery } from '../../useMediaQuery';
+import { ButtonTip } from '../ButtonTip';
 
 interface MovePopoverProps {
   open: boolean;
@@ -57,15 +58,16 @@ export function MoveFooter({
       )}
       <div className="sticky -bottom-3 -m-3 flex flex-wrap justify-end gap-2 bg-panel p-3">
         {extra && (
-          <button
-            type="button"
-            disabled={extra.error !== null}
-            onClick={extra.onClick}
-            title={extra.error ?? undefined}
-            className="btn btn-sm btn-line"
-          >
-            {extra.label}
-          </button>
+          <ButtonTip content={extra.error} disabled={extra.error !== null}>
+            <button
+              type="button"
+              disabled={extra.error !== null}
+              onClick={extra.onClick}
+              className="btn btn-sm btn-line"
+            >
+              {extra.label}
+            </button>
+          </ButtonTip>
         )}
         <button type="button" disabled={error !== null} onClick={onConfirm} className="btn btn-sm">
           {label}

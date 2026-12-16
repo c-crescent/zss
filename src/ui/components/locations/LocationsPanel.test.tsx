@@ -312,7 +312,7 @@ describe('Locations', () => {
       'text-warn',
     );
     fireEvent.keyDown(scoutPlus(), { key: 'Enter' });
-    const item = await screen.findByRole('menuitem', { name: /too heavy/ });
+    const item = await screen.findByRole('menuitem', { name: /carrying too much to travel/ });
     expect(item).toHaveAttribute('data-disabled');
     expect(item).toHaveClass('text-warn');
     fireEvent.click(item);

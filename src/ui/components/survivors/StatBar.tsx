@@ -3,6 +3,7 @@ import type { IconName } from '../../art/Icon';
 import { barTone, loadTone, type BarTone } from '../../barTone';
 import { whole } from '../../format';
 import { StatName, StatTip } from './StatTip';
+import { ButtonTip } from '../ButtonTip';
 
 const FILL: Record<BarTone, string> = {
   ok: 'bg-accent',
@@ -87,16 +88,17 @@ export function StatBar({
         </div>
       </StatTip>
       {action && (
-        <button
-          type="button"
-          onClick={action.onClick}
-          disabled={action.blocked !== null}
-          aria-label={action.label}
-          title={action.blocked ?? undefined}
-          className="btn btn-sm min-w-18 btn-line"
-        >
-          {action.short}
-        </button>
+        <ButtonTip content={action.blocked} disabled={action.blocked !== null}>
+          <button
+            type="button"
+            onClick={action.onClick}
+            disabled={action.blocked !== null}
+            aria-label={action.label}
+            className="btn btn-sm min-w-18 btn-line"
+          >
+            {action.short}
+          </button>
+        </ButtonTip>
       )}
       {control}
     </div>

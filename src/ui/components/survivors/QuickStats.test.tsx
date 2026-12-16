@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import * as Tooltip from '@radix-ui/react-tooltip';
 import { render, screen, within } from '@testing-library/react';
 import { newGame, statMax, type Human } from '@/sim';
 import { QuickStats } from './QuickStats';
@@ -7,7 +8,7 @@ const base = newGame('UI-QUICK').humans[0] as Human;
 
 describe('QuickStats', () => {
   it('shows health, stamina, hunger and thirst as numbers with their max', () => {
-    render(<QuickStats human={base} />);
+    render(<QuickStats human={base} />, { wrapper: Tooltip.Provider });
     const list = screen.getByRole('definition', { name: /^Health/ }).closest('dl') as HTMLElement;
     expect(list).toHaveAccessibleName('Vital stats');
     for (const [stat, label] of [
@@ -24,7 +25,7 @@ describe('QuickStats', () => {
   });
 
   it('shows only the stat in the worst shape when there is room for one', () => {
-    const { rerender } = render(<QuickStats human={base} single />);
+    const { rerender } = render(<QuickStats human={base} single />, { wrapper: Tooltip.Provider });
     expect(screen.getAllByRole('definition')).toHaveLength(1);
     expect(screen.getByLabelText(/^Health /)).toBeInTheDocument(); // all well: health
     rerender(<QuickStats human={{ ...base, stats: { ...base.stats, thirst: 1 } }} single />);
@@ -47,7 +48,7 @@ describe('QuickStats', () => {
         thirst: 0,
       },
     };
-    render(<QuickStats human={h} />);
+    render(<QuickStats human={h} />, { wrapper: Tooltip.Provider });
     expect(screen.getByLabelText(/^Health /)).toHaveClass('text-ink');
     expect(screen.getByLabelText(/^Stamina /)).toHaveClass('text-warn');
     expect(screen.getByLabelText(/^Hunger /)).toHaveClass('text-danger');

@@ -218,7 +218,10 @@ describe('BasePanel: store all materials', () => {
     const menu = await openStoreMenu();
     const weapons = within(menu).getByRole('menuitem', { name: /^Weapons/ });
     expect(weapons).toHaveAttribute('aria-disabled', 'true');
-    expect(weapons).toHaveAttribute('title', 'Nobody at the base is carrying weapons.');
+    fireEvent.focus(weapons);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'Nobody at the base is carrying weapons.',
+    );
     expect(within(menu).getByRole('menuitem', { name: /^Materials/ })).not.toHaveAttribute(
       'aria-disabled',
       'true',
@@ -383,7 +386,7 @@ describe('Training section', () => {
     expect(useGameStore.getState().game.base.traineeId).toBeNull();
   });
 
-  it('lists free survivors first, marks a busy one *, and lets them be picked anyway', () => {
+  it('lists free survivors first, marks a busy one, and lets them be picked anyway', () => {
     const game = withGym();
     const [first, second] = game.humans;
     if (!first || !second) throw new Error('need survivors');
@@ -400,12 +403,12 @@ describe('Training section', () => {
     const options = within(select)
       .getAllByRole('option')
       .map((o) => o.textContent);
-    // Each option shows level and experience; a busy survivor is marked *.
+    // Each option shows level and experience; a busy survivor is marked so.
     const label = (h: (typeof game.humans)[number]) =>
       `${fullName(h)} · Lv ${h.stats.level} · ${h.stats.experience}/${experienceToNextLevel(h.stats.level)} XP`;
     expect(options.slice(1)).toEqual([
       ...game.humans.filter((h) => h.id !== first.id).map(label),
-      `${label(first)} *`,
+      `${label(first)} (busy)`,
     ]);
     fireEvent.change(select, { target: { value: first.id } });
     const after = useGameStore.getState().game.base;
