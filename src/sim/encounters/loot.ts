@@ -43,7 +43,7 @@ export function lootBlock(state: GameState, locationId: string): string | null {
   }
   const npc = visit.location.hidden.npc;
   if (npc?.attitude === 'hostile') {
-    return `${npc.human.info.firstName} is hostile and won’t let anyone take anything: scare them off first.`;
+    return `${npc.human.info.firstName} is hostile and won’t let anyone take anything: scare them off or attack them first.`;
   }
   return null;
 }
@@ -240,7 +240,7 @@ export function canLeave(state: GameState, locationId: string): string | null {
   if (visit.mission.encounter) return 'The horde won’t let you just walk away: fight or flee.';
   const npc = visit.location.hidden.npc;
   if (npc?.attitude === 'hostile') {
-    return `${npc.human.info.firstName} is hostile and won’t let the group walk away: scare them off first.`;
+    return `${npc.human.info.firstName} is hostile and won’t let the group walk away: scare them off or attack them first.`;
   }
   return partyTooHeavy(visit.party);
 }

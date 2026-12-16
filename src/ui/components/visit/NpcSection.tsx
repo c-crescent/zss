@@ -104,9 +104,10 @@ export function NpcSection({ visit }: { visit: ActiveVisit }) {
     body = (
       <>
         <p>
-          {first} (level {human.stats.level}) wants nothing to do with you. Scare them off and they
-          leave; a higher level makes that harder. If it goes wrong they attack, and if you beat
-          them they drop everything they carry.
+          {first} (level {human.stats.level}) wants nothing to do with you, and won’t let you take
+          anything or leave. Scare them off and they go; a higher level makes that harder, and if it
+          goes wrong they attack. Or attack them first. Beat them and they drop everything they
+          carry.
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2.5">
           <Tip content={blocked ?? <ChanceTip chance={chance} />}>

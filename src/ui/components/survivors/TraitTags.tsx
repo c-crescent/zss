@@ -1,4 +1,5 @@
 import { traitDef, type TraitId, type TraitKind } from '@/content';
+import { traitEffects } from '../../traitText';
 import { Tip } from '../Tip';
 
 /** A boon reads as good news, a flaw as a cost, a mixed trait as a trade-off. */
@@ -14,7 +15,7 @@ const KIND_LABEL: Record<TraitKind, string> = {
   mixed: 'Boon and flaw',
 };
 
-/** A survivor's innate traits as chips; a tip says what each one does. */
+/** A survivor's innate traits as chips; a tip says what each one does, with its numbers. */
 export function TraitTags({ traits }: { traits: readonly TraitId[] }) {
   if (traits.length === 0) return null;
   return (
@@ -28,6 +29,11 @@ export function TraitTags({ traits }: { traits: readonly TraitId[] }) {
                 <>
                   <p className="mb-1 text-muted">{KIND_LABEL[def.kind]}</p>
                   <p>{def.description}</p>
+                  <ul className="mt-1.5 font-semibold">
+                    {traitEffects(id).map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
                 </>
               }
             >

@@ -10,6 +10,13 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 (What's new), so keep to headings, short paragraphs and "- " lists.
 -->
 
+## Unreleased
+
+### Changed
+
+- A trait's tooltip gives its exact numbers.
+- When a hostile survivor stops the group from looting or leaving, the messages say they can be attacked as well as scared off.
+
 ## 0.10.0-beta - 2026-12-16
 
 ### Added

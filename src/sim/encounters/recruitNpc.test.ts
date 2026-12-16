@@ -192,7 +192,7 @@ describe('recruiting other survivors', () => {
 
     it('refuses every pickup while they are there', () => {
       const { game, locationId } = guarded();
-      expect(lootBlock(game, locationId)).toMatch(/hostile/);
+      expect(lootBlock(game, locationId)).toMatch(/hostile.*scare them off or attack/);
       expect(canLoot(game, locationId, 0, 'h1', 1)).toMatch(/hostile/);
       expect(lootStack(game, locationId, 0, 'h1', 1).state).toBe(game);
       expect(canLootAll(game, locationId, 'h1', 'consumable')).toMatch(/hostile/);
@@ -202,7 +202,7 @@ describe('recruiting other survivors', () => {
 
     it('stops the group leaving until they are scared off', () => {
       const { game, locationId } = guarded();
-      expect(canLeave(game, locationId)).toMatch(/hostile/);
+      expect(canLeave(game, locationId)).toMatch(/hostile.*scare them off or attack/);
       expect(leaveLocation(game, locationId)).toBe(game);
       expect(canLeave(intimidateNpc(game, locationId).state, locationId)).toBeNull();
     });

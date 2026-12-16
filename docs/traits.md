@@ -340,17 +340,13 @@ Found on the rescan; each changes the plan.
 
 ## UI (built)
 
-- Built so far: chips with a tooltip (kind and description) on the survivor
-  panel, recruit panel, package choice, NPC section and radio offer.
-  Not built: list row and card chips, `working` lines in formula tooltips.
-- **Survivor card, list row and panel (plan):** trait names as chips (boon green,
-  flaw red, mixed neutral, using existing tokens); the description and exact
-  numbers in a tooltip. Row shows them only on wide layouts.
-- **Recruit panel:** traits are shown on each candidate; this is where they
-  matter most.
-- **Formula tooltips** (max health, carry, stress…) list the trait as its own
-  line in `working`, so the tests that check `working` against `result` keep
-  catching drift.
+- Traits are chips (`TraitTags`: boon green, flaw red, mixed amber) on the
+  survivor panel, recruit panel, package choice, NPC section and radio offer.
+- A chip's tooltip gives the kind, the description and the **exact numbers**, a
+  line for each change (`traitEffects`, `src/ui/traitText.ts`). The wording is
+  kept there per modifier, so a new `TraitMod` needs a line (the compiler asks).
+- Decided: that is the only place for the numbers. Cards and list rows don't show
+  traits, and formula tooltips keep one combined "+ traits" term.
 - Labels live in `src/ui/labels.ts`. Nothing is hidden from the player.
 
 ## Where it plugs in (code map)
