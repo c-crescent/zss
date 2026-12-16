@@ -10,6 +10,12 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 (What's new), so keep to headings, short paragraphs and "- " lists.
 -->
 
+## 0.10.2-beta - 2026-12-16
+
+### Changed
+
+- A trait's skill bonus no longer counts towards the skill maximum of 100: it goes on top, and leaves as much room for training as without it.
+
 ## 0.10.1-beta - 2026-12-16
 
 ### Added
