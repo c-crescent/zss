@@ -23,8 +23,8 @@ export function WeatherBadge() {
     <Tip content={def.description}>
       <span
         tabIndex={0}
-        // (The narrowest phones have no room beside the clock: there it goes beside the game's name.)
-        className="inline-flex min-w-0 cursor-help items-center gap-1.5 py-2 text-base whitespace-nowrap text-warn max-[350px]:absolute max-[350px]:-top-0.5 max-[350px]:left-3"
+        // (An upright phone has no room beside the clock: there it goes beside the game's name.)
+        className="inline-flex min-w-0 cursor-help items-center gap-1.5 py-2 text-base whitespace-nowrap text-warn max-[500px]:absolute max-[500px]:top-0.5 max-[500px]:left-3"
         data-testid="weather"
       >
         <Icon name={WEATHER_ICON[weather.kind]} />

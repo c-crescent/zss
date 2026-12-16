@@ -2,6 +2,7 @@ import { ATTRIBUTE_IDS, ATTRIBUTES, GENDERS, SKILL_IDS, SKILLS } from '@/content
 import { equippedWeapon, fullName, skillValue, statMax, type Human } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { GateScene } from '../../art/scenes';
+import { GuideButton } from '../guide/GuideButton';
 import { PopupPanel } from '../PopupPanel';
 import { OccupationTag } from '../survivors/OccupationTag';
 import { TraitTags } from '../survivors/TraitTags';
@@ -65,6 +66,7 @@ export function RecruitPanel() {
           <span className="text-sm text-muted">
             Seed <code className="font-mono text-ink">{recruit.seed}</code>
           </span>
+          <GuideButton inSheet />
         </>
       }
     >

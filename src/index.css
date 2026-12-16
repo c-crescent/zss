@@ -830,6 +830,21 @@ body {
     background: var(--color-accent);
   }
 
+  /* More tabs than a phone has room for in a row: equal thirds, over two rows. */
+  @media (max-width: 599px) {
+    .sheet-tabs.is-many {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  /* A phone held sideways: one row beside the drawing, set tighter. */
+  @media (max-height: 520px) {
+    .sheet-tabs.is-many > button {
+      padding-inline: 3px;
+      font-size: 14px;
+    }
+  }
+
   /* Wide sheets (building, recruiting): the drawing is a band along the top. */
   .sheet.is-wide {
     grid-template: 132px auto minmax(0, 1fr) auto / minmax(0, 1fr);
@@ -1730,6 +1745,21 @@ body {
     }
     .game-logo svg {
       height: 28px;
+    }
+  }
+
+  /* Narrower still, the guide's button goes up beside the name, at the end of its line. */
+  @media (max-width: 420px) and (min-height: 521px) {
+    .game-logo {
+      display: grid;
+      align-items: center;
+      min-height: 38px;
+    }
+    .guide-button {
+      position: absolute;
+      top: 1px;
+      right: 10px;
+      width: 44px;
     }
   }
 

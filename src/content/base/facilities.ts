@@ -116,7 +116,7 @@ export const FACILITIES = {
   well: {
     name: 'Well',
     description:
-      'Clean water on tap: a Water Bottle every turn. Level 2 gives one more Water Bottle each turn.',
+      'Clean water on tap: a Water Bottle three turns out of four, and another each turn it rains or storms. Level 2 gives one more each time.',
     cost: { wood: 8, components: 4, machineParts: 2 },
     buildTurns: 6,
     maxLevel: 2,

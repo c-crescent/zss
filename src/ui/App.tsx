@@ -6,6 +6,7 @@ import { ArtDefs } from './art/Scene';
 import { MaterialCounts } from './components/base/MaterialCounts';
 import { GameMenu } from './components/GameMenu';
 import { GameOverPanel } from './components/gameover/GameOverPanel';
+import { GuideButton } from './components/guide/GuideButton';
 import { HistoryLog } from './components/HistoryLog';
 import { MainBoard } from './components/MainBoard';
 import { SaveNotice } from './components/SaveNotice';
@@ -37,9 +38,11 @@ export function App() {
           </div>
           <GameLogo />
           <div className="app-head-end">
-            <div className="max-[920px]:hidden">
+            {/* Where one row doesn't fit, two and two. */}
+            <div className="max-[1120px]:max-w-36 max-[920px]:hidden">
               <MaterialCounts />
             </div>
+            <GuideButton />
             <GameMenu />
             {over && (
               <button

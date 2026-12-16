@@ -14,6 +14,7 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 
 ### Added
 
+- A **How to play** button beside the game menu opens a guide to the game, in six parts: the base, survivors, what to do, exploring, fighting and threats. It can also be opened while choosing survivors and supplies for a new run.
 - A survivor's card names the weapon they have equipped, in the colour of its tier, and shows its durability.
 
 ### Changed
@@ -21,6 +22,10 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 - A survivor's sheet has their heartbeat beside their name in a slim band along the top, with their level, XP, load and weapon in a strip under it.
 - On a wide screen that sheet has three columns: attributes and skills on the left, condition and traits in the middle, and what they carry and who they know on the right. Each column scrolls by itself.
 - On a wide screen the base's window gives most of its space to storage, with items two across. Jobs are above the rooms beside it, each side scrolls by itself, and the house is in a band along the top.
+
+### Fixed
+
+- The Well's description says how often it really gives water: three turns out of four, and more when it rains or storms.
 
 ## 0.9.0-beta - 2026-12-16
 

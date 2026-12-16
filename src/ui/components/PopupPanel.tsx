@@ -4,7 +4,7 @@ import { Icon } from '../art/Icon';
 import { useMediaQuery } from '../useMediaQuery';
 import { ScrollArea } from './ScrollArea';
 
-/** One part of a busy sheet. On a phone only the picked one shows; elsewhere they all do. */
+/** One part of a busy sheet. On a phone only the picked one shows; elsewhere they all do (unless `alwaysTabs`). */
 export interface SheetTab {
   id: string;
   label: string;
@@ -29,6 +29,8 @@ interface PopupPanelProps {
   lead?: ReactNode;
   /** Parts to switch between on a phone; `children` is then called with the ones to show. */
   tabs?: SheetTab[];
+  /** One part at a time on every screen, for a sheet to look things up in. Its tabs wrap where they don't fit in a row. */
+  alwaysTabs?: boolean;
   /** Buttons along the bottom. Text in a `<p>` goes to the left. */
   footer?: ReactNode;
   /** `wide`: the drawing is a band along the top. `profile`: a slim band with the title, drawing and facts, all above columns that each scroll by themselves (its children bring the `ScrollArea`s; on a phone there is one, as usual). `band`: the same, with more of the drawing (a phone keeps the usual one). `story`: the drawing is the page. */
@@ -76,6 +78,7 @@ export function PopupPanel({
   facts,
   lead,
   tabs,
+  alwaysTabs = false,
   footer,
   variant = 'side',
   tall = false,
@@ -86,7 +89,7 @@ export function PopupPanel({
   const upright = useMediaQuery(UPRIGHT, false);
   const [picked, setPicked] = useState<string | null>(null);
   const tab = tabs?.find((t) => t.id === picked)?.id ?? tabs?.[0]?.id;
-  const tabbed = small && !!tabs && tabs.length > 1;
+  const tabbed = (small || alwaysTabs) && !!tabs && tabs.length > 1;
   const block = (e: Event) => {
     if (!closable) e.preventDefault();
   };
@@ -147,7 +150,11 @@ export function PopupPanel({
               className={`sheet-bar ${tabbed ? 'has-tabs' : ''} ${lead || closable ? '' : 'is-empty'}`}
             >
               {tabbed ? (
-                <div role="tablist" aria-label="Parts" className="sheet-tabs">
+                <div
+                  role="tablist"
+                  aria-label="Parts"
+                  className={`sheet-tabs ${alwaysTabs ? 'is-many' : ''}`}
+                >
                   {tabs.map((t) => (
                     <button
                       key={t.id}

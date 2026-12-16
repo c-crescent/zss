@@ -1,22 +1,7 @@
-import { boldParts, CHANGELOG, type ChangelogBlock } from '../changelog';
+import { CHANGELOG, type ChangelogBlock } from '../changelog';
 import { APP_VERSION } from '../version';
 import { AskDialog } from './AskDialog';
-
-function Text({ text }: { text: string }) {
-  return (
-    <>
-      {boldParts(text).map((p, i) =>
-        p.bold ? (
-          <strong key={i} className="font-extrabold">
-            {p.text}
-          </strong>
-        ) : (
-          <span key={i}>{p.text}</span>
-        ),
-      )}
-    </>
-  );
-}
+import { BoldText } from './BoldText';
 
 function Block({ block }: { block: ChangelogBlock }) {
   if (block.kind === 'heading') {
@@ -25,7 +10,7 @@ function Block({ block }: { block: ChangelogBlock }) {
   if (block.kind === 'paragraph') {
     return (
       <p className="mt-1 text-base font-medium">
-        <Text text={block.text} />
+        <BoldText text={block.text} />
       </p>
     );
   }
@@ -33,7 +18,7 @@ function Block({ block }: { block: ChangelogBlock }) {
     <ul className="mt-1 list-disc space-y-1.5 pl-5 text-base font-medium marker:text-faint">
       {block.items.map((item, i) => (
         <li key={i}>
-          <Text text={item} />
+          <BoldText text={item} />
         </li>
       ))}
     </ul>

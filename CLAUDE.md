@@ -21,12 +21,26 @@ line here, for a new system).
 - [encounters.md](docs/encounters.md): Looting, alerts, horde fights, teamwork and Luck, other survivors (NPCs).
 - [events.md](docs/events.md): Caravans, horde attacks, raids, the Watchtower, trading.
 - [narrative.md](docs/narrative.md): Story pop-ups (text in `src/content/narrative.ts`), where each is shown.
+- [guide.md](docs/guide.md): The How to play guide (text in `src/content/guide.ts`): its parts, and keeping it true when a rule changes.
 - [weather.md](docs/weather.md): Random weather (rain, heat, cold snaps, storms, fog): when it comes, what it does, the badge by the clock.
 - [infection.md](docs/infection.md): **Being built** (bites, countdown and treatment exist). Bites, the infection countdown, treatment, turning (exile).
 - [traits.md](docs/traits.md): Innate survivor traits (since 0.4.0-beta): the pool of 89, generation, modifiers, UI.
 - [balance.md](docs/balance.md): **Harness, Average and Skilled bots built, first tuning round done.** The plan and results of the simulation-driven rebalance: safe early, 10% lost by day 14, 80% by day 40.
 - [save-migrations.md](docs/save-migrations.md): Old saves are upgraded, not rejected, when `SAVE_VERSION` goes up (since 0.8.0-beta): the steps, how to bump, sample saves, the load notices.
 - [ui-layout.md](docs/ui-layout.md): The Dead ink look, board layout, sheets, scrolling lists, bar colours, inventory and skill display order.
+
+**Keep the player's guide true.** The in-game **How to play** guide
+(`src/content/guide.ts`) explains these rules to players. After any change to
+a rule, number, facility, item, control or screen, in the same change:
+
+- search `guide.ts` for what it says about it, and correct, add or remove lines;
+- add a section for a new system, in the part where a player would look for it;
+- check the `description` texts in `src/content/` too: the guide shows those of
+  facilities, skills, attributes, horde traits and weather, and
+  `NEED_RECOVERY` (`src/ui/labels.ts`), as they are;
+- take numbers from the rules (`${...}`), and keep it short and in plain words.
+
+If nothing in the guide is affected, leave it alone. See [guide.md](docs/guide.md).
 
 The order of the turn phases across all systems is set in `runPhases`
 (`src/sim/turn.ts`).

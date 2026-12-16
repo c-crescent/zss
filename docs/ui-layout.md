@@ -62,10 +62,10 @@ locations and the crew share it (`.app`), on every kind of screen. There are no
 tabs; each of the two lists scrolls by itself.
 
 - **Header:** day and time (`TimeCounter`, with the day's four slots ticking along
-  its foot), the weather, the history button with the latest event (from `xl`), the game menu and **End turn**. End turn is always red, and while anyone
+  its foot), the weather, the history button with the latest event (from `xl`), **How to play** (`GuideButton`, see [guide.md](guide.md)), the game menu and **End turn**. End turn is always red, and while anyone
   would be idle it says how many (it asks first, unless Auto-Rest is on). Once
   the run is over, a **Game over** button takes its place. The game's name (`GameLogo`) is in the exact middle: the two sides
-  are equal columns. An upright phone's header is full, so there it has a line of its own on top.
+  are equal columns. An upright phone's header is full, so there it has a line of its own on top, with the weather (up to 500px) and How to play (up to 420px) on either side of it.
   The material counts are in the header from 920px up, and always in the base's sheet.
 - **Locations** (`LocationsPanel`) are the panels of one comic page. Order
   (display only): a place with a fight on, then active ones (a mission is going to,
@@ -113,7 +113,7 @@ the Tailwind variant for a phone held sideways.
 - **Sheets** (`PopupPanel`): everything bigger than a question. A picture with the
   title on it, a line that shouts what matters (`shout`), a strip of facts, the
   parts, and a footer with the actions. The footer and the facts stay put; the
-  parts scroll together. On a wide or sideways screen the picture is a column at the
+  parts scroll together (`alwaysTabs` shows one part at a time on every screen: the guide). On a wide or sideways screen the picture is a column at the
   side. On a phone a long sheet shows **one part at a time**, with `tabs`. A
   sheet takes the focus itself when it opens, so no tooltip pops up.
 - **Questions** (`AskDialog`): one question and its answers, quiet one first.
