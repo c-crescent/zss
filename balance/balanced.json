@@ -38,7 +38,7 @@
       },
       {
         "day": 28,
-        "percent": 46.666666666666664,
+        "percent": 47,
         "target": {
           "lost": 45,
           "tolerance": 5
@@ -47,12 +47,12 @@
       },
       {
         "day": 35,
-        "percent": 63,
+        "percent": 62,
         "target": {
           "lost": 68,
           "tolerance": 5
         },
-        "ok": true
+        "ok": false
       },
       {
         "day": 40,
@@ -65,7 +65,7 @@
       },
       {
         "day": 49,
-        "percent": 95,
+        "percent": 95.33333333333333,
         "target": {
           "lost": 93,
           "tolerance": 4
@@ -74,7 +74,7 @@
       },
       {
         "day": 56,
-        "percent": 99.33333333333333,
+        "percent": 98.66666666666667,
         "target": {
           "lost": 97,
           "tolerance": 3
@@ -83,23 +83,24 @@
       },
       {
         "day": 70,
-        "percent": 100
+        "percent": 99.66666666666667
       }
     ],
     "medianDay": 30,
-    "survivedPercent": 0,
+    "survivedPercent": 0.3333333333333333,
+    "wonPercent": 4.666666666666667,
     "causes": [
       {
         "cause": "Consumed when the base fell",
-        "percent": 90.66666666666667
-      },
-      {
-        "cause": "Killed when the base fell",
-        "percent": 4.666666666666667
+        "percent": 92.66666666666667
       },
       {
         "cause": "Broke under the stress",
-        "percent": 3.6666666666666665
+        "percent": 3.3333333333333335
+      },
+      {
+        "cause": "Killed when the base fell",
+        "percent": 2.6666666666666665
       },
       {
         "cause": "Exiled after a bite",
@@ -111,12 +112,12 @@
       }
     ],
     "survivorsByWeek": [
-      3.3566666666666665, 2.9233333333333333, 2.3066666666666666, 1.7466666666666666,
-      1.2033333333333334, 0.66, 0.18333333333333332, 0.016666666666666666
+      3.3566666666666665, 2.9433333333333334, 2.34, 1.77, 1.29, 0.6533333333333333,
+      0.18666666666666668, 0.04666666666666667, 0.03, 0.016666666666666666
     ],
     "baseFalls": {
-      "horde": 90.66666666666667,
-      "raid": 4.666666666666667,
+      "horde": 92.66666666666667,
+      "raid": 2.6666666666666665,
       "undefended": 0,
       "never": 4.666666666666667
     },
@@ -131,43 +132,49 @@
         "week": 3,
         "attacks": 311,
         "avgStrength": 150.16398713826368,
-        "avgCapacity": 241.2797427652733
+        "avgCapacity": 241.44694533762058
       },
       {
         "week": 4,
-        "attacks": 213,
-        "avgStrength": 213.1032863849765,
-        "avgCapacity": 279.23943661971833
+        "attacks": 212,
+        "avgStrength": 215.10377358490567,
+        "avgCapacity": 282.14622641509436
       },
       {
         "week": 5,
-        "attacks": 158,
-        "avgStrength": 262.2848101265823,
-        "avgCapacity": 273.9620253164557
+        "attacks": 160,
+        "avgStrength": 261.875,
+        "avgCapacity": 285.90625
       },
       {
         "week": 6,
-        "attacks": 105,
-        "avgStrength": 398.35238095238094,
-        "avgCapacity": 312.5047619047619
+        "attacks": 107,
+        "avgStrength": 397.30841121495325,
+        "avgCapacity": 318.93457943925233
       },
       {
         "week": 7,
-        "attacks": 66,
-        "avgStrength": 594.9848484848485,
-        "avgCapacity": 311.9848484848485
+        "attacks": 72,
+        "avgStrength": 600.2361111111111,
+        "avgCapacity": 324.7083333333333
       },
       {
         "week": 8,
-        "attacks": 16,
-        "avgStrength": 707.75,
-        "avgCapacity": 349.625
+        "attacks": 18,
+        "avgStrength": 666.1666666666666,
+        "avgCapacity": 438
       },
       {
         "week": 9,
-        "attacks": 2,
-        "avgStrength": 1125.5,
-        "avgCapacity": 223.5
+        "attacks": 6,
+        "avgStrength": 758.3333333333334,
+        "avgCapacity": 480
+      },
+      {
+        "week": 10,
+        "attacks": 1,
+        "avgStrength": 1262,
+        "avgCapacity": 102
       }
     ]
   }

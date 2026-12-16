@@ -79,6 +79,11 @@ seed. Seeds are not case-sensitive.
 | Formulas (max health, XP, encumbrance)             | `src/sim/humans/formulas.ts`                        |
 | What a human is made of                            | `src/sim/humans/human.ts`                           |
 | How survivors are rolled                           | `src/sim/humans/generate.ts`                        |
+| Horde attacks, raids and caravans                  | `src/content/events.ts`                             |
+| Bites and infection                                | `src/content/infection.ts`                          |
+| Survivor traits                                    | `src/content/humans/traits.ts`                      |
+| Story text and milestones                          | `src/content/narrative.ts`                          |
+| The How to play guide                              | `src/content/guide.ts`                              |
 | Colours                                            | `src/index.css`                                     |
 
 See [CLAUDE.md](CLAUDE.md) for the full conventions, which apply to human and

@@ -23,9 +23,9 @@ line here, for a new system).
 - [narrative.md](docs/narrative.md): Story pop-ups (text in `src/content/narrative.ts`), where each is shown; the ten-day milestones and winning on day 50.
 - [guide.md](docs/guide.md): The How to play guide (text in `src/content/guide.ts`): its parts, and keeping it true when a rule changes.
 - [weather.md](docs/weather.md): Random weather (rain, heat, cold snaps, storms, fog): when it comes, what it does, the badge by the clock.
-- [infection.md](docs/infection.md): **Being built** (bites, countdown and treatment exist). Bites, the infection countdown, treatment, turning (exile).
+- [infection.md](docs/infection.md): Bites, the infection countdown, treatment, turning (exile).
 - [traits.md](docs/traits.md): Innate survivor traits (since 0.4.0-beta): the pool of 89, generation, modifiers, UI.
-- [balance.md](docs/balance.md): **Harness, Average and Skilled bots built, first tuning round done.** The plan and results of the simulation-driven rebalance: safe early, 10% lost by day 14, 80% by day 40.
+- [balance.md](docs/balance.md): The simulation-driven rebalance: targets, the three play-style bots, the feature audit and what is still open: safe early, 10% lost by day 14, 80% by day 40.
 - [save-migrations.md](docs/save-migrations.md): Old saves are upgraded, not rejected, when `SAVE_VERSION` goes up (since 0.8.0-beta): the steps, how to bump, sample saves, the load notices.
 - [ui-layout.md](docs/ui-layout.md): The Dead ink look, board layout, sheets, scrolling lists, bar colours, inventory and skill display order.
 
@@ -42,7 +42,7 @@ a rule, number, facility, item, control or screen, in the same change:
 
 If nothing in the guide is affected, leave it alone. See [guide.md](docs/guide.md).
 
-The order of the turn phases across all systems is set in `runPhases`
+The order of the turn phases across all systems is set in `resolveTurn`
 (`src/sim/turn.ts`).
 
 ## Versioning
@@ -129,7 +129,7 @@ Never import from a higher layer. Code outside `src/sim` imports from `@/sim`
   Anything that takes time (missions) is an order passed to `resolveTurn`.
 - `GameState` (`state.ts`) is plain JSON-safe data: no classes, Maps, Dates or functions.
 - Each game system (needs, scavenging, defence, ...) is a named phase function
-  called from `runPhases` in `turn.ts`, in a fixed, readable order.
+  called from `resolveTurn` in `turn.ts`, in a fixed, readable order.
 - Store facts, derive the rest: e.g. store `turnsElapsed`, never a separate day
   counter that could drift out of sync; store attributes, compute max health.
 
@@ -171,7 +171,7 @@ their current survivors as far as possible.
 
 **Add a new game system:** put its state in `GameState` (`state.ts`) and
 `GameStateSchema` (`save.ts`), initialise it in `newGame.ts`, write its logic as
-a phase function called from `runPhases` in `turn.ts`, and test it over many
+a phase function called from `resolveTurn` in `turn.ts`, and test it over many
 turns. Export what the UI needs from `src/sim/index.ts`.
 
 **Add player actions (orders):** when the first one is needed, add an `Action`

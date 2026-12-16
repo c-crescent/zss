@@ -1,11 +1,13 @@
 # Balance plan
 
-**Harness and the three play-style bots (Risky, Balanced, Conservative) built; first tuning round done (Wood costs, horde breather and ramp), accepted as the baseline.** A mass rebalancing driven by simulated runs: the game
+**Built:** the harness, the three play-style bots (Risky, Balanced, Conservative), the first tuning rounds (Wood costs, horde breather and ramp) and most of the feature audit's changes.
+**Not built:** the single difficulty curve (Step 4) and `balance:check` (Step 6). What to tune next is under "Still open" in [After the changes](#after-the-changes).
+
+A mass rebalancing driven by simulated runs: the game
 should be **safe early, then turn hard, with 80% of runs lost by day 40**.
 
-Part of the game design notes indexed in [CLAUDE.md](../CLAUDE.md). When the
-harness exists, move its usage into CLAUDE.md's Commands and keep the targets
-and the current numbers here.
+Part of the game design notes indexed in [CLAUDE.md](../CLAUDE.md). How to run the
+harness is in CLAUDE.md's Commands; the targets and the current numbers are here.
 
 ## Target
 
@@ -113,23 +115,25 @@ and replace them after any balance change.
   (survivors only look after themselves at 20, which keeps them near the
   low-needs stress line).
 - **Baselines** (`balance/risky.json`, `balance/balanced.json`,
-  `balance/conservative.json`, 300 seeds `BASE-0..299`, current build).
+  `balance/conservative.json`, 300 seeds `BASE-0..299`, build 0.10.0-beta).
   Share of runs lost by day 14 / 21 / 28 / 35 / 40 / 49, and the median loss
   day:
 
   |              | 14  | 21  | 28  | 35  | 40  | 49  | median |
   | ------------ | --- | --- | --- | --- | --- | --- | ------ |
   | Target       | 10  | 22  | 45  | 68  | 80  | 93  | ~31    |
-  | Risky        | 13  | 42  | 67  | 83  | 89  | 99  | 24     |
-  | Balanced     | 10  | 30  | 47  | 63  | 75  | 95  | 30     |
+  | Risky        | 13  | 40  | 64  | 81  | 88  | 98  | 24     |
+  | Balanced     | 10  | 30  | 47  | 62  | 75  | 95  | 30     |
   | Conservative | 7   | 17  | 26  | 38  | 51  | 81  | 40     |
 
-  The **balanced** bot sits on the target curve (every band ok); risky falls
-  below it and conservative above it, so the band brackets the targets and
-  the build needs no difficulty change. Risky is lost mostly in weeks 2 to 4
-  (43% by day 21, 64% by day 28), as the floor should be. Late losses are
-  still mostly the base falling to a horde or raid (92% Balanced, 89% Risky,
-  74% Conservative); conservative's second killer is stress, at 24%.
+  The **balanced** bot is close to the target curve but misses it in three
+  places: too many runs lost by day 21 (30% against 22%), then too few by day
+  35 (62% against 68%) and day 40 (75% against 80%). Risky falls below the
+  curve and conservative above it, so the band still brackets the targets.
+  Risky is lost mostly in weeks 2 to 4 (40% by day 21, 64% by day 28), as the
+  floor should be. Nearly all losses are the base falling to a horde or raid
+  (95% Balanced, 92% Risky, 98% Conservative); stress, once the Conservative
+  bot's second killer, now ends under 1% of its runs.
 
 - **Persuasion, training and Intimidate for the bots** (build 0.6.2-beta, `BASE`, 300
   seeds), prompted by comparing a playtester's journal with the bots: the
@@ -264,7 +268,8 @@ reference for "a careful player", not a ceiling.
 
 ## Feature audit: findings and proposals
 
-**Status:** proposals 1, 2 (to 3%), 3, 6 (the merge), 7, 8 and 10 are done; 4, 5 and 9 are not. Results are in
+**Status:** proposals 1, 2 (to 3%), 3, 6, 7 (the merge), 8 (the bots' half: in the game a group still
+can't leave until it scares off or fights the survivor) and 10 are done; 4, 5 and 9 are not. Results are in
 "After the changes" just below; the findings after it are the audit as it was measured (build 0.8.0-beta).
 
 ### After the changes
@@ -275,7 +280,7 @@ uses Machine and Electronic Parts only; the Parking Area is merged into the
 Storage Area (+2 spaces a level); the radio tower brings a recruit on 3% of
 turns (was 5%); the bots always ask neutral survivors to join, fall back to
 attacking a hostile one, and the Conservative bot builds its living quarters
-first. The baselines table above is the new build on `BASE-0..299`. Paired on
+first. Paired on
 `ABL-0..299` (the Conservative bot, mean day lost 40.1, median 42, against
 33.2 and 33 before; stress deaths 2.3 a run down to 0.2; 97% of its losses
 are now the base falling):
@@ -293,7 +298,12 @@ Still open: **the radio tower at 3% is still worth +12.5 days**, more than any
 other single feature, so it wants a further cut or a cost; the Training Area
 still costs 6.5 days; Static Defence 2 is reached in 46% of runs and 3 in 12%
 (Wood is the binding material), so most of the plan is still never built;
-Kitchen, Clinic and Dining Area still have no measurable effect.
+Kitchen, Clinic and Dining Area had no measurable effect.
+
+**Since then** (0.8.1-beta) those three got passive effects, proposal 6: resting
+at a base with a Clinic heals, food eaten at a base with a Kitchen eases stress, and
+the Dining Area raises the stress a meal eases (see [base.md](base.md)). What each is
+worth hasn't been measured again; the baselines barely moved.
 
 Measured with the switches above. **C1** is the Conservative bot as it is
 (mean day lost 33.2, median 33). **C3** is the same bot with three bot fixes
@@ -438,7 +448,7 @@ special locations.
 A headless runner, not part of the app and not in the default test suite.
 
 - **Where:** `src/sim/harness/` (pure, no I/O: `playRun(seed, policy, maxTurns)`
-  returns a summary) plus a thin Node script `scripts/balance.ts` that runs many
+  returns a summary) plus a thin Node script `scripts/balance.mjs` that runs many
   seeds across worker threads and prints a report (`npm run balance`).
   Everything goes through `resolveTurn` and the same instant actions the store
   calls, never around them, so it plays the real rules.
@@ -490,7 +500,7 @@ capacity curve**: what a typical bot's Static Defence plus defenders' fight
 score is each week, next to the attack strength that arrives. That last
 curve is the heart of the tuning. Save it as `balance/<bot>.json`.
 
-## Step 4: shape the pressure with one curve
+## Step 4: shape the pressure with one curve (not built)
 
 Today the late game is tuned by many unrelated numbers: horde `growthPerWeek`,
 raid `growthPerWeek` and `lateGrowthPerWeek`, location `difficulty.growthPerWeek`
@@ -545,7 +555,7 @@ numbers) in this file.
 weapons, or per-seed luck. If traits swing outcomes much more than the curve,
 fix traits.
 
-## Step 6: guard rails
+## Step 6: guard rails (`balance:check` not built)
 
 - A **small regression run in CI** is too slow for the default suite, so add
   `npm run balance:check`: 100 seeds, average bot, asserts the loss-day
@@ -556,7 +566,6 @@ fix traits.
   from content stay as they are.
 - Record the baseline and the result of every round in the changelog's
   Unreleased section in player words ("raids are stronger in the late game").
-- Bump to a minor version (`0.5.0-beta`) when the retune lands.
 
 ## Order of work
 
