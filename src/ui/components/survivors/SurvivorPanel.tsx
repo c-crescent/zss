@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { GENDERS, ITEMS } from '@/content';
-import { carriedWeight, equippedWeapon, experienceToNextLevel, fullName } from '@/sim';
+import { GENDERS } from '@/content';
+import { carriedWeight, experienceToNextLevel, fullName } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { Icon } from '../../art/Icon';
 import { formatKg, wholeXp } from '../../format';
 import { infectionSummary } from '../../infectionText';
+import { equippedWeaponName } from '../../itemLabels';
 import { STAT_LABEL } from '../../labels';
 import { PopupPanel, SheetSection } from '../PopupPanel';
 import { ColourTagPicker } from './ColourTagPicker';
@@ -75,7 +76,6 @@ export function SurvivorPanel() {
   const levelUp = panel.levelUp;
   const waiting = panel.queue.length - 1;
   const clock = infectionSummary(human, game.turnsElapsed);
-  const weapon = equippedWeapon(human);
   const state = heartState(game, rests, human);
   const fighting = state === 'fighting';
 
@@ -111,13 +111,14 @@ export function SurvivorPanel() {
           testId: 'experience',
         },
         { label: 'Carrying', value: formatKg(carriedWeight(human)) },
-        { label: 'Weapon', value: weapon ? ITEMS[weapon.item].name : 'Bare fists' },
+        { label: 'Weapon', value: equippedWeaponName(human) },
       ]}
       tabs={
         stats.skillPoints > 0
           ? [{ id: 'points', label: `Points (${stats.skillPoints})` }, ...SURVIVOR_TABS]
           : SURVIVOR_TABS
       }
+      variant="profile"
       tall
       footer={
         renaming ? (
@@ -159,18 +160,22 @@ export function SurvivorPanel() {
         )
       }
     >
-      {(shows) => (
-        <>
-          {stats.skillPoints > 0 && shows('points') && (
-            <SheetSection
-              title={levelUp ? `Reached level ${stats.level}!` : 'Skill points to spend'}
-              className="mb-5"
-            >
-              <SkillAllocator human={human} />
-            </SheetSection>
-          )}
-          <SurvivorDetails human={human} group={humans} shows={shows} />
-        </>
+      {(shows, columns) => (
+        <SurvivorDetails
+          human={human}
+          group={humans}
+          shows={shows}
+          columns={columns}
+          points={
+            stats.skillPoints > 0 && (
+              <SheetSection
+                title={levelUp ? `Reached level ${stats.level}!` : 'Skill points to spend'}
+              >
+                <SkillAllocator human={human} />
+              </SheetSection>
+            )
+          }
+        />
       )}
     </PopupPanel>
   );

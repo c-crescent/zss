@@ -12,6 +12,7 @@ import { WeaponEmblem } from '../../art/WeaponEmblem';
 import { duration } from '../../format';
 import type { HeartState } from '../../heartbeat';
 import { INFECTION_STAGE_LABEL } from '../../labels';
+import { CardWeapon } from './CardWeapon';
 import { ColourTag } from './ColourTag';
 import { Heartbeat } from './Heartbeat';
 import { heartState } from './heartState';
@@ -30,8 +31,8 @@ const LOOK: Record<HeartState, string> = {
 
 /**
  * A survivor in the crew strip: their weapon (or picture) on the colour of
- * the state they're in, their heartbeat, what they're doing and their four
- * vital stats, with Rest beside their name. On a phone, just their name and the stat in the worst shape.
+ * the state they're in, their heartbeat, what they're doing, the
+ * weapon they have equipped (with its durability) and their four vital stats, with Rest beside their name. On a phone, just their name and the stat in the worst shape.
  * Click it for their sheet, with everything else.
  */
 export function SurvivorCard({ human, compact = false }: { human: Human; compact?: boolean }) {
@@ -42,6 +43,7 @@ export function SurvivorCard({ human, compact = false }: { human: Human; compact
   const state = heartState(game, rests, human);
   const clock = infectionClock(human, game.turnsElapsed);
   const stage = infectionStage(human, game.turnsElapsed);
+  const weapon = equippedWeapon(human)?.item ?? null;
   const points = human.stats.skillPoints;
 
   return (
@@ -59,7 +61,7 @@ export function SurvivorCard({ human, compact = false }: { human: Human; compact
         {human.thumbnail ? (
           <Thumbnail url={human.thumbnail} large />
         ) : (
-          <WeaponEmblem item={equippedWeapon(human)?.item ?? null} />
+          <WeaponEmblem item={weapon} />
         )}
       </span>
       {points > 0 && (
@@ -113,6 +115,7 @@ export function SurvivorCard({ human, compact = false }: { human: Human; compact
               <SurvivorStatus humanId={human.id} />
             )}
           </p>
+          <CardWeapon human={human} />
           <QuickStats human={human} />
         </div>
       )}

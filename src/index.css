@@ -1266,6 +1266,15 @@ body {
     z-index: 1;
     height: 38%;
   }
+  /* The trace runs on past its box, so a wide one never shows its end as it slides. */
+  .ecg.is-large svg {
+    overflow: visible;
+  }
+  .ecg-rate {
+    position: absolute;
+    bottom: 54px;
+    left: 9px;
+  }
   .ecg.is-large path {
     stroke-width: 4;
   }
@@ -1929,6 +1938,135 @@ body {
     .story-caption:nth-of-type(3) {
       top: 46%;
       right: 10%;
+    }
+  }
+
+  /* ---------- A survivor's sheet: one slim band with their name, heartbeat and state, then the facts. Held sideways a phone keeps the column. ---------- */
+  @media (min-height: 521px) {
+    .sheet.is-profile {
+      grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr) auto;
+      grid-template-areas: 'art bar' 'facts facts' 'body body' 'foot foot';
+    }
+    .is-profile .sheet-art {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding-right: 18px;
+      border-right: 0;
+    }
+    .is-profile .sheet-title {
+      position: relative;
+      flex: none;
+      align-self: stretch;
+      max-width: 50%;
+    }
+    .is-profile .portrait-weapon {
+      display: none;
+    }
+    .is-profile .ecg.is-large {
+      position: relative;
+      inset: auto;
+      flex: 1 1 0;
+      order: 1;
+      min-width: 60px;
+      height: 56px;
+    }
+    .is-profile .ecg.is-large path {
+      stroke-width: 3;
+    }
+    .is-profile .ecg.is-large path.ecg-shade {
+      stroke-width: 8;
+    }
+    .is-profile .ecg-rate {
+      position: relative;
+      inset: auto;
+      flex: none;
+      order: 2;
+    }
+    .is-profile .shout {
+      position: relative;
+      inset: auto;
+      flex: 0 1 auto;
+      order: 3;
+      max-width: 40%;
+    }
+    .is-profile .sheet-facts {
+      display: flex;
+      border-width: 3px 0;
+    }
+    .is-profile .sheet-facts > div {
+      flex: 1 1 auto;
+      border-bottom: 0;
+    }
+  }
+  @media (min-width: 900px) and (min-height: 521px) {
+    .is-profile .sheet-facts > div {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      padding: 6px 26px 7px;
+    }
+    .is-profile .sheet-facts > div:not(:last-child) {
+      border-right: 1px solid var(--color-hair);
+    }
+    .is-profile .sheet-bar {
+      border-bottom: 0;
+    }
+    .is-profile .sheet-bar-text {
+      display: none;
+    }
+    .profile-columns {
+      display: grid;
+      height: 100%;
+      grid-template: minmax(0, 1fr) / minmax(0, 0.85fr) minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .profile-columns > * + * {
+      border-left: 1px solid var(--color-hair);
+    }
+    .profile-pad {
+      --stick: -10px;
+      padding: 10px 22px 30px;
+    }
+    .is-profile .sheet-body {
+      min-height: 0;
+    }
+  }
+  /* Three columns are tight here: the stat bars get the width first. */
+  @media (min-width: 900px) and (max-width: 1199px) and (min-height: 521px) {
+    .profile-columns {
+      grid-template-columns: 222px minmax(0, 1.2fr) minmax(0, 1fr);
+    }
+    /* Room for the + and − of each skill. */
+    .profile-columns.has-points {
+      grid-template-columns: 296px minmax(0, 1.2fr) minmax(0, 1fr);
+    }
+    .profile-pad {
+      padding-inline: 14px;
+    }
+  }
+  @media (max-width: 899px) and (min-height: 521px) {
+    .sheet.is-profile {
+      grid-template: auto auto auto minmax(0, 1fr) auto / minmax(0, 1fr);
+      grid-template-areas: 'art' 'facts' 'bar' 'body' 'foot';
+    }
+    /* Their name and heartbeat, clear of the close button, then their state under them. */
+    .is-profile .sheet-art {
+      flex-wrap: wrap;
+      gap: 8px 10px;
+      padding: 0 56px 10px 0;
+    }
+    .is-profile .sheet-title {
+      max-width: 70%;
+    }
+    .is-profile .ecg.is-large {
+      height: 44px;
+    }
+    .is-profile .shout {
+      max-width: calc(100% - 10px);
+      margin-left: 10px;
+    }
+    .is-profile .sheet-facts {
+      border-width: 0 0 3px;
     }
   }
 }

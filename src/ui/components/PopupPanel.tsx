@@ -31,19 +31,19 @@ interface PopupPanelProps {
   tabs?: SheetTab[];
   /** Buttons along the bottom. Text in a `<p>` goes to the left. */
   footer?: ReactNode;
-  /** `wide`: the drawing is a band along the top. `story`: the drawing is the page. */
-  variant?: 'side' | 'wide' | 'story';
+  /** `wide`: the drawing is a band along the top. `profile`: a slim band with the title, drawing and facts, all above columns that each scroll by themselves (its children bring the `ScrollArea`s; on a phone there is one, as usual). `story`: the drawing is the page. */
+  variant?: 'side' | 'wide' | 'profile' | 'story';
   /** Always as tall as a sheet can be, so a list that grows and shrinks (a filter) doesn't make it jump. */
   tall?: boolean;
   /** False for sheets that must be finished first: no Close, Escape or click-outside. */
   closable?: boolean;
-  /** What to show; with `tabs`, a function given whether a part is in view. */
-  children?: ReactNode | ((shows: (tab: string) => boolean) => ReactNode);
+  /** What to show; with `tabs`, a function given whether a part is in view, and whether to lay them out in columns (`profile`). */
+  children?: ReactNode | ((shows: (tab: string) => boolean, columns: boolean) => ReactNode);
 }
 
 // Full class names so Tailwind can find them.
 const SHOUT_TONE = { plain: '', hot: 'is-hot', sick: 'is-sick', up: 'is-up' } as const;
-const VARIANT = { side: '', wide: 'is-wide', story: 'is-story' } as const;
+const VARIANT = { side: '', wide: 'is-wide', profile: 'is-profile', story: 'is-story' } as const;
 
 /** Phones, either way up: the sheet fills the screen. */
 const SMALL = '(max-width: 899px) and (min-height: 521px), (max-height: 520px)';
@@ -92,7 +92,9 @@ export function PopupPanel({
     </Dialog.Close>
   );
   const story = variant === 'story';
-  const shown = typeof children === 'function' ? children((t) => !tabbed || t === tab) : children;
+  const columns = variant === 'profile' && !small;
+  const shown =
+    typeof children === 'function' ? children((t) => !tabbed || t === tab, columns) : children;
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -158,7 +160,7 @@ export function PopupPanel({
               {!upright && close}
             </div>
           )}
-          {story ? (
+          {story || columns ? (
             <div className="sheet-body">{shown}</div>
           ) : (
             // A new part starts at its own top.

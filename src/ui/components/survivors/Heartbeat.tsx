@@ -13,7 +13,7 @@ const TONE: Record<HeartState, string> = {
 
 /**
  * A survivor's heartbeat running past, at the pace of the state they're in.
- * `large` draws it across their portrait, with a pulsing heart and the rate.
+ * `large` draws it on their sheet, beside their name, with a pulsing heart and the rate.
  */
 export function Heartbeat({
   human,
@@ -45,7 +45,7 @@ export function Heartbeat({
       </span>
       {large && (
         <span
-          className={`absolute bottom-3 left-3.5 z-2 flex items-center gap-1.5 bg-surface px-2.5 pt-0.5 pb-1 font-display text-lg ${TONE[state]}`}
+          className={`ecg-rate z-2 flex items-center gap-1.5 bg-surface px-2.5 pt-0.5 pb-1 font-display text-lg ${TONE[state]}`}
           style={style as CSSProperties}
         >
           <span className="thump flex">

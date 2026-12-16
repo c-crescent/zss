@@ -12,9 +12,14 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 
 ## Unreleased
 
+### Added
+
+- A survivor's card names the weapon they have equipped, in the colour of its tier, and shows its durability.
+
 ### Changed
 
-- On a survivor's sheet, the attributes and skills sit on the left under the traits, leaving the right side to what they carry and who they know.
+- A survivor's sheet has their heartbeat beside their name in a slim band along the top, with their level, XP, load and weapon in a strip under it.
+- On a wide screen that sheet has three columns: attributes and skills on the left, condition and traits in the middle, and what they carry and who they know on the right. Each column scrolls by itself.
 
 ## 0.9.0-beta - 2026-12-16
 

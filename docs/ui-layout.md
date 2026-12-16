@@ -48,7 +48,8 @@ can always be read:
 - section titles (`section-head`, through `SheetSection`) **stay at the top** while
   their rows pass under them;
 - rows are separated by a rule, and a row's numbers line up at its end;
-- **one scrolling part per sheet**, never a list that scrolls inside another;
+- **one scrolling part per sheet**, never a list that scrolls inside another (a survivor's sheet
+  on a wide screen has three side by side, one per column);
 - it can be scrolled by wheel (a sideways strip takes the wheel as sideways),
   touch, or the arrow keys once focused.
 
@@ -82,12 +83,13 @@ tabs; each of the two lists scrolls by itself.
   once someone has died (opens the list of the dead). A survivor's card
   (`SurvivorCard`) has their weapon or picture on the colour of the state they're
   in, name (amber when too loaded to travel), heartbeat, what they're doing (or the
-  infection's stage and time left), and health, stamina, hunger and thirst.
+  infection's stage and time left), the name of their equipped weapon in its tier colour
+  with its durability at the end of the line (`CardWeapon`; "Bare fists" without one), and health, stamina, hunger and thirst.
   **Rest** is beside the name; health, hunger and thirst are buttons (`QuickStats`:
   medicine, "Eat until full", "Drink until full", see survival.md), disabled with
   the reason as the tooltip. The card's button fills it from behind and the
   content sits on top with `pointer-events-none`, so those controls turn clicks
-  back on. Load, stress, trauma and the weapon's durability are in the sheet.
+  back on. Load, stress and trauma are in the sheet.
 - **The base's tile** (`BaseCard`) says the one thing about the base that matters
   most now (`baseNews`): a threat on its way (red), someone at the gate, a caravan,
   work that needs a builder, work going on, or "All quiet".
@@ -132,10 +134,14 @@ the Tailwind variant for a phone held sideways.
   that only closes the sheet: the group's choice plays out when the turn ends.
   Anyone a full blow could kill is named there (`mightDie`, see
   [encounters.md](encounters.md)).
-- **A survivor's sheet** (`SurvivorPanel`): Condition, Skills, Carrying and People. On a wide
-  screen the left column holds Condition, Traits, Attributes and Skills, and the right
-  column Carrying and People, so a long inventory has room.
-  It is also the level-up sheet: unspent points come first. The footer has ‹ ›
+- **A survivor's sheet** (`SurvivorPanel`): Condition, Skills, Carrying and People. It is the
+  `profile` variant of the sheet: a slim band along the top has their name, heartbeat and
+  rate beside it, and what they're doing; the facts (level, XP, load, weapon) are a strip
+  under it. On a wide screen there are three columns, each scrolling by itself: Attributes and Skills in
+  the left one, Condition and Traits in the middle, Carrying and People on the right. Upright
+  phones have the same band; held sideways, the drawing keeps its column at the side,
+  with the weapon in it.
+  It is also the level-up sheet: unspent points come first (at the top of the left column, or a tab of their own on a phone). The footer has ‹ ›
   to step between survivors (also the Left and Right keys, wrapping round;
   off during a level-up queue, and ignored in fields, sliders and menus or
   under another dialog), Customise, Rename and Exile.

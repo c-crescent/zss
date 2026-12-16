@@ -8,7 +8,7 @@ import {
   type ItemId,
   type WeaponTier,
 } from '@/content';
-import type { InventoryStack } from '@/sim';
+import { equippedWeapon, type Human, type InventoryStack } from '@/sim';
 
 /** Category tag text, e.g. "Food". Weapons show just their type: "Melee", "Ranged", "Firearm". */
 export function categoryLabel(def: ItemDef): string {
@@ -30,6 +30,12 @@ const TIER_TEXT: Record<WeaponTier, string | null> = {
 export function tierTextClass(item: ItemId): string | null {
   const def = itemDef(item);
   return def.category === 'weapon' ? TIER_TEXT[def.tier] : null;
+}
+
+/** The name of the weapon a survivor has equipped, or "Bare fists". */
+export function equippedWeaponName(human: Human): string {
+  const weapon = equippedWeapon(human);
+  return weapon ? itemDef(weapon.item).name : 'Bare fists';
 }
 
 /** "$1,500" */

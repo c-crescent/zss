@@ -86,15 +86,19 @@ describe('SurvivorCard condensed view', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('scrolls everything in one part, so no list hides inside another', () => {
+  it('scrolls each of its three columns by itself, none inside another', () => {
     renderCard();
     const panel = screen.getByRole('dialog', { name: fullName(human) });
     const scroller = (el: Element) => el.closest('[data-scroll]');
     const carrying = within(panel).getByRole('region', { name: 'Carrying' });
     const people = within(panel).getByRole('region', { name: 'People' });
+    const condition = within(panel).getByRole('region', { name: 'Condition' });
+    const skills = within(panel).getByRole('region', { name: 'Skills' });
     expect(scroller(carrying)).toHaveClass('scroll-view');
     expect(scroller(people)).toBe(scroller(carrying));
-    expect(panel.querySelectorAll('[data-scroll]')).toHaveLength(1);
+    expect(new Set([skills, condition, carrying].map(scroller)).size).toBe(3);
+    expect(panel.querySelectorAll('[data-scroll]')).toHaveLength(3);
+    expect(panel.querySelector('[data-scroll] [data-scroll]')).toBeNull();
   });
 
   it('shows stress (amber) and trauma (red) as pips, one per point up to the maximum', () => {
@@ -477,6 +481,37 @@ describe('Restore all', () => {
 });
 
 describe('SurvivorCard equipped weapon', () => {
+  it('is named on the card, also when a picture takes the place of its drawing', () => {
+    renderRow({
+      ...human,
+      thumbnail: 'data:image/png;base64,AAAA',
+      inventory: [{ item: 'crowbar', quantity: 1, durability: 7, equipped: true }],
+    });
+    expect(screen.getByTestId('card-weapon')).toHaveTextContent(`Weapon: ${ITEMS.crowbar.name}`);
+  });
+
+  it('says Bare fists on the card without one', () => {
+    renderRow({ ...human, inventory: [] });
+    expect(screen.getByTestId('card-weapon')).toHaveTextContent('Weapon: Bare fists');
+    expect(screen.queryByTestId('card-durability')).toBeNull();
+  });
+
+  it.each([
+    [1, 'text-muted'],
+    [0.5, 'text-warn'],
+    [0.2, 'text-danger'],
+  ])('shows its durability on the card, at %d of the maximum in %s', (fraction, tone) => {
+    const max = ITEMS.crowbar.durability;
+    const durability = max * fraction;
+    renderRow({
+      ...human,
+      inventory: [{ item: 'crowbar', quantity: 1, durability, equipped: true }],
+    });
+    const shown = screen.getByTestId('card-durability');
+    expect(shown).toHaveTextContent(`Durability: ${durability}/${max}`);
+    expect(shown).toHaveClass(tone);
+  });
+
   it('is named, with its durability in the list, in the survivor’s sheet', () => {
     renderCard({
       ...human,
