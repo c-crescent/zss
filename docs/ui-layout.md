@@ -132,7 +132,9 @@ the Tailwind variant for a phone held sideways.
   that only closes the sheet: the group's choice plays out when the turn ends.
   Anyone a full blow could kill is named there (`mightDie`, see
   [encounters.md](encounters.md)).
-- **A survivor's sheet** (`SurvivorPanel`): Condition, Skills, Carrying and People.
+- **A survivor's sheet** (`SurvivorPanel`): Condition, Skills, Carrying and People. On a wide
+  screen the left column holds Condition, Traits, Attributes and Skills, and the right
+  column Carrying and People, so a long inventory has room.
   It is also the level-up sheet: unspent points come first. The footer has ‹ ›
   to step between survivors (also the Left and Right keys, wrapping round;
   off during a level-up queue, and ignored in fields, sliders and menus or

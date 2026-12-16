@@ -69,83 +69,82 @@ export function SurvivorDetails({
 
   return (
     <div className="grid gap-x-8 gap-y-5 min-[900px]:grid-cols-2">
-      {shows('condition') && (
-        <div>
-          {human.infection && <InfectionSection human={human} />}
-          <SheetSection
-            title="Condition"
-            action={
-              <Tip
-                content={
-                  restoreBlocked ??
-                  'Use medicine, eat and drink until health, hunger and thirst are full, wasting as little as possible.'
-                }
-              >
-                <span tabIndex={restoreBlocked ? 0 : undefined} className="inline-flex">
-                  <button
-                    type="button"
-                    disabled={restoreBlocked !== null}
-                    onClick={() => restoreAll(human.id)}
-                    className="btn btn-sm"
-                  >
-                    Restore all
-                  </button>
-                </span>
-              </Tip>
-            }
-          >
-            {BAR_STATS.map((s) => (
-              <StatBar
-                key={s.stat}
-                label={STAT_LABEL[s.stat]}
-                icon={s.icon}
-                value={stats[s.stat]}
-                max={statMax(human, s.stat)}
-                tip={formula(s.stat)}
-                action={
-                  s.stat === 'stamina'
-                    ? undefined
-                    : {
-                        short: s.short,
-                        label: FILL_LABEL[s.stat],
-                        onClick: () => fillNeed(human.id, s.stat),
-                        blocked: canFillNeed(game, human.id, s.stat),
-                      }
-                }
-                control={s.stat === 'stamina' ? <RestButton humanId={human.id} /> : undefined}
-              />
-            ))}
-            <StatBar
-              label={STAT_LABEL.encumbrance}
-              icon="box"
-              value={carriedWeight(human)}
-              max={encumbranceCapacity(human)}
-              format={(n) => String(Number(n.toFixed(1)))}
-              fillMeansBad
-              tip={<FormulaTip label="carry weight" worked={explainMax(human, 'encumbrance')} />}
-              unit="kg"
-            />
-            {PIP_STATS.map((s) => (
-              <PipCounter
-                key={s.stat}
-                label={STAT_LABEL[s.stat]}
-                icon={s.icon}
-                tone={s.tone}
-                value={stats[s.stat]}
-                max={statMax(human, s.stat)}
-                tip={formula(s.stat)}
-              />
-            ))}
-          </SheetSection>
-          {human.traits.length > 0 && (
-            <SheetSection title="Traits">
-              <TraitTags traits={human.traits} />
-            </SheetSection>
-          )}
-        </div>
-      )}
-
       <div className="min-w-0">
+        {shows('condition') && (
+          <>
+            {human.infection && <InfectionSection human={human} />}
+            <SheetSection
+              title="Condition"
+              action={
+                <Tip
+                  content={
+                    restoreBlocked ??
+                    'Use medicine, eat and drink until health, hunger and thirst are full, wasting as little as possible.'
+                  }
+                >
+                  <span tabIndex={restoreBlocked ? 0 : undefined} className="inline-flex">
+                    <button
+                      type="button"
+                      disabled={restoreBlocked !== null}
+                      onClick={() => restoreAll(human.id)}
+                      className="btn btn-sm"
+                    >
+                      Restore all
+                    </button>
+                  </span>
+                </Tip>
+              }
+            >
+              {BAR_STATS.map((s) => (
+                <StatBar
+                  key={s.stat}
+                  label={STAT_LABEL[s.stat]}
+                  icon={s.icon}
+                  value={stats[s.stat]}
+                  max={statMax(human, s.stat)}
+                  tip={formula(s.stat)}
+                  action={
+                    s.stat === 'stamina'
+                      ? undefined
+                      : {
+                          short: s.short,
+                          label: FILL_LABEL[s.stat],
+                          onClick: () => fillNeed(human.id, s.stat),
+                          blocked: canFillNeed(game, human.id, s.stat),
+                        }
+                  }
+                  control={s.stat === 'stamina' ? <RestButton humanId={human.id} /> : undefined}
+                />
+              ))}
+              <StatBar
+                label={STAT_LABEL.encumbrance}
+                icon="box"
+                value={carriedWeight(human)}
+                max={encumbranceCapacity(human)}
+                format={(n) => String(Number(n.toFixed(1)))}
+                fillMeansBad
+                tip={<FormulaTip label="carry weight" worked={explainMax(human, 'encumbrance')} />}
+                unit="kg"
+              />
+              {PIP_STATS.map((s) => (
+                <PipCounter
+                  key={s.stat}
+                  label={STAT_LABEL[s.stat]}
+                  icon={s.icon}
+                  tone={s.tone}
+                  value={stats[s.stat]}
+                  max={statMax(human, s.stat)}
+                  tip={formula(s.stat)}
+                />
+              ))}
+            </SheetSection>
+            {human.traits.length > 0 && (
+              <SheetSection title="Traits">
+                <TraitTags traits={human.traits} />
+              </SheetSection>
+            )}
+          </>
+        )}
         {shows('skills') && (
           <>
             <SheetSection title="Attributes">
@@ -183,6 +182,9 @@ export function SurvivorDetails({
             </SheetSection>
           </>
         )}
+      </div>
+
+      <div className="min-w-0">
         {shows('carrying') && (
           <SheetSection
             title="Carrying"
