@@ -10,7 +10,18 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 (What's new), so keep to headings, short paragraphs and "- " lists.
 -->
 
-## Unreleased
+## 0.10.1-beta - 2026-12-16
+
+### Added
+
+- **Story events**: on some mornings between the parts of the story, something happens at the base and the player chooses what to do about it. Each answer shows what it costs, what it does, or its chance of working, which comes from two skills of one survivor. Which events come depends on the seed.
+- Some answers are remembered: people from a story event can come back days later, and one of them may ask to join.
+- Day 50 has two endings: **Take the seats** ends the run as a win, and **Stay** wins it and plays on. The victory screen tells the ending, with what became of the people from the story events.
+- **Story** in the game menu also has the events so far, with what was chosen.
+
+### Fixed
+
+- On the narrowest phones, the lines of a story no longer cover each other.
 
 ### Changed
 
