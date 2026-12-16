@@ -2,7 +2,7 @@
 // worker threads, and prints the survival report (see docs/balance.md).
 //
 //   npm run balance -- [--seeds 300] [--start 0] [--prefix BAL] [--bot balanced]
-//                      [--max-days 70] [--json out.json [--runs]]
+//                      [--max-days 70] [--package scout] [--json out.json [--runs]]
 //
 // Seeds are `<prefix>-<n>` for n from --start, so the same arguments always
 // replay the same runs. Use one prefix to tune and another to check.
@@ -23,7 +23,7 @@ async function loadHarness() {
 }
 
 if (!isMainThread) {
-  const { seeds, bot, maxDays } = workerData;
+  const { seeds, bot, maxDays, pkg } = workerData;
   const { harness, close } = await loadHarness();
   const bots = {
     risky: harness.riskyBot,
@@ -31,7 +31,9 @@ if (!isMainThread) {
     conservative: harness.conservativeBot,
   };
   const player = bots[bot];
-  const results = seeds.map((seed) => harness.playRun(seed, player, { maxTurns: maxDays * 4 }));
+  const results = seeds.map((seed) =>
+    harness.playRun(seed, player, { maxTurns: maxDays * 4, package: pkg }),
+  );
   await close();
   parentPort.postMessage(results);
 } else {
@@ -46,6 +48,7 @@ if (!isMainThread) {
   const prefix = args.prefix ?? 'BAL';
   const bot = args.bot ?? 'balanced';
   const maxDays = Number(args['max-days'] ?? 70);
+  const pkg = args.package; // undefined: the first package offered for each seed
   const seeds = Array.from({ length: count }, (_, i) => `${prefix}-${start + i}`);
 
   const workers = Math.max(1, Math.min(os.availableParallelism(), count));
@@ -58,7 +61,7 @@ if (!isMainThread) {
       (chunk) =>
         new Promise((resolve, reject) => {
           const worker = new Worker(new URL(import.meta.url), {
-            workerData: { seeds: chunk, bot, maxDays },
+            workerData: { seeds: chunk, bot, maxDays, pkg },
           });
           worker.once('message', resolve);
           worker.once('error', reject);

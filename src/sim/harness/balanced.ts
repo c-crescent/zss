@@ -32,7 +32,7 @@ export const BALANCED: BotConfig = {
   avoidTier: 99,
   economy: false,
   train: true,
-  persuadeMin: 0,
+  engage: false,
   planAttacks: false,
   avoidTraits: [],
 };

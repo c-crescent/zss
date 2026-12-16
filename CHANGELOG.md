@@ -10,7 +10,7 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 (What's new), so keep to headings, short paragraphs and "- " lists.
 -->
 
-## Unreleased
+## 0.9.0-beta - 2026-12-16
 
 ### Added
 
@@ -30,6 +30,43 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 - Long lists always show their scrollbar, and an arrow where there is more to see.
 - The game's name is in the middle of the header.
 - **End turn** is always red, and shows how many survivors are idle.
+
+## 0.8.1-beta - 2026-12-09
+
+### Changed
+
+- Repairing the Static Defence is much cheaper and uses only Wood and Components: 100 points cost 3 of each, and no Machine or Electronic Parts. A repair that runs out of materials now stops by itself, with a message, instead of staying in the build queue and holding up other projects.
+- Crafting at the Workshop now uses only Machine and Electronic Parts, so it no longer takes the Wood and Components that building and repairs need. Weapons and supplies cost fewer parts than before.
+- The Parking Area is gone: the Storage Area now also gives room for 2 more vehicles with each level. Existing runs keep what they had: a built Parking Area becomes Storage Area levels, and one still being built is cancelled with its materials returned. The Warehouse Package starts with a Storage Area only.
+- The radio tower brings a survivor on 3 turns in 100 instead of 5.
+- The Clinic now heals survivors who rest at the base: 3 health on each rest, and from level 2 it also eases 1 trauma.
+- The Kitchen now eases stress without anyone cooking: any food eaten at the base eases 1 stress per Kitchen level. It also keeps stored food from spoiling at level 1 (the power must be on), where it used to need level 2.
+- The Dining Area now raises the stress that meals ease by 20% (rounded up) as well as the stamina they restore.
+
+## 0.8.0-beta - 2026-12-09
+
+### Saves
+
+- Runs now carry over to new versions of the game, instead of a new game starting after an update. Saves from 0.7.3-beta onward are kept.
+- When a run is carried over, a message says so, and that new runs may start a little differently.
+- If a save is from a version too old to carry over, the message says so, and the old save can still be downloaded.
+- Exported run reports say whether the run was carried over from an older version, and from which one.
+
+## 0.7.7-beta - 2026-12-09
+
+### Changed
+
+- Starting packages are better matched, so none is clearly the best or worst pick, and each is now built around what it is about. The Scout Package brings two cars, six Gas Cans, eight foods and three weapons. The Wilderness Package adds repair supplies, eight medicines and three field guides. The Chef Package adds a Dining Area and 17 ready meals. The Lab Site Package brings a Clinic and ten Gas Cans for its Generator. The Salt of the Earth Package brings 25 Water Bottles. The Fortress Package now has Static Defence at level 1 and four weapons, and the Green Thumb and Salt of the Earth packages start with their Garden and Well at level 2. The Warehouse and Visionary packages keep their large piles of construction materials.
+
+### Fixed
+
+- The list for assigning a builder to a project already under way now shows the time each survivor would need to finish it, not the time for the whole project.
+
+## 0.7.6-beta - 2026-12-08
+
+### Fixed
+
+- Weapons no longer wear faster the more people fight. A fight away from the base now wears weapons only by the damage the horde could actually take, shared between the group by how much each one contributed, instead of every survivor's weapon losing their full score. Bare-handed fighters lose health by the same share.
 
 ## 0.7.5-beta - 2026-12-05
 

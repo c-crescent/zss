@@ -13,7 +13,7 @@ changes.
   **Fortification** (`src/sim/base/fortify.ts`): the base defends with
   `totalFortification()` = its Static Defence (`base.staticDefence`) + the
   fight score of everyone at the base; nothing else adds to it (there is no
-  Fortify job any more). 14 facilities (`src/content/base/facilities.ts`),
+  Fortify job any more). 13 facilities (`src/content/base/facilities.ts`),
   each buildable once (a facility with `disabled: true` in `FacilityDef`
   would be listed but refused by `canBuild`; none is now), into 10 facility slots (in-progress builds count). Some need another
   facility built first (`FACILITY_BUILD_NEEDS`: the Workshop needs a
@@ -31,7 +31,7 @@ changes.
   (`canAssign` refuses). `cancelConstruction()` (instant; the UI asks first)
   returns everything in `spent` to the base inventory.
 - **Facility levels and upgrades** (the Clinic, the Kitchen,
-  the Sleeping Area, the Training Area, the Watchtower, the Well, the Latrine & Showers, the Workshop, the Dining Area and the Generator have `maxLevel` 2, the Parking Area and the Garden 3, the Storage Area 5, the Static Defence 10;
+  the Sleeping Area, the Training Area, the Watchtower, the Well, the Latrine & Showers, the Workshop, the Dining Area and the Generator have `maxLevel` 2, the Garden 3, the Storage Area 5, the Static Defence 10;
   every facility has an upgrade). Some upgrades need another facility built first
   (`FACILITY_UPGRADE_NEEDS`: the Kitchen, the Watchtower, the Workshop and the Latrine & Showers need a
   Generator; `canUpgrade` refuses "Upgrading the Kitchen needs a Generator
@@ -86,16 +86,19 @@ changes.
   construction; each turn the `repairStaticDefence` phase (right after
   `advanceConstruction`) restores `repairablePoints()` = up to 100
   (`repairPerTurn`), what's missing, and what the materials allow, using
-  1 Components, Machine Parts and Electronic Parts per 10 points and a
-  quarter less Wood (`repairMaterialFactor` 0.75: 7.5 per 100 points),
-  each rounded up, so a full turn of 100 takes 8 Wood and 10 of the rest
-  (`repairCost`; `repairablePoints` goes as far as the scarcest material
-  pays for; the Repair tooltip lists a full turn's cost; base storage first, then survivors at the
-  base). With no materials it waits, whoever builds it: `repairStalledBy()`
-  names what's missing, and the repair job reads "Waiting: needs … more at
-  the base" (the base card: "waiting for materials") instead of a time
-  left. A survivor who leaves carrying the last of a material stalls it
-  until they're back. Back at full it ends (logged).
+  only Wood and Components (`repairMaterials`, 0.25 each: 1 per 40
+  points), each rounded up, so a full turn of 100 takes 3 Wood and 3
+  Components, and never Machine or Electronic Parts (`repairCost`;
+  `repairablePoints` goes as far as the scarcest material pays for; the
+  Repair tooltip lists a full turn's cost; base storage first, then survivors
+  at the base). With no materials left the repair **ends** at the next
+  turn (logged, warn: "… stopped repairing the Static Defence: out of
+  materials") instead of sitting in the queue: before this, a stalled
+  repair held the build queue about half the time in the balance runs.
+  While it's short, `repairStalledBy()` names what's missing and the repair job reads "Waiting:
+  needs … more at the base" (the base's tile: "waiting for materials")
+  instead of a time left. A survivor who leaves carrying the last of a
+  material stalls it until they're back. Back at full it ends (logged).
   Cancelling keeps what was repaired; materials used are gone. In the
   base panel the facility shows "Lv n/10 · points/max" and, while
   damaged, a **Repair** button instead of Upgrade; the repair job shows as
@@ -127,8 +130,8 @@ changes.
   a turn that starts powered counts): each turn it works, with nobody
   already waiting, room at the base, and no horde attack or raid hitting
   the base that turn (`attackAt`, `events/schedule.ts`; then no roll is
-  made at all), the `radio/turn<n>` stream rolls a 5% chance
-  (`recruitChance`); on a hit the same stream generates a friendly survivor
+  made at all), the `radio/turn<n>` stream rolls a 3% chance
+  (`recruitChance`: about one recruit every 8 days); on a hit the same stream generates a friendly survivor
   (`generateHuman`, id `radio-<turn>`, food dated that turn) who waits at
   the base in `GameState.radioRecruit` (logged). They wait until answered:
   `acceptRadioRecruit` (instant; `canAcceptRadioRecruit` needs room at the
@@ -139,9 +142,10 @@ changes.
   Both are logged. The offer shows on the base's tile and in its sheet
   (`RadioRecruitOffer`: who, Welcome / Turn away).
 - **Parking** (`src/sim/base/parking.ts`): the base has room for
-  `parkingCapacity()` = `BASE_RULES.startingParkingSpaces` (3) + 3
-  (`FACILITY_EFFECTS.parkingArea.spacesPerLevel`) per **Parking Area** level
-  (max 3: 6, 9, 12). Parked = `vehiclesAtBase()`: vehicles in base storage
+  `parkingCapacity()` = `BASE_RULES.startingParkingSpaces` (3) + 2
+  (`FACILITY_EFFECTS.logistics.parkingSpacesPerLevel`) per **Storage Area** level
+  (max 5: 5, 7, 9, 11, 13; there is no separate Parking Area since
+  `SAVE_VERSION` 95, when old saves' Parking Area levels became Storage Area levels). Parked = `vehiclesAtBase()`: vehicles in base storage
   plus those carried by survivors at the base (broken ones too). Shown as
   "Parking n/max" in the base's sheet.
   With no room: `canTrade` refuses a caravan trade that would leave more
@@ -162,7 +166,8 @@ changes.
 - **Storage** (`src/sim/storage.ts`): base storage holds
   `storageCapacity()` = `BASE_RULES.storageCapacityKg` (1000 kg) + 200 kg
   (`FACILITY_EFFECTS.logistics.storageKgPerLevel`) per **Storage Area**
-  level (facility id `logistics`, max level 5: up to 2000 kg). Stored =
+  level (facility id `logistics`, max level 5: up to 2000 kg; each level also
+  adds parking spaces, see Parking). Stored =
   `storedWeight()`: weight × quantity of everything in `baseInventory`
   except vehicles (they need parking instead). Shown as "Storage n/max kg"
   in the base's sheet. Refused with "Base
@@ -190,19 +195,23 @@ changes.
   stream); `rollStartingPackage(seed, id, baseItems, takenNames)` rolls its
   contents from `packages/<id>`, picking random items the base doesn't
   already have where it can, so the recruit screen shows exactly what each
-  one holds. Scout: a random car, a Gas Can, 4 different foods, 1 weapon.
-  Visionary (key `builder`): 30 more materials spread at random, Watchtower
-  already built.
-  Wilderness: 6 different weapons, 6 medicines, 6 foods. Helping hand: one
+  one holds. Scout: two random cars, 6 Gas Cans, 8 different foods, 3
+  weapons. Visionary (key `builder`): 25 more materials spread at random,
+  Watchtower already built. Wilderness: 6 different weapons, 8 medicines, 6
+  foods, 2 each of Whetstone, Projectiles and Ammo, a First Aid Manual,
+  Birdwatcher’s Field Guide and Hunter’s Stalking Guide. Helping hand: one
   more random survivor (stream `survivors/extra1`; joins as h4, with
-  relationships). Chef: Kitchen already built, 3 Simple, 2 Fine and 1
-  Excellent Meal, 5 different foods. Fortress: Static Defence level 2 built
-  and at full strength (200), 5 weapons, 2 each of Ammo,
-  Projectiles and Whetstones. Green Thumb: Garden built,
-  3 different vegetables. Salt of the Earth: Well built, 5 Water Bottles.
-  Lab Site: Generator built, 5 Gas Cans. Warehouse: Storage Area and Parking
-  Area level 1, 30 more materials. A package's `facilityLevels` sets a level
-  above 1 (`StartingPackage.levels`). All package names are Title Case.
+  relationships). Chef: Kitchen and Dining Area already built, 8 Simple, 6
+  Fine and 3 Excellent Meals, 3 different foods, 20 more materials.
+  Fortress: Static Defence level 1 built and at full strength (100), 4
+  weapons, 2 each of Ammo, Projectiles and Whetstones. Green Thumb: a level 2
+  Garden built, 3 different vegetables. Salt of the Earth: a level 2 Well
+  built, 25 Water Bottles, 10 more materials. Lab Site: Generator and Clinic
+  built, 10 Gas Cans, 6 medicines, 2 weapons. Warehouse: Storage Area
+  (with 2 parking spaces), 40 more materials. A package's `facilityLevels` sets a level above 1
+  (`StartingPackage.levels`: Garden and Well start at 2). All package names
+  are Title Case. The packages are balanced against Helping Hand, not by what
+  they cost: see "Starting packages" in [balance.md](balance.md).
   `newGame(seed, picks, package)` applies it; without a package the base has
   only its own supplies.
 - **Cooking** (`src/sim/base/cooking.ts`; rules in `src/content/cooking.ts`):
@@ -230,10 +239,17 @@ changes.
   (`gainStamina`, so a stamina overflow eases 1 more stress; stress never
   below 0): Simple Meal 0 and 0, Fine Meal +15 stamina and −1 stress, Excellent
   Meal +40 and −2. At a base with a Dining Area the stamina is 20% higher,
-  rounded (`foodRelief`); stress isn't scaled. By hand, a survivor can eat a
+  rounded, and the stress eased 20% higher, rounded up (`foodRelief`), so
+  a Fine Meal eases 2 there. By hand, a survivor can eat a
   meal for the relief alone (`canEatFood`). Trade values: Simple 8, Fine 19,
   Excellent 38.
-  **Kitchen level 2** (needs a Generator to upgrade) adds refrigeration:
+  **Kitchen stress relief** (a passive effect: nobody has to cook): any food
+  that fills hunger, eaten at the base, eases `mealStressPerLevel` (1) stress
+  per Kitchen level (`foodRelief`'s `feeds`; drinks and food eaten away get
+  none; it adds to a meal's own relief, and the Dining Area's multiplier then
+  applies to the total). **Refrigeration** (`refrigerationLevel` 1: any
+  Kitchen; it was level 2 until `SAVE_VERSION` 95 — the Kitchen's level 2,
+  which still needs a Generator to upgrade, now doubles the stress relief):
   while the base has electricity (`isRefrigerated`, `src/sim/spoilage.ts`),
   food in base storage doesn't spoil. Each turn `spoilFood` pushes every
   base stack's spoil-by turn back by one, so the time it has left holds
@@ -248,13 +264,15 @@ crafter, level)`, `workshopLevel(state)`, `FACILITY_EFFECTS.workshop`; recipes i
   `base.crafting = { crafterId, item, workDone, spent }`. **Weapons:** every
   weapon can be crafted, at its tier's cost (`tier` on the weapon, see
   Weapon tiers in [items.md](items.md); `WORKSHOP_RULES.weaponTiers`):
-  Tier 1 2 Wood, 1 Components, 1 turn; Tier 2 3 Wood, 3 Components,
-  1 Machine Parts, 2 turns; Tier 3 4 Wood, 4 Components, 2 Machine Parts,
-  1 Electronic Parts, 3 turns; Tier 4 4 Wood, 6 Components, 4 Machine
-  Parts, 2 Electronic Parts, 4 turns. **Supplies**, 1 turn each:
-  Whetstone cheap (1 Wood, 1 Components, makes 4), Projectiles medium (2 Wood,
-  2 Components, makes 4), Ammo expensive (2 Components, 2 Machine Parts, 1
-  Electronic Parts, makes 6). `startCrafting` (instant; `canStartCrafting` needs the Workshop, no
+  Tier 1 1 Machine Parts, 1 turn; Tier 2 2 Machine Parts, 1 Electronic
+  Parts, 2 turns; Tier 3 3 Machine Parts, 2 Electronic Parts, 3 turns; Tier 4
+  4 Machine Parts, 3 Electronic Parts, 4 turns. **Supplies**, 1 turn each:
+  Whetstone cheap (1 Machine Parts, makes 4), Projectiles medium (2 Machine
+  Parts, makes 4), Ammo expensive (2 Machine Parts, 1 Electronic Parts, makes
+  6). Crafting uses **only Machine and Electronic Parts** (since `SAVE_VERSION` 95):
+  the Wood and Components that building and repairing need are never spent on
+  it (the audit in [balance.md](balance.md) found crafting cost the base its
+  defence). `startCrafting` (instant; `canStartCrafting` needs the Workshop, no
   job already, a crafter at the base who isn't building, cooking or training,
   and the materials) uses the materials like a build (base first, then
   survivors at the base) and records them in `spent`; `cancelCrafting`
@@ -315,8 +333,10 @@ crafter, level)`, `workshopLevel(state)`, `FACILITY_EFFECTS.workshop`; recipes i
   at the base (by hand or on their own, `medicineEffect` in `needs.ts`)
   heals 25% more health (`FACILITY_EFFECTS.clinic`, rounded) and the best
   Medicine skill among all survivors at the base counts instead of the
-  user's own; at level 2 it also heals 1 more trauma. No effect away from
-  the base. **Generator** (`src/sim/base/generator.ts`; max level 2): the costliest
+  user's own; at level 2 it also heals 1 more trauma. **Resting at the
+  base** also heals `restHealth` (3) health, and from level 2 eases
+  `restTrauma` (1) trauma (`restRecovery`, `applyNeeds`; not while feverish
+  or critical from an infection). No effect away from the base. **Generator** (`src/sim/base/generator.ts`; max level 2): the costliest
   facility to build (6 Wood, 8 Components, 12 Machine Parts, 10 Electronic
   Parts, 14 turns: over twice the average materials, nearly twice the
   average time). It supplies electricity to the whole base while it runs

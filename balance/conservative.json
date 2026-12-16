@@ -11,7 +11,7 @@
     "lostBy": [
       {
         "day": 7,
-        "percent": 0.3333333333333333,
+        "percent": 0,
         "target": {
           "lost": 2,
           "tolerance": 3
@@ -20,16 +20,16 @@
       },
       {
         "day": 14,
-        "percent": 4.333333333333333,
+        "percent": 7.333333333333333,
         "target": {
           "lost": 10,
           "tolerance": 3
         },
-        "ok": false
+        "ok": true
       },
       {
         "day": 21,
-        "percent": 7,
+        "percent": 16.666666666666668,
         "target": {
           "lost": 22,
           "tolerance": 5
@@ -38,7 +38,7 @@
       },
       {
         "day": 28,
-        "percent": 24.666666666666668,
+        "percent": 26,
         "target": {
           "lost": 45,
           "tolerance": 5
@@ -47,7 +47,7 @@
       },
       {
         "day": 35,
-        "percent": 54,
+        "percent": 38,
         "target": {
           "lost": 68,
           "tolerance": 5
@@ -56,7 +56,7 @@
       },
       {
         "day": 40,
-        "percent": 74.33333333333333,
+        "percent": 51.333333333333336,
         "target": {
           "lost": 80,
           "tolerance": 3
@@ -65,115 +65,107 @@
       },
       {
         "day": 49,
-        "percent": 96.66666666666667,
+        "percent": 81.33333333333333,
         "target": {
           "lost": 93,
           "tolerance": 4
         },
-        "ok": true
+        "ok": false
       },
       {
         "day": 56,
-        "percent": 99,
+        "percent": 90,
         "target": {
           "lost": 97,
           "tolerance": 3
         },
-        "ok": true
+        "ok": false
       },
       {
         "day": 70,
-        "percent": 100
+        "percent": 98.33333333333333
       }
     ],
-    "medianDay": 35,
-    "survivedPercent": 0,
+    "medianDay": 40,
+    "survivedPercent": 1.6666666666666667,
     "causes": [
       {
         "cause": "Consumed when the base fell",
-        "percent": 68
-      },
-      {
-        "cause": "Broke under the stress",
-        "percent": 24.666666666666668
+        "percent": 94.33333333333333
       },
       {
         "cause": "Killed when the base fell",
-        "percent": 6
+        "percent": 3.3333333333333335
       },
       {
-        "cause": "Exiled after a bite",
-        "percent": 0.6666666666666666
-      },
-      {
-        "cause": "Overcome by trauma",
+        "cause": "Broke under the stress",
         "percent": 0.6666666666666666
       }
     ],
     "survivorsByWeek": [
-      3.296666666666667, 3.32, 3.12, 2.35, 1.3833333333333333, 0.57, 0.12, 0.02,
-      0.013333333333333334
+      3.38, 3.39, 3.29, 3.0033333333333334, 2.5433333333333334, 1.7266666666666666, 0.81,
+      0.39666666666666667, 0.11, 0.06666666666666667
     ],
     "baseFalls": {
-      "horde": 68,
-      "raid": 6,
+      "horde": 94.33333333333333,
+      "raid": 3.3333333333333335,
       "undefended": 0,
-      "never": 26
+      "never": 2.3333333333333335
     },
     "defenceByWeek": [
       {
         "week": 2,
-        "attacks": 166,
-        "avgStrength": 181.06024096385542,
-        "avgCapacity": 286.90361445783134
+        "attacks": 167,
+        "avgStrength": 180.60479041916167,
+        "avgCapacity": 212.48502994011977
       },
       {
         "week": 3,
-        "attacks": 330,
-        "avgStrength": 144.6030303030303,
-        "avgCapacity": 326.9787878787879
+        "attacks": 323,
+        "avgStrength": 146.9814241486068,
+        "avgCapacity": 280.8606811145511
       },
       {
         "week": 4,
-        "attacks": 278,
-        "avgStrength": 206.69064748201438,
-        "avgCapacity": 257.76978417266184
+        "attacks": 253,
+        "avgStrength": 207.08300395256916,
+        "avgCapacity": 304.29249011857706
       },
       {
         "week": 5,
-        "attacks": 204,
-        "avgStrength": 258.48039215686276,
-        "avgCapacity": 241.40686274509804
+        "attacks": 215,
+        "avgStrength": 257.3860465116279,
+        "avgCapacity": 346.2046511627907
       },
       {
         "week": 6,
-        "attacks": 111,
-        "avgStrength": 402.963963963964,
-        "avgCapacity": 254.65765765765767
+        "attacks": 183,
+        "avgStrength": 381.56830601092895,
+        "avgCapacity": 375.3169398907104
       },
       {
         "week": 7,
-        "attacks": 67,
-        "avgStrength": 579.1044776119403,
-        "avgCapacity": 227.70149253731344
+        "attacks": 150,
+        "avgStrength": 559.76,
+        "avgCapacity": 412.14666666666665
       },
       {
         "week": 8,
-        "attacks": 7,
-        "avgStrength": 864.5714285714286,
-        "avgCapacity": 314.2857142857143
+        "attacks": 57,
+        "avgStrength": 625.5087719298245,
+        "avgCapacity": 471.56140350877195
       },
       {
         "week": 9,
-        "attacks": 6,
-        "avgStrength": 402.1666666666667,
-        "avgCapacity": 242.16666666666666
+        "attacks": 41,
+        "avgStrength": 813.8048780487804,
+        "avgCapacity": 440.3658536585366
       },
       {
         "week": 10,
-        "attacks": 1,
-        "avgStrength": 1290,
-        "avgCapacity": 167
+        "attacks": 5,
+        "avgStrength": 772,
+        "avgCapacity": 553.4
       }
     ]
   }

@@ -26,6 +26,7 @@ import {
   type TradeLine,
 } from '..';
 import type { GameState } from '../state';
+import { step, type FeatureSwitches } from './features';
 
 /**
  * What the Skilled bot does with the base economy: skill items, caravan
@@ -77,7 +78,7 @@ function armUp(start: GameState): GameState {
 }
 
 /** What the base can part with, as pay lines: spare weapons and vehicles, and surplus medicine and parts. */
-function spare(game: GameState): PayLine[] {
+function spare(game: GameState, keepVehicles: number): PayLine[] {
   const lines: PayLine[] = [];
   let vehicles = game.humans
     .flatMap((h) => h.inventory)
@@ -87,7 +88,7 @@ function spare(game: GameState): PayLine[] {
     let quantity = 0;
     if (def.category === 'weapon') quantity = s.quantity;
     else if (def.category === 'vehicle') {
-      quantity = Math.max(0, s.quantity - Math.max(0, 1 - vehicles));
+      quantity = Math.max(0, s.quantity - Math.max(0, keepVehicles - vehicles));
       vehicles += s.quantity;
     } else if (def.category === 'medicine') quantity = Math.max(0, s.quantity - 8);
     else if (def.category === 'material' && s.item !== 'wood')
@@ -115,10 +116,10 @@ function want(stack: InventoryStack, game: GameState): { score: number; most: nu
 }
 
 /** One deal with the caravan, if the surplus buys anything wanted. */
-function dealWithCaravan(game: GameState): GameState {
+function dealWithCaravan(game: GameState, keepVehicles: number): GameState {
   const caravan = game.caravan;
   if (!caravan) return game;
-  const pay = spare(game);
+  const pay = spare(game, keepVehicles);
   const budget = pay.reduce((sum, l) => {
     const stack = game.baseInventory[l.index];
     return sum + (stack ? ITEMS[stack.item].value * l.quantity : 0);
@@ -201,12 +202,12 @@ export function keepTraining(start: GameState): GameState {
 }
 
 /** The Skilled bot's base economy for one turn. */
-export function keepEconomy(start: GameState): GameState {
-  let game = study(start);
-  game = dealWithCaravan(game);
-  game = armUp(game);
-  game = cook(game);
-  game = craft(game);
-  game = keepTraining(game);
+export function keepEconomy(start: GameState, keepVehicles = 1, sw?: FeatureSwitches): GameState {
+  let game = step(sw, 'study', start, study);
+  game = step(sw, 'trade', game, (g) => dealWithCaravan(g, keepVehicles));
+  game = step(sw, 'armUp', game, armUp);
+  game = step(sw, 'cook', game, cook);
+  game = step(sw, 'craft', game, craft);
+  game = step(sw, 'train', game, keepTraining);
   return game;
 }

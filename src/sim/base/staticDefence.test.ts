@@ -57,12 +57,12 @@ const total = (g: GameState, m: (typeof CONSTRUCTION_MATERIALS)[number]) =>
   countItem(g.baseInventory, m);
 
 describe('Static Defence content', () => {
-  it('has 10 levels of 100 points, repaired 100 a turn for 10 of each material, Wood a quarter less', () => {
+  it('has 10 levels of 100 points, repaired 100 a turn from Wood and Components only', () => {
     expect(FACILITIES.staticDefence.maxLevel).toBe(10);
     expect(FX.pointsPerLevel).toBe(100);
     expect(FX.repairPerTurn).toBe(100);
     expect(FX.repairPerTurn / FX.repairPointsPerMaterial).toBe(10);
-    expect(FX.repairMaterialFactor).toEqual({ wood: 0.75 });
+    expect(FX.repairMaterials).toEqual({ wood: 0.25, components: 0.25 });
   });
 });
 
@@ -118,19 +118,19 @@ describe('canRepairDefence', () => {
 });
 
 describe('repairing', () => {
-  it('costs 1 of each material per 10 points, Wood a quarter less, rounded up', () => {
+  it('costs a quarter as much Wood and Components as points per 10, rounded up, and no parts', () => {
     expect(repairCost(100)).toEqual({
-      wood: 8, // 7.5
-      components: 10,
-      machineParts: 10,
-      electronicParts: 10,
+      wood: 3, // 2.5
+      components: 3,
+      machineParts: 0,
+      electronicParts: 0,
     });
-    expect(repairCost(40).wood).toBe(3);
-    expect(repairCost(25)).toMatchObject({ wood: 2, components: 3 }); // 1.875 and 2.5
+    expect(repairCost(40)).toMatchObject({ wood: 1, components: 1 });
     expect(repairCost(1).wood).toBe(1);
+    expect(repairCost(0).wood).toBe(0);
   });
 
-  it('goes further on the same Wood: 3 Wood pays for 40 points', () => {
+  it('goes further on the same Wood: 3 Wood pays for 100 points', () => {
     const start = built(2, 0);
     const g: GameState = {
       ...start,
@@ -141,22 +141,24 @@ describe('repairing', () => {
         3,
       ),
     };
-    expect(repairablePoints(g)).toBe(40);
+    expect(repairablePoints(g)).toBe(100);
     const next = resolveTurn(assignBuilder(startDefenceRepair(g), 'staticDefence', 'h1'));
-    expect(next.base.staticDefence).toBe(40);
+    expect(next.base.staticDefence).toBe(100);
     expect(total(next, 'wood')).toBe(0);
-    expect(total(next, 'components')).toBe(196);
+    expect(total(next, 'components')).toBe(197);
   });
 
   it('restores 100 a turn with a builder at the base, using materials, then ends', () => {
     let g = assignBuilder(startDefenceRepair(built(3, 50)), 'staticDefence', 'h1');
     g = resolveTurn(g);
     expect(g.base.staticDefence).toBe(150);
-    expect(total(g, 'wood')).toBe(192); // 8 for 100 points
-    expect(total(g, 'components')).toBe(190);
+    expect(total(g, 'wood')).toBe(197);
+    expect(total(g, 'components')).toBe(197);
     g = resolveTurn(resolveTurn(g));
     expect(g.base.staticDefence).toBe(300);
-    expect(total(g, 'electronicParts')).toBe(175); // 10 + 10 + 5
+    // The rare parts are never touched.
+    expect(total(g, 'electronicParts')).toBe(200);
+    expect(total(g, 'machineParts')).toBe(200);
     expect(g.base.construction).toEqual([]);
     expect(g.log.some((e) => /finished repairing the Static Defence \(300\)/.test(e.message))).toBe(
       true,
@@ -169,16 +171,20 @@ describe('repairing', () => {
     expect(total(g, 'wood')).toBe(200);
   });
 
-  it('goes only as far as the materials allow, then waits', () => {
-    let g = assignBuilder(startDefenceRepair(built(2, 0, 3)), 'staticDefence', 'h1');
-    expect(repairablePoints(g)).toBe(30);
+  it('goes only as far as the materials allow, then ends instead of waiting', () => {
+    let g = assignBuilder(startDefenceRepair(built(2, 0, 1)), 'staticDefence', 'h1');
+    expect(repairablePoints(g)).toBe(40);
     g = resolveTurn(g);
-    expect(g.base.staticDefence).toBe(30);
+    expect(g.base.staticDefence).toBe(40);
     expect(total(g, 'wood')).toBe(0);
+    expect(g.base.construction).toHaveLength(1); // materials are gone, but it only finds out next turn
+    expect(repairStalledBy(g)).toMatch(/^Needs 1 Wood, 1 Components more at the base\.$/);
     g = resolveTurn(g);
-    expect(g.base.staticDefence).toBe(30);
-    expect(g.base.construction).toHaveLength(1); // still waiting for materials
-    expect(repairStalledBy(g)).toMatch(/^Needs 1 Wood, 1 Components, .* more at the base\.$/);
+    expect(g.base.staticDefence).toBe(40);
+    expect(g.base.construction).toEqual([]);
+    expect(
+      g.log.some((e) => /stopped repairing the Static Defence: out of materials/.test(e.message)),
+    ).toBe(true);
   });
 
   it('isn’t stalled while it has a set of materials, or once at full strength', () => {
@@ -187,13 +193,13 @@ describe('repairing', () => {
   });
 
   it('carries on with any builder, using what anyone at the base carries', () => {
-    // Base storage has no Electronic Parts; only the first builder carries some.
+    // Base storage has no Components; only the first builder carries some.
     const start = built(2, 0);
     let g: GameState = {
       ...start,
-      baseInventory: start.baseInventory.filter((s) => s.item !== 'electronicParts'),
+      baseInventory: start.baseInventory.filter((s) => s.item !== 'components'),
       humans: start.humans.map((h, i) =>
-        i === 0 ? { ...h, inventory: addItem(h.inventory, 'electronicParts', 20) } : h,
+        i === 0 ? { ...h, inventory: addItem(h.inventory, 'components', 20) } : h,
       ),
     };
     g = resolveTurn(assignBuilder(startDefenceRepair(g), 'staticDefence', 'h1'));

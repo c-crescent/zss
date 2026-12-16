@@ -50,8 +50,8 @@ The tuning bullets below give the `HOLD` numbers for each change.
 `balance/*.json` hold the current build's `BASE` runs. Re-run `npm run balance`
 and replace them after any balance change.
 
-- **Harness:** `src/sim/harness/` (`playRun`, `summarize`, `formatSummary`,
-  `TARGETS`, `CHECK_DAYS`) and `scripts/balance.mjs`, run as
+- **Harness:** `src/sim/harness/` (`playRun`, `playTurns` for each turn's game, `summarize`, `formatSummary`,
+  `TARGETS`, `CHECK_DAYS`; `findSampleGame` serves the save tests, see [save-migrations.md](save-migrations.md)) and `scripts/balance.mjs`, run as
   `npm run balance -- --seeds 300 --prefix BASE [--bot balanced] [--max-days 70] [--json out.json]`.
   Seeds are `<prefix>-<n>`, so arguments replay the same runs; about 30 ms a
   run, so 300 runs take about 10 s on 8 threads. Unit tests in
@@ -86,15 +86,25 @@ and replace them after any balance change.
 - **Conservative bot:** `src/sim/harness/conservative.ts` on the same core
   (`core.ts`, config in `BotConfig`) plus `economy.ts`. The careful ceiling
   of the band. Compared with the Balanced bot it plans a bigger base (Well,
-  Static Defence, Watchtower, Sleeping Area, Garden, Kitchen, Workshop,
-  Clinic, up to Static Defence 10), aims for 60 Wood, keeps half the group
+  Sleeping Area, Garden, Static Defence, Latrine, Watchtower, Kitchen, Workshop,
+  Clinic, up to Static Defence 10: living quarters first since the audit), aims for 60 Wood, keeps half the group
   home, loots only to 20% alert, fights only at a 95% score, scouts when it
   has spare survivors and avoids tier 4+ hordes it has scouted, holds parties
-  back when the Watchtower shows an attack within 8 turns, asks a neutral
-  survivor to join only at 50%+ odds (a failed ask makes the site worse), and
+  back when the Watchtower shows an attack within 8 turns, asks every neutral
+  survivor to join (all bots do since the audit: the `persuadeMin` bar is gone),
+  attacks a hostile survivor that is still in the way (all bots), and
   runs the economy: uses skill items, trades with caravans (spare weapons,
   vehicles and materials for Wood, repair supplies, medicine and better
-  weapons), cooks, crafts repair supplies and weapons, and trains. All three
+  weapons), cooks, crafts repair supplies and weapons, and trains. It also
+  **engages with the rest of the game** (`engage`, `src/sim/harness/engage.ts`;
+  off for the other two): feeds the Generator Gas Cans and keeps it on, takes a
+  car from storage for each party and refuels it with Gas Cans, mends worn
+  weapons with repair supplies and studies skill items that are lying in base
+  storage, uses medicine on the hurt at the base, takes in a survivor who
+  answers the radio, and plans the Latrine, a refrigerated Kitchen, the radio
+  tower and the Storage Area at the end of its base. On 100 seeds
+  it did not change survival (Scout 33.6 to 34.1, Lab Site 33.5 to 34.3,
+  Fortress 34.5 to 34.5, mean day lost). All three
   bots top survivors up with eating and drinking to full when under 60%
   (survivors only look after themselves at 20, which keeps them near the
   low-needs stress line).
@@ -106,9 +116,9 @@ and replace them after any balance change.
   |              | 14  | 21  | 28  | 35  | 40  | 49  | median |
   | ------------ | --- | --- | --- | --- | --- | --- | ------ |
   | Target       | 10  | 22  | 45  | 68  | 80  | 93  | ~31    |
-  | Risky        | 15  | 43  | 64  | 85  | 91  | 99  | 24     |
-  | Balanced     | 10  | 22  | 43  | 67  | 78  | 97  | 30     |
-  | Conservative | 4   | 7   | 25  | 54  | 74  | 97  | 35     |
+  | Risky        | 13  | 42  | 67  | 83  | 89  | 99  | 24     |
+  | Balanced     | 10  | 30  | 47  | 63  | 75  | 95  | 30     |
+  | Conservative | 7   | 17  | 26  | 38  | 51  | 81  | 40     |
 
   The **balanced** bot sits on the target curve (every band ok); risky falls
   below it and conservative above it, so the band brackets the targets and
@@ -204,10 +214,220 @@ and replace them after any balance change.
   Conservative bot's small group (it recruits less by design), which is a bot
   trait, not something to tune the game around.
 
+- **Starting packages** (0.7.7-beta): each package's **meta value** is the
+  shift in mean survival day against the other packages, played on the same
+  300 seeds (`PKG-0..299`) with the **engaged Conservative bot** only
+  (`npm run balance -- --bot conservative --package <id>`; noise about ±0.7
+  days a package). A package's price in dollars predicts nothing (a Scout's
+  car is worth $2,100 and it was below average), so survival is the measure.
+  **Helping Hand is the benchmark** (mean day 33.1), since one more survivor
+  can't be tuned in parts; the others were set to match it. Result, gap to
+  Helping Hand: Fortress +0.9, Green Thumb +0.5, Visionary +0.4, Warehouse
+  +0.2, Wilderness 0.0, Scout −0.4, Chef −0.6, Lab Site −0.7, Salt of the
+  Earth −0.7: all inside the noise. Each package is built around one theme and
+  differs from the rest (Scout: 2 cars, 6 Gas Cans, 8 foods, 3 weapons;
+  Wilderness: 6 weapons, 8 medicines, 6 foods, repair supplies and 3 field
+  guides; Chef: Kitchen, Dining Area, 17 ready meals, 20 materials; Lab Site:
+  Generator, Clinic, 10 Gas Cans, 6 medicines; Salt: a level 2 Well, 25 Water
+  Bottles, 10 materials; Fortress: level 1 Static Defence, 4 weapons;
+  Warehouse: 40 materials; Visionary: 25 materials and a Watchtower), with
+  materials (about 0.1 day each) as the fine adjustment. **Findings along the way:** the Latrine &
+  Showers is worth about **6 days** to this bot (Green Thumb with it sat at
+  39.4 against 33.1), since stress is its second killer, so it was taken out
+  of the package, and it deserves a look as a facility; a **pre-built
+  Workshop costs about 3 days** (the bot's crafting spends the Wood and
+  Components its Static Defence needs), so it needs 70 materials to break
+  even; a pre-built **Training Area is a disaster** (24.7, the trainee
+  exhausts themselves from turn 0), so neither is in a package. The Balanced
+  and Risky bots were not run. Not changed: the stored `balance/*.json`
+  baselines, which use the first package offered for each seed.
+
+- **Feature audit** (build 0.8.0-beta, Conservative bot, 300 seeds `ABL-0..299`,
+  70-day cap). Each bot step can now be switched off (`BotConfig.skip`, the
+  ids in `BOT_FEATURES`, `src/sim/harness/features.ts`) and every step that
+  changed the game is reported to `BotConfig.onUse`, so a run can measure what
+  a feature is worth (survival with it off, paired on the same seeds) and how
+  often it fires. Facilities were judged two ways: dropped from the plan, and
+  **given** at level 1 on day 1 (what it is worth once it exists, whatever it
+  costs). Δ is the change in mean day lost; ± one standard error, so only
+  gaps over about twice that count. Full write-up and proposals in
+  "Feature audit: findings and proposals" below.
+
 Known limits of the bots: none fully optimises (they don't plan trades
 ahead, farm Wood on purpose, or manage stress with rest and relationships),
 so the targets are for the band between them, and the Conservative bot is a
 reference for "a careful player", not a ceiling.
+
+## Feature audit: findings and proposals
+
+**Status:** proposals 1, 2 (to 3%), 3, 6 (the merge), 7, 8 and 10 are done; 4, 5 and 9 are not. Results are in
+"After the changes" just below; the findings after it are the audit as it was measured (build 0.8.0-beta).
+
+### After the changes
+
+Changed: Static Defence repairs use Wood and Components only (3 of each per
+100 points) and end by themselves when out of materials; Workshop crafting
+uses Machine and Electronic Parts only; the Parking Area is merged into the
+Storage Area (+2 spaces a level); the radio tower brings a recruit on 3% of
+turns (was 5%); the bots always ask neutral survivors to join, fall back to
+attacking a hostile one, and the Conservative bot builds its living quarters
+first. The baselines table above is the new build on `BASE-0..299`. Paired on
+`ABL-0..299` (the Conservative bot, mean day lost 40.1, median 42, against
+33.2 and 33 before; stress deaths 2.3 a run down to 0.2; 97% of its losses
+are now the base falling):
+
+| Feature                       | Before              | After                       |
+| ----------------------------- | ------------------- | --------------------------- |
+| Workshop given free           | −6.3 days           | **−1.2** (within noise)     |
+| Intimidate switched off       | −11.7 days (stuck)  | **−0.5** (attack fallback)  |
+| Radio tower (Watchtower Lv 2) | +14.3, 8.2 recruits | **+12.5**, 5.4 recruits     |
+| Training Area given free      | −6.9                | −6.5 (not changed)          |
+| Kitchen, Clinic, Dining given | −0.8, −0.1, +0.9    | −1.2, 0.0, +1.0 (no effect) |
+| Storage Area Lv 2 given       | (Parking: 0.0)      | 0.0                         |
+
+Still open: **the radio tower at 3% is still worth +12.5 days**, more than any
+other single feature, so it wants a further cut or a cost; the Training Area
+still costs 6.5 days; Static Defence 2 is reached in 46% of runs and 3 in 12%
+(Wood is the binding material), so most of the plan is still never built;
+Kitchen, Clinic and Dining Area still have no measurable effect.
+
+Measured with the switches above. **C1** is the Conservative bot as it is
+(mean day lost 33.2, median 33). **C3** is the same bot with three bot fixes
+and one rule change from this audit (below), mean 40.2, median 42: it gets
+far enough into its plan that later features can be judged at all.
+
+### The base plan stalls: the root cause
+
+C1 reaches only the Well (100% of runs), Static Defence 1 (99%), Watchtower
+(88%), Static Defence 2 (67%), Sleeping Area (41%), Garden (30%) and the
+Training Area (15%). Static Defence 3 is reached in 3% of runs; the Kitchen,
+Workshop, Clinic, Dining Area, Generator, Latrine & Showers, Parking and
+Storage Areas are never built. Dropping any of them from the plan changes
+nothing (Δ exactly 0), so 8 of the 14 facilities are content this player
+never sees.
+
+- **A stalled Static Defence repair blocks building 48% of all turns.**
+  Repairing 100 points costs 8 Wood, 10 Components, **10 Machine Parts and
+  10 Electronic Parts**; building a fresh level (also 100 points) costs 8 Wood
+  and 5 Components. A repair short of the rare parts sits in the queue
+  restoring nothing, and the bot (like a player following one job at a time)
+  starts nothing else until it ends. Skipping repairs altogether was worth
+  +3.6 ± 0.5 days; dropping the Static Defence from the plan +2.1 ± 0.7.
+  Cancelling a stalled repair (bot fix) is worth **+3.7 ± 0.4**.
+- **Wood and Components are the binding materials; Machine and Electronic
+  Parts pile up.** In C2 (below) the base holds about 7 Wood and 10 → 3
+  Components from week 1 to 5, against 12 → 17 Machine Parts and 15 → 21
+  Electronic Parts. Repairs are the main Components sink.
+- **Stress deaths come from the build order, not the stress rules.** C1
+  builds Static Defence 1, Watchtower and Static Defence 2 before the Sleeping
+  Area. Building Well, Sleeping Area, Garden, Static Defence 1, Latrine first
+  (bot change) cuts stress deaths from 2.31 to 0.42 a run and moves the loss
+  day +2.9 ± 0.7.
+
+Bot fixes (C2 = all of them together, **+4.9 ± 0.8 days**, stress deaths 0.22 a
+run): cancel a stalled repair; living quarters first; ask neutral survivors
+to join at any odds (`persuadeMin` 50 is met in 1% of runs: Charm + Luck
+rarely reaches 50). The rule change **repairs from Wood and Components only, at
+a quarter of today's rate** (`repairMaterialFactor` Wood and Components 0.25,
+Machine and Electronic Parts 0) adds **+2.1 ± 0.5** on top: C3.
+
+### What each feature is worth
+
+On C1 (dropped or switched off), and on C3 (given free, or switched off):
+
+| Feature                        | C1 Δ        | C3 Δ                                    | Fires in   | Verdict                     |
+| ------------------------------ | ----------- | --------------------------------------- | ---------- | --------------------------- |
+| Well                           | −25.8 drop  | +1.8 Lv 2 (ns)                          | 100%       | essential                   |
+| Radio tower (Watchtower Lv 2)  | never built | **+14.3** given                         | 8 recruits | **far too strong**          |
+| Static Defence                 | +2.1 drop   | +3.9 Lv 1, +4.9 Lv 3                    | 99%        | good, repairs broken        |
+| Watchtower (schedule)          | +1.4 drop   | +4.3 given, −4.2 off                    | 88%        | good once affordable        |
+| Caravan trading                | −2.0 off    | −3.8 off                                | 91%        | good                        |
+| Spending skill points          | −2.0 off    |                                         | 98%        | good                        |
+| Garden                         | −2.0 drop   | +1.3 Lv 2 (ns)                          | 30%        | good                        |
+| Sleeping Area                  | −0.8 drop   | +2.3 Lv 2                               | 41%        | good                        |
+| Studying skill items           | −0.1 (ns)   | −1.4 off                                | 92%        | useful                      |
+| Scouting                       | +0.2 (ns)   | −1.0 off                                | 11%        | useful                      |
+| Mending from storage           | −0.5 off    | −0.8 off                                | 57%        | small                       |
+| Generator                      | never built | +2.9 given                              |            | unclear (see below)         |
+| Latrine & Showers              | never built | +0.4 given (ns)                         |            | value is in the build order |
+| Dining Area                    | never built | +0.9 given (ns)                         |            | weak                        |
+| Kitchen and cooking            | +0.1 drop   | −0.8 given (ns)                         | 6% cook    | **does nothing**            |
+| Clinic, medicine at the base   | never built | −0.1 given                              | 10% heal   | **does nothing**            |
+| Parking Area, Storage Area     | never built | 0.0 given                               |            | **does nothing**            |
+| Cars on visits                 | +0.4 off    | +0.9 off (ns)                           | 61%        | does nothing                |
+| Packing provisions             | +0.9 off    | +0.4 off (ns)                           | 100%       | does nothing                |
+| Arming up from storage         | +0.3 off    | **+2.0 off**                            | 100%       | harmful (see below)         |
+| Training Area                  | 0.0 drop    | **−6.9 given**                          | 15%        | **harmful**                 |
+| Workshop and crafting          | never built | **−6.3 given** (+2.9 with crafting off) |            | **harmful**                 |
+| Intimidating hostile survivors | −5.6 off    | −11.7 off; attacking instead −0.4 (ns)  | 46%        | see below                   |
+
+(ns: within two standard errors of zero.)
+
+Notes on the surprising ones:
+
+- **Radio tower:** a 5% chance a turn of a recruit is one every 5 days; given
+  the tower with a Generator, runs gained 8.2 survivors and lost 1% by day 28. One upgrade outweighs everything else in the game put together.
+- **Workshop:** crafting spends the Wood and Components the Static Defence
+  needs (Static Defence 2 reached in 7% of runs instead of 58%). With crafting
+  switched off, the same gift is worth +2.9 (the Generator's share). This
+  matches the starting-package finding that a pre-built Workshop costs 3 days.
+- **Training Area:** given free, the group shrinks (most survivors 3.1
+  against 4.5, recruits 0.2 against 1.55). A trainee is a survivor who is
+  never on a visit, and at triple stamina cost they are also the one most
+  often tired. Matches the starting-package finding (24.7 days).
+- **Arming up:** handing the better weapons in storage out strips the base of
+  the spare weapons that pay caravans for Wood (2.21 deals a run
+  with it off against 1.33). Weapons are worth more as currency than as gear.
+- **Hostile survivors:** the bot only ever tries Intimidate; it never attacks
+  on purpose. Without Intimidate a party can neither loot, leave nor fight, so
+  it waits for thirst. Attacking instead is as good (−0.4, ns). A real player
+  who doesn't think of the Attack button meets the same trap.
+- **Generator:** the gift's +2.9 is not the radio (Watchtower Lv 2 was never
+  reached in those runs) nor the 6 Gas Cans (alone 0.0). The likeliest source
+  is power in cold snaps; not traced further.
+
+### Proposals, most important first
+
+1. **Static Defence repair** (`FACILITY_EFFECTS.staticDefence`): repair from
+   Wood and Components only, cheaper than a fresh level (tested: factors 0.25
+   and 0, +2.1 days on C2). In the game, refuse or flag a repair that can't
+   restore anything instead of leaving it in the queue, and let an upgrade
+   start while damaged.
+2. **Radio tower**: cut `watchtower.recruitChance` from 5% to about 1% a turn
+   (one recruit every 25 days), or make each recruit need something (food in
+   storage, a free bed), then re-measure.
+3. **Workshop**: move crafting costs onto Machine and Electronic Parts, which
+   pile up unused, and off Wood and Components; or let the Workshop salvage
+   spare weapons into Wood and Components.
+4. **Training Area**: lower the stamina cost (`staminaMultiplier` 3 to 2), or
+   let training happen while resting at the base, so the trainee isn't lost to
+   visits; then re-measure the gift.
+5. **Materials**: shift `findWeight` from Machine and Electronic Parts to
+   Components (for example 5 : 4 : 0.5 : 0.5) once repairs and crafting no
+   longer use the rare parts. (A plain Components 3 → 5 test was −1.2 ± 0.9:
+   inside the noise, and it changes every map.)
+6. **Kitchen, Clinic, Dining Area**: each is a small bonus on something the
+   group rarely does (8 ingredients for a meal, medicine used at the base,
+   eating at the base). Give each a passive effect that works without the
+   player's attention: the Clinic heals resting survivors a little each turn,
+   a cooked meal eases more stress, the Dining Area eases 1 stress a day.
+7. **Parking and Storage Areas**: their limits are never reached, so they do
+   nothing. Fold Parking into the Storage Area, or drop both until a limit
+   bites.
+8. **Hostile survivors**: let the group leave with a penalty (they take
+   something, or everyone gains stress), so a blocked party is never stuck
+   for good; and have the bots attack when a scare fails or isn't worth it.
+9. **Persuasion**: the group's best Charm + average Luck is rarely 50, so
+   asking is a long shot. Raise the base chance, or let a failed ask leave the
+   survivor neutral for another visit.
+10. **Bot fixes** for the Conservative style (cancel stalled repairs, living
+    quarters first, ask at any odds, attack hostile survivors when the scare
+    fails): +4.9 days together, so the baselines and the targets band move;
+    re-run all three bots after the rule changes above, not before.
+
+Not yet audited (the bot never touches them, or they aren't switches): weather,
+infection, traits, relationships, vehicles beyond the party car, and the
+special locations.
 
 ## Step 1: the harness (the TODO item)
 

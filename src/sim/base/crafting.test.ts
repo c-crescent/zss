@@ -131,7 +131,7 @@ describe('starting to craft', () => {
     );
     const poor = { ...workshopGame(), baseInventory: [] };
     expect(canStartCrafting(poor, 'h1', 'whetstone')).toBe(
-      'Needs 1 Wood, 1 Components more at the base.',
+      'Needs 1 Machine Parts more at the base.',
     );
     expect(canStartCrafting(workshopGame(), 'h1', 'cannedBeans')).toBe(
       'Canned Beans can’t be crafted.',
@@ -143,13 +143,14 @@ describe('starting to craft', () => {
 
   it('uses the materials straight away; one job at a time; the crafter is busy', () => {
     const g = startCrafting(workshopGame(), 'h1', 'assaultRifle');
-    expect(count(g, 'components')).toBe(44);
-    expect(count(g, 'electronicParts')).toBe(18);
+    expect(count(g, 'machineParts')).toBe(26);
+    expect(count(g, 'electronicParts')).toBe(17);
+    expect(count(g, 'wood')).toBe(50);
     expect(g.base.crafting).toEqual({
       crafterId: 'h1',
       item: 'assaultRifle',
       workDone: 0,
-      spent: { wood: 4, components: 6, machineParts: 4, electronicParts: 2 },
+      spent: { machineParts: 4, electronicParts: 3 },
     });
     expect(canStartCrafting(g, 'h2', 'ammo')).toBe('Something is already being crafted.');
     expect(activityOf(g, 'h1')).toBe('crafting');

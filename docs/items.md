@@ -187,7 +187,7 @@ trauma })`; `damageContext(human, turn)` builds the context. Tier weights are
   through the helpers in `src/sim/humans/inventory.ts` (`addItem`,
   `addStack`, `takeFromStack`, `removeItem`). `spoilFood`
   (`src/sim/spoilage.ts`) removes expired food every turn (base storage is
-  paused while refrigerated: Kitchen level 2 with the power on, see
+  paused while refrigerated: a Kitchen with the power on, see
   [base.md](base.md)).
 - **Equipped weapons** (`src/sim/humans/weapons.ts`, `src/sim/equip.ts`):
   `InventoryStack.equipped` marks the one weapon a survivor fights with.

@@ -73,10 +73,10 @@ describe('Build dialog', () => {
     expect(panel.compareDocumentPosition(build) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('lists all fourteen facilities with their cost and build time', () => {
+  it('lists all thirteen facilities with their cost and build time', () => {
     render(<App />);
     const dialog = openBuild();
-    expect(within(dialog).getByRole('list', { name: 'Facilities' }).children).toHaveLength(14);
+    expect(within(dialog).getByRole('list', { name: 'Facilities' }).children).toHaveLength(13);
     const garden = option(dialog, 'Garden');
     expect(garden).toHaveTextContent('Wood 6');
     expect(garden).toHaveTextContent('Components 2');

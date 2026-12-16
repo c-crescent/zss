@@ -25,7 +25,11 @@ changes.
   itself**, and no stamina overflow eases any while resting (`gainStamina`'s
   `easeStress` is false for rest; a meal's overflow still does). At the base,
   a level 2 **Sleeping Area** and a **Latrine & Showers** each ease 1 stress
-  per rest (`restExtraStressRelief`, 2 together); meals ease stress too), then `lookAfterThemselves`
+  per rest (`restExtraStressRelief`, 2 together); a **Clinic** also heals 3
+  health per rest, and 1 trauma at its level 2 (`restRecovery`, not while
+  feverish or critical); meals ease stress too, and at a base with a
+  **Kitchen** any food that fills hunger eases 1 stress per Kitchen level
+  (`foodRelief`)), then `lookAfterThemselves`
   (hunger or thirst at or below 20: eat/drink one item at a time until
   above 20, soonest-to-spoil first; food eaten at a base with a **Dining
   Area** restores 20% more hunger and thirst, rounded; a meal also restores

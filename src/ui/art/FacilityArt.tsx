@@ -10,15 +10,6 @@ const ROOMS: Record<FacilityId, ReactNode> = {
       <path className="room-stroke" d="M0 22c12-12 18 8 30-2s18 10 32 0 20 8 38-4" />
     </>
   ),
-  parkingArea: (
-    <>
-      <path d="M6 78V62l14-5 12-17h34l16 17 14 5v16z" />
-      <path className="room-glow" d="M36 46h12v12H28zM53 46h11l9 12H53z" />
-      <circle cx="26" cy="78" r="9" />
-      <circle cx="76" cy="78" r="9" />
-      <path className="room-stroke" d="M86 30V12h12M86 22h8" />
-    </>
-  ),
   clinic: (
     <>
       <path d="M8 86V58h84v28h-7V74H15v12zM12 46h22l8 12H12z" />

@@ -57,17 +57,10 @@ export const FACILITIES = {
     buildTurns: 8,
     maxLevel: 10,
   },
-  parkingArea: {
-    name: 'Parking Area',
-    description: 'Room for 3 more vehicles at the base with each level.',
-    cost: { wood: 8, components: 5 },
-    buildTurns: 8,
-    maxLevel: 3,
-  },
   clinic: {
     name: 'Clinic',
     description:
-      'Medicine used at the base heals 25% more health, using the best Medicine skill among survivors there (for treating bites too). Amputations here are safe. Level 2 also heals 1 more trauma.',
+      'Medicine used at the base heals 25% more health, using the best Medicine skill among survivors there (for treating bites too). Amputations here are safe. Survivors resting at the base also regain 3 health. Level 2 also heals 1 more trauma from medicine, and each rest at the base eases 1 trauma.',
     cost: { wood: 8, components: 6, electronicParts: 4 },
     buildTurns: 12,
     maxLevel: 2,
@@ -99,7 +92,7 @@ export const FACILITIES = {
   kitchen: {
     name: 'Kitchen',
     description:
-      'Cook raw food into proper meals, which also restore stamina and ease stress. Level 2 (needs a Generator) adds refrigeration: no food spoils in base storage while the power is on.',
+      'Cook raw food into proper meals, which also restore stamina and ease stress. Any food eaten at the base eases 1 stress, and no food spoils in base storage while the power is on. Level 2 (needs a Generator) eases 2 stress per meal.',
     cost: { wood: 6, components: 6, machineParts: 2 },
     buildTurns: 8,
     maxLevel: 2,
@@ -107,7 +100,7 @@ export const FACILITIES = {
   diningArea: {
     name: 'Dining Area',
     description:
-      'Eating together: food eaten at the base restores 20% more hunger and thirst, and meals 20% more stamina. Level 2 is a Mess Hall: whenever a survivor eats or drinks at the base, they grow a little closer to everyone else there.',
+      'Eating together: food eaten at the base restores 20% more hunger and thirst, and meals 20% more stamina and stress eased (rounded up). Level 2 is a Mess Hall: whenever a survivor eats or drinks at the base, they grow a little closer to everyone else there.',
     cost: { wood: 8, components: 2 },
     buildTurns: 4,
     maxLevel: 2,
@@ -155,7 +148,8 @@ export const FACILITIES = {
   },
   logistics: {
     name: 'Storage Area',
-    description: 'Shelving and organised storage: base storage holds 200 kg more per level.',
+    description:
+      'Shelving, a yard and a garage: base storage holds 200 kg more and there is room for 2 more vehicles with each level.',
     cost: { wood: 8, components: 6, electronicParts: 4 },
     buildTurns: 10,
     maxLevel: 5,
@@ -190,22 +184,32 @@ export const FACILITY_EFFECTS = {
    * Medicine used at the base heals `healthMultiplier` times the health
    * (rounded), plus the best Medicine skill among survivors at the base
    * instead of the user's own. From `extraTraumaLevel`, it also heals
-   * `extraTrauma` more trauma.
+   * `extraTrauma` more trauma. A survivor resting at the base regains
+   * `restHealth` health, and from `restTraumaLevel` eases `restTrauma` trauma
+   * (not while feverish or critical from an infection).
    */
-  clinic: { healthMultiplier: 1.25, extraTraumaLevel: 2, extraTrauma: 1 },
+  clinic: {
+    healthMultiplier: 1.25,
+    extraTraumaLevel: 2,
+    extraTrauma: 1,
+    restHealth: 3,
+    restTraumaLevel: 2,
+    restTrauma: 1,
+  },
   /**
    * Static Defence: the base's own fortification. Each level adds
    * `pointsPerLevel` (the new level comes at full strength). Attacks take it
    * off first. Repairing is a job for one builder at the base: up to
-   * `repairPerTurn` points a turn, using 1 of each construction material for
-   * every `repairPointsPerMaterial` points, times the material's
-   * `repairMaterialFactor` if it has one (Wood: 0.75, a quarter less), rounded up.
+   * `repairPerTurn` points a turn, using only the materials in `repairMaterials`
+   * (the common ones: the rare parts are kept for building and crafting): 1 of
+   * each for every `repairPointsPerMaterial` points, times its share there,
+   * rounded up. A repair with nothing to spend ends (see staticDefence.ts).
    */
   staticDefence: {
     pointsPerLevel: 100,
     repairPerTurn: 100,
     repairPointsPerMaterial: 10,
-    repairMaterialFactor: { wood: 0.75 },
+    repairMaterials: { wood: 0.25, components: 0.25 },
   },
   /**
    * Generator: runs on `fuelItem` fed in at the base; each one keeps it
@@ -216,9 +220,10 @@ export const FACILITY_EFFECTS = {
   /**
    * Kitchen: from `refrigerationLevel`, while the base has electricity, food
    * in base storage doesn't spoil (its spoil-by turn is pushed back a turn
-   * each turn).
+   * each turn). Any food that fills hunger, eaten at the base, eases
+   * `mealStressPerLevel` stress for each Kitchen level.
    */
-  kitchen: { refrigerationLevel: 2 },
+  kitchen: { refrigerationLevel: 1, mealStressPerLevel: 1 },
   /**
    * Watchtower: from `radioLevel` it's also a radio tower. Each turn it
    * starts with the power on (and no one already waiting), there's
@@ -226,7 +231,7 @@ export const FACILITY_EFFECTS = {
    * the base; if the player takes them in, they and everyone at the base
    * gain `relationshipBonus` towards each other.
    */
-  watchtower: { radioLevel: 2, recruitChance: 0.05, relationshipBonus: 5 },
+  watchtower: { radioLevel: 2, recruitChance: 0.03, relationshipBonus: 5 },
   /**
    * Training Area: one survivor at the base trains, spending
    * `staminaMultiplier` × the usual busy stamina a turn and earning
@@ -242,10 +247,11 @@ export const FACILITY_EFFECTS = {
     attributeChancePercent: 5,
     luckEffectiveness: 0.5,
   },
-  /** Storage Area (id `logistics`): each level adds this many kg to BASE_RULES.storageCapacityKg. */
-  logistics: { storageKgPerLevel: 200 },
-  /** Each level adds this many parking spaces to BASE_RULES.startingParkingSpaces. */
-  parkingArea: { spacesPerLevel: 3 },
+  /**
+   * Storage Area (id `logistics`): each level adds this many kg to
+   * BASE_RULES.storageCapacityKg and this many spaces to BASE_RULES.startingParkingSpaces.
+   */
+  logistics: { storageKgPerLevel: 200, parkingSpacesPerLevel: 2 },
   /**
    * Survivors resting at the base gain `restStaminaMultiplier` times the
    * usual stamina. From `level2`, that's `level2.staminaMultiplier` times
@@ -307,13 +313,20 @@ export const FACILITY_EFFECTS = {
   },
 } as const satisfies {
   well: { item: ItemId; perTurn: number; dryEvery: number };
-  clinic: { healthMultiplier: number; extraTraumaLevel: number; extraTrauma: number };
+  clinic: {
+    healthMultiplier: number;
+    extraTraumaLevel: number;
+    extraTrauma: number;
+    restHealth: number;
+    restTraumaLevel: number;
+    restTrauma: number;
+  };
   staticDefence: {
     pointsPerLevel: number;
     repairPerTurn: number;
     repairPointsPerMaterial: number;
-    /** Multiplies a material's share of the repair cost (1 when left out). */
-    repairMaterialFactor: Partial<Record<ConstructionMaterial, number>>;
+    /** The materials a repair uses, each with its share of the cost (1 = 1 per `repairPointsPerMaterial` points). */
+    repairMaterials: Partial<Record<ConstructionMaterial, number>>;
   };
   generator: {
     fuelItem: ItemId;
@@ -321,7 +334,7 @@ export const FACILITY_EFFECTS = {
     efficientLevel: number;
     efficientDaysPerFuel: number;
   };
-  kitchen: { refrigerationLevel: number };
+  kitchen: { refrigerationLevel: number; mealStressPerLevel: number };
   trainingArea: {
     staminaMultiplier: number;
     experienceMultiplier: number;
@@ -330,8 +343,7 @@ export const FACILITY_EFFECTS = {
     luckEffectiveness: number;
   };
   watchtower: { radioLevel: number; recruitChance: number; relationshipBonus: number };
-  logistics: { storageKgPerLevel: number };
-  parkingArea: { spacesPerLevel: number };
+  logistics: { storageKgPerLevel: number; parkingSpacesPerLevel: number };
   sleepingArea: {
     restStaminaMultiplier: number;
     level2: { staminaMultiplier: number; extraStressRelief: number };

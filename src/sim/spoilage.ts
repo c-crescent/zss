@@ -6,7 +6,7 @@ import { isWeather } from './weather';
 
 /**
  * Whether base storage is refrigerated: a Kitchen at
- * FACILITY_EFFECTS.kitchen.refrigerationLevel (2) with the power on.
+ * FACILITY_EFFECTS.kitchen.refrigerationLevel (1) with the power on.
  */
 export function isRefrigerated(
   state: Pick<GameState, 'base' | 'weather' | 'turnsElapsed'>,

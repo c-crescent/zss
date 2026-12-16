@@ -14,8 +14,9 @@ import type { ItemId } from './items';
  * item goes into base storage at full durability.
  *
  * Weapons cost what their tier costs (`tier` in weapons.ts; see
- * items/weaponTiers.ts): higher tiers cost more materials, and the rarer
- * ones, and take longer.
+ * items/weaponTiers.ts): higher tiers cost more and take longer. Crafting uses
+ * only Machine and Electronic Parts, so it never takes the Wood and Components
+ * the base is built and repaired with.
  *
  * Supplies: Whetstones are cheap, Projectiles medium, Ammo expensive. Each
  * craft makes `makes` of them.
@@ -39,20 +40,19 @@ export const WORKSHOP_RULES = {
   /**
    * Crafting a weapon, by its tier (index 0 is Tier 1; see weaponTiers.ts).
    * Tier 5 weapons are unique and can't be crafted.
-   * Higher tiers take the rarer parts (Machine and Electronic Parts are 1 in
-   * 10 of the materials found each) and longer.
+   * Higher tiers take more parts, and longer.
    */
   weaponTiers: [
-    { cost: { wood: 2, components: 1 }, turns: 1 },
-    { cost: { wood: 3, components: 3, machineParts: 1 }, turns: 2 },
-    { cost: { wood: 4, components: 4, machineParts: 2, electronicParts: 1 }, turns: 3 },
-    { cost: { wood: 4, components: 6, machineParts: 4, electronicParts: 2 }, turns: 4 },
+    { cost: { machineParts: 1 }, turns: 1 },
+    { cost: { machineParts: 2, electronicParts: 1 }, turns: 2 },
+    { cost: { machineParts: 3, electronicParts: 2 }, turns: 3 },
+    { cost: { machineParts: 4, electronicParts: 3 }, turns: 4 },
   ],
   /** Weapon supplies, cheapest first. */
   supplies: {
-    whetstone: { cost: { wood: 1, components: 1 }, turns: 1, makes: 4 },
-    projectiles: { cost: { wood: 2, components: 2 }, turns: 1, makes: 4 },
-    ammo: { cost: { components: 2, machineParts: 2, electronicParts: 1 }, turns: 1, makes: 6 },
+    whetstone: { cost: { machineParts: 1 }, turns: 1, makes: 4 },
+    projectiles: { cost: { machineParts: 2 }, turns: 1, makes: 4 },
+    ammo: { cost: { machineParts: 2, electronicParts: 1 }, turns: 1, makes: 6 },
   },
 } as const satisfies {
   facility: FacilityId;

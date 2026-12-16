@@ -1,0 +1,1941 @@
+{
+ "version": 94,
+ "state": {
+  "seed": "SAMPLE-146",
+  "rng": 1218394788,
+  "turnsElapsed": 74,
+  "humans": [
+   {
+    "id": "h1",
+    "info": {
+     "firstName": "Giovanni",
+     "lastName": "Su",
+     "age": 25,
+     "gender": "male",
+     "occupation": "carpenter",
+     "relationships": {
+      "h2": 74,
+      "h3": 3,
+      "npc-w1-5": 68,
+      "npc-w1-20": 19
+     }
+    },
+    "traits": [
+     "pacifist",
+     "carsick"
+    ],
+    "attributes": {
+     "strength": 13,
+     "speed": 15,
+     "intelligence": 6,
+     "perception": 11,
+     "mental": 8,
+     "luck": 16
+    },
+    "stats": {
+     "health": 76,
+     "level": 5,
+     "experience": 81,
+     "skillPoints": 0,
+     "stamina": 54,
+     "hunger": 55,
+     "thirst": 59,
+     "stress": 1,
+     "trauma": 0
+    },
+    "trainedSkills": {
+     "unarmed": 0,
+     "meleeWeapons": 0,
+     "endurance": 15,
+     "reflexes": 0,
+     "awareness": 0,
+     "athletics": 0,
+     "cooking": 0,
+     "engineering": 15,
+     "medicine": 5,
+     "rangedWeapons": 5,
+     "stealth": 0,
+     "firearms": 70,
+     "charm": 10,
+     "barter": 0,
+     "intimidate": 0
+    },
+    "colourTag": null,
+    "thumbnail": null,
+    "joinedAtTurn": 0,
+    "inventory": [
+     {
+      "item": "pistol",
+      "quantity": 1,
+      "durability": 80,
+      "equipped": true
+     },
+     {
+      "item": "whetstone",
+      "quantity": 2
+     },
+     {
+      "item": "projectiles",
+      "quantity": 2
+     },
+     {
+      "item": "firstAidManual",
+      "quantity": 1
+     },
+     {
+      "item": "minivan",
+      "quantity": 1,
+      "durability": 140
+     },
+     {
+      "item": "gunOwnersManual",
+      "quantity": 1
+     },
+     {
+      "item": "ammo",
+      "quantity": 2
+     },
+     {
+      "item": "waterBottle",
+      "quantity": 3
+     },
+     {
+      "item": "cannedPeaches",
+      "quantity": 1,
+      "expiresAtTurn": 1344
+     },
+     {
+      "item": "painkillers",
+      "quantity": 1
+     }
+    ],
+    "infection": null
+   },
+   {
+    "id": "h2",
+    "info": {
+     "firstName": "Isabel",
+     "lastName": "Thibodeaux",
+     "age": 31,
+     "gender": "female",
+     "occupation": "mechanic",
+     "relationships": {
+      "h1": 65,
+      "h3": 11,
+      "npc-w1-5": 58,
+      "npc-w1-20": 10
+     }
+    },
+    "traits": [
+     "packMule",
+     "allergic"
+    ],
+    "attributes": {
+     "strength": 13,
+     "speed": 5,
+     "intelligence": 16,
+     "perception": 11,
+     "mental": 8,
+     "luck": 10
+    },
+    "stats": {
+     "health": 76,
+     "level": 5,
+     "experience": 80,
+     "skillPoints": 0,
+     "stamina": 61,
+     "hunger": 71,
+     "thirst": 66,
+     "stress": 3,
+     "trauma": 0
+    },
+    "trainedSkills": {
+     "unarmed": 0,
+     "meleeWeapons": 40,
+     "endurance": 0,
+     "reflexes": 0,
+     "awareness": 0,
+     "athletics": 0,
+     "cooking": 0,
+     "engineering": 5,
+     "medicine": 0,
+     "rangedWeapons": 45,
+     "stealth": 15,
+     "firearms": 10,
+     "charm": 0,
+     "barter": 5,
+     "intimidate": 0
+    },
+    "colourTag": null,
+    "thumbnail": null,
+    "joinedAtTurn": 0,
+    "inventory": [
+     {
+      "item": "compoundBow",
+      "quantity": 1,
+      "durability": 0
+     },
+     {
+      "item": "crowbar",
+      "quantity": 1,
+      "durability": 78,
+      "equipped": true
+     },
+     {
+      "item": "gasCan",
+      "quantity": 2
+     },
+     {
+      "item": "marathonTrainingPlan",
+      "quantity": 1
+     },
+     {
+      "item": "interrogationManual",
+      "quantity": 1
+     },
+     {
+      "item": "firstAidManual",
+      "quantity": 1
+     },
+     {
+      "item": "throwingKnives",
+      "quantity": 1,
+      "durability": 30
+     }
+    ],
+    "infection": null
+   },
+   {
+    "id": "h3",
+    "info": {
+     "firstName": "Robin-Lee",
+     "lastName": "Sexton",
+     "age": 65,
+     "gender": "female",
+     "occupation": "student",
+     "relationships": {
+      "h1": 85,
+      "h2": 56,
+      "npc-w1-5": 53,
+      "npc-w1-20": 21
+     }
+    },
+    "traits": [
+     "haggler",
+     "frail"
+    ],
+    "attributes": {
+     "strength": 5,
+     "speed": 13,
+     "intelligence": 12,
+     "perception": 15,
+     "mental": 8,
+     "luck": 7
+    },
+    "stats": {
+     "health": 50,
+     "level": 5,
+     "experience": 13,
+     "skillPoints": 0,
+     "stamina": 45,
+     "hunger": 83,
+     "thirst": 86,
+     "stress": 1,
+     "trauma": 0
+    },
+    "trainedSkills": {
+     "unarmed": 35,
+     "meleeWeapons": 0,
+     "endurance": 15,
+     "reflexes": 15,
+     "awareness": 0,
+     "athletics": 0,
+     "cooking": 0,
+     "engineering": 0,
+     "medicine": 10,
+     "rangedWeapons": 35,
+     "stealth": 0,
+     "firearms": 0,
+     "charm": 0,
+     "barter": 0,
+     "intimidate": 10
+    },
+    "colourTag": null,
+    "thumbnail": null,
+    "joinedAtTurn": 0,
+    "inventory": [
+     {
+      "item": "huntingBow",
+      "quantity": 1,
+      "durability": 0
+     },
+     {
+      "item": "selfDefenceManual",
+      "quantity": 1
+     },
+     {
+      "item": "whetstone",
+      "quantity": 1
+     },
+     {
+      "item": "parkourGuide",
+      "quantity": 1
+     }
+    ],
+    "infection": null
+   },
+   {
+    "id": "npc-w1-5",
+    "info": {
+     "firstName": "Keanu",
+     "lastName": "Fujita",
+     "age": 29,
+     "gender": "male",
+     "occupation": "chef",
+     "relationships": {
+      "h1": 65,
+      "h2": 54,
+      "h3": 18,
+      "npc-w1-20": 11
+     }
+    },
+    "traits": [
+     "roadWarrior",
+     "pacifist"
+    ],
+    "attributes": {
+     "strength": 10,
+     "speed": 6,
+     "intelligence": 16,
+     "perception": 13,
+     "mental": 8,
+     "luck": 10
+    },
+    "stats": {
+     "health": 61,
+     "level": 6,
+     "experience": 90,
+     "skillPoints": 0,
+     "stamina": 45,
+     "hunger": 48,
+     "thirst": 60,
+     "stress": 4,
+     "trauma": 1
+    },
+    "trainedSkills": {
+     "unarmed": 15,
+     "meleeWeapons": 10,
+     "endurance": 0,
+     "reflexes": 0,
+     "awareness": 0,
+     "athletics": 15,
+     "cooking": 5,
+     "engineering": 0,
+     "medicine": 0,
+     "rangedWeapons": 75,
+     "stealth": 10,
+     "firearms": 5,
+     "charm": 0,
+     "barter": 0,
+     "intimidate": 0
+    },
+    "colourTag": null,
+    "thumbnail": null,
+    "joinedAtTurn": 9,
+    "inventory": [
+     {
+      "item": "throwingAxes",
+      "quantity": 1,
+      "durability": 40,
+      "equipped": true
+     },
+     {
+      "item": "projectiles",
+      "quantity": 1
+     },
+     {
+      "item": "ammo",
+      "quantity": 1
+     },
+     {
+      "item": "whetstone",
+      "quantity": 1
+     },
+     {
+      "item": "gasCan",
+      "quantity": 1
+     },
+     {
+      "item": "closeCombatManual",
+      "quantity": 1
+     },
+     {
+      "item": "etiquetteGuide",
+      "quantity": 1
+     },
+     {
+      "item": "archeryHandbook",
+      "quantity": 1
+     }
+    ],
+    "infection": {
+     "bittenAtTurn": 68,
+     "incubation": 10,
+     "site": "arm",
+     "cutAttempted": false,
+     "cleanAttempted": false,
+     "suppressedFor": 0,
+     "suppressedTotal": 0
+    }
+   },
+   {
+    "id": "npc-w1-20",
+    "info": {
+     "firstName": "Dong-Hyun",
+     "lastName": "Hawkins",
+     "age": 53,
+     "gender": "male",
+     "occupation": "lawyer",
+     "relationships": {
+      "h1": 100,
+      "h2": 96,
+      "h3": 52,
+      "npc-w1-5": 91
+     }
+    },
+    "traits": [
+     "charismatic",
+     "anxious"
+    ],
+    "attributes": {
+     "strength": 8,
+     "speed": 12,
+     "intelligence": 16,
+     "perception": 5,
+     "mental": 12,
+     "luck": 2
+    },
+    "stats": {
+     "health": 66,
+     "level": 5,
+     "experience": 34,
+     "skillPoints": 0,
+     "stamina": 67,
+     "hunger": 62,
+     "thirst": 50,
+     "stress": 1,
+     "trauma": 0
+    },
+    "trainedSkills": {
+     "unarmed": 1,
+     "meleeWeapons": 61,
+     "endurance": 10,
+     "reflexes": 1,
+     "awareness": 1,
+     "athletics": 0,
+     "cooking": 1,
+     "engineering": 10,
+     "medicine": 2,
+     "rangedWeapons": 15,
+     "stealth": 1,
+     "firearms": 2,
+     "charm": 6,
+     "barter": 1,
+     "intimidate": 8
+    },
+    "colourTag": null,
+    "thumbnail": null,
+    "joinedAtTurn": 18,
+    "inventory": [
+     {
+      "item": "crowbar",
+      "quantity": 1,
+      "durability": 100,
+      "equipped": true
+     },
+     {
+      "item": "gasCan",
+      "quantity": 1
+     },
+     {
+      "item": "waterBottle",
+      "quantity": 3
+     },
+     {
+      "item": "trailMix",
+      "quantity": 1,
+      "expiresAtTurn": 448
+     },
+     {
+      "item": "painkillers",
+      "quantity": 1
+     }
+    ],
+    "infection": null
+   }
+  ],
+  "base": {
+   "name": "Base",
+   "survivorSlots": 10,
+   "staticDefence": 80,
+   "facilities": [
+    "well",
+    "staticDefence",
+    "sleepingArea",
+    "garden",
+    "trainingArea"
+   ],
+   "builtAtTurn": {
+    "well": 1,
+    "staticDefence": 7,
+    "sleepingArea": 11,
+    "garden": 18,
+    "trainingArea": 20
+   },
+   "levels": {
+    "well": 1,
+    "staticDefence": 1,
+    "sleepingArea": 1,
+    "garden": 1,
+    "trainingArea": 1
+   },
+   "construction": [
+    {
+     "facility": "staticDefence",
+     "toLevel": 1,
+     "builderId": "h3",
+     "workDone": 0,
+     "spent": {},
+     "repair": true
+    }
+   ],
+   "cooking": null,
+   "crafting": null,
+   "traineeId": "npc-w1-5",
+   "generator": {
+    "on": true,
+    "fuelTurns": 0
+   },
+   "showeredAtTurn": {}
+  },
+  "baseInventory": [
+   {
+    "item": "revolver",
+    "quantity": 1,
+    "durability": 55
+   },
+   {
+    "item": "tireIron",
+    "quantity": 1,
+    "durability": 70
+   },
+   {
+    "item": "throwingAxes",
+    "quantity": 1,
+    "durability": 40
+   },
+   {
+    "item": "wood",
+    "quantity": 15
+   },
+   {
+    "item": "machineParts",
+    "quantity": 12
+   },
+   {
+    "item": "electronicParts",
+    "quantity": 13
+   },
+   {
+    "item": "gasCan",
+    "quantity": 6
+   },
+   {
+    "item": "stationWagon",
+    "quantity": 1,
+    "durability": 140
+   },
+   {
+    "item": "jeep",
+    "quantity": 1,
+    "durability": 200
+   },
+   {
+    "item": "throwingKnives",
+    "quantity": 1,
+    "durability": 30
+   },
+   {
+    "item": "compoundBow",
+    "quantity": 1,
+    "durability": 70
+   },
+   {
+    "item": "leverActionRifle",
+    "quantity": 1,
+    "durability": 75
+   },
+   {
+    "item": "waterBottle",
+    "quantity": 6
+   },
+   {
+    "item": "waterJug",
+    "quantity": 1,
+    "expiresAtTurn": 248
+   },
+   {
+    "item": "painkillers",
+    "quantity": 2
+   },
+   {
+    "item": "antibiotics",
+    "quantity": 2
+   },
+   {
+    "item": "antiseptic",
+    "quantity": 2
+   },
+   {
+    "item": "plasters",
+    "quantity": 4
+   },
+   {
+    "item": "bandages",
+    "quantity": 3
+   },
+   {
+    "item": "firstAidKit",
+    "quantity": 3
+   },
+   {
+    "item": "splint",
+    "quantity": 2
+   },
+   {
+    "item": "cannedPeaches",
+    "quantity": 1,
+    "expiresAtTurn": 1376
+   },
+   {
+    "item": "cannedHam",
+    "quantity": 1,
+    "expiresAtTurn": 1366
+   },
+   {
+    "item": "riceBag",
+    "quantity": 1,
+    "expiresAtTurn": 2710
+   },
+   {
+    "item": "cannedBeans",
+    "quantity": 1,
+    "expiresAtTurn": 1344
+   },
+   {
+    "item": "cannedHam",
+    "quantity": 1,
+    "expiresAtTurn": 1344
+   },
+   {
+    "item": "cannedBeans",
+    "quantity": 1,
+    "expiresAtTurn": 1356
+   },
+   {
+    "item": "beefJerky",
+    "quantity": 1,
+    "expiresAtTurn": 684
+   },
+   {
+    "item": "instantNoodles",
+    "quantity": 1,
+    "expiresAtTurn": 1387
+   },
+   {
+    "item": "sutureKit",
+    "quantity": 1
+   },
+   {
+    "item": "surgicalKit",
+    "quantity": 2
+   },
+   {
+    "item": "morphine",
+    "quantity": 2
+   },
+   {
+    "item": "cucumbers",
+    "quantity": 1,
+    "expiresAtTurn": 97
+   },
+   {
+    "item": "cannedTuna",
+    "quantity": 1,
+    "expiresAtTurn": 1356
+   },
+   {
+    "item": "instantNoodles",
+    "quantity": 2,
+    "expiresAtTurn": 1404
+   },
+   {
+    "item": "bread",
+    "quantity": 1,
+    "expiresAtTurn": 76
+   },
+   {
+    "item": "trailMix",
+    "quantity": 1,
+    "expiresAtTurn": 508
+   },
+   {
+    "item": "cannedHam",
+    "quantity": 1,
+    "expiresAtTurn": 1368
+   },
+   {
+    "item": "bellPeppers",
+    "quantity": 1,
+    "expiresAtTurn": 88
+   },
+   {
+    "item": "greenBeans",
+    "quantity": 1,
+    "expiresAtTurn": 88
+   },
+   {
+    "item": "cannedTuna",
+    "quantity": 1,
+    "expiresAtTurn": 1388
+   },
+   {
+    "item": "energyBar",
+    "quantity": 1,
+    "expiresAtTurn": 448
+   }
+  ],
+  "locations": [
+   {
+    "id": "w3-58",
+    "name": "Athens Square Hardware Store",
+    "type": "hardwareStore",
+    "week": 3,
+    "touchedAtTurn": 64,
+    "distance": 2,
+    "scouted": false,
+    "hidden": {
+     "zombies": "overwhelming",
+     "items": [
+      {
+       "item": "whetstone",
+       "quantity": 1
+      },
+      {
+       "item": "etiquetteGuide",
+       "quantity": 1
+      },
+      {
+       "item": "wood",
+       "quantity": 3
+      },
+      {
+       "item": "components",
+       "quantity": 4
+      },
+      {
+       "item": "electronicParts",
+       "quantity": 1
+      }
+     ],
+     "npc": null,
+     "traits": [
+      "brutes"
+     ]
+    }
+   },
+   {
+    "id": "w3-67",
+    "name": "Lagos Avenue Farm",
+    "type": "farm",
+    "week": 3,
+    "touchedAtTurn": 73,
+    "distance": 3,
+    "scouted": false,
+    "hidden": {
+     "zombies": "many",
+     "items": [
+      {
+       "item": "rainwater",
+       "quantity": 2,
+       "expiresAtTurn": 129
+      },
+      {
+       "item": "cucumbers",
+       "quantity": 1,
+       "expiresAtTurn": 101
+      },
+      {
+       "item": "waterBottle",
+       "quantity": 1
+      },
+      {
+       "item": "eggs",
+       "quantity": 1,
+       "expiresAtTurn": 101
+      },
+      {
+       "item": "cannedTuna",
+       "quantity": 1,
+       "expiresAtTurn": 1417
+      },
+      {
+       "item": "wood",
+       "quantity": 5
+      },
+      {
+       "item": "components",
+       "quantity": 8
+      },
+      {
+       "item": "electronicParts",
+       "quantity": 1
+      },
+      {
+       "item": "stalkingGuide",
+       "quantity": 1
+      },
+      {
+       "item": "ammo",
+       "quantity": 1
+      },
+      {
+       "item": "hagglingHandbook",
+       "quantity": 1
+      },
+      {
+       "item": "projectiles",
+       "quantity": 1
+      }
+     ],
+     "npc": null,
+     "traits": [
+      "armoured"
+     ]
+    }
+   },
+   {
+    "id": "w3-60",
+    "name": "Harlem Heights Campsite",
+    "type": "campsite",
+    "week": 3,
+    "touchedAtTurn": 66,
+    "distance": 2,
+    "scouted": false,
+    "hidden": {
+     "zombies": "moderate",
+     "items": [
+      {
+       "item": "greenBeans",
+       "quantity": 1,
+       "expiresAtTurn": 94
+      },
+      {
+       "item": "rainwater",
+       "quantity": 1,
+       "expiresAtTurn": 122
+      },
+      {
+       "item": "cheese",
+       "quantity": 1,
+       "expiresAtTurn": 122
+      },
+      {
+       "item": "components",
+       "quantity": 4
+      },
+      {
+       "item": "electronicParts",
+       "quantity": 4
+      },
+      {
+       "item": "wood",
+       "quantity": 8
+      }
+     ],
+     "npc": null
+    }
+   },
+   {
+    "id": "w3-66",
+    "name": "Riverside Pharmacy",
+    "type": "pharmacy",
+    "week": 3,
+    "touchedAtTurn": 74,
+    "distance": 1,
+    "scouted": true,
+    "hidden": {
+     "zombies": "few",
+     "items": [
+      {
+       "item": "plasters",
+       "quantity": 2
+      },
+      {
+       "item": "morphine",
+       "quantity": 2
+      },
+      {
+       "item": "firstAidKit",
+       "quantity": 1
+      },
+      {
+       "item": "trailMix",
+       "quantity": 1,
+       "expiresAtTurn": 520
+      },
+      {
+       "item": "bellPeppers",
+       "quantity": 1,
+       "expiresAtTurn": 100
+      }
+     ],
+     "npc": {
+      "human": {
+       "id": "npc-w3-66",
+       "info": {
+        "firstName": "Otto",
+        "lastName": "Vo",
+        "age": 26,
+        "gender": "male",
+        "occupation": "busDriver",
+        "relationships": {}
+       },
+       "traits": [
+        "strongImmune",
+        "badPatient"
+       ],
+       "attributes": {
+        "strength": 15,
+        "speed": 8,
+        "intelligence": 5,
+        "perception": 12,
+        "mental": 13,
+        "luck": 4
+       },
+       "stats": {
+        "health": 80,
+        "level": 3,
+        "experience": 0,
+        "skillPoints": 0,
+        "stamina": 65,
+        "hunger": 70,
+        "thirst": 85,
+        "stress": 0,
+        "trauma": 0
+       },
+       "trainedSkills": {
+        "unarmed": 12,
+        "meleeWeapons": 0,
+        "endurance": 0,
+        "reflexes": 7,
+        "awareness": 7,
+        "athletics": 18,
+        "cooking": 0,
+        "engineering": 6,
+        "medicine": 1,
+        "rangedWeapons": 2,
+        "stealth": 15,
+        "firearms": 2,
+        "charm": 1,
+        "barter": 2,
+        "intimidate": 17
+       },
+       "colourTag": null,
+       "thumbnail": null,
+       "joinedAtTurn": 0,
+       "inventory": [
+        {
+         "item": "katana",
+         "quantity": 1,
+         "durability": 100,
+         "equipped": true
+        },
+        {
+         "item": "bandages",
+         "quantity": 1
+        },
+        {
+         "item": "cannedBeans",
+         "quantity": 1,
+         "expiresAtTurn": 1416
+        }
+       ],
+       "infection": null
+      },
+      "attitude": "hostile"
+     }
+    }
+   },
+   {
+    "id": "w3-68",
+    "name": "Jade Garden Hospital",
+    "type": "hospital",
+    "week": 3,
+    "touchedAtTurn": 73,
+    "distance": 5,
+    "scouted": false,
+    "hidden": {
+     "zombies": "many",
+     "items": [
+      {
+       "item": "zucchini",
+       "quantity": 1,
+       "expiresAtTurn": 101
+      },
+      {
+       "item": "firstAidKit",
+       "quantity": 4
+      },
+      {
+       "item": "morphine",
+       "quantity": 2
+      },
+      {
+       "item": "bandages",
+       "quantity": 1
+      },
+      {
+       "item": "plasters",
+       "quantity": 2
+      },
+      {
+       "item": "splint",
+       "quantity": 1
+      },
+      {
+       "item": "sutureKit",
+       "quantity": 1
+      }
+     ],
+     "npc": null,
+     "traits": [
+      "swarmers"
+     ]
+    }
+   },
+   {
+    "id": "w3-64",
+    "name": "Dhaka Lane Pharmacy",
+    "type": "pharmacy",
+    "week": 3,
+    "touchedAtTurn": 70,
+    "distance": 2,
+    "scouted": false,
+    "hidden": {
+     "zombies": "none",
+     "items": [
+      {
+       "item": "surgicalKit",
+       "quantity": 1
+      },
+      {
+       "item": "antibiotics",
+       "quantity": 1
+      },
+      {
+       "item": "morphine",
+       "quantity": 1
+      },
+      {
+       "item": "bread",
+       "quantity": 1,
+       "expiresAtTurn": 86
+      },
+      {
+       "item": "cookbook",
+       "quantity": 1
+      }
+     ],
+     "npc": {
+      "human": {
+       "id": "npc-w3-64",
+       "info": {
+        "firstName": "London",
+        "lastName": "Yoshida",
+        "age": 30,
+        "gender": "female",
+        "occupation": "electrician",
+        "relationships": {}
+       },
+       "traits": [
+        "steadyHands",
+        "reckless"
+       ],
+       "attributes": {
+        "strength": 12,
+        "speed": 8,
+        "intelligence": 7,
+        "perception": 16,
+        "mental": 10,
+        "luck": 17
+       },
+       "stats": {
+        "health": 74,
+        "level": 2,
+        "experience": 0,
+        "skillPoints": 0,
+        "stamina": 63,
+        "hunger": 76,
+        "thirst": 88,
+        "stress": 0,
+        "trauma": 0
+       },
+       "trainedSkills": {
+        "unarmed": 16,
+        "meleeWeapons": 12,
+        "endurance": 1,
+        "reflexes": 0,
+        "awareness": 5,
+        "athletics": 1,
+        "cooking": 1,
+        "engineering": 0,
+        "medicine": 0,
+        "rangedWeapons": 18,
+        "stealth": 2,
+        "firearms": 0,
+        "charm": 12,
+        "barter": 6,
+        "intimidate": 1
+       },
+       "colourTag": null,
+       "thumbnail": null,
+       "joinedAtTurn": 0,
+       "inventory": [
+        {
+         "item": "javelins",
+         "quantity": 1,
+         "durability": 35,
+         "equipped": true
+        },
+        {
+         "item": "bandages",
+         "quantity": 1
+        },
+        {
+         "item": "energyBar",
+         "quantity": 1,
+         "expiresAtTurn": 518
+        }
+       ],
+       "infection": null
+      },
+      "attitude": "neutral"
+     }
+    }
+   },
+   {
+    "id": "w3-65",
+    "name": "Station Road Warehouse",
+    "type": "warehouse",
+    "week": 3,
+    "touchedAtTurn": 70,
+    "distance": 1,
+    "scouted": false,
+    "hidden": {
+     "zombies": "many",
+     "items": [
+      {
+       "item": "machineParts",
+       "quantity": 2
+      },
+      {
+       "item": "components",
+       "quantity": 1
+      },
+      {
+       "item": "electronicParts",
+       "quantity": 1
+      },
+      {
+       "item": "wood",
+       "quantity": 2
+      }
+     ],
+     "npc": null,
+     "traits": [
+      "brutes"
+     ]
+    }
+   },
+   {
+    "id": "w3-63",
+    "name": "Koreatown House",
+    "type": "house",
+    "week": 3,
+    "touchedAtTurn": 69,
+    "distance": 3,
+    "scouted": false,
+    "hidden": {
+     "zombies": "many",
+     "items": [
+      {
+       "item": "whetstone",
+       "quantity": 1
+      },
+      {
+       "item": "gasCan",
+       "quantity": 1
+      },
+      {
+       "item": "projectiles",
+       "quantity": 2
+      },
+      {
+       "item": "fieldGuide",
+       "quantity": 1
+      },
+      {
+       "item": "ammo",
+       "quantity": 1
+      },
+      {
+       "item": "archeryHandbook",
+       "quantity": 1
+      }
+     ],
+     "npc": null,
+     "traits": [
+      "screamers"
+     ]
+    }
+   },
+   {
+    "id": "w3-62",
+    "name": "Maple Street Hospital",
+    "type": "hospital",
+    "week": 3,
+    "touchedAtTurn": 72,
+    "distance": 1,
+    "scouted": true,
+    "hidden": {
+     "zombies": "excessive",
+     "items": [
+      {
+       "item": "antiseptic",
+       "quantity": 1
+      },
+      {
+       "item": "firstAidKit",
+       "quantity": 1
+      },
+      {
+       "item": "ammo",
+       "quantity": 1
+      },
+      {
+       "item": "whetstone",
+       "quantity": 1
+      },
+      {
+       "item": "selfDefenceManual",
+       "quantity": 1
+      },
+      {
+       "item": "carrots",
+       "quantity": 1,
+       "expiresAtTurn": 96
+      },
+      {
+       "item": "tomatoes",
+       "quantity": 1,
+       "expiresAtTurn": 96
+      }
+     ],
+     "npc": null,
+     "traits": [
+      "runners",
+      "nightStalkers"
+     ]
+    }
+   },
+   {
+    "id": "w3-61",
+    "name": "Westbrook Farm",
+    "type": "farm",
+    "week": 3,
+    "touchedAtTurn": 66,
+    "distance": 4,
+    "scouted": false,
+    "hidden": {
+     "zombies": "few",
+     "items": [
+      {
+       "item": "trailMix",
+       "quantity": 1,
+       "expiresAtTurn": 514
+      },
+      {
+       "item": "instantNoodles",
+       "quantity": 1,
+       "expiresAtTurn": 1410
+      },
+      {
+       "item": "coconutWater",
+       "quantity": 1,
+       "expiresAtTurn": 178
+      },
+      {
+       "item": "chocolateBar",
+       "quantity": 1,
+       "expiresAtTurn": 514
+      },
+      {
+       "item": "rainwater",
+       "quantity": 1,
+       "expiresAtTurn": 122
+      },
+      {
+       "item": "sportsDrink",
+       "quantity": 1,
+       "expiresAtTurn": 402
+      },
+      {
+       "item": "wood",
+       "quantity": 1
+      },
+      {
+       "item": "electronicParts",
+       "quantity": 1
+      },
+      {
+       "item": "machineParts",
+       "quantity": 1
+      },
+      {
+       "item": "components",
+       "quantity": 1
+      }
+     ],
+     "npc": null
+    }
+   }
+  ],
+  "locationsMade": 68,
+  "missions": [
+   {
+    "id": "m73-w3-66-visit",
+    "kind": "visit",
+    "locationId": "w3-66",
+    "humanIds": [
+     "h1",
+     "npc-w1-20"
+    ],
+    "startedAtTurn": 73,
+    "outboundByVehicle": true
+   }
+  ],
+  "log": [
+   {
+    "turn": 30,
+    "tone": "warn",
+    "locationId": "w1-28",
+    "message": "Rowan Ma turned down the offer to join."
+   },
+   {
+    "turn": 31,
+    "tone": "info",
+    "message": "Keanu drank Water Bottle."
+   },
+   {
+    "turn": 32,
+    "tone": "warn",
+    "locationId": "w2-30",
+    "message": "Nour Rivas turned down the offer to join."
+   },
+   {
+    "turn": 33,
+    "tone": "warn",
+    "message": "A horde (weather-bound) attacked the base (strength 230). The Static Defence took 100, the defenders 130. Static Defence 0/100 left."
+   },
+   {
+    "turn": 33,
+    "tone": "success",
+    "message": "Keanu reached level 3!"
+   },
+   {
+    "turn": 34,
+    "tone": "info",
+    "message": "Robin-Lee drank Water Bottle."
+   },
+   {
+    "turn": 34,
+    "tone": "warn",
+    "locationId": "w2-32",
+    "message": "Angel Ivanov turned down the offer to join."
+   },
+   {
+    "turn": 34,
+    "tone": "success",
+    "message": "Dong-Hyun reached level 3!"
+   },
+   {
+    "turn": 35,
+    "tone": "info",
+    "message": "Giovanni drank Sparkling Water."
+   },
+   {
+    "turn": 35,
+    "tone": "info",
+    "message": "Giovanni drank Sparkling Water."
+   },
+   {
+    "turn": 35,
+    "tone": "info",
+    "message": "Isabel drank Water Bottle."
+   },
+   {
+    "turn": 35,
+    "tone": "info",
+    "message": "Dong-Hyun drank Water Bottle."
+   },
+   {
+    "turn": 37,
+    "tone": "info",
+    "message": "Keanu drank Water Bottle."
+   },
+   {
+    "turn": 38,
+    "tone": "success",
+    "message": "The garden is ready to harvest. It will give about 0.8 vegetables a day from now on (more for each level)."
+   },
+   {
+    "turn": 39,
+    "tone": "info",
+    "message": "Robin-Lee drank Water Bottle."
+   },
+   {
+    "turn": 39,
+    "tone": "success",
+    "message": "Keanu reached level 4!"
+   },
+   {
+    "turn": 40,
+    "tone": "info",
+    "message": "Giovanni drank Water Bottle."
+   },
+   {
+    "turn": 40,
+    "tone": "info",
+    "message": "Isabel drank Water Bottle."
+   },
+   {
+    "turn": 40,
+    "tone": "info",
+    "message": "Dong-Hyun drank Water Bottle."
+   },
+   {
+    "turn": 40,
+    "tone": "success",
+    "message": "Giovanni reached level 2!"
+   },
+   {
+    "turn": 42,
+    "tone": "info",
+    "message": "Keanu drank Water Bottle."
+   },
+   {
+    "turn": 42,
+    "tone": "info",
+    "message": "Keanu ate Fresh Apples."
+   },
+   {
+    "turn": 42,
+    "tone": "info",
+    "message": "Keanu ate Fresh Apples."
+   },
+   {
+    "turn": 42,
+    "tone": "info",
+    "message": "Keanu ate Lettuce."
+   },
+   {
+    "turn": 42,
+    "tone": "info",
+    "message": "Keanu ate Chocolate Bar."
+   },
+   {
+    "turn": 43,
+    "tone": "success",
+    "message": "Isabel reached level 3!"
+   },
+   {
+    "turn": 44,
+    "tone": "success",
+    "message": "Robin-Lee reached level 3!"
+   },
+   {
+    "turn": 45,
+    "tone": "info",
+    "message": "Giovanni drank Water Bottle."
+   },
+   {
+    "turn": 45,
+    "tone": "info",
+    "message": "Isabel drank Water Bottle."
+   },
+   {
+    "turn": 45,
+    "tone": "info",
+    "message": "Robin-Lee drank Water Bottle."
+   },
+   {
+    "turn": 45,
+    "tone": "success",
+    "message": "Giovanni reached level 3!"
+   },
+   {
+    "turn": 46,
+    "tone": "info",
+    "message": "Dong-Hyun drank Water Bottle."
+   },
+   {
+    "turn": 46,
+    "tone": "success",
+    "message": "Dong-Hyun reached level 4!"
+   },
+   {
+    "turn": 47,
+    "tone": "warn",
+    "message": "🌧️ Rain: Travelling costs 1 more stamina a turn, and the watchtower sees only half as far ahead. The noise is covered, so sneaking is easier, and a Well collects a bonus Water Bottle every turn."
+   },
+   {
+    "turn": 47,
+    "tone": "info",
+    "message": "Robin-Lee ate Canned Tuna."
+   },
+   {
+    "turn": 47,
+    "tone": "danger",
+    "locationId": "w2-41",
+    "message": "Lorraine Sanchez wasn’t scared off at Nairobi Court Sporting Goods Store: they attack!"
+   },
+   {
+    "turn": 47,
+    "tone": "warn",
+    "locationId": "w2-41",
+    "message": "Isabel's Compound Bow broke. They switched to their Crowbar."
+   },
+   {
+    "turn": 47,
+    "tone": "warn",
+    "locationId": "w2-41",
+    "message": "Robin-Lee's Hunting Bow broke."
+   },
+   {
+    "turn": 47,
+    "tone": "success",
+    "locationId": "w2-41",
+    "message": "The group beat Lorraine at Nairobi Court Sporting Goods Store, and they dropped everything they carried."
+   },
+   {
+    "turn": 48,
+    "tone": "info",
+    "message": "Keanu drank Water Bottle."
+   },
+   {
+    "turn": 50,
+    "tone": "info",
+    "message": "Giovanni drank Water Bottle."
+   },
+   {
+    "turn": 50,
+    "tone": "info",
+    "message": "Isabel drank Water Bottle."
+   },
+   {
+    "turn": 50,
+    "tone": "success",
+    "message": "Giovanni reached level 4!"
+   },
+   {
+    "turn": 51,
+    "tone": "info",
+    "message": "Robin-Lee drank Water Bottle."
+   },
+   {
+    "turn": 51,
+    "tone": "info",
+    "message": "Dong-Hyun drank Water Bottle."
+   },
+   {
+    "turn": 52,
+    "tone": "info",
+    "message": "Dong-Hyun ate Military Ration."
+   },
+   {
+    "turn": 52,
+    "tone": "success",
+    "message": "Keanu reached level 5!"
+   },
+   {
+    "turn": 53,
+    "tone": "info",
+    "message": "The rain is over."
+   },
+   {
+    "turn": 53,
+    "tone": "info",
+    "message": "Keanu drank Water Bottle."
+   },
+   {
+    "turn": 55,
+    "tone": "info",
+    "message": "Giovanni drank Water Bottle."
+   },
+   {
+    "turn": 55,
+    "tone": "info",
+    "message": "Giovanni ate Lettuce."
+   },
+   {
+    "turn": 55,
+    "tone": "info",
+    "message": "Giovanni ate Cabbage."
+   },
+   {
+    "turn": 55,
+    "tone": "info",
+    "message": "Giovanni ate Lettuce."
+   },
+   {
+    "turn": 55,
+    "tone": "info",
+    "message": "Isabel drank Water Bottle."
+   },
+   {
+    "turn": 55,
+    "tone": "success",
+    "message": "Isabel reached level 4!"
+   },
+   {
+    "turn": 56,
+    "tone": "info",
+    "message": "Robin-Lee drank Water Bottle."
+   },
+   {
+    "turn": 57,
+    "tone": "info",
+    "message": "Dong-Hyun drank Water Bottle."
+   },
+   {
+    "turn": 58,
+    "tone": "info",
+    "message": "Isabel ate Chocolate Bar."
+   },
+   {
+    "turn": 59,
+    "tone": "info",
+    "message": "Keanu drank Water Bottle."
+   },
+   {
+    "turn": 59,
+    "tone": "success",
+    "message": "Keanu reached level 6!"
+   },
+   {
+    "turn": 60,
+    "tone": "info",
+    "message": "Giovanni drank Water Bottle."
+   },
+   {
+    "turn": 60,
+    "tone": "info",
+    "message": "Isabel drank Water Bottle."
+   },
+   {
+    "turn": 62,
+    "tone": "info",
+    "message": "Robin-Lee drank Water Bottle."
+   },
+   {
+    "turn": 62,
+    "tone": "info",
+    "message": "Dong-Hyun drank Water Bottle."
+   },
+   {
+    "turn": 62,
+    "tone": "success",
+    "message": "Dong-Hyun reached level 5!"
+   },
+   {
+    "turn": 64,
+    "tone": "info",
+    "message": "Keanu drank Water Bottle."
+   },
+   {
+    "turn": 64,
+    "tone": "success",
+    "message": "Giovanni refuelled their Dodgson Caravelle (minivan) with Gas Can (+40 durability)."
+   },
+   {
+    "turn": 64,
+    "tone": "success",
+    "message": "Robin-Lee reached level 4!"
+   },
+   {
+    "turn": 65,
+    "tone": "info",
+    "message": "Giovanni drank Water Bottle."
+   },
+   {
+    "turn": 65,
+    "tone": "info",
+    "message": "Isabel drank Water Bottle."
+   },
+   {
+    "turn": 66,
+    "tone": "info",
+    "message": "Isabel ate Cabbage."
+   },
+   {
+    "turn": 66,
+    "tone": "info",
+    "message": "Isabel ate Tomatoes."
+   },
+   {
+    "turn": 66,
+    "tone": "info",
+    "message": "Isabel ate Lettuce."
+   },
+   {
+    "turn": 67,
+    "tone": "info",
+    "message": "Robin-Lee ate Carrots."
+   },
+   {
+    "turn": 67,
+    "tone": "info",
+    "message": "Robin-Lee ate Cabbage."
+   },
+   {
+    "turn": 67,
+    "tone": "info",
+    "message": "Robin-Lee ate Watermelon."
+   },
+   {
+    "turn": 67,
+    "tone": "info",
+    "message": "Robin-Lee ate Chocolate Bar."
+   },
+   {
+    "turn": 67,
+    "tone": "danger",
+    "locationId": "w3-55",
+    "message": "Isabel was heard taking the Trail Mix. The horde is coming!"
+   },
+   {
+    "turn": 67,
+    "tone": "warn",
+    "locationId": "w3-55",
+    "message": "Keanu's Throwing Axes broke."
+   },
+   {
+    "turn": 67,
+    "tone": "info",
+    "locationId": "w3-55",
+    "message": "Isabel shrugged off the attack."
+   },
+   {
+    "turn": 67,
+    "tone": "danger",
+    "locationId": "w3-55",
+    "message": "Keanu took 3 damage (+1 trauma)."
+   },
+   {
+    "turn": 67,
+    "tone": "warn",
+    "locationId": "w3-55",
+    "message": "The horde has 27 threat left (36% chance to flee)."
+   },
+   {
+    "turn": 67,
+    "tone": "success",
+    "message": "Giovanni reached level 5!"
+   },
+   {
+    "turn": 67,
+    "tone": "success",
+    "message": "Isabel reached level 5!"
+   },
+   {
+    "turn": 68,
+    "tone": "success",
+    "message": "A caravan has arrived at the base. Open the base to trade: it makes one deal, then moves on."
+   },
+   {
+    "turn": 68,
+    "tone": "info",
+    "message": "Dong-Hyun drank Iced Tea."
+   },
+   {
+    "turn": 68,
+    "tone": "info",
+    "message": "Dong-Hyun drank Water Bottle."
+   },
+   {
+    "turn": 68,
+    "tone": "warn",
+    "locationId": "w3-55",
+    "message": "Keanu fought bare-handed (−6 health)."
+   },
+   {
+    "turn": 68,
+    "tone": "success",
+    "locationId": "w3-55",
+    "message": "The group fought off the horde at Bazaar Road School!"
+   },
+   {
+    "turn": 68,
+    "tone": "danger",
+    "message": "Keanu was bitten on the arm. About 3 days.",
+    "locationId": "w3-55"
+   },
+   {
+    "turn": 70,
+    "tone": "info",
+    "message": "Giovanni drank Water Bottle."
+   },
+   {
+    "turn": 70,
+    "tone": "info",
+    "message": "Keanu drank Water Bottle."
+   },
+   {
+    "turn": 70,
+    "tone": "success",
+    "message": "Isabel repaired their Crowbar with Whetstone (+50 durability)."
+   },
+   {
+    "turn": 70,
+    "tone": "success",
+    "message": "Keanu repaired their Throwing Axes with Projectiles (+40 durability)."
+   },
+   {
+    "turn": 71,
+    "tone": "info",
+    "message": "Isabel drank Fruit Juice."
+   },
+   {
+    "turn": 71,
+    "tone": "info",
+    "message": "Isabel drank Fruit Juice."
+   },
+   {
+    "turn": 71,
+    "tone": "success",
+    "message": "Robin-Lee reached level 5!"
+   },
+   {
+    "turn": 72,
+    "tone": "warn",
+    "message": "Keanu has a fever. About 2 days left."
+   },
+   {
+    "turn": 73,
+    "tone": "info",
+    "message": "Robin-Lee drank Water Bottle."
+   },
+   {
+    "turn": 74,
+    "tone": "warn",
+    "message": "🔥 Heat: Everyone gets thirsty faster: 2 more thirst a turn. Food spoils faster unless it is kept cold, the Garden gives half as much, and resting restores less stamina."
+   }
+  ],
+  "journal": [],
+  "fallen": [],
+  "caravan": {
+   "arrivedAtTurn": 68,
+   "leavesAtTurn": 80,
+   "stock": [
+    {
+     "item": "wood",
+     "quantity": 13
+    },
+    {
+     "item": "archeryHandbook",
+     "quantity": 2
+    },
+    {
+     "item": "machineParts",
+     "quantity": 23
+    },
+    {
+     "item": "gasCan",
+     "quantity": 4
+    },
+    {
+     "item": "hatchet",
+     "quantity": 1,
+     "durability": 65
+    },
+    {
+     "item": "stationWagon",
+     "quantity": 1,
+     "durability": 140
+    },
+    {
+     "item": "riceBag",
+     "quantity": 3,
+     "expiresAtTurn": 2756
+    },
+    {
+     "item": "components",
+     "quantity": 13
+    },
+    {
+     "item": "pumpShotgun",
+     "quantity": 1,
+     "durability": 70
+    },
+    {
+     "item": "cucumbers",
+     "quantity": 2,
+     "expiresAtTurn": 96
+    },
+    {
+     "item": "huntingRifle",
+     "quantity": 1,
+     "durability": 75
+    },
+    {
+     "item": "ammo",
+     "quantity": 1
+    },
+    {
+     "item": "surgicalKit",
+     "quantity": 4
+    },
+    {
+     "item": "electronicParts",
+     "quantity": 12
+    }
+   ]
+  },
+  "baseAttacks": [],
+  "radioRecruit": null,
+  "thumbnails": [],
+  "weather": {
+   "current": {
+    "kind": "heatWave",
+    "startedAtTurn": 74,
+    "endsAtTurn": 78
+   },
+   "lastKind": "heatWave",
+   "lastEndedAtTurn": 53
+  },
+  "warnedUntilTurn": 0,
+  "uniquesLooted": [],
+  "upgradedFrom": null
+ }
+}

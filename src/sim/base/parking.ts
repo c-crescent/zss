@@ -7,7 +7,7 @@ import { facilityLevel } from './building';
 
 /**
  * Parking. The base has room for BASE_RULES.startingParkingSpaces vehicles,
- * plus FACILITY_EFFECTS.parkingArea.spacesPerLevel for each Parking Area
+ * plus FACILITY_EFFECTS.logistics.parkingSpacesPerLevel for each Storage Area
  * level. Parked vehicles are the ones in base storage and carried by
  * survivors at the base. With no room left the caravan won't sell more
  * (canTrade), and a group coming home leaves behind whatever won't fit
@@ -24,7 +24,7 @@ export const vehicleCount = (items: readonly InventoryStack[]) =>
 export function parkingCapacity(state: Pick<GameState, 'base'>): number {
   return (
     BASE_RULES.startingParkingSpaces +
-    facilityLevel(state, 'parkingArea') * FACILITY_EFFECTS.parkingArea.spacesPerLevel
+    facilityLevel(state, 'logistics') * FACILITY_EFFECTS.logistics.parkingSpacesPerLevel
   );
 }
 
