@@ -46,7 +46,8 @@ yet). This file covers humans.
   Medicine (each point heals 1 more health whenever the survivor uses
   medicine: see [survival.md](survival.md)). (Cooking replaced Electronics, which did nothing.)
 - **Skill value = linked attribute + trained points**, capped at 100 (so only
-  an attribute of 20 with all 80 trained points reaches 100).
+  an attribute of 20 with all 80 trained points reaches 100). A trait's bonus
+  goes on top of the cap (see [traits.md](traits.md)).
   `Human.trainedSkills` stores only the points (0–80; every skill starts
   at 0). New humans get boosts: each number in
   `HUMAN_RULES.skills.startingSpread` (15, 15, 10, 10, 5, 5) goes to a

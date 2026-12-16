@@ -266,7 +266,7 @@ function spendRandomly(
     const open = SKILL_IDS.filter(
       (id) =>
         trained[id] < MAX_TRAINED_RANKS &&
-        skillValue({ ...body, trainedSkills: trained }, id) < HUMAN_RULES.skills.max,
+        skillValue({ ...body, trainedSkills: trained, traits: [] }, id) < HUMAN_RULES.skills.max,
     );
     if (open.length === 0) break;
     const skill = rng.pick(open);

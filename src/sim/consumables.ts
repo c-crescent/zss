@@ -1,7 +1,7 @@
 import { produce } from 'immer';
-import { HUMAN_RULES, SKILLS, itemDef, type ItemId, type SkillId } from '@/content';
+import { SKILLS, itemDef, type ItemId, type SkillId } from '@/content';
 import { gameOverBlock } from './gameOver';
-import { MAX_TRAINED_RANKS, skillValue, takeFromStack, type HumanId } from './humans';
+import { roomInSkill, skillValue, takeFromStack, type HumanId } from './humans';
 import { addLog } from './log';
 import type { GameState } from './state';
 
@@ -32,10 +32,7 @@ export function canApplySkillItem(
   if (!stack) return 'That item is gone.';
   const skill = skillTaught(stack.item);
   if (!skill) return 'That doesn’t teach anything.';
-  if (
-    human.trainedSkills[skill] >= MAX_TRAINED_RANKS ||
-    skillValue(human, skill) >= HUMAN_RULES.skills.max
-  ) {
+  if (roomInSkill(human, skill) === 0) {
     return `${human.info.firstName}’s ${SKILLS[skill].name} can’t go any higher.`;
   }
   return null;

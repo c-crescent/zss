@@ -81,7 +81,7 @@ describe('traitMod and friends', () => {
     const base = human([]);
     const gifted = human(['charismatic', 'pushover']);
     expect(traitSkill(gifted, 'charm')).toBe(10);
-    expect(skillValue(gifted, 'charm')).toBe(Math.min(100, skillValue(base, 'charm') + 10));
+    expect(skillValue(gifted, 'charm')).toBe(skillValue(base, 'charm') + 10);
     expect(skillValue(gifted, 'barter')).toBe(Math.max(1, skillValue(base, 'barter') - 10));
   });
 

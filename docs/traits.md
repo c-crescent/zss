@@ -290,7 +290,9 @@ Found on the rescan; each changes the plan.
   (`humans/weapons.ts`) adds an equipped weapon's `skillBonus` on top. Trait
   `skill:` mods go **inside `skillValue()`**, so max formulas, the bite roll,
   medicine and clean chance all honour them, and the weapon bonus still stacks
-  after. The cap stays 100. Its `Pick<Human, …>` types (`Skilled`) gain
+  after. The cap stays 100 for attribute, training and weapon together; a
+  trait's bonus doesn't count towards it and goes on top (so 110 is possible), while
+  a trait's penalty counts before it. Its `Pick<Human, …>` types (`Skilled`) gain
   `'traits'`; the compiler lists every caller.
 - **Weather is per-run, not per-survivor.** `thirstExtra(draft)` and
   `travelStaminaExtra(draft)` take the game state. `ignoreRain`/`ignoreHeat`
@@ -376,6 +378,8 @@ Each step is shippable on its own.
 
 - **Two traits per survivor, always.**
 - **The boon-and-flaw guarantee** (see State and generation).
+- **Trait skill bonuses don't count towards the skill cap** of 100, with or
+  without a weapon's `skillBonus`, nor take up room for training.
 
 ## Open questions
 
@@ -385,6 +389,3 @@ Each step is shippable on its own.
   than now.
 - **Starting-group balance.** With the guarantee no candidate is all upside,
   so rerolling weak sets isn't planned.
-- **Training and weapons.** Legendary weapons and the Training Area both
-  touch attributes and skills; whether trait skill bonuses should count toward
-  weapon `skillBonus` caps is a call for step 3 of the build order.

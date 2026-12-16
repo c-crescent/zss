@@ -131,9 +131,7 @@ describe('spending skill points', () => {
           : x,
       ),
     };
-    expect(roomInSkill(h1(nearlyMaxed), 'athletics')).toBe(
-      Math.min(1, HUMAN_RULES.skills.max - skillValue(h1(nearlyMaxed), 'athletics')),
-    );
+    expect(roomInSkill(h1(nearlyMaxed), 'athletics')).toBe(1);
     expect(canSpendSkillPoints(nearlyMaxed, 'h1', { athletics: 2 })).toMatch(/can't go any higher/);
     expect(roomInSkill(h, 'athletics')).toBeGreaterThan(0);
   });

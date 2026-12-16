@@ -18,7 +18,7 @@ import { traitMod, traitSkill } from './traits';
  * same few lines, so they can never disagree.
  *
  * "Strength" and "Mental" below are attributes (1–20). "Endurance" is a
- * skill value (1–100: attribute + up to 80 trained points; see skillValue()).
+ * skill value (attribute + up to 80 trained points + traits; see skillValue()).
  */
 
 type Skilled = Pick<Human, 'attributes' | 'trainedSkills' | 'traits'>;
@@ -195,15 +195,22 @@ export function experienceToNextLevel(_level: number): number {
 
 /**
  * A skill's value: its linked attribute plus the ranks trained in it, plus
- * the survivor's traits, kept within HUMAN_RULES.skills min–max (1–100).
+ * the survivor's traits. At least HUMAN_RULES.skills.min (1). The maximum
+ * (100) holds for everything but a trait's bonus, which goes on top of it, so
+ * a gifted survivor can pass 100. A trait's penalty counts before the maximum.
+ * `weaponBonus` is what an equipped weapon adds (see effectiveSkill).
  */
-export function skillValue(human: Skilled, skill: SkillId): number {
+export function skillValue(human: Skilled, skill: SkillId, weaponBonus = 0): number {
   const { min, max } = HUMAN_RULES.skills;
-  const value =
+  const trait = traitSkill(human, skill);
+  const capped = Math.min(
+    max,
     human.attributes[SKILLS[skill].attribute] +
-    human.trainedSkills[skill] +
-    traitSkill(human, skill);
-  return Math.min(max, Math.max(min, value));
+      human.trainedSkills[skill] +
+      weaponBonus +
+      Math.min(0, trait),
+  );
+  return Math.max(min, capped + Math.max(0, trait));
 }
 
 /** Most points a skill can have trained: skill max − attribute max (100 − 20 = 80). */

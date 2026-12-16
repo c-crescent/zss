@@ -38,7 +38,8 @@ export function roomInSkill(
   skill: SkillId,
 ): number {
   const byRanks = MAX_TRAINED_RANKS - human.trainedSkills[skill];
-  const byValue = HUMAN_RULES.skills.max - skillValue(human, skill);
+  // Traits don't use up room: their bonus goes on top of the maximum.
+  const byValue = HUMAN_RULES.skills.max - skillValue({ ...human, traits: [] }, skill);
   return Math.max(0, Math.min(byRanks, byValue));
 }
 

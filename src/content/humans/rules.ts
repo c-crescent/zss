@@ -40,7 +40,8 @@ export const HUMAN_RULES = {
      * Example: Strength 12 and 5 points in Unarmed gives Unarmed 17.
      * Every attribute point therefore adds one point to each linked skill.
      *
-     * The final value always stays within min–max. Because attributes go up
+     * The value stays within min–max, except that a survivor trait's bonus
+     * goes on top of the max (a trait's penalty doesn't). Because attributes go up
      * to 20 and skills up to 100, a skill can have at most 80 trained points
      * (so only an attribute of 20 reaches 100).
      */

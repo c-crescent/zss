@@ -1,6 +1,6 @@
 import { addItem } from './inventory';
 import { skillValue, statMax } from './formulas';
-import { FINDABLE_ITEM_IDS, ITEM_IDS, ITEMS } from '@/content';
+import { FINDABLE_ITEM_IDS, ITEM_IDS, ITEMS, TRAIT_IDS, traitDef } from '@/content';
 import {
   compareWeapons,
   ensureEquipped,
@@ -14,7 +14,7 @@ import {
   needsDrain,
   effectiveSkill,
 } from './weapons';
-import type { InventoryStack } from './human';
+import type { Human, InventoryStack } from './human';
 import { InventorySchema } from './schema';
 import { newGame } from '../newGame';
 
@@ -136,6 +136,27 @@ describe('effectiveSkill', () => {
     );
     const master = { ...h, trainedSkills: { ...h.trainedSkills, stealth: 80 } };
     expect(effectiveSkill({ ...master, inventory: [equipped(bow)] }, 'stealth')).toBe(100);
+  });
+
+  it('leaves a trait’s bonus out of the maximum, but not its penalty', () => {
+    const at = (traits: Human['traits']) =>
+      effectiveSkill(
+        {
+          ...h,
+          traits,
+          attributes: { ...h.attributes, perception: 20 },
+          trainedSkills: { ...h.trainedSkills, stealth: 80 },
+          inventory: [equipped(bow)],
+        },
+        'stealth',
+      );
+    const [gift, flaw] = [10, -10].map((n) =>
+      TRAIT_IDS.find((id) => (traitDef(id).skills?.stealth ?? 0) === n),
+    );
+    if (!gift || !flaw) throw new Error('no Stealth traits');
+    expect(at([])).toBe(100);
+    expect(at([gift])).toBe(110);
+    expect(at([flaw])).toBe(100);
   });
 
   it('adds the 1st Amendment’s +40 Intimidate, and only Intimidate', () => {

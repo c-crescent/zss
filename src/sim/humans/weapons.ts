@@ -1,6 +1,5 @@
 import {
   FINDABLE_ITEM_IDS,
-  HUMAN_RULES,
   itemDef,
   WEAPON_TIERS,
   WEAPON_TYPES,
@@ -119,7 +118,7 @@ export function effectiveLuck(human: Pick<Human, 'attributes' | 'inventory' | 't
  * A survivor's skill as it counts where the group's checks use it (Stealth
  * against alerting a horde, Charm and Intimidate with other survivors): the
  * skill itself plus their equipped weapon's `skillBonus` for it, up to the
- * skill maximum (100).
+ * skill maximum (100). A trait's bonus doesn't count towards that maximum.
  */
 export function effectiveSkill(
   human: Pick<Human, 'attributes' | 'trainedSkills' | 'traits' | 'inventory'>,
@@ -127,11 +126,8 @@ export function effectiveSkill(
 ): number {
   const weapon = equippedWeapon(human);
   const def = weapon ? weaponDef(weapon) : null;
-  return Math.min(
-    HUMAN_RULES.skills.max,
-    skillValue(human, skill) +
-      (def ? Math.round((def.skillBonus?.[skill] ?? 0) * uniqueScale(human, def)) : 0),
-  );
+  const bonus = def ? Math.round((def.skillBonus?.[skill] ?? 0) * uniqueScale(human, def)) : 0;
+  return skillValue(human, skill, bonus);
 }
 
 /**

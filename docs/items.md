@@ -110,7 +110,7 @@ changes.
   nothing else equipped. Ame-no-Nuboko (Spear) mends 20 a turn (of 120).
   The tooltip has a "Mends" line. **Skill weapons:** a weapon's optional
   `skillBonus` (e.g. `{ stealth: 40 }`) is added to its wielder's skills
-  while it's equipped, up to the skill maximum of 100 (`effectiveSkill`),
+  while it's equipped, up to the skill maximum of 100, not counting a trait's bonus (`effectiveSkill`),
   where the group's checks use them: Stealth against alerting a horde while
   looting (the group's average), and Charm and Intimidate with other
   survivors (the group's best). Sharkha (Bow) gives +40 Stealth, the 1st

@@ -21,6 +21,7 @@ import {
   randomSurvivorLevels,
   skillValue,
 } from './formulas';
+import { traitSkill } from './traits';
 import {
   fullName,
   generateHuman,
@@ -164,7 +165,9 @@ describe('skillValue', () => {
       for (const h of survivorsOf(seed)) {
         for (const id of SKILL_IDS) {
           expect(skillValue(h, id)).toBeGreaterThanOrEqual(HUMAN_RULES.skills.min);
-          expect(skillValue(h, id)).toBeLessThanOrEqual(HUMAN_RULES.skills.max);
+          expect(skillValue(h, id)).toBeLessThanOrEqual(
+            HUMAN_RULES.skills.max + Math.max(0, traitSkill(h, id)),
+          );
         }
       }
     }
