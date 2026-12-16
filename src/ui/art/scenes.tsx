@@ -197,7 +197,7 @@ export function BuildScene() {
   );
 }
 
-/** The city, lost: one person on the rise, the dead all around. The story's page, and a won run's. */
+/** The city, lost: one person on the rise, the dead all around. The opening story's page. */
 export function RuinsScene() {
   return (
     <Scene framing={{ bottom: 560, centre: 400, minWidth: 420, maxWidth: 1100, height: 500 }}>

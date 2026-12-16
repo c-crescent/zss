@@ -10,6 +10,23 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 (What's new), so keep to headings, short paragraphs and "- " lists.
 -->
 
+## Unreleased
+
+### Added
+
+- A run can be **won**: it is won if anyone is alive at dawn on day 50. A victory screen shows how the run went, and the run can be continued or a new one started.
+- A part of the story is told at dawn every ten days, from day 10 to day 50.
+- The game over screen and the copied summary say if the run was won before everyone died.
+- **Story** in the game menu shows every part of the story told so far in a run, with buttons to go between them.
+- Each part of the story has its own picture.
+- Choosing survivors and supplies for a new run says what it takes to win.
+- The day in the header is stamped once a run is won.
+- The guide has a section on winning.
+
+### Changed
+
+- A run from an earlier version that is already past day 50 counts as won.
+
 ## 0.9.1-beta - 2026-12-16
 
 ### Added

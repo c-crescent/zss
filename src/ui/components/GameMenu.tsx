@@ -6,11 +6,12 @@ import { Icon } from '../art/Icon';
 import { APP_VERSION } from '../version';
 import { ChangelogDialog } from './ChangelogDialog';
 import { NewGameDialog } from './NewGameDialog';
+import { StoryReader } from './StoryReader';
 import { ButtonTip } from './ButtonTip';
 
 /**
  * The menu in the header: New game, the Auto-Rest setting, and
- * below it the run's seed (click to copy it for sharing) Export logs
+ * below it the run's seed (click to copy it for sharing), Story (read what has been told again), Export logs
  * (downloads a report of the run), What's new (the changelog), and the game's version at the bottom.
  */
 export function GameMenu() {
@@ -19,6 +20,7 @@ export function GameMenu() {
   const setAutoRest = useGameStore((s) => s.setAutoRest);
   const [copied, setCopied] = useState(false);
   const [newGameOpen, setNewGameOpen] = useState(false);
+  const [storyOpen, setStoryOpen] = useState(false);
   const [changelogOpen, setChangelogOpen] = useState(false);
   // Bumped each time New game opens, so the dialog starts fresh.
   const [dialogKey, setDialogKey] = useState(0);
@@ -115,6 +117,12 @@ export function GameMenu() {
                 </code>
               </span>
             </DropdownMenu.Item>
+            <DropdownMenu.Item
+              className="menu-item border-t border-hair"
+              onSelect={() => setStoryOpen(true)}
+            >
+              Story
+            </DropdownMenu.Item>
             <ButtonTip
               content="Saves a file with your seed, the event log and the full game state, so your run can be reviewed."
               disabled={false}
@@ -135,6 +143,7 @@ export function GameMenu() {
         </DropdownMenu.Portal>
       </DropdownMenu.Root>
       <NewGameDialog key={dialogKey} open={newGameOpen} onOpenChange={setNewGameOpen} />
+      {storyOpen && <StoryReader onClose={() => setStoryOpen(false)} />}
       <ChangelogDialog open={changelogOpen} onOpenChange={setChangelogOpen} />
     </>
   );

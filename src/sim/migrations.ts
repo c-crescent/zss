@@ -89,6 +89,24 @@ export const MIGRATIONS: Migrations = {
       return data;
     },
   },
+  95: {
+    kind: 'format',
+    note: 'story milestones and the day-50 win (GameState.story)',
+    migrate: (data) => {
+      const state = asRecord(data, 'state');
+      // Dawn on day 50. A run already past it has won, and is told so if anyone
+      // is left; one that ended on that very turn fell before it counted.
+      const winTurn = 196;
+      const turn = Number(state.turnsElapsed);
+      const alive = Array.isArray(state.humans) && state.humans.length > 0;
+      const won = alive ? turn >= winTurn : turn > winTurn;
+      addField(state, 'story', {
+        pending: won && alive ? 'day50' : null,
+        wonAtTurn: won ? winTurn : null,
+      });
+      return data;
+    },
+  },
 };
 
 /**

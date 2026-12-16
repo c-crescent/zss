@@ -115,6 +115,7 @@ describe('summarize', () => {
     seed: `S${day}`,
     bot: 'test',
     lost,
+    won: day >= 50,
     turns: day * TURNS_PER_DAY,
     day,
     cause,
@@ -148,6 +149,7 @@ describe('summarize', () => {
     const s = summarize(results);
     expect(s.runs).toBe(4);
     expect(s.survivedPercent).toBe(25);
+    expect(s.wonPercent).toBe(25);
     expect(s.causes[0]).toEqual({ cause: 'Starved', percent: 50 });
     expect(s.medianDay).toBe(30);
   });
@@ -220,5 +222,6 @@ describe('summarize', () => {
     const text = formatSummary(summarize(results));
     expect(text).toContain('Bot "test", 4 runs');
     expect(text).toContain('Median day lost');
+    expect(text).toContain('Won (alive at dawn on day 50): 25.0%');
   });
 });

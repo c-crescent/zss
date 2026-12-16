@@ -1,18 +1,28 @@
 // @vitest-environment jsdom
-import { render, screen, within } from '@testing-library/react';
+import * as Tooltip from '@radix-ui/react-tooltip';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { newGame } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { TimeCounter } from './TimeCounter';
 
-const at = (turnsElapsed: number) => {
-  useGameStore.setState({ game: { ...newGame('TIME-COUNTER'), turnsElapsed } });
-  render(<TimeCounter />);
+const at = (turnsElapsed: number, wonAtTurn: number | null = null) => {
+  const story = { pending: null, wonAtTurn };
+  useGameStore.setState({ game: { ...newGame('TIME-COUNTER'), turnsElapsed, story } });
+  render(<TimeCounter />, { wrapper: Tooltip.Provider });
 };
 
 const steps = () =>
   within(screen.getByRole('list', { name: 'Time of day' })).getAllByRole('listitem');
 
 describe('TimeCounter', () => {
+  it('is stamped once the run is won', () => {
+    at(196);
+    expect(screen.queryByText('Won')).toBeNull();
+    cleanup();
+    at(210, 196);
+    expect(screen.getByText('Won')).toBeInTheDocument();
+  });
+
   it('shows the day and slot worked out from turns elapsed', () => {
     at(6); // day 2, evening
     const time = screen.getByRole('group', { name: 'Game time' });

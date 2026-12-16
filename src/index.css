@@ -167,6 +167,9 @@
   --art-shed: #4f5d63;
   --art-shed-board: #2b3438;
   --art-shed-line: #12181b;
+  --art-night: #1b2a38;
+  --art-night-ray: #2a4256;
+  --art-night-hill: #14212c;
   --art-ruin-far: #7a0f1d;
   --art-ruin-near: #2a080f;
   --art-grave-sky: #45101a;
@@ -952,6 +955,9 @@ body {
     color: var(--color-accent-ink);
     background: var(--color-accent);
     animation: land 0.35s ease-out both;
+  }
+  .story-caption.is-still {
+    animation: none;
   }
   .story-caption:nth-of-type(1) {
     top: 9%;

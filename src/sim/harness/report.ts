@@ -1,3 +1,4 @@
+import { WIN_DAY } from '@/content';
 import { DAYS_PER_WEEK, TURNS_PER_DAY } from '../time';
 import type { RunResult } from './run';
 
@@ -37,6 +38,8 @@ export interface BatchSummary {
   medianDay: number;
   /** Percent of runs still alive at the cap. */
   survivedPercent: number;
+  /** Percent of runs won (alive at dawn on WIN_DAY). */
+  wonPercent: number;
   /** What killed the last survivor, most common first. */
   causes: { cause: string; percent: number }[];
   /** Average survivors alive at the end of each week. */
@@ -100,6 +103,7 @@ export function summarize(results: readonly RunResult[]): BatchSummary {
     lostBy,
     medianDay: days[Math.floor(days.length / 2)] ?? 0,
     survivedPercent: pct(results.filter((r) => !r.lost).length, runs),
+    wonPercent: pct(results.filter((r) => r.won).length, runs),
     causes: [...counts]
       .sort((a, b) => b[1] - a[1])
       .map(([cause, n]) => ({ cause, percent: pct(n, runs) })),
@@ -145,6 +149,7 @@ export function formatSummary(s: BatchSummary): string {
   lines.push(
     '',
     `Median day lost: ${s.medianDay}   Alive at the cap: ${s.survivedPercent.toFixed(1)}%`,
+    `Won (alive at dawn on day ${WIN_DAY}): ${s.wonPercent.toFixed(1)}%`,
   );
   lines.push('', 'Last survivor lost to:');
   for (const c of s.causes.slice(0, 8))

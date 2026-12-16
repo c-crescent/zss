@@ -18,6 +18,7 @@ import { EVENT_RULES } from './events';
 import { INFECTION_RULES } from './infection';
 import { LOCATION_RULES } from './locations';
 import { MISSION_KINDS } from './missions';
+import { MILESTONES, WIN_DAY } from './narrative';
 import { PROGRESSION_RULES } from './progression';
 import { SURVIVAL_RULES } from './survival';
 
@@ -154,6 +155,14 @@ export const GUIDE: readonly GuidePart[] = [
           '**Scout** a nearby location with one survivor to learn what’s there.',
           'Or **Visit** one with two or three. Bring water, food and a medicine.',
           'Rest anyone left over, then press **End turn**.',
+        ],
+      },
+      {
+        title: 'Winning',
+        points: [
+          `You win if anyone is still alive at dawn on **day ${WIN_DAY}**. If everyone dies before then, the run is lost.`,
+          'After winning you can keep going for as long as anyone is alive. Attacks keep getting stronger.',
+          `Part of the story is told every ${MILESTONES[0].day} days on the way there. **Story** in the game menu has all of it so far, to read again.`,
         ],
       },
       {

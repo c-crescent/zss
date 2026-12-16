@@ -7,6 +7,7 @@ import type { BaseAttack, Caravan } from './events';
 import type { JournalEntry } from './journal';
 import type { LogEntry } from './log';
 import type { Mission } from './missions';
+import type { StoryState } from './story';
 import type { WeatherState } from './weather';
 
 /**
@@ -68,6 +69,8 @@ export interface GameState {
    * never turn up again, wherever they end up (see uniques.ts).
    */
   uniquesLooted: ItemId[];
+  /** The milestone story waiting to be read, and when the run was won (see story.ts). */
+  story: StoryState;
   /**
    * The oldest save version this run was loaded from and upgraded
    * (docs/save-migrations.md), or null if it never needed upgrading. Set by

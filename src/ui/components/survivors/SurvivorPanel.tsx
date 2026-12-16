@@ -23,7 +23,8 @@ import { SurvivorStatus } from './SurvivorStatus';
  * The survivor panel: a pop-up with everything about one survivor. It also
  * serves as the level-up panel: after a turn in which survivors level up it
  * opens for each of them in turn, with their skill points to spend at the top.
- * (Points can always be spent here later, too.)
+ * (Points can always be spent here later, too.) A milestone's story and the
+ * victory screen come first; it waits for them.
  */
 export function SurvivorPanel() {
   const panel = useGameStore((s) => s.survivorPanel);
@@ -64,7 +65,7 @@ export function SurvivorPanel() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [canStep, humanId, humans, openSurvivor]);
-  if (!panel || !human) return null;
+  if (!panel || !human || game.story.pending) return null;
   const step = (by: number) => {
     const i = humans.findIndex((h) => h.id === human.id);
     const next = humans[(i + by + humans.length) % humans.length];

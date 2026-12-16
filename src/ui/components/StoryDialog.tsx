@@ -1,5 +1,5 @@
 import { STORIES, type StoryId } from '@/content';
-import { RuinsScene } from '../art/scenes';
+import { StoryScene } from '../art/storyScenes';
 import { PopupPanel } from './PopupPanel';
 
 interface StoryDialogProps {
@@ -7,9 +7,18 @@ interface StoryDialogProps {
   onContinue: () => void;
 }
 
+/** A story's captions, landing one after another; all there at once when it's read again (`still`). */
+export function StoryCaptions({ story, still = false }: { story: StoryId; still?: boolean }) {
+  return STORIES[story].paragraphs.map((p) => (
+    <p key={p} className={`story-caption ${still ? 'is-still' : ''}`}>
+      {p}
+    </p>
+  ));
+}
+
 /**
- * A narrative pop-up: the text of one entry in `src/content/narrative.ts`,
- * its paragraphs landing one after another as captions on a splash page.
+ * A narrative pop-up: the text of one entry in `src/content/narrative.ts`
+ * as captions on a splash page with its own picture (storyScenes.tsx).
  * It can only be dismissed with its button, so the story isn't skipped by accident.
  */
 export function StoryDialog({ story, onContinue }: StoryDialogProps) {
@@ -20,7 +29,7 @@ export function StoryDialog({ story, onContinue }: StoryDialogProps) {
       onOpenChange={() => {}}
       closable={false}
       variant="story"
-      art={<RuinsScene />}
+      art={<StoryScene story={story} />}
       title={def.title}
       footer={
         <button
@@ -33,11 +42,7 @@ export function StoryDialog({ story, onContinue }: StoryDialogProps) {
         </button>
       }
     >
-      {def.paragraphs.map((p) => (
-        <p key={p} className="story-caption">
-          {p}
-        </p>
-      ))}
+      <StoryCaptions story={story} />
     </PopupPanel>
   );
 }

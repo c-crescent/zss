@@ -152,6 +152,30 @@ describe('format steps', () => {
   });
 });
 
+describe('95: story milestones', () => {
+  const migrate = (turnsElapsed: number, humans: unknown[]) => {
+    const step = MIGRATIONS[95];
+    if (step?.kind !== 'format') throw new Error('95 is a format step');
+    return (step.migrate({ turnsElapsed, humans }) as { story: unknown }).story;
+  };
+
+  it('a run before day 50 has nothing waiting, whatever milestones it has passed', () => {
+    expect(migrate(0, [{}])).toEqual({ pending: null, wonAtTurn: null });
+    expect(migrate(195, [{}])).toEqual({ pending: null, wonAtTurn: null });
+  });
+
+  it('a run already past day 50 has won, and is told so', () => {
+    expect(migrate(196, [{}])).toEqual({ pending: 'day50', wonAtTurn: 196 });
+    expect(migrate(260, [{}])).toEqual({ pending: 'day50', wonAtTurn: 196 });
+  });
+
+  it('a run that is over won only if it outlived that dawn', () => {
+    expect(migrate(150, [])).toEqual({ pending: null, wonAtTurn: null });
+    expect(migrate(196, [])).toEqual({ pending: null, wonAtTurn: null });
+    expect(migrate(197, [])).toEqual({ pending: null, wonAtTurn: 196 });
+  });
+});
+
 describe('migration helpers', () => {
   it('asRecord accepts plain objects and names what is wrong otherwise', () => {
     const obj = { a: 1 };

@@ -29,6 +29,8 @@ describe('run summary', () => {
     expect(s.seed).toBe('SUMMARY');
     expect(s.clock.day).toBe(3);
     expect(s.turns).toBe(11);
+    expect(s.won).toBe(false);
+    expect(s.alive).toBe(0);
     expect(s.survivorsLost).toBe(4);
     expect(s.firstToFall?.name).toBe('A One');
     expect(s.lastToFall?.name).toBe('D Four');

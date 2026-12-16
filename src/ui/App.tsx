@@ -6,9 +6,11 @@ import { ArtDefs } from './art/Scene';
 import { MaterialCounts } from './components/base/MaterialCounts';
 import { GameMenu } from './components/GameMenu';
 import { GameOverPanel } from './components/gameover/GameOverPanel';
+import { VictoryPanel } from './components/gameover/VictoryPanel';
 import { GuideButton } from './components/guide/GuideButton';
 import { HistoryLog } from './components/HistoryLog';
 import { MainBoard } from './components/MainBoard';
+import { MilestoneStory } from './components/MilestoneStory';
 import { SaveNotice } from './components/SaveNotice';
 import { RecruitPanel } from './components/recruit/RecruitPanel';
 import { SurvivorPanel } from './components/survivors/SurvivorPanel';
@@ -66,6 +68,8 @@ export function App() {
         <MainBoard />
         <TurnBanner />
         <SurvivorPanel />
+        <MilestoneStory />
+        <VictoryPanel />
         <GameOverPanel />
         <RecruitPanel />
       </div>

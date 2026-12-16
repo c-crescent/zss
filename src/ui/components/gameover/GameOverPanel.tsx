@@ -1,3 +1,4 @@
+import { WIN_DAY } from '@/content';
 import { getClock, summarizeRun } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
 import { GravesScene } from '../../art/scenes';
@@ -31,7 +32,7 @@ export function GameOverPanel() {
       tall
       art={<GravesScene count={run.survivorsLost} />}
       title="Game over"
-      subtitle="Everyone has died"
+      subtitle={run.won ? `Won on Day ${WIN_DAY}. Everyone has since died` : 'Everyone has died'}
       shout={`You held out until Day ${day}, ${SLOT_LABEL[slot]}`}
       shoutTone="hot"
       facts={[

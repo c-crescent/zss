@@ -1,4 +1,4 @@
-import { FACILITIES } from '@/content';
+import { FACILITIES, WIN_DAY } from '@/content';
 import type { RunSummary as Summary } from '@/sim';
 import { duration } from '../../format';
 import { SLOT_LABEL } from '../../labels';
@@ -10,7 +10,9 @@ export const facilityText = (f: Summary['facilities'][number]) =>
 export function summaryText(s: Summary): string {
   const lines = [
     `Zombie survival run ${s.seed}`,
-    `Held out until Day ${s.clock.day}, ${SLOT_LABEL[s.clock.slot]} (${duration(s.turns)})`,
+    ...(s.won ? [`Won on Day ${WIN_DAY}`] : []),
+    `${s.alive > 0 ? `Still holding out on` : 'Held out until'} Day ${s.clock.day}, ${SLOT_LABEL[s.clock.slot]} (${duration(s.turns)})`,
+    ...(s.alive > 0 ? [`Survivors alive: ${s.alive}`] : []),
     `Survivors lost: ${s.survivorsLost}`,
   ];
   if (s.lastToFall) {

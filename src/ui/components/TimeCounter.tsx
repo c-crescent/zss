@@ -1,6 +1,8 @@
-import { getClock, TIME_SLOTS, type TimeSlot } from '@/sim';
+import { WIN_DAY } from '@/content';
+import { getClock, hasWon, TIME_SLOTS, type TimeSlot } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { SLOT_LABEL } from '../labels';
+import { Tip } from './Tip';
 
 // Full class names so Tailwind can find them when scanning the source.
 const SLOT_BG: Record<TimeSlot, string> = {
@@ -10,14 +12,15 @@ const SLOT_BG: Record<TimeSlot, string> = {
   night: 'bg-slot-night',
 };
 
-/** The current day and time slot on a slanted caption, with the day's four slots ticking along its foot. */
+/** The current day and time slot on a slanted caption, with the day's four slots ticking along its foot, and a stamp on its corner once the run is won. */
 export function TimeCounter() {
   const turnsElapsed = useGameStore((s) => s.game.turnsElapsed);
+  const won = useGameStore((s) => hasWon(s.game));
   const { day, week, slot, slotIndex } = getClock(turnsElapsed);
 
   return (
     <div
-      className="shrink-0 -rotate-1 px-3 pt-1.5 pb-1.5 whitespace-nowrap caption sm:px-3.5"
+      className="relative shrink-0 -rotate-1 px-3 pt-1.5 pb-1.5 whitespace-nowrap caption sm:px-3.5"
       role="group"
       aria-label="Game time"
       title={`Week ${week}`}
@@ -44,6 +47,14 @@ export function TimeCounter() {
           </li>
         ))}
       </ol>
+      {won && (
+        // On the corner, so it takes no room in a phone's full header.
+        <Tip content={`This run was won on day ${WIN_DAY}.`}>
+          <span className="absolute -top-1.5 -right-2.5 rotate-6 cursor-help bg-blood px-1.5 py-0.5 font-display text-xs leading-none text-ink">
+            Won
+          </span>
+        </Tip>
+      )}
     </div>
   );
 }

@@ -119,7 +119,9 @@ changes.
   must do the same. `GameOverPanel` pops up (store `gameOverOpen`, reset for
   each new or loaded run); closing it leaves the board to look around, the
   header's Game over button reopens it, and Start a new run begins
-  recruitment. Looking (opening panels) stays allowed.
+  recruitment. Looking (opening panels) stays allowed. If the run had been won
+  first (day 50, see [narrative.md](narrative.md)), the panel and the copied
+  summary say so.
   **Run summary:** the panel starts with `RunSummary`, built by the pure
   `summarizeRun(state)` (`src/sim/summary.ts`) from the finished state, so it
   stores nothing and also works for older saves: the day and time reached,

@@ -1,4 +1,4 @@
-import { ATTRIBUTE_IDS, ATTRIBUTES, GENDERS, SKILL_IDS, SKILLS } from '@/content';
+import { ATTRIBUTE_IDS, ATTRIBUTES, GENDERS, SKILL_IDS, SKILLS, WIN_DAY } from '@/content';
 import { equippedWeapon, fullName, skillValue, statMax, type Human } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { GateScene } from '../../art/scenes';
@@ -41,6 +41,11 @@ export function RecruitPanel() {
         choosingPackage
           ? 'Choose one package for your base.'
           : 'Choose one survivor to join your group.'
+      }
+      lead={
+        <>
+          To win, keep someone alive until <b className="text-ink">day {WIN_DAY}</b>.
+        </>
       }
       facts={[
         {

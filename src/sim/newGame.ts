@@ -4,6 +4,7 @@ import { addStack, fullName, recruitCandidates, startingGroup, type Human } from
 import { startingLocations } from './locations';
 import { deriveSeed, normalizeSeed, STREAMS } from './seed';
 import type { GameState } from './state';
+import { newStory } from './story';
 import { noWeather } from './weather';
 
 /**
@@ -65,6 +66,7 @@ export function newGame(
     weather: noWeather(),
     warnedUntilTurn: 0,
     uniquesLooted: [],
+    story: newStory(),
     upgradedFrom: null,
   };
 }

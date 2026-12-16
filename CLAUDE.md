@@ -20,7 +20,7 @@ line here, for a new system).
 - [locations-and-missions.md](docs/locations-and-missions.md): The map and each location's refresh timer, special locations, scouting, missions, vehicles, visits.
 - [encounters.md](docs/encounters.md): Looting, alerts, horde fights, teamwork and Luck, other survivors (NPCs).
 - [events.md](docs/events.md): Caravans, horde attacks, raids, the Watchtower, trading.
-- [narrative.md](docs/narrative.md): Story pop-ups (text in `src/content/narrative.ts`), where each is shown.
+- [narrative.md](docs/narrative.md): Story pop-ups (text in `src/content/narrative.ts`), where each is shown; the ten-day milestones and winning on day 50.
 - [guide.md](docs/guide.md): The How to play guide (text in `src/content/guide.ts`): its parts, and keeping it true when a rule changes.
 - [weather.md](docs/weather.md): Random weather (rain, heat, cold snaps, storms, fog): when it comes, what it does, the badge by the clock.
 - [infection.md](docs/infection.md): **Being built** (bites, countdown and treatment exist). Bites, the infection countdown, treatment, turning (exile).

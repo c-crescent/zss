@@ -76,6 +76,7 @@ import {
   canAssign,
   generateSeed,
   isGameOver,
+  readStory,
   normalizeSeed,
   recruitCandidates,
   startingPackageOffer,
@@ -141,6 +142,8 @@ export interface GameStore {
   saveNotice: LoadNotice | null;
   /** Opens or closes the game-over popup (it only shows while the run is over). */
   setGameOverOpen: (open: boolean) => void;
+  /** The waiting milestone story (GameState.story) has been read (the winning one leads to the victory screen), or the victory screen closed. */
+  dismissStory: () => void;
   dismissSaveNotice: () => void;
 
   /** Assigns a survivor to a mission. Returns why it isn't allowed, or null. */
@@ -317,6 +320,13 @@ export const useGameStore = create<GameStore>()((set, get) =>
     },
 
     setGameOverOpen: (open) => set({ gameOverOpen: open }),
+    dismissStory: () => {
+      const { game } = get();
+      const next = readStory(game);
+      if (next === game) return;
+      set({ game: next });
+      void saveGame(AUTOSAVE_SLOT, next);
+    },
     dismissSaveNotice: () => set({ saveNotice: null }),
 
     assign: (humanId, locationId, kind) => {

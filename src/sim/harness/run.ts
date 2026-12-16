@@ -3,6 +3,7 @@ import { newGame } from '../newGame';
 import { startingPackageOffer } from '../base';
 import type { BaseAttack } from '../events';
 import { isGameOver } from '../gameOver';
+import { hasWon } from '../story';
 import { resolveTurn } from '../turn';
 import { DAYS_PER_WEEK, TURNS_PER_DAY } from '../time';
 import { staticDefenceMax } from '../base';
@@ -18,6 +19,8 @@ export interface RunResult {
   bot: string;
   /** True if everyone was lost before `maxTurns`. */
   lost: boolean;
+  /** True if anyone was alive at dawn on WIN_DAY, whatever happened after. */
+  won: boolean;
   /** The turn the run ended (the last turn played). */
   turns: number;
   /** The 1-based day it ended on. */
@@ -91,6 +94,7 @@ export function playRun(seed: string, bot: Bot, options: RunOptions = {}): RunRe
     seed: game.seed,
     bot: bot.name,
     lost,
+    won: hasWon(game),
     turns: game.turnsElapsed,
     day: Math.floor(game.turnsElapsed / TURNS_PER_DAY) + 1,
     cause: lost ? (game.fallen.at(-1)?.cause ?? null) : null,

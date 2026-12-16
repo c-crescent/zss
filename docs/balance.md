@@ -30,6 +30,10 @@ steadily rising loss rate (convex early, steepest in weeks 4 to 6):
 | 56       | at least 97%           |                                    |
 | after 70 | under 2% still alive   |                                    |
 
+**Winning** (alive at dawn on day 50, [narrative.md](narrative.md)) has no target
+of its own: it follows from the day 49 row, about 7% of runs at most. The
+report prints it. On `BASE-0..299`: Risky 2.0%, Balanced 4.7%, Conservative 18.0%.
+
 That puts the **median loss at about day 31** (week 5). The curve is not
 "safe, then a cliff": about one run in ten is lost by the end of week 2, so
 week 1 to 2 should be forgiving but not risk-free. Targets are for the

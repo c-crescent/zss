@@ -2,12 +2,13 @@ import type { FacilityId } from '@/content';
 import { facilityLevel } from './base';
 import type { FallenSurvivor } from './deaths';
 import type { GameState } from './state';
+import { hasWon } from './story';
 import { getClock, type Clock } from './time';
 
 /**
  * The end-of-run summary: facts worked out from the finished state (nothing
  * extra is stored, so it also works for saves from before it existed). Shown
- * by the game-over panel.
+ * by the game-over and victory panels.
  */
 
 export interface RunSummary {
@@ -16,6 +17,10 @@ export interface RunSummary {
   /** Where the run ended: the day and time slot reached. */
   clock: Clock;
   turns: number;
+  /** The run was won (it may have gone on since). */
+  won: boolean;
+  /** Survivors still alive: 0 once the run is over. */
+  alive: number;
   /** Everyone who died this run, in order (at game over that is every survivor). */
   survivorsLost: number;
   firstToFall: FallenSurvivor | null;
@@ -45,6 +50,8 @@ export function summarizeRun(state: GameState): RunSummary {
     baseName: state.base.name,
     clock: getClock(state.turnsElapsed),
     turns: state.turnsElapsed,
+    won: hasWon(state),
+    alive: state.humans.length,
     survivorsLost: state.fallen.length,
     firstToFall: state.fallen[0] ?? null,
     lastToFall: state.fallen.at(-1) ?? null,
