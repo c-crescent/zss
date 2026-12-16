@@ -16,8 +16,7 @@ import { useGameStore } from '@/store/gameStore';
 import type { IconName } from '../../art/Icon';
 import { formatKg } from '../../format';
 import { FILL_LABEL, NEED_RECOVERY, STAT_LABEL } from '../../labels';
-import { SheetSection } from '../PopupPanel';
-import { ScrollArea } from '../ScrollArea';
+import { SheetColumn, SheetSection } from '../PopupPanel';
 import { Tip } from '../Tip';
 import { FormulaTip } from './FormulaTip';
 import { InfectionSection } from './InfectionSection';
@@ -78,7 +77,7 @@ export function SurvivorDetails({
   return (
     <div className={columns ? `profile-columns ${points ? 'has-points' : ''}` : ''}>
       {((points && shows('points')) || shows('skills')) && (
-        <Column scrolls={columns}>
+        <SheetColumn scrolls={columns}>
           {shows('points') && points}
           {shows('skills') && (
             <>
@@ -119,11 +118,11 @@ export function SurvivorDetails({
               </SheetSection>
             </>
           )}
-        </Column>
+        </SheetColumn>
       )}
 
       {shows('condition') && (
-        <Column scrolls={columns}>
+        <SheetColumn scrolls={columns}>
           {human.infection && <InfectionSection human={human} />}
           <SheetSection
             title="Condition"
@@ -195,11 +194,11 @@ export function SurvivorDetails({
               <TraitTags traits={human.traits} />
             </SheetSection>
           )}
-        </Column>
+        </SheetColumn>
       )}
 
       {(shows('carrying') || shows('people')) && (
-        <Column scrolls={columns}>
+        <SheetColumn scrolls={columns}>
           {shows('carrying') && (
             <SheetSection
               title="Carrying"
@@ -213,17 +212,8 @@ export function SurvivorDetails({
               <RelationshipList human={human} group={group} />
             </SheetSection>
           )}
-        </Column>
+        </SheetColumn>
       )}
     </div>
-  );
-}
-
-/** One column of the sheet, scrolling by itself where there is room for all three. */
-function Column({ scrolls, children }: { scrolls: boolean; children: ReactNode }) {
-  return scrolls ? (
-    <ScrollArea viewClassName="profile-pad">{children}</ScrollArea>
-  ) : (
-    <>{children}</>
   );
 }

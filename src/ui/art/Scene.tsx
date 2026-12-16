@@ -14,6 +14,8 @@ export interface Framing {
   /** The x to centre on, and the one to use in a wide, small panel. */
   centre: number;
   wideCentre?: number;
+  /** The x to centre on in a slim band across a sheet, where the title covers the left. */
+  bandCentre?: number;
   /** The narrowest and widest view. */
   minWidth: number;
   maxWidth: number;
@@ -80,9 +82,17 @@ export function Scene({
   }, []);
 
   const { ratio, small } = shape;
-  const { bottom, centre, wideCentre = centre, minWidth, maxWidth, height } = framing;
+  const {
+    bottom,
+    centre,
+    wideCentre = centre,
+    bandCentre = centre,
+    minWidth,
+    maxWidth,
+    height,
+  } = framing;
   const width = Math.min(maxWidth, Math.max(minWidth, height * ratio));
-  const x = (ratio > 1.6 && small ? wideCentre : centre) - width / 2;
+  const x = (ratio > 5 ? bandCentre : ratio > 1.6 && small ? wideCentre : centre) - width / 2;
   return (
     <svg
       ref={measure}
@@ -98,15 +108,15 @@ export function Scene({
 
 /** One flat colour behind everything, far past the edges of any view. */
 export function Sky({ fill }: { fill: string }) {
-  return <rect x="-900" y="-1200" width="2800" height="2400" fill={fill} />;
+  return <rect x="-1400" y="-1200" width="3800" height="2400" fill={fill} />;
 }
 
 /** Print dots, denser towards the ground. */
 export function Halftone({ height, dots = 'ink' }: { height: number; dots?: 'ink' | 'bone' }) {
   return (
     <rect
-      x="-900"
-      width="2800"
+      x="-1400"
+      width="3800"
       height={height}
       fill={dots === 'ink' ? 'url(#ink-dots)' : 'url(#bone-dots)'}
       mask="url(#dots-mask)"

@@ -108,6 +108,21 @@ describe('BasePanel', () => {
     ).toBeGreaterThan(0);
   });
 
+  it('has the jobs above the rooms in one column, and storage in another', () => {
+    show(newGame('BASE-PANEL-COLUMNS'));
+    const part = (name: string) => within(panel()).getByRole('region', { name });
+    const column = (el: Element) => el.closest('[data-scroll]');
+    const [jobs, rooms, storage] = [
+      part('Jobs'),
+      part('Facilities'),
+      part('Base inventory section'),
+    ];
+    expect(column(jobs)).not.toBeNull();
+    expect(column(rooms)).toBe(column(jobs));
+    expect(column(storage)).not.toBe(column(jobs));
+    expect(jobs.compareDocumentPosition(rooms)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it('asks to close from its Close button', () => {
     const onOpenChange = show(newGame('BASE-PANEL'));
     fireEvent.click(within(panel()).getByRole('button', { name: 'Close' }));

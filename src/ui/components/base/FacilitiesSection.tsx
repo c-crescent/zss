@@ -45,7 +45,7 @@ export function FacilitiesSection() {
       label="Facilities"
       meta={<span className="tabular-nums">{`${used}/${BASE_RULES.facilitySlots}`}</span>}
     >
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(13.5rem,1fr))] gap-3">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-3">
         {facilities.length > 0 && (
           <ul className="contents" aria-label="Built facilities">
             {facilities.map((id) => {

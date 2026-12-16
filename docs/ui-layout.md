@@ -49,7 +49,7 @@ can always be read:
   their rows pass under them;
 - rows are separated by a rule, and a row's numbers line up at its end;
 - **one scrolling part per sheet**, never a list that scrolls inside another (a survivor's sheet
-  on a wide screen has three side by side, one per column);
+  on a wide screen has three side by side, one per column, and the base's has two);
 - it can be scrolled by wheel (a sideways strip takes the wheel as sideways),
   touch, or the arrow keys once focused.
 
@@ -120,9 +120,13 @@ the Tailwind variant for a phone held sideways.
   `danger` is for what can't be undone.
 - All fit the visible screen (`dvh`, so a phone's address bar doesn't hide the
   footer), have no fixed width, and cover the board while open.
-- **The base's sheet** (`BasePanel`): Rooms (who or what is at the gate, then each facility
-  as a room, work going on under amber tape, and the free spaces, which open Build),
-  Jobs (cooking, workshop, training) and Storage. The footer has the materials
+- **The base's sheet** (`BasePanel`): Jobs (cooking, workshop, training), Rooms (each facility
+  as a room, work going on under amber tape, and the free spaces, which open Build) and
+  Storage. It is the `band` variant of the sheet: on a wide screen the house is in a band along the
+  top, with the facts in a strip under it, then two columns that each scroll by themselves. The left
+  one has who or what is at the gate, then Jobs, then Rooms; the wider right one is all Storage,
+  two items across from 1200px. A phone keeps the usual drawing and a tab for each (the gate is
+  under Rooms). The footer has the materials
   (`MaterialCounts`: total from `materialBreakdown()`, the split between storage and
   carried on hover), Rename, Store items… and Build…. Cooking asks for a Kitchen
   until one is built; then a Cook, one or two ingredients, the chances of a

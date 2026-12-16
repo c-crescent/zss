@@ -18,7 +18,7 @@ import { stackKey } from '../../itemLabels';
 import { sortInventory } from '../../sortItems';
 import { BaseMoveButton } from '../items/BaseMoveButton';
 import { ItemRow } from '../items/ItemRow';
-import { PopupPanel, SheetSection } from '../PopupPanel';
+import { PopupPanel, SheetColumn, SheetSection } from '../PopupPanel';
 import { baseNews } from './baseNews';
 import { BaseEvents } from './BaseEvents';
 import { BuildDialog } from './BuildDialog';
@@ -41,9 +41,9 @@ interface BasePanelProps {
 }
 
 /**
- * The base's sheet: who or what is at the gate, its rooms, the jobs done in
- * them, and everything in storage. One list that scrolls; on a phone, one
- * part at a time.
+ * The base's sheet: who or what is at the gate, the jobs to do and its rooms
+ * in one column, and everything in storage in a wider one, each scrolling by
+ * itself; on a phone, one part at a time.
  */
 export function BasePanel({ open, onOpenChange }: BasePanelProps) {
   const game = useGameStore((s) => s.game);
@@ -66,6 +66,7 @@ export function BasePanel({ open, onOpenChange }: BasePanelProps) {
         if (!next) setRenaming(false);
         onOpenChange(next);
       }}
+      variant="band"
       tall
       art={<BaseScene hordeComing={alert} />}
       title={game.base.name}
@@ -130,40 +131,39 @@ export function BasePanel({ open, onOpenChange }: BasePanelProps) {
         )
       }
     >
-      {(shows) => (
-        <>
-          {shows('rooms') && (
-            <>
-              {gate && (
+      {(shows, columns) => (
+        <div className={columns ? 'base-columns' : ''}>
+          {(shows('rooms') || shows('jobs')) && (
+            <SheetColumn scrolls={columns}>
+              {shows('rooms') && gate && (
                 <section aria-label="At the gate" className="mb-5 space-y-2">
                   <BaseEvents />
                   <RadioRecruitOffer />
                 </section>
               )}
-              <FacilitiesSection />
-            </>
+              {shows('jobs') && (
+                <SheetSection title="Jobs">
+                  <CookingSection />
+                  <WorkshopSection />
+                  <TrainingSection />
+                </SheetSection>
+              )}
+              {shows('rooms') && <FacilitiesSection />}
+            </SheetColumn>
           )}
-          <div className="mt-6 grid gap-x-8 gap-y-5 first:mt-0 min-[1000px]:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-            {shows('jobs') && (
-              <SheetSection title="Jobs">
-                <CookingSection />
-                <WorkshopSection />
-                <TrainingSection />
-              </SheetSection>
-            )}
-            {shows('storage') && (
+          {shows('storage') && (
+            <SheetColumn scrolls={columns}>
               <SheetSection
                 title="Storage"
                 label="Base inventory section"
                 meta={`${totalItems(items)} items`}
-                className="mt-0!"
               >
                 {items.length === 0 ? (
                   <p className="py-2 text-muted">Nothing stored.</p>
                 ) : (
                   <>
                     <InventoryFilter items={items} view={view} onChange={setView} />
-                    <ul className="rows" aria-label="Base inventory">
+                    <ul className="base-items rows" aria-label="Base inventory">
                       {sortInventory(items)
                         .filter(
                           ({ stack }) => shown === 'all' || itemDef(stack.item).category === shown,
@@ -179,9 +179,9 @@ export function BasePanel({ open, onOpenChange }: BasePanelProps) {
                   </>
                 )}
               </SheetSection>
-            )}
-          </div>
-        </>
+            </SheetColumn>
+          )}
+        </div>
       )}
     </PopupPanel>
   );

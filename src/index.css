@@ -2000,19 +2000,41 @@ body {
     }
   }
   @media (min-width: 900px) and (min-height: 521px) {
-    .is-profile .sheet-facts > div {
+    /* The base's sheet: the whole house in a band, its name on the left and the news on the right. */
+    .sheet.is-band {
+      grid-template: 118px auto minmax(0, 1fr) auto / minmax(0, 1fr) auto;
+      grid-template-areas: 'art bar' 'facts facts' 'body body' 'foot foot';
+    }
+    .is-band .sheet-art {
+      border-right: 0;
+    }
+    .is-band .sheet-title {
+      max-width: 42%;
+    }
+    .is-band .shout {
+      right: 18px;
+      left: auto;
+      max-width: 34%;
+    }
+    .is-band .sheet-facts {
+      display: flex;
+      border-width: 3px 0;
+    }
+    :is(.is-profile, .is-band) .sheet-facts > div {
+      flex: 1 1 auto;
+      border-bottom: 0;
       display: flex;
       align-items: baseline;
       gap: 8px;
       padding: 6px 26px 7px;
     }
-    .is-profile .sheet-facts > div:not(:last-child) {
+    :is(.is-profile, .is-band) .sheet-facts > div:not(:last-child) {
       border-right: 1px solid var(--color-hair);
     }
-    .is-profile .sheet-bar {
+    :is(.is-profile, .is-band) .sheet-bar {
       border-bottom: 0;
     }
-    .is-profile .sheet-bar-text {
+    :is(.is-profile, .is-band) .sheet-bar-text {
       display: none;
     }
     .profile-columns {
@@ -2023,12 +2045,28 @@ body {
     .profile-columns > * + * {
       border-left: 1px solid var(--color-hair);
     }
-    .profile-pad {
+    .column-pad {
       --stick: -10px;
       padding: 10px 22px 30px;
     }
-    .is-profile .sheet-body {
+    :is(.is-profile, .is-band) .sheet-body {
       min-height: 0;
+    }
+    .base-columns {
+      display: grid;
+      height: 100%;
+      grid-template: minmax(0, 1fr) / minmax(0, 2fr) minmax(0, 3fr);
+    }
+    .base-columns > * + * {
+      border-left: 1px solid var(--color-hair);
+    }
+  }
+  /* Room for what's stored two across. */
+  @media (min-width: 1200px) and (min-height: 521px) {
+    .base-items {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 24px;
     }
   }
   /* Three columns are tight here: the stat bars get the width first. */
@@ -2040,7 +2078,7 @@ body {
     .profile-columns.has-points {
       grid-template-columns: 296px minmax(0, 1.2fr) minmax(0, 1fr);
     }
-    .profile-pad {
+    .column-pad {
       padding-inline: 14px;
     }
   }

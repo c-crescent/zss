@@ -31,19 +31,25 @@ interface PopupPanelProps {
   tabs?: SheetTab[];
   /** Buttons along the bottom. Text in a `<p>` goes to the left. */
   footer?: ReactNode;
-  /** `wide`: the drawing is a band along the top. `profile`: a slim band with the title, drawing and facts, all above columns that each scroll by themselves (its children bring the `ScrollArea`s; on a phone there is one, as usual). `story`: the drawing is the page. */
-  variant?: 'side' | 'wide' | 'profile' | 'story';
+  /** `wide`: the drawing is a band along the top. `profile`: a slim band with the title, drawing and facts, all above columns that each scroll by themselves (its children bring the `ScrollArea`s; on a phone there is one, as usual). `band`: the same, with more of the drawing (a phone keeps the usual one). `story`: the drawing is the page. */
+  variant?: 'side' | 'wide' | 'profile' | 'band' | 'story';
   /** Always as tall as a sheet can be, so a list that grows and shrinks (a filter) doesn't make it jump. */
   tall?: boolean;
   /** False for sheets that must be finished first: no Close, Escape or click-outside. */
   closable?: boolean;
-  /** What to show; with `tabs`, a function given whether a part is in view, and whether to lay them out in columns (`profile`). */
+  /** What to show; with `tabs`, a function given whether a part is in view, and whether to lay them out in columns (`profile` and `band`). */
   children?: ReactNode | ((shows: (tab: string) => boolean, columns: boolean) => ReactNode);
 }
 
 // Full class names so Tailwind can find them.
 const SHOUT_TONE = { plain: '', hot: 'is-hot', sick: 'is-sick', up: 'is-up' } as const;
-const VARIANT = { side: '', wide: 'is-wide', profile: 'is-profile', story: 'is-story' } as const;
+const VARIANT = {
+  side: '',
+  wide: 'is-wide',
+  profile: 'is-profile',
+  band: 'is-band',
+  story: 'is-story',
+} as const;
 
 /** Phones, either way up: the sheet fills the screen. */
 const SMALL = '(max-width: 899px) and (min-height: 521px), (max-height: 520px)';
@@ -92,7 +98,7 @@ export function PopupPanel({
     </Dialog.Close>
   );
   const story = variant === 'story';
-  const columns = variant === 'profile' && !small;
+  const columns = (variant === 'profile' || variant === 'band') && !small;
   const shown =
     typeof children === 'function' ? children((t) => !tabbed || t === tab, columns) : children;
 
@@ -174,6 +180,11 @@ export function PopupPanel({
       </Dialog.Portal>
     </Dialog.Root>
   );
+}
+
+/** One column of a sheet, scrolling by itself where there is room for columns; without, the sheet scrolls it. */
+export function SheetColumn({ scrolls, children }: { scrolls: boolean; children: ReactNode }) {
+  return scrolls ? <ScrollArea viewClassName="column-pad">{children}</ScrollArea> : <>{children}</>;
 }
 
 /** A titled part of a sheet. Its title stays at the top while its list scrolls by. */

@@ -21,10 +21,20 @@ const band = (centre: number, minWidth: number, height: number, wideCentre = cen
   height,
 });
 
+/** The whole house from fence to roof, even in the slim band along the top of the base's sheet, where it stands clear of the name. */
+const BASE: Framing = {
+  bottom: 300,
+  centre: 200,
+  bandCentre: 60,
+  minWidth: 270,
+  maxWidth: 2400,
+  height: 205,
+};
+
 /** The base at dusk, behind its fence. Under a red sky, with the dead at the fence, when a horde is coming. */
 export function BaseScene({ hordeComing }: { hordeComing: boolean }) {
   return (
-    <Scene framing={USUAL}>
+    <Scene framing={BASE}>
       <Sky fill={hordeComing ? 'var(--art-siege)' : 'var(--art-dusk)'} />
       <Rays
         x={205}
@@ -37,7 +47,7 @@ export function BaseScene({ hordeComing }: { hordeComing: boolean }) {
         <path d="M120 262v-76l78-52 78 52v76z" />
         <path d="M246 160v-40h16v52z" />
         <path d="M70 262l8-96h30l8 96h-7l-3-34H80l-3 34zM62 130h62v38H62zM54 130l39-24 39 24z" />
-        <path d="M-600 262h1600v40H-600z" />
+        <path d="M-1300 262h2800v40h-2800z" />
       </g>
       <path fill="var(--art-ink)" d="M110 190l88-60 88 60v9l-88-58-88 58zM54 130l39-24 39 24z" />
       <path fill="var(--art-amber)" d="M142 200h30v26h-30zM224 200h30v26h-30zM72 138h18v15H72z" />
@@ -49,10 +59,10 @@ export function BaseScene({ hordeComing }: { hordeComing: boolean }) {
       <path fill="var(--art-amber)" opacity=".3" d="M72 138L-60 96v96l132-39z" />
       <path fill="var(--art-amber)" opacity=".85" d="M187 262v-36h24v36z" />
       <g fill="var(--art-ink)">
-        {times(40, (i) => (
-          <path key={i} d={`M${i * 20 - 204} 280v-36l7-10 7 10v36z`} />
+        {times(140, (i) => (
+          <path key={i} d={`M${i * 20 - 1304} 280v-36l7-10 7 10v36z`} />
         ))}
-        <path d="M-600 252h1600v5H-600zM-600 268h1600v5H-600z" />
+        <path d="M-1300 252h2800v5h-2800zM-1300 268h2800v5h-2800z" />
       </g>
       {hordeComing && (
         <g className="text-(--art-ink)">
