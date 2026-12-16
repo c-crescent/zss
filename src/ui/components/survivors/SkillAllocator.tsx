@@ -20,33 +20,36 @@ export function SkillAllocator({ human }: { human: Human }) {
     setAllocation((a) => ({ ...a, [skill]: Math.max(0, (a[skill] ?? 0) + delta) }));
 
   return (
-    <section aria-label={`Spend ${human.info.firstName}'s skill points`} className="space-y-2">
-      <p className="text-sm">
-        <span className="font-semibold text-accent tabular-nums" data-testid="points-left">
+    <section aria-label={`Spend ${human.info.firstName}'s skill points`} className="pb-2">
+      <p className="py-1 text-muted">
+        <span className="font-extrabold text-warn tabular-nums" data-testid="points-left">
           {left}
         </span>{' '}
         of {human.stats.skillPoints} skill points left to spend. Each point adds 1 to a skill.
       </p>
-      <ul className="columns-1 gap-x-6 text-sm sm:columns-2" aria-label="Skills">
+      <ul className="columns-[17rem] gap-x-8" aria-label="Skills">
         {sortSkills(human).map((id) => {
           const extra = allocation[id] ?? 0;
           const room = roomInSkill(human, id) - extra;
           return (
-            <li key={id} className="flex break-inside-avoid items-center gap-2 py-0.5">
+            <li
+              key={id}
+              className="flex min-h-12 break-inside-avoid items-center gap-1 border-b border-hair"
+            >
               <span className="flex-1">
                 {SKILLS[id].name}{' '}
-                <span className="text-xs text-faint">{ATTRIBUTES[SKILLS[id].attribute].short}</span>
+                <span className="text-xs text-muted">{ATTRIBUTES[SKILLS[id].attribute].short}</span>
               </span>
-              <span className="w-12 text-right tabular-nums">
+              <span className="w-14 pr-2 text-right text-lg font-extrabold tabular-nums">
                 {skillValue(human, id)}
-                {extra > 0 && <span className="text-accent">+{extra}</span>}
+                {extra > 0 && <span className="text-warn"> +{extra}</span>}
               </span>
               <button
                 type="button"
                 aria-label={`Remove a point from ${SKILLS[id].name}`}
                 disabled={extra === 0}
                 onClick={() => add(id, -1)}
-                className="h-5 w-5 rounded border border-line leading-none text-muted hover:text-ink disabled:opacity-30"
+                className="btn btn-icon text-2xl btn-line"
               >
                 −
               </button>
@@ -55,7 +58,7 @@ export function SkillAllocator({ human }: { human: Human }) {
                 aria-label={`Add a point to ${SKILLS[id].name}`}
                 disabled={left === 0 || room <= 0}
                 onClick={() => add(id, 1)}
-                className="h-5 w-5 rounded border border-accent leading-none text-accent hover:bg-accent/15 disabled:border-line disabled:text-faint"
+                className="btn btn-icon text-2xl"
               >
                 +
               </button>
@@ -64,16 +67,16 @@ export function SkillAllocator({ human }: { human: Human }) {
         })}
       </ul>
       {error && (
-        <p role="alert" className="text-xs text-warn">
+        <p role="alert" className="py-1 text-warn">
           {error}
         </p>
       )}
-      <div className="flex justify-end gap-2">
+      <div className="sticky -bottom-[30px] z-5 flex justify-end gap-2.5 bg-surface py-2.5 max-[899px]:-bottom-[26px]">
         <button
           type="button"
           disabled={planned === 0}
           onClick={() => setAllocation({})}
-          className="px-2 py-1 text-xs text-muted hover:text-ink disabled:opacity-40"
+          className="btn btn-line"
         >
           Reset
         </button>
@@ -85,7 +88,7 @@ export function SkillAllocator({ human }: { human: Human }) {
             setError(result);
             if (!result) setAllocation({});
           }}
-          className="rounded bg-accent px-3 py-1 text-xs font-medium text-accent-ink hover:opacity-90 disabled:opacity-40"
+          className="btn"
         >
           Spend {planned} point{planned === 1 ? '' : 's'}
         </button>

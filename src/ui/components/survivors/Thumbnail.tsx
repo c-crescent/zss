@@ -7,13 +7,5 @@ import { THUMBNAIL_RULES } from '@/content';
 export function Thumbnail({ url, large = false }: { url: string | null; large?: boolean }) {
   if (!url) return null;
   const size = large ? THUMBNAIL_RULES.size : THUMBNAIL_RULES.smallSize;
-  return (
-    <img
-      src={url}
-      alt="Survivor picture"
-      width={size}
-      height={size}
-      className="shrink-0 rounded-sm"
-    />
-  );
+  return <img src={url} alt="Survivor picture" width={size} height={size} className="shrink-0" />;
 }

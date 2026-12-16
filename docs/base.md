@@ -136,14 +136,14 @@ changes.
   (`relationships/<a>/<b>` streams, like any recruit), then +5
   (`relationshipBonus`) both ways with everyone at the base at that moment
   (not those away), capped at 100; `declineRadioRecruit` turns them away.
-  Both are logged. The offer shows on the Base card and in the base panel
+  Both are logged. The offer shows on the base's tile and in its sheet
   (`RadioRecruitOffer`: who, Welcome / Turn away).
 - **Parking** (`src/sim/base/parking.ts`): the base has room for
   `parkingCapacity()` = `BASE_RULES.startingParkingSpaces` (3) + 3
   (`FACILITY_EFFECTS.parkingArea.spacesPerLevel`) per **Parking Area** level
   (max 3: 6, 9, 12). Parked = `vehiclesAtBase()`: vehicles in base storage
   plus those carried by survivors at the base (broken ones too). Shown as
-  "Parking n/max" on the Base card and in the base panel's subtitle.
+  "Parking n/max" in the base's sheet.
   With no room: `canTrade` refuses a caravan trade that would leave more
   vehicles at the base than spaces (vehicles paid with count as freed), and
   the `parkReturningVehicles` phase (right after `advanceMissions`, which
@@ -157,7 +157,7 @@ changes.
   `src/sim/base/rename.ts`) trims it; `canRenameBase()` refuses an empty name,
   one over `BASE_RULES.maxNameLength` (30) characters after trimming, or any
   rename once the game is over. The name is used wherever the base is named:
-  the Base card and panel titles, "At …" whereabouts, the place in death
+  the base's tile and sheet titles, "At …" whereabouts, the place in death
   records and log lines, and item destinations.
 - **Storage** (`src/sim/storage.ts`): base storage holds
   `storageCapacity()` = `BASE_RULES.storageCapacityKg` (1000 kg) + 200 kg
@@ -165,7 +165,7 @@ changes.
   level (facility id `logistics`, max level 5: up to 2000 kg). Stored =
   `storedWeight()`: weight × quantity of everything in `baseInventory`
   except vehicles (they need parking instead). Shown as "Storage n/max kg"
-  on the Base card and in the base panel's subtitle. Refused with "Base
+  in the base's sheet. Refused with "Base
   storage is full: room for N kg more (of M kg)." when it won't fit:
   dropping items at the base (`canDrop`), storing materials
   (`canStoreItems`, `canStoreAll`: all or nothing, for a category or everything), and caravan
@@ -332,6 +332,4 @@ crafter, level)`, `workshopLevel(state)`, `FACILITY_EFFECTS.workshop`; recipes i
   `runGenerator` phase (after `drawWater`) uses 1 turn of fuel each turn
   it runs, and logs running dry. In the base panel, beside the Generator:
   fuel left ("2 days of fuel", "No fuel", "· off"), **+ Gas Can** and an
-  **On/Off** toggle. "Power On/Off" on the Base card (tooltip: fuel left,
-  or why it's off) and in the base panel's subtitle, with a lit light bulb
-  (`LightBulbIcon`, warn colour) beside "On" while it runs.
+  **On/Off** toggle. "Power On/Off" is among the facts of the base's sheet.

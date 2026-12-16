@@ -1,43 +1,102 @@
 @import 'tailwindcss';
 
 /*
- * Design tokens. The game is dark-mode first: a calm, low-glare palette of
- * deep navy surfaces with soft blue accents. Change colours here, never in
- * components; components use the token classes (bg-panel, text-muted, ...).
+ * "Dead ink": the game looks like an inked horror comic. Black pages, bone
+ * paper, one red. Change colours here, never in components; components use the
+ * token classes (bg-panel, text-muted, ...).
+ *
+ * What the colours mean, everywhere:
+ *   bone  - a button that does something, a caption, anything picked
+ *   red   - danger, or the end of the turn, or something that can't be undone
+ *   amber - home, in progress, running low
+ *   green - infection (toxic) and good news (softer)
  */
+
+/*
+ * Fonts, served with the game so it also works offline (public/fonts, both
+ * under the SIL Open Font License). Anton is for headings, captions and
+ * buttons; Barlow Semi Condensed for everything that is read.
+ */
+@font-face {
+  font-family: 'Anton';
+  src: url('/fonts/anton.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Barlow Semi Condensed';
+  src: url('/fonts/barlow-semi-condensed-500.woff2') format('woff2');
+  font-weight: 400 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Barlow Semi Condensed';
+  src: url('/fonts/barlow-semi-condensed-600.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Barlow Semi Condensed';
+  src: url('/fonts/barlow-semi-condensed-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Barlow Semi Condensed';
+  src: url('/fonts/barlow-semi-condensed-800.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+
+/* A phone held sideways. */
+@custom-variant short (@media (max-height: 520px));
+
 @theme {
   /* Surfaces, darkest to lightest */
-  --color-surface: #0b1220; /* page background */
-  --color-panel: #111b2b; /* cards, header */
-  --color-raised: #182538; /* hover, inputs, nested panels */
-  --color-line: #24344c; /* borders, dividers */
-  --color-scrim: #05090f; /* modal overlays and shadows (use with opacity, e.g. bg-scrim/70) */
+  --color-surface: #0c0a0b; /* the page, and the body of a sheet */
+  --color-panel: #1a1617; /* cards, facts, footers */
+  --color-raised: #2a2425; /* rows, inputs, tags, menus */
+  --color-hover: #453638; /* a raised thing under the pointer */
+  --color-hair: #3d3435; /* thin rules between rows */
+  --color-line: #7c6f6a; /* quiet borders: outline buttons, inputs, cards at rest */
+  --color-scrim: #050304; /* behind dialogs (with opacity, e.g. bg-scrim/80) */
 
   /* Text */
-  --color-ink: #dbe6f3; /* primary text */
-  --color-muted: #8195ae; /* secondary text */
-  --color-faint: #4b5e7a; /* disabled, inactive */
+  --color-ink: #f6ecd9; /* bone: primary text */
+  --color-muted: #c3b8a6; /* secondary text */
+  --color-faint: #a0948c; /* disabled, inactive; still readable */
 
   /* Accents */
-  --color-accent: #6aa7e0; /* primary actions, highlights */
-  --color-accent-ink: #0b1220; /* text on accent backgrounds */
-  --color-success: #7fc8a0; /* calm green: scouted, done, safe */
-  --color-warn: #e0b46a;
-  --color-danger: #e07a7a;
-  --color-rest: #6cc4c8; /* soft teal: a survivor resting (unlike idle, which is plain) */
-  /* Deeper, drier red for threat surfaces (an alerted horde): backgrounds, borders and glows. Text stays `danger`, which reads better. */
-  --color-blood: #a3303a;
-  /* Sickly, toxic green for infection (its bar and chip). Deliberately not `success`, and never turns yellow or red: it is a creeping dread, not a danger level. */
-  --color-infection: #9bc53d;
+  --color-accent: #f6ecd9; /* bone: buttons, captions, frames, whatever is picked */
+  --color-accent-ink: #0c0a0b; /* text on bone, amber or green */
+  --color-success: #8fd08c; /* good news: done, full, scouted */
+  --color-warn: #ffc23d; /* amber: running low, needs a look */
+  --color-home: #c8862c; /* the base, and things being built */
+  --color-danger: #ff5a5f; /* red as text */
+  --color-blood: #d3172e; /* red as a surface: threats, End turn, what can't be undone */
+  --color-blood-hover: #ee2740;
+  --color-blood-dim: #3b0d15; /* a box of bad news */
+  --color-blood-ink: #ffffff; /* text on blood */
+  --color-rest: #9cc3e6; /* a survivor resting (text) */
+  --color-rest-dim: #2c3a4a; /* a survivor resting (surface) */
+  /* Sickly, toxic green for infection. Deliberately not `success`, and never turns yellow or red: it is a creeping dread, not a danger level. */
+  --color-infection: #b9d93f;
+  --color-emblem: #4b4340; /* behind a survivor's weapon, when nothing is wrong */
+  --color-room: #8ba0a4; /* behind a facility that is built */
 
-  /*
-   * Display face for headings: a condensed, DIN-like system stack (no web
-   * font is downloaded, so it also works offline). Bahnschrift on Windows 10+,
-   * Arial Narrow / Roboto Condensed elsewhere, then plain sans. To use a real
-   * stencil or typewriter face later, add it with @font-face and put it first.
-   */
-  --font-display:
-    'Bahnschrift', 'Arial Narrow', 'Roboto Condensed', 'Oswald', 'Helvetica Neue', Arial, sans-serif;
+  /* Headings, captions and buttons; then everything else. */
+  --font-display: 'Anton', 'Bahnschrift', 'Arial Narrow', 'Roboto Condensed', sans-serif;
+  --font-sans: 'Barlow Semi Condensed', 'Arial Narrow', 'Roboto Condensed', system-ui, sans-serif;
+
+  /* Nothing is smaller than 14px; the face is narrow, so sizes run a little large. */
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.3;
+  --text-sm: 1rem;
+  --text-sm--line-height: 1.35;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.4;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.2;
 
   /*
    * Weapon tiers (src/content/items/weaponTiers.ts): the colour of a weapon's
@@ -45,18 +104,18 @@
    * at 5.6:1 or better on surface, panel and raised (WCAG AA for small text).
    */
   --color-tier-2: #5fd46a; /* green */
-  --color-tier-3: #4f9dff; /* blue */
-  --color-tier-4: #b88cff; /* purple */
+  --color-tier-3: #6fb0ff; /* blue */
+  --color-tier-4: #c4a0ff; /* purple */
   --color-tier-5: #ffcc33; /* gold */
 
-  /* Special locations (big caches): their card border. 5.5:1 on panel. */
-  --color-special: #a07cf0;
+  /* Special locations (big caches): their card border. */
+  --color-special: #b38cff;
 
   /* Time of day */
-  --color-slot-morning: #9cc9ec;
-  --color-slot-afternoon: #6aa7e0;
-  --color-slot-evening: #8190d8;
-  --color-slot-night: #4a5f93;
+  --color-slot-morning: #ffd58a;
+  --color-slot-afternoon: #ffc23d;
+  --color-slot-evening: #ff8a4c;
+  --color-slot-night: #8fa6d8;
 
   /* Survivor colour tags (src/content/humans/colourTags.ts): distinct on dark panels */
   --color-tag-red: #e06464;
@@ -81,9 +140,98 @@
   --color-tag-silver: #c4ccd8;
 }
 
+/* Colours used only inside the drawings (src/ui/art). */
 :root {
+  --art-ink: #0c0a0b;
+  --art-bone: #f6ecd9;
+  --art-amber: #ffc23d;
+  --art-red: #d3172e;
+  --art-choice-1: #b7451f; /* the three choices that start a run */
+  --art-choice-2: #7f9aa6;
+  --art-choice-3: #c9a24b;
+  --art-red-ray: #f0324a;
+  --art-siege: #8f1526;
+  --art-siege-ray: #b01b2f;
+  --art-dusk: #b5731f;
+  --art-dusk-ray: #d99a35;
+  --art-home: #c8862c;
+  --art-home-ray: #e0a64a;
+  --art-house: #2b1517;
+  --art-sand: #c9a24b;
+  --art-sand-far: #6e5524;
+  --art-sand-near: #1c150a;
+  --art-lamp: #ffe9a8;
+  --art-door-friendly: #3c4a3a;
+  --art-door-neutral: #4a4143;
+  --art-door-hostile: #ff6a5a;
+  --art-shed: #4f5d63;
+  --art-shed-board: #2b3438;
+  --art-shed-line: #12181b;
+  --art-ruin-far: #7a0f1d;
+  --art-ruin-near: #2a080f;
+  --art-grave-sky: #45101a;
+  --art-grave-hill: #1d070b;
+
   color-scheme: dark;
-  scrollbar-color: var(--color-line) transparent;
+  /* Scrollbars stand out from the page: a long list should look long. */
+  scrollbar-color: var(--color-faint) var(--color-raised);
+}
+
+/*
+ * A place's sky, by what is known about it: ink while nobody has looked, cold
+ * when nothing is there, then sand, rust and red as the horde grows.
+ */
+.sky-unknown {
+  --art-ray: #35302f;
+  --art-sky: #2b2627;
+  --art-body: #3b3435;
+  --art-edge: #524848;
+  --art-window: #2b2627;
+}
+.sky-none {
+  --art-ray: #90aab6;
+  --art-sky: #7f9aa6;
+  --art-body: #12181b;
+  --art-edge: #27343a;
+  --art-window: #f6ecd9;
+}
+.sky-low {
+  --art-ray: #dab55e;
+  --art-sky: #c9a24b;
+  --art-body: #1c150a;
+  --art-edge: #3c2f18;
+  --art-window: #f6ecd9;
+}
+.sky-high {
+  --art-ray: #cc5a2e;
+  --art-sky: #b7451f;
+  --art-body: #1a0c08;
+  --art-edge: #38180d;
+  --art-window: #ffc23d;
+}
+.sky-overrun {
+  --art-ray: #f0324a;
+  --art-sky: #d3172e;
+  --art-body: #160709;
+  --art-edge: #320c12;
+  --art-window: #d3172e;
+}
+/* Behind a survivor's weapon, by their state. */
+.sky-fighting {
+  --art-sky: #b3142a;
+  --art-ray: #d3172e;
+}
+.sky-infected {
+  --art-sky: #5d7017;
+  --art-ray: #7f9920;
+}
+.sky-resting {
+  --art-sky: #24384a;
+  --art-ray: #32506a;
+}
+.sky-steady {
+  --art-sky: #4d4543;
+  --art-ray: #665b58;
 }
 
 /*
@@ -94,91 +242,27 @@
 html {
   overflow-x: hidden;
 }
-
-/* `clip`, not `hidden`: hidden would make the body a scroll container of its own and break the sticky header. */
 body {
   overflow-x: clip;
+  @apply bg-surface font-sans text-sm font-semibold text-ink antialiased;
+  -webkit-tap-highlight-color: transparent;
 }
 
-body {
-  @apply bg-surface text-ink antialiased;
-}
-
-/* Headings (page, cards, panels) use the condensed display face. */
 @layer base {
+  /* Headings (page, cards, panels) use the display face. It has one weight: never fake a bolder one. */
   h1,
   h2,
   h3,
   h4 {
     font-family: var(--font-display);
-    font-stretch: 75%;
-    letter-spacing: 0.02em;
+    font-weight: 400;
+    font-synthesis: none;
+    letter-spacing: 0.01em;
+    line-height: 1.15;
   }
-}
-
-/*
- * The atmosphere: a fine film grain and a dark vignette over the whole page,
- * fixed to the screen and never in the way of clicks. Both are faint, so text
- * contrast stays as designed; they switch off for people who ask for more
- * contrast.
- */
-body::before,
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 90;
-  pointer-events: none;
-}
-
-body::before {
-  opacity: 0.07;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
-body::after {
-  background: radial-gradient(ellipse at center, transparent 55%, rgb(0 0 0 / 0.4) 100%);
-}
-
-@media (prefers-contrast: more) {
-  body::before,
-  body::after {
-    display: none;
-  }
-}
-
-/*
- * `worn`: panel edges that look handled and dim at the border (an inset
- * shadow on a pseudo-element, so it never fights a card's own shadow). The
- * element must be positioned (relative, fixed or sticky).
- */
-@utility worn {
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    box-shadow:
-      inset 0 0 14px rgb(0 0 0 / 0.4),
-      inset 0 1px 0 rgb(255 255 255 / 0.04);
-  }
-}
-
-/* `taped`: a strip of tape across the top edge, like a note stuck to the wall. Positioned element only. */
-@utility taped {
-  &::before {
-    content: '';
-    position: absolute;
-    top: -7px;
-    left: 50%;
-    width: 3.5rem;
-    height: 14px;
-    translate: -50%;
-    rotate: -2deg;
-    pointer-events: none;
-    background: color-mix(in srgb, var(--color-warn) 24%, transparent);
-    border: 1px solid color-mix(in srgb, var(--color-warn) 14%, transparent);
+  :focus-visible {
+    outline: 3px solid var(--color-warn);
+    outline-offset: 2px;
   }
 }
 
@@ -215,27 +299,1646 @@ body::after {
   }
 }
 
-/* The banner shown when a turn ends: drops in, holds, lifts away (3s in all). */
-@keyframes turn-banner {
-  0% {
-    opacity: 0;
-    transform: translateY(-150%);
+/*
+ * Buttons. `btn` is bone and does things; `btn-line` is the quieter choice
+ * beside it; `btn-red` is danger or can't be undone; `btn-redline` opens the
+ * question about it. Add `btn-sm` in rows. Fingers get 44px, always.
+ */
+@utility btn {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.2rem 1.1rem 0.3rem;
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  color: var(--color-accent-ink);
+  background: var(--color-accent);
+  touch-action: manipulation;
+  &:hover:not(:disabled) {
+    background: var(--color-blood-ink);
   }
-  10%,
-  85% {
+  &:disabled,
+  &[data-disabled] {
+    color: var(--color-faint);
+    background: var(--color-raised);
+    box-shadow: none;
+  }
+}
+@utility btn-line {
+  color: var(--color-ink);
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--color-line);
+  &:hover:not(:disabled) {
+    background: var(--color-raised);
+    box-shadow: inset 0 0 0 2px var(--color-accent);
+  }
+}
+@utility btn-red {
+  color: var(--color-blood-ink);
+  background: var(--color-blood);
+  &:hover:not(:disabled) {
+    background: var(--color-blood-hover);
+  }
+}
+@utility btn-redline {
+  color: var(--color-danger);
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--color-blood);
+  &:hover:not(:disabled) {
+    background: var(--color-blood-dim);
+  }
+}
+@utility btn-sm {
+  min-height: 38px;
+  padding: 0.1rem 0.8rem 0.15rem;
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  font-weight: 800;
+  letter-spacing: 0;
+  @media (pointer: coarse) {
+    min-height: 44px;
+  }
+}
+/* A square button holding just an icon. */
+@utility btn-icon {
+  width: 44px;
+  padding: 0;
+}
+
+/* Black words on a bone block: names a picture, a day, a dialog. */
+@utility caption {
+  color: var(--color-accent-ink);
+  background: var(--color-accent);
+}
+
+/* A section's title and whatever sits at the end of its line. In a list that scrolls it stays at the top. */
+@utility section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  min-height: 44px;
+  padding-block: 0.25rem;
+  font-size: 0.9375rem;
+  color: var(--color-muted);
+  position: sticky;
+  /* Up over the list's own padding, so no row shows above it. */
+  top: var(--stick, 0px);
+  z-index: 5;
+  background: var(--color-surface);
+  & > h3,
+  & > h4 {
+    font-size: 1.25rem;
+    color: var(--color-ink);
+  }
+  & > :last-child:not(:first-child) {
+    margin-left: auto;
+  }
+}
+
+/* A list of lines: ruled apart, each tall enough to read and to hit. */
+@utility rows {
+  & > li {
+    border-top: 1px solid var(--color-hair);
+    min-height: 48px;
+    padding-block: 0.3rem;
+  }
+  & > li:last-child {
+    border-bottom: 1px solid var(--color-hair);
+  }
+}
+
+/* A chip that says something. */
+@utility tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.5rem 0.2rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.25;
+  background: var(--color-raised);
+}
+
+/* A chip that is pressed: filters and choices. */
+@utility chip {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding-inline: 0.8rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  background: var(--color-raised);
+  &:hover:not(:disabled) {
+    background: var(--color-hover);
+  }
+  &[aria-pressed='true'],
+  &[aria-checked='true'] {
+    color: var(--color-accent-ink);
+    background: var(--color-accent);
+  }
+  @media (pointer: coarse) {
+    min-height: 44px;
+  }
+}
+
+/* A text box, a number box or a native select. */
+@utility field {
+  min-height: 44px;
+  padding: 0.15rem 0.7rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-ink);
+  background: var(--color-panel);
+  border: 2px solid var(--color-line);
+  &:focus {
+    border-color: var(--color-accent);
+  }
+  &:disabled {
+    color: var(--color-faint);
+    border-color: var(--color-hair);
+  }
+}
+
+/* A pop-up menu or a small panel beside a button. Scrolls inside itself when the screen is short. */
+@utility menu {
+  z-index: 60;
+  border: 3px solid var(--color-accent);
+  background: var(--color-panel);
+  color: var(--color-ink);
+  font-size: 1rem;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.6);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+@utility menu-item {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.35rem 0.8rem;
+  outline: none;
+  cursor: pointer;
+  border-top: 1px solid var(--color-hair);
+  &:first-child {
+    border-top: 0;
+  }
+  &[data-highlighted] {
+    color: var(--color-accent-ink);
+    background: var(--color-accent);
+  }
+  &[data-disabled] {
+    cursor: not-allowed;
+    color: var(--color-faint);
+    background: transparent;
+  }
+}
+
+/* A number box between its own − and +: the browser's tiny arrows would only be in the way. */
+@utility no-spin {
+  appearance: textfield;
+  &::-webkit-inner-spin-button,
+  &::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+}
+
+/* In a layer, so a utility class on an element can still adjust it. */
+@layer components {
+  /*
+ * Scrolling lists (components/ScrollArea.tsx). The scrollbar is always drawn
+ * and stands out from the page, and while there is more above or below, that
+ * edge gets an arrow. Nothing in the list is ever faded or shaded.
+ */
+  .scroll-area {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+  }
+  .scroll-view {
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  /* Room for the arrow below, so it never covers a row's words or numbers. */
+  .scroll-view.has-more {
+    margin-bottom: 18px;
+  }
+  .scroll-view:focus-visible {
+    outline-offset: -3px;
+  }
+  .scroll-cue {
+    position: absolute;
+    z-index: 6;
+    display: grid;
+    place-items: center;
+    color: var(--color-accent-ink);
+    background: var(--color-accent);
+    /* Keeps it apart from a light card under it. */
+    border: 3px solid var(--color-surface);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .scroll-cue svg {
+    width: 16px;
+    height: 16px;
+  }
+  .scroll-cue.is-on {
     opacity: 1;
-    transform: translateY(0);
   }
-  100% {
-    opacity: 0;
-    transform: translateY(-150%);
+  .scroll-cue.is-below,
+  .scroll-cue.is-above {
+    left: 50%;
+    width: 52px;
+    height: 19px;
+    translate: -50%;
   }
-}
-.turn-banner {
-  animation: turn-banner 3s ease-out both;
-}
-@media (prefers-reduced-motion: reduce) {
+  .scroll-cue.is-below {
+    bottom: 0;
+    border-bottom: 0;
+  }
+  .scroll-cue.is-above {
+    top: 0;
+    border-top: 0;
+  }
+  .scroll-cue.is-after,
+  .scroll-cue.is-before {
+    top: 50%;
+    width: 21px;
+    height: 52px;
+    translate: 0 -50%;
+  }
+  .scroll-cue.is-after {
+    right: 0;
+    border-right: 0;
+  }
+  .scroll-cue.is-before {
+    left: 0;
+    border-left: 0;
+  }
+
+  /* ---------- The sheet: every screen over the board (components/PopupPanel.tsx) ---------- */
+  .sheet {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    margin: auto;
+    display: grid;
+    width: min(1200px, calc(100vw - 56px));
+    height: fit-content;
+    min-height: min(560px, calc(100dvh - 48px));
+    max-height: min(820px, calc(100dvh - 48px));
+    overflow: hidden;
+    color: var(--color-ink);
+    background: var(--color-surface);
+    border: 3px solid var(--color-accent);
+    outline: none;
+    grid-template: auto minmax(0, 1fr) auto auto / 372px minmax(0, 1fr);
+    grid-template-areas: 'art bar' 'art body' 'facts body' 'facts foot';
+    animation: slam 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+  }
+  .sheet.is-tall {
+    height: min(820px, calc(100dvh - 48px));
+  }
+  @keyframes slam {
+    from {
+      opacity: 0;
+      transform: scale(1.035) rotate(0.5deg);
+    }
+  }
+  .sheet-art {
+    grid-area: art;
+    position: relative;
+    overflow: hidden;
+    min-height: 0;
+    border-right: 3px solid var(--color-accent);
+    background: var(--color-panel);
+  }
+  .scene {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .sheet-title {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    left: 0;
+    max-width: calc(100% - 14px);
+    padding: 9px 16px 10px;
+  }
+  .sheet-title h2 {
+    font-size: 30px;
+    line-height: 1.1;
+  }
+  .sheet-title p {
+    margin-top: 2px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  /* What is being said or happening: a slanted strip across the drawing. */
+  .shout {
+    position: absolute;
+    z-index: 2;
+    bottom: 14px;
+    left: 14px;
+    max-width: calc(100% - 28px);
+    padding: 7px 13px 9px;
+    font: 21px/1.15 var(--font-display);
+    color: var(--color-ink);
+    background: var(--color-surface);
+    transform: rotate(-1.6deg);
+  }
+  .shout.is-hot {
+    color: var(--color-blood-ink);
+    background: var(--color-blood);
+  }
+  .shout.is-sick {
+    color: var(--color-accent-ink);
+    background: var(--color-infection);
+  }
+  .shout.is-up {
+    color: var(--color-accent-ink);
+    background: var(--color-warn);
+  }
+  .roar {
+    position: absolute;
+    z-index: 2;
+    top: 27%;
+    right: 5%;
+    font: 72px/0.85 var(--font-display);
+    color: var(--color-ink);
+    -webkit-text-stroke: 2px var(--color-surface);
+    paint-order: stroke;
+    transform: rotate(8deg);
+    pointer-events: none;
+    animation: roar 4s ease-in-out infinite;
+  }
+  .roar.is-up {
+    color: var(--color-warn);
+  }
+  @keyframes roar {
+    0%,
+    78%,
+    100% {
+      transform: rotate(8deg);
+    }
+    82% {
+      transform: rotate(6deg) scale(1.06) translateX(-3px);
+    }
+    86% {
+      transform: rotate(9deg) scale(1.04) translateX(3px);
+    }
+    90% {
+      transform: rotate(7deg) scale(1.05);
+    }
+  }
+  /* Tools for the thing shown (rename, tag, step to the next one), on the drawing. */
+  .sheet-tools {
+    position: absolute;
+    z-index: 3;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    background: var(--color-surface);
+  }
+  .has-tools .shout {
+    bottom: 60px;
+  }
+  .sheet-facts {
+    grid-area: facts;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: start;
+    border: solid var(--color-accent);
+    border-width: 3px 3px 0 0;
+    background: var(--color-panel);
+  }
+  .sheet-facts > div {
+    padding: 8px 14px 9px;
+    border-bottom: 1px solid var(--color-hair);
+  }
+  .sheet-facts > div:nth-child(odd):not(:last-child) {
+    border-right: 1px solid var(--color-hair);
+  }
+  .sheet-facts > div:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .sheet-facts dt {
+    font-size: 14px;
+    color: var(--color-muted);
+  }
+  .sheet-facts dd {
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  /* The line above the list: its own row, so the close button never covers what scrolls. */
+  .sheet-bar {
+    grid-area: bar;
+    display: flex;
+    align-items: stretch;
+    min-height: 48px;
+    border-bottom: 1px solid var(--color-hair);
+  }
+  .sheet-bar-text {
+    flex: 1;
+    min-width: 0;
+    align-self: center;
+    padding: 6px 12px 6px 26px;
+    font-size: 15px;
+    line-height: 1.25;
+    color: var(--color-muted);
+  }
+  .sheet-close {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 52px;
+    margin-left: auto;
+    color: var(--color-accent-ink);
+    background: var(--color-accent);
+  }
+  .sheet-close:hover {
+    background: var(--color-blood-ink);
+  }
+  .sheet-close svg {
+    width: 24px;
+    height: 24px;
+    stroke-width: 3;
+  }
+  .sheet-body {
+    grid-area: body;
+  }
+  .sheet-pad {
+    --stick: -10px;
+    padding: 10px 26px 30px;
+  }
+  .sheet-foot {
+    grid-area: foot;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 20px;
+    border-top: 3px solid var(--color-accent);
+    background: var(--color-panel);
+  }
+  .sheet-foot > p {
+    margin-right: auto;
+    font-size: 15px;
+    color: var(--color-muted);
+  }
+  .sheet.no-foot {
+    grid-template: auto minmax(0, 1fr) auto / 372px minmax(0, 1fr);
+    grid-template-areas: 'art bar' 'art body' 'facts body';
+  }
+  /* Phones show one part of a busy sheet at a time. */
+  .sheet-tabs {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    gap: 3px;
+  }
+  .sheet-tabs > button {
+    flex: 1 1 auto;
+    min-height: 46px;
+    padding: 0 8px;
+    font: 17px/1 var(--font-display);
+    white-space: nowrap;
+    color: var(--color-muted);
+  }
+  .sheet-tabs > button[aria-selected='true'] {
+    color: var(--color-accent-ink);
+    background: var(--color-accent);
+  }
+
+  /* Wide sheets (building, recruiting): the drawing is a band along the top. */
+  .sheet.is-wide {
+    grid-template: 132px auto minmax(0, 1fr) auto / minmax(0, 1fr);
+    grid-template-areas: 'art' 'bar' 'body' 'foot';
+  }
+  .sheet.is-wide .sheet-art {
+    border-right: 0;
+    border-bottom: 3px solid var(--color-accent);
+  }
+  .sheet.is-wide .sheet-facts {
+    grid-area: art;
+    z-index: 3;
+    align-self: end;
+    justify-self: end;
+    display: flex;
+    margin: 0 14px 14px 0;
+    border: 0;
+    background: var(--color-surface);
+  }
+  .sheet.is-wide .sheet-facts > div {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 7px 14px 8px;
+    border: 0;
+  }
+  .sheet.is-wide .sheet-bar.is-empty {
+    display: none;
+  }
+
+  /* The story: a splash page whose captions land one after another. */
+  .sheet.is-story {
+    display: block;
+    height: min(760px, calc(100dvh - 48px));
+  }
+  .is-story .sheet-art {
+    position: absolute;
+    inset: 0;
+    border: 0;
+  }
+  .is-story .sheet-title {
+    z-index: 3;
+    top: 34px;
+    left: 40px;
+    padding: 0;
+    color: var(--color-ink);
+    background: none;
+    transform: rotate(-2deg);
+    transform-origin: 0 0;
+  }
+  .is-story .sheet-title h2 {
+    max-width: 9ch;
+    font-size: 76px;
+    line-height: 0.95;
+    -webkit-text-stroke: 3px var(--color-surface);
+    paint-order: stroke;
+  }
+  .is-story .sheet-body {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+  }
+  .is-story .sheet-foot {
+    position: absolute;
+    z-index: 4;
+    right: 26px;
+    bottom: 22px;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .story-caption {
+    position: absolute;
+    width: min(330px, 80%);
+    padding: 11px 16px 13px;
+    font-size: 18px;
+    line-height: 1.32;
+    color: var(--color-accent-ink);
+    background: var(--color-accent);
+    animation: land 0.35s ease-out both;
+  }
+  .story-caption:nth-of-type(1) {
+    top: 9%;
+    right: 7%;
+    animation-delay: 0.3s;
+  }
+  .story-caption:nth-of-type(2) {
+    top: 43%;
+    left: 40px;
+    animation-delay: 0.9s;
+  }
+  .story-caption:nth-of-type(3) {
+    top: 46%;
+    right: 12%;
+    animation-delay: 1.5s;
+  }
+  @keyframes land {
+    from {
+      opacity: 0;
+      transform: translateY(-14px);
+    }
+  }
+
+  /* ---------- Small dialogs: one question, its answers (components/AskDialog.tsx) ---------- */
+  .ask {
+    position: fixed;
+    inset: 8px;
+    z-index: 50;
+    margin: auto;
+    display: flex;
+    flex-direction: column;
+    width: min(29rem, calc(100vw - 20px));
+    height: fit-content;
+    max-height: calc(100dvh - 16px);
+    overflow: hidden;
+    border: 3px solid var(--color-accent);
+    background: var(--color-surface);
+    outline: none;
+    animation: slam 0.2s ease-out;
+  }
+  .ask.is-red {
+    border-color: var(--color-blood);
+  }
+  .ask-head {
+    display: flex;
+    flex: none;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .ask-head h2 {
+    padding: 9px 16px 11px;
+    font-size: 23px;
+    color: var(--color-accent-ink);
+    background: var(--color-accent);
+  }
+  .ask.is-red .ask-head h2 {
+    color: var(--color-blood-ink);
+    background: var(--color-blood);
+  }
+
+  /* ---------- The board ---------- */
+  .app {
+    display: grid;
+    height: 100dvh;
+    /* A panel shaking with its horde mustn't make the page scroll. */
+    overflow: hidden;
+    grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr);
+    grid-template-areas: 'head' 'note' 'board' 'crew';
+  }
+  .app-head {
+    position: relative;
+    grid-area: head;
+    display: grid;
+    /* Equal sides, so the name is in the middle of the screen whatever is beside it. */
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    padding: 10px 12px 4px 14px;
+  }
+  .app-head-start,
+  .app-head-end {
+    display: flex;
+    align-items: center;
+    gap: inherit;
+    min-width: 0;
+  }
+  .app-head-end {
+    justify-content: flex-end;
+  }
+  /* The game's name (art/GameLogo.tsx). Now and then the red plate slips a little further. */
+  .game-logo svg {
+    display: block;
+    width: auto;
+    height: 48px;
+    overflow: visible;
+  }
+  .game-logo-plate {
+    transform: translate(2.5px, 2.5px);
+    animation: plate-slip 7s steps(1) infinite;
+  }
+  @keyframes plate-slip {
+    92% {
+      transform: translate(-3px, 2px);
+    }
+    94% {
+      transform: translate(5px, 3px);
+    }
+    96% {
+      transform: translate(2.5px, 2.5px);
+    }
+  }
+  .board {
+    grid-area: board;
+  }
+  .board-grid {
+    --cols: 4;
+    display: grid;
+    min-height: 100%;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: minmax(172px, 1fr);
+    grid-auto-flow: dense;
+    gap: 10px;
+    padding: 8px 12px;
+  }
+  .place {
+    position: relative;
+    overflow: hidden;
+    grid-column: span var(--span-4, 1);
+    border: 3px solid var(--color-accent);
+    background: var(--color-panel);
+    outline-offset: 2px;
+    cursor: pointer;
+  }
+  @media (min-width: 1280px) {
+    .board-grid {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+    .place {
+      grid-column: span var(--span-5, 1);
+    }
+  }
+  .place.is-big {
+    grid-column: span 2;
+    grid-row: span 2;
+  }
+  .place.is-alert {
+    border-color: var(--color-blood);
+    box-shadow: 0 0 0 3px var(--color-blood);
+  }
+  .place-caption {
+    position: absolute;
+    z-index: 2;
+    top: -3px;
+    left: -3px;
+    max-width: calc(100% - 24px);
+    padding: 6px 12px;
+  }
+  .place-caption h3 {
+    font-size: 17px;
+  }
+  .place-caption p {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .is-big > .place-caption h3 {
+    font-size: 30px;
+  }
+  .is-big > .place-caption p {
+    font-size: 16px;
+  }
+  .place-foot {
+    position: absolute;
+    z-index: 3;
+    inset: auto 0 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+  }
+  .place-say {
+    max-width: calc(100% - 16px);
+    margin: 0 8px 8px;
+    padding: 3px 9px 4px;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.25;
+    background: var(--color-surface);
+    transition: margin 0.15s ease-out;
+  }
+  .place-say.is-hot {
+    color: var(--color-blood-ink);
+    background: var(--color-blood);
+  }
+  .is-big .place-say {
+    align-self: flex-start;
+    margin: 0 12px 12px;
+    padding: 8px 14px 10px;
+    font: 24px/1.1 var(--font-display);
+    transform: rotate(-2deg);
+  }
+  /* Scout and Visit: under the drawing when the pointer is over a place; touch opens the place instead. */
+  .place-acts {
+    display: none;
+    width: 100%;
+    grid-template-columns: 1fr 1fr;
+    gap: 3px;
+    border-top: 3px solid var(--color-accent);
+    background: var(--color-accent);
+  }
+  .place:focus-visible .place-acts,
+  .place:focus-within .place-acts,
+  /* Its list of survivors is open: the buttons it hangs from have to stay. */
+  .place:has([data-state='open']) .place-acts,
+  .place.is-set .place-acts {
+    display: grid;
+  }
+  @media (hover: hover) {
+    .place:hover .place-acts {
+      display: grid;
+      animation: rise 0.16s ease-out;
+    }
+    .place:hover .art-zoom {
+      transform: scale(1.05);
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+  .act {
+    display: grid;
+    align-content: center;
+    min-width: 0;
+    min-height: 50px;
+    padding: 4px 10px;
+    text-align: left;
+    background: var(--color-surface);
+  }
+  .act:hover:not(:disabled) {
+    background: var(--color-blood);
+  }
+  .act:disabled {
+    color: var(--color-faint);
+  }
+  .act > b {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font: 18px/1.15 var(--font-display);
+  }
+  .act > small {
+    overflow: hidden;
+    font-size: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* ---------- The crew, along the bottom ---------- */
+  .crew {
+    grid-area: crew;
+    min-width: 0;
+  }
+  .crew-list {
+    display: grid;
+    width: 100%;
+    grid-template-columns: 176px;
+    grid-auto-columns: minmax(236px, 1fr);
+    grid-auto-flow: column;
+    gap: 10px;
+    padding: 3px 12px 12px;
+  }
+  .crew-card {
+    position: relative;
+    display: grid;
+    min-height: 104px;
+    overflow: hidden;
+    grid-template-columns: 50px minmax(0, 1fr);
+    border: 3px solid var(--color-emblem);
+    background: var(--color-panel);
+  }
+  .crew-card:hover {
+    border-color: var(--color-accent);
+  }
+  .crew-emblem {
+    display: grid;
+    place-items: center;
+    color: var(--color-ink);
+    background: var(--color-emblem);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  }
+  .crew-emblem svg {
+    width: 46px;
+    height: 46px;
+    margin-left: -8px;
+  }
+  .crew-card.is-fighting .crew-emblem {
+    background: var(--color-blood);
+  }
+  .crew-card.is-infected .crew-emblem {
+    color: var(--color-accent-ink);
+    background: var(--color-infection);
+  }
+  .crew-card.is-resting .crew-emblem {
+    background: var(--color-rest-dim);
+  }
+  .crew-home {
+    display: grid;
+    align-content: center;
+    padding: 8px 14px;
+    text-align: left;
+    border: 3px solid var(--color-accent);
+    background: var(--color-panel);
+  }
+  .crew-home:hover {
+    background: var(--color-raised);
+  }
+  .crew-home.is-alert {
+    border-color: var(--color-blood);
+    background: var(--color-blood-dim);
+  }
+
+  /* The heartbeat: each survivor's real state sets its pace (src/ui/heartbeat.ts). */
+  .ecg {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    pointer-events: none;
+    -webkit-mask: linear-gradient(90deg, transparent, black 22%, black 94%, transparent);
+    mask: linear-gradient(90deg, transparent, black 22%, black 94%, transparent);
+  }
+  .ecg svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1200px;
+    height: 100%;
+    animation: beat var(--beat-loop) linear infinite;
+  }
+  .ecg path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .ecg.is-large {
+    position: absolute;
+    inset: auto 0 22% 0;
+    z-index: 1;
+    height: 38%;
+  }
+  .ecg.is-large path {
+    stroke-width: 4;
+  }
+  .ecg.is-large path.ecg-shade {
+    stroke: var(--color-surface);
+    stroke-width: 11;
+  }
+  @keyframes beat {
+    to {
+      transform: translateX(calc(var(--beat-span) * -1px));
+    }
+  }
+  .thump {
+    animation: thump var(--beat, 1s) ease-out infinite;
+  }
+  @keyframes thump {
+    0% {
+      transform: scale(1.28);
+    }
+    45%,
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  /* ---------- Bars ---------- */
+  .meter {
+    position: relative;
+    height: 12px;
+    overflow: hidden;
+    background: var(--color-hair);
+  }
+  .meter > span {
+    position: absolute;
+    inset: 0 auto 0 0;
+    transition: width 0.4s ease-out;
+  }
+  /* Toxic stripes, creeping along. Still while an antibiotic holds it back. */
+  .creep {
+    background-image: repeating-linear-gradient(
+      115deg,
+      transparent 0 9px,
+      rgb(12 10 11 / 0.3) 9px 15px
+    );
+    background-size: 34px 100%;
+    animation: creep 2.4s linear infinite;
+  }
+  @keyframes creep {
+    to {
+      background-position: 33px 0;
+    }
+  }
+  /* A room being built: amber tape sliding across the drawing. */
+  .hazard::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      115deg,
+      transparent 0 14px,
+      rgb(255 194 61 / 0.24) 14px 22px
+    );
+    background-size: 60px 100%;
+    animation: hatch 5s linear infinite;
+  }
+  @keyframes hatch {
+    to {
+      background-position: 62px 0;
+    }
+  }
+  /* A horde's side of a fight, shoving. */
+  .shove {
+    background: repeating-linear-gradient(
+      115deg,
+      var(--color-blood) 0 12px,
+      var(--art-siege) 12px 20px
+    );
+    background-size: 48px 100%;
+    animation: shove 2.2s linear infinite;
+  }
+  @keyframes shove {
+    to {
+      background-position: -44px 0;
+    }
+  }
+
+  /* ---------- Inside the drawings ---------- */
+  .art-zoom {
+    transform-origin: 50% 100%;
+    transition: transform 0.5s ease-out;
+  }
+  .art-claw,
+  .art-lurch {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+  }
+  .art-claw {
+    animation: claw 3.2s ease-in-out infinite alternate;
+    animation-delay: calc(var(--i) * -1.3s);
+  }
+  @keyframes claw {
+    from {
+      transform: translateY(9px) rotate(-5deg);
+    }
+    60% {
+      transform: translateY(-5px) rotate(3deg);
+    }
+    to {
+      transform: translateY(2px) rotate(6deg);
+    }
+  }
+  .art-lurch {
+    animation: lurch 3.6s ease-in-out infinite alternate;
+    animation-delay: calc(var(--i) * -1.7s);
+  }
+  @keyframes lurch {
+    from {
+      transform: rotate(-4deg) translateX(-3px);
+    }
+    60% {
+      transform: rotate(3deg);
+    }
+    to {
+      transform: rotate(0deg) translateX(4px);
+    }
+  }
+  .art-rays {
+    animation: rays 90s linear infinite;
+  }
+  @keyframes rays {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .art-sway {
+    transform-box: fill-box;
+    transform-origin: 20% 100%;
+    animation: sway 4s ease-in-out infinite alternate;
+  }
+  @keyframes sway {
+    from {
+      transform: rotate(-2deg);
+    }
+    to {
+      transform: rotate(3deg);
+    }
+  }
+  .art-sparks {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: spark 1.6s steps(2) infinite;
+  }
+  @keyframes spark {
+    0%,
+    55% {
+      opacity: 0;
+      transform: scale(0.5);
+    }
+    60%,
+    80% {
+      opacity: 1;
+      transform: scale(1.1);
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  .room-line {
+    fill: none;
+    stroke: var(--room-sky, var(--color-room));
+    stroke-width: 2.5;
+  }
+  .room-stroke,
+  .room-leaf {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+  }
+  .room-leaf {
+    stroke-width: 5;
+  }
+  .room-glow {
+    fill: var(--room-glow, var(--art-bone));
+  }
+
+  /* The banner shown when a turn ends: drops in, holds, lifts away (3s in all). */
+  @keyframes turn-banner {
+    0% {
+      opacity: 0;
+      transform: translateY(-150%) rotate(-2deg);
+    }
+    10%,
+    85% {
+      opacity: 1;
+      transform: translateY(0) rotate(-2deg);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-150%) rotate(-2deg);
+    }
+  }
   .turn-banner {
-    animation-name: none;
+    animation: turn-banner 3s ease-out both;
+  }
+
+  /* ---------- Phones held upright, and narrow windows ---------- */
+  @media (max-width: 899px) and (min-height: 521px) {
+    .app-head {
+      gap: 8px;
+      padding: 8px 10px 4px;
+    }
+    .game-logo svg {
+      height: 40px;
+    }
+    .board-grid {
+      min-height: 0;
+      grid-template-columns: 1fr 1fr;
+      grid-auto-rows: 164px;
+      gap: 8px;
+      padding: 6px 10px 14px;
+    }
+    .place,
+    .place.is-big {
+      grid-column: span var(--span-2, 1);
+    }
+    .place.is-big {
+      grid-column: span 2;
+    }
+    .place-caption {
+      max-width: calc(100% - 8px);
+      padding: 4px 9px 5px;
+    }
+    .place:not(.is-big) > .place-caption h3 {
+      font-size: 15px;
+    }
+    .is-big > .place-caption h3 {
+      font-size: 25px;
+    }
+    .place:not(.is-big) .act > small {
+      display: none;
+    }
+    .crew {
+      border-top: 3px solid var(--color-accent);
+      background: var(--color-surface);
+    }
+    .crew-list {
+      grid-template-columns: none;
+      grid-auto-columns: minmax(74px, 1fr);
+      gap: 5px;
+      padding: 7px 10px max(8px, env(safe-area-inset-bottom));
+    }
+    .crew-card {
+      min-height: 0;
+      grid-template-columns: 1fr;
+      border-width: 2px;
+    }
+    .crew-emblem {
+      height: 44px;
+      clip-path: none;
+    }
+    .crew-emblem svg {
+      width: 38px;
+      height: 38px;
+      margin: 0;
+    }
+    .crew-home {
+      justify-items: center;
+      padding: 4px;
+      text-align: center;
+      border-width: 2px;
+    }
+
+    .sheet,
+    .sheet.is-tall,
+    .sheet.is-wide {
+      width: 100vw;
+      height: 100dvh;
+      min-height: 0;
+      max-height: none;
+      border: 0;
+    }
+    .sheet,
+    .sheet.is-wide {
+      grid-template: var(--sheet-art, 168px) auto auto minmax(0, 1fr) auto / minmax(0, 1fr);
+      grid-template-areas: 'art' 'facts' 'bar' 'body' 'foot';
+    }
+    .sheet.no-foot {
+      grid-template: var(--sheet-art, 168px) auto auto minmax(0, 1fr) / minmax(0, 1fr);
+      grid-template-areas: 'art' 'facts' 'bar' 'body';
+    }
+    .sheet-art {
+      border-right: 0;
+      border-bottom: 3px solid var(--color-accent);
+    }
+    .sheet-title {
+      max-width: calc(100% - 60px);
+      padding: 7px 13px 9px;
+    }
+    .sheet-title h2 {
+      font-size: 25px;
+    }
+    .shout {
+      bottom: 11px;
+      left: 10px;
+      font-size: 18px;
+    }
+    .has-tools .shout {
+      bottom: 11px;
+      max-width: calc(100% - 190px);
+    }
+    .roar {
+      top: 36%;
+      font-size: 54px;
+    }
+    .sheet-facts,
+    .sheet.is-wide .sheet-facts {
+      grid-area: facts;
+      position: static;
+      display: flex;
+      flex-wrap: wrap;
+      margin: 0;
+      align-self: auto;
+      justify-self: auto;
+      border: 0;
+      border-bottom: 3px solid var(--color-accent);
+      background: var(--color-panel);
+    }
+    .sheet-facts > div,
+    .sheet.is-wide .sheet-facts > div {
+      display: block;
+      flex: 1 1 auto;
+      white-space: nowrap;
+      padding: 6px 6px 7px 12px;
+      border: 0;
+    }
+    .sheet-facts > div + div,
+    .sheet.is-wide .sheet-facts > div + div {
+      border-left: 1px solid var(--color-hair);
+    }
+    .sheet-facts > div:nth-child(odd):not(:last-child) {
+      border-right: 0;
+    }
+    .sheet-facts dt {
+      line-height: 1.15;
+    }
+    .sheet-facts dd {
+      font-size: 16px;
+    }
+    /* The close button sits on the drawing, so the list keeps the whole width. */
+    .sheet-bar {
+      min-height: 0;
+      border-bottom-width: 2px;
+      border-bottom-color: var(--color-accent);
+    }
+    .sheet-bar:not(.has-tabs) {
+      display: none;
+    }
+    .sheet-close.on-art {
+      position: absolute;
+      z-index: 6;
+      top: 0;
+      right: 0;
+      width: 50px;
+      height: 48px;
+    }
+    .sheet-pad {
+      --stick: -6px;
+      padding: 6px 14px 26px;
+    }
+    .sheet-foot {
+      gap: 8px;
+      padding: 9px 12px max(9px, env(safe-area-inset-bottom));
+    }
+    .sheet-foot > p {
+      flex-basis: 100%;
+    }
+    .sheet-foot > p:empty {
+      display: none;
+    }
+    .sheet-foot > .btn:not(.btn-icon, .btn-quiet) {
+      flex: 1 1 auto;
+      padding-inline: 12px;
+    }
+    .sheet.is-story {
+      height: 100dvh;
+    }
+    .is-story .sheet-title {
+      top: 26px;
+      left: 20px;
+    }
+    .is-story .sheet-title h2 {
+      font-size: 58px;
+    }
+    .story-caption {
+      width: 78%;
+      font-size: 17px;
+    }
+    .story-caption:nth-of-type(1) {
+      top: 25%;
+      right: auto;
+      left: 20px;
+    }
+    .story-caption:nth-of-type(2) {
+      top: 41%;
+      right: 20px;
+      left: auto;
+    }
+    .story-caption:nth-of-type(3) {
+      top: 57%;
+      right: auto;
+      left: 20px;
+    }
+  }
+
+  /* ---------- Phones on their side: the comic becomes a film strip, pushed sideways ---------- */
+  /* Small laptops and tablets held sideways: the two lists side by side need the width more than the drawing does. */
+  @media (min-width: 900px) and (max-width: 1199px) and (min-height: 521px) {
+    .sheet {
+      width: calc(100vw - 24px);
+    }
+    .sheet:not(.is-wide, .is-story) {
+      grid-template-columns: 236px minmax(0, 1fr);
+    }
+    .sheet-pad {
+      padding-inline: 20px;
+    }
+    .roar {
+      font-size: 54px;
+    }
+  }
+
+  /* The narrowest phones. */
+  @media (max-width: 350px) {
+    .sheet-tabs > button {
+      padding-inline: 4px;
+      font-size: 14px;
+    }
+  }
+
+  /* An upright phone's header is full: the name gets a line of its own above it. */
+  @media (max-width: 599px) and (min-height: 521px) {
+    .app-head {
+      grid-template: auto auto / minmax(0, 1fr) auto;
+      row-gap: 4px;
+      padding-top: 5px;
+    }
+    .game-logo {
+      grid-area: 1 / 1 / 2 / -1;
+      justify-self: center;
+    }
+    .game-logo svg {
+      height: 28px;
+    }
+  }
+
+  /* Tablets held upright have room for the whole figure in the drawing. */
+  @media (min-width: 600px) and (max-width: 899px) and (min-height: 800px) {
+    .sheet {
+      --sheet-art: 270px;
+    }
+  }
+
+  @media (max-height: 520px) {
+    .app {
+      grid-template: 48px auto minmax(0, 1fr) / 132px minmax(0, 1fr);
+      grid-template-areas: 'head head' 'note note' 'crew board';
+    }
+    .app-head {
+      gap: 8px;
+      padding: 3px 4px 0 8px;
+    }
+    .game-logo svg {
+      height: 36px;
+    }
+    .board-grid {
+      height: 100%;
+      min-height: 0;
+      grid-template: minmax(0, 1fr) minmax(0, 1fr) / none;
+      grid-auto-flow: column;
+      grid-auto-columns: 200px;
+      gap: 7px;
+      width: max-content;
+      padding: 6px 12px 6px 4px;
+    }
+    .place,
+    .place.is-big {
+      grid-column: auto;
+    }
+    .place.is-big {
+      grid-row: 1 / 3;
+      grid-column: span 2;
+    }
+    .place-caption {
+      padding: 4px 9px 5px;
+    }
+    .place:not(.is-big) > .place-caption h3 {
+      font-size: 15px;
+    }
+    .is-big > .place-caption h3 {
+      font-size: 24px;
+    }
+    .place:not(.is-big) .act > small {
+      display: none;
+    }
+    .act {
+      min-height: 44px;
+    }
+    .crew-list {
+      width: auto;
+      grid-template-columns: minmax(0, 1fr);
+      grid-auto-columns: auto;
+      grid-auto-rows: minmax(50px, auto);
+      grid-auto-flow: row;
+      gap: 4px;
+      padding: 6px 4px 8px 8px;
+    }
+    .crew-card {
+      min-height: 50px;
+      grid-template-columns: 36px minmax(0, 1fr);
+      border-width: 2px;
+    }
+    .crew-emblem {
+      clip-path: none;
+    }
+    .crew-emblem svg {
+      width: 28px;
+      height: 28px;
+      margin: 0;
+    }
+    .crew-home {
+      padding: 2px 8px;
+      border-width: 2px;
+    }
+
+    .sheet,
+    .sheet.is-tall,
+    .sheet.is-wide {
+      width: 100vw;
+      height: 100dvh;
+      min-height: 0;
+      max-height: none;
+      border: 0;
+    }
+    .sheet,
+    .sheet.is-wide {
+      grid-template: auto minmax(0, 1fr) auto auto / 252px minmax(0, 1fr);
+      grid-template-areas: 'art bar' 'art body' 'facts body' 'facts foot';
+    }
+    .sheet.no-foot {
+      grid-template: auto minmax(0, 1fr) auto / 252px minmax(0, 1fr);
+      grid-template-areas: 'art bar' 'art body' 'facts body';
+    }
+    .sheet.is-wide .sheet-art {
+      border-right: 3px solid var(--color-accent);
+      border-bottom: 0;
+    }
+    .sheet-title {
+      padding: 6px 12px 8px;
+    }
+    .sheet-title h2 {
+      font-size: 21px;
+    }
+    .sheet-title p {
+      font-size: 14px;
+    }
+    .shout {
+      bottom: 10px;
+      left: 9px;
+      padding: 5px 10px 7px;
+      font-size: 16px;
+    }
+    .has-tools .shout {
+      bottom: 54px;
+    }
+    .roar {
+      top: 38%;
+      font-size: 48px;
+    }
+    .sheet-facts,
+    .sheet.is-wide .sheet-facts {
+      grid-area: facts;
+      display: grid;
+      margin: 0;
+      align-self: auto;
+      justify-self: auto;
+      border: solid var(--color-accent);
+      border-width: 3px 3px 0 0;
+      background: var(--color-panel);
+    }
+    .sheet-facts > div,
+    .sheet.is-wide .sheet-facts > div {
+      display: block;
+      padding: 4px 10px 5px;
+      border-bottom: 1px solid var(--color-hair);
+    }
+    .sheet-facts dt {
+      line-height: 1.15;
+    }
+    .sheet-facts dd {
+      font-size: 15px;
+      line-height: 1.15;
+    }
+    .sheet-bar {
+      min-height: 44px;
+    }
+    .sheet-bar-text {
+      padding-left: 14px;
+      font-size: 14px;
+    }
+    .sheet.is-wide .sheet-bar.is-empty {
+      display: none;
+    }
+    .sheet-tabs > button {
+      min-height: 44px;
+    }
+    .sheet-close {
+      width: 46px;
+    }
+    .sheet-pad {
+      padding: 4px 14px 22px;
+    }
+    .sheet-foot {
+      flex-wrap: nowrap;
+      gap: 8px;
+      padding: 6px 12px;
+    }
+    .sheet-foot > p {
+      font-size: 14px;
+      line-height: 1.15;
+    }
+    .sheet.is-story {
+      height: 100dvh;
+    }
+    .is-story .sheet-title {
+      top: 18px;
+      left: 22px;
+    }
+    .is-story .sheet-title h2 {
+      font-size: 46px;
+    }
+    .is-story .sheet-foot {
+      right: 16px;
+      bottom: 12px;
+    }
+    .story-caption {
+      width: 250px;
+      padding: 7px 12px 9px;
+      font-size: 15px;
+    }
+    .story-caption:nth-of-type(1) {
+      top: 6%;
+      right: 3%;
+    }
+    .story-caption:nth-of-type(2) {
+      top: 41%;
+      left: 22px;
+    }
+    .story-caption:nth-of-type(3) {
+      top: 46%;
+      right: 10%;
+    }
+  }
+}
+
+/* Anyone who asks for less motion gets none: the drawings hold still. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }

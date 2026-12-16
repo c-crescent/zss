@@ -1,4 +1,3 @@
-import * as Dialog from '@radix-ui/react-dialog';
 import { useState } from 'react';
 import {
   BASE_RULES,
@@ -23,12 +22,14 @@ import {
   type Recipe,
 } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
+import { Icon } from '../../art/Icon';
+import { WorkshopScene } from '../../art/scenes';
+import { WeaponEmblem } from '../../art/WeaponEmblem';
 import { duration } from '../../format';
 import { tierTextClass } from '../../itemLabels';
+import { PopupPanel } from '../PopupPanel';
 import { busyTitle } from '../survivors/busy';
-
-const SELECT =
-  'rounded border border-line bg-raised px-1.5 py-0.5 text-xs text-ink disabled:cursor-not-allowed disabled:text-faint';
+import { CostList } from './CostList';
 
 /** Craftable items grouped as the dialog lists them: weapon tiers, then supplies. */
 function groups(level: number): { name: string; recipe: Recipe; items: ItemId[] }[] {
@@ -66,6 +67,7 @@ export function WorkshopDialog() {
   const [open, setOpen] = useState(false);
   const [crafterId, setCrafterId] = useState('');
   const [item, setItem] = useState<ItemId | null>(null);
+  const [groupName, setGroupName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const have = materialsAtBase(game);
 
@@ -81,112 +83,51 @@ export function WorkshopDialog() {
         : // Someone busy can still be picked: starting takes them off their other job.
           canStartCrafting(takeOffJobs(game, crafter.id), crafter.id, item);
 
-  const costList = (cost: Recipe['cost'], label: string) => (
-    <ul className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs" aria-label={label}>
-      {(Object.entries(cost) as [ConstructionMaterial, number][]).map(([m, n]) => (
-        <li key={m} className={`tabular-nums ${have[m] >= n ? 'text-ink' : 'text-danger'}`}>
-          {ITEMS[m].name} {n}
-        </li>
-      ))}
-    </ul>
-  );
+  const all = groups(workshopLevel(game));
+  // What's picked stays picked while looking through the other groups.
+  const group = all.find((g) => g.name === groupName) ?? all[0];
+  const close = (next: boolean) => {
+    setOpen(next);
+    if (!next) setError(null);
+  };
 
   return (
-    <Dialog.Root
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (!next) setError(null);
-      }}
-    >
-      <Dialog.Trigger asChild>
-        <button
-          type="button"
-          disabled={over}
-          className="rounded border border-accent px-2 py-0.5 text-xs text-accent hover:bg-accent/15 disabled:cursor-not-allowed disabled:border-line disabled:text-faint disabled:hover:bg-transparent"
-        >
-          Craft…
-        </button>
-      </Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-scrim/70" />
-        <Dialog.Content className="fixed inset-2 z-50 m-auto flex h-fit max-h-[calc(100dvh-1rem)] w-auto max-w-3xl flex-col rounded-lg border border-line bg-panel p-3 shadow-xl sm:p-5">
-          <Dialog.Title className="text-lg font-semibold">Workshop</Dialog.Title>
-          <Dialog.Description className="mt-1 text-sm text-muted">
-            Craft a weapon or a batch of supplies. Materials come from the base inventory and
-            survivors at the base, and are used up when crafting starts (given back if it’s
-            cancelled). Every {BASE_RULES.engineeringPerTurnSaved} Engineering the crafter has saves{' '}
-            {duration(1)}. What’s made goes into base storage.
-          </Dialog.Description>
-
-          <ul className="mt-3 flex flex-wrap gap-2 text-xs" aria-label="Materials at base">
-            {(Object.keys(have) as ConstructionMaterial[]).map((m) => (
-              <li key={m} className="rounded bg-raised px-2 py-0.5">
-                {ITEMS[m].name} <span className="font-semibold tabular-nums">{have[m]}</span>
-              </li>
-            ))}
-          </ul>
-
-          <div className="mt-3 min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
-            {groups(workshopLevel(game)).map((group) => (
-              <section
-                key={group.name}
-                aria-label={group.name}
-                className="rounded border border-line bg-raised/40 p-2"
-              >
-                <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                  <h3 className="text-sm font-medium">{group.name}</h3>
-                  {group.name !== 'Supplies' && (
-                    <span className="flex flex-wrap items-baseline gap-x-3 text-xs text-muted">
-                      {costList(group.recipe.cost, `${group.name} cost`)}
-                      <span>{duration(group.recipe.turns)}</span>
-                    </span>
-                  )}
-                </div>
-                <ul className="grid gap-1 sm:grid-cols-2" aria-label={`${group.name} items`}>
-                  {group.items.map((id) => {
-                    const r = recipeFor(id, workshopLevel(game));
-                    if (!r) return null;
-                    const picked = id === item;
-                    return (
-                      <li key={id}>
-                        <button
-                          type="button"
-                          aria-pressed={picked}
-                          onClick={() => {
-                            setItem(id);
-                            setError(null);
-                          }}
-                          className={`flex w-full flex-col items-start rounded border px-2 py-1 text-left text-xs ${
-                            picked
-                              ? 'border-accent bg-accent/15'
-                              : 'border-line hover:border-accent/60'
-                          }`}
-                        >
-                          <span className="flex w-full justify-between gap-2">
-                            <span className={`font-medium ${tierTextClass(id) ?? 'text-ink'}`}>
-                              {ITEMS[id].name}
-                            </span>
-                            <span className="text-faint tabular-nums">${ITEMS[id].value}</span>
-                          </span>
-                          <span className="text-muted">{itemLine(id, r)}</span>
-                          {group.name === 'Supplies' && (
-                            <span className="mt-0.5 flex flex-wrap gap-x-3">
-                              {costList(r.cost, `${ITEMS[id].name} cost`)}
-                              <span className="text-muted">{duration(r.turns)}</span>
-                            </span>
-                          )}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            ))}
-          </div>
-
-          <div className="mt-3 flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t border-line pt-3">
-            <span className="mr-auto text-xs text-muted" data-testid="craft-summary">
+    <>
+      <button
+        type="button"
+        disabled={over}
+        onClick={() => setOpen(true)}
+        className="btn btn-sm btn-line"
+      >
+        Craft…
+      </button>
+      <PopupPanel
+        open={open}
+        onOpenChange={close}
+        tall
+        art={<WorkshopScene busy={item !== null} />}
+        title="Workshop"
+        subtitle="Make weapons and supplies"
+        shout={
+          item && recipe
+            ? `${ITEMS[item].name}${recipe.makes > 1 ? ` ×${recipe.makes}` : ''}`
+            : undefined
+        }
+        shoutTone="up"
+        facts={(Object.keys(have) as ConstructionMaterial[]).map((m) => ({
+          label: ITEMS[m].name,
+          value: have[m],
+        }))}
+        lead={
+          <>
+            Materials come from the base and survivors there, and are used up when crafting starts
+            (given back if it’s cancelled). Every {BASE_RULES.engineeringPerTurnSaved} Engineering
+            the crafter has saves {duration(1)}.
+          </>
+        }
+        footer={
+          <>
+            <p data-testid="craft-summary">
               {reason ??
                 (item &&
                   recipe &&
@@ -194,20 +135,20 @@ export function WorkshopDialog() {
                   `${ITEMS[item].name}${recipe.makes > 1 ? ` ×${recipe.makes}` : ''}: ready in ${duration(
                     craftTime(item, crafter, workshopLevel(game)).result,
                   )}.`)}
-            </span>
+            </p>
             {error && (
-              <span role="alert" className="text-xs text-warn">
+              <span role="alert" className="text-warn">
                 {error}
               </span>
             )}
-            <label className="flex items-center gap-1 text-xs text-muted">
-              Crafter
+            <label className="flex items-center gap-2 text-muted">
+              <span className="max-sm:sr-only">Crafter</span>
               <select
                 aria-label="Crafter"
                 value={crafterId}
                 disabled={over}
                 onChange={(e) => setCrafterId(e.target.value)}
-                className={SELECT}
+                className="field max-w-52"
               >
                 <option value="">Pick a crafter…</option>
                 {crafters.map(({ human: h, free, resting }) => (
@@ -232,18 +173,84 @@ export function WorkshopDialog() {
                   setOpen(false);
                 }
               }}
-              className="rounded bg-accent px-3 py-1 text-xs font-medium text-accent-ink hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+              className="btn"
             >
               Craft
             </button>
-            <Dialog.Close asChild>
-              <button type="button" className="px-3 py-1 text-sm text-muted hover:text-ink">
-                Close
-              </button>
-            </Dialog.Close>
-          </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+          </>
+        }
+      >
+        <div role="group" aria-label="What to make" className="flex flex-wrap gap-1.5">
+          {all.map((g) => (
+            <button
+              key={g.name}
+              type="button"
+              className="chip"
+              aria-pressed={g === group}
+              onClick={() => setGroupName(g.name)}
+            >
+              {g.name}
+            </button>
+          ))}
+        </div>
+        {group && (
+          <section aria-label={group.name} className="mt-2">
+            {group.name !== 'Supplies' && (
+              <div className="section-head">
+                <h3>Each costs</h3>
+                <CostList cost={group.recipe.cost} have={have} label={`${group.name} cost`} />
+                <span>{duration(group.recipe.turns)}</span>
+              </div>
+            )}
+            <ul className="grid gap-2 min-[1100px]:grid-cols-2" aria-label={`${group.name} items`}>
+              {group.items.map((id) => {
+                const r = recipeFor(id, workshopLevel(game));
+                if (!r) return null;
+                const picked = id === item;
+                const weapon = itemDef(id).category === 'weapon';
+                return (
+                  <li key={id} className="grid">
+                    <button
+                      type="button"
+                      aria-pressed={picked}
+                      onClick={() => {
+                        setItem(id);
+                        setError(null);
+                      }}
+                      className={`flex items-center gap-3 border-3 px-2.5 py-2 text-left ${
+                        picked
+                          ? 'border-accent bg-raised'
+                          : 'border-hair bg-panel hover:border-line'
+                      }`}
+                    >
+                      {weapon ? (
+                        <WeaponEmblem item={id} className="h-11 w-11 shrink-0" />
+                      ) : (
+                        <Icon name="box" className="m-1.5 h-8 w-8 shrink-0" />
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <span
+                          className={`block text-lg leading-tight font-extrabold ${tierTextClass(id) ?? 'text-ink'}`}
+                        >
+                          {ITEMS[id].name}
+                        </span>
+                        <span className="block text-sm text-muted">{itemLine(id, r)}</span>
+                        {!weapon && (
+                          <span className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm">
+                            <CostList cost={r.cost} have={have} label={`${ITEMS[id].name} cost`} />
+                            <span className="text-muted">{duration(r.turns)}</span>
+                          </span>
+                        )}
+                      </span>
+                      <span className="text-sm text-muted tabular-nums">${ITEMS[id].value}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+      </PopupPanel>
+    </>
   );
 }

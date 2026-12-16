@@ -1,4 +1,4 @@
-import * as Dialog from '@radix-ui/react-dialog';
+import { useState } from 'react';
 import {
   BASE_RULES,
   FACILITIES,
@@ -16,89 +16,112 @@ import {
   facilitySlotsUsed,
   materialsAtBase,
   maxLevel,
+  type GameState,
 } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
+import { FacilityArt } from '../../art/FacilityArt';
+import { Icon } from '../../art/Icon';
+import { BuildScene } from '../../art/scenes';
 import { duration } from '../../format';
+import { PopupPanel } from '../PopupPanel';
+import { CostList } from './CostList';
 
-/** "Build" button and the list of facilities to choose from. */
-export function BuildDialog() {
+/** What can be built now comes first, then what can't yet, then what's under way or done. */
+function sortFacilities(game: GameState): FacilityId[] {
+  const rank = (id: FacilityId) =>
+    game.base.facilities.includes(id)
+      ? canUpgrade(game, id) === null
+        ? 1
+        : 4
+      : game.base.construction.some((c) => c.facility === id)
+        ? 3
+        : canBuild(game, id) === null
+          ? 0
+          : 2;
+  return [...FACILITY_IDS].sort((a, b) => rank(a) - rank(b));
+}
+
+/**
+ * The button that opens the Build sheet, and the sheet: every facility with
+ * what it does, what it costs and a button. `freeSlots` draws the button as
+ * the base's empty rooms instead.
+ */
+export function BuildDialog({ freeSlots }: { freeSlots?: number }) {
   const game = useGameStore((s) => s.game);
   const build = useGameStore((s) => s.build);
   const upgrade = useGameStore((s) => s.upgrade);
   const over = useGameOver();
+  const [open, setOpen] = useState(false);
   const have = materialsAtBase(game);
   const used = facilitySlotsUsed(game);
+  // The order is kept while the sheet is open, so a card doesn't jump away as it's pressed.
+  const [order, setOrder] = useState<FacilityId[]>([]);
+  const show = () => {
+    setOrder(sortFacilities(game));
+    setOpen(true);
+  };
 
   return (
-    <Dialog.Root>
-      <Dialog.Trigger asChild>
+    <>
+      {freeSlots === undefined ? (
+        <button type="button" disabled={over} onClick={show} className="btn">
+          <Icon name="plus" />
+          Build…
+        </button>
+      ) : (
         <button
           type="button"
           disabled={over}
-          className="rounded border border-accent px-2 py-0.5 text-xs text-accent hover:bg-accent/15 disabled:cursor-not-allowed disabled:border-line disabled:text-faint disabled:hover:bg-transparent"
+          onClick={show}
+          aria-label="Build in a free space"
+          className="grid min-h-28 w-full flex-1 place-content-center justify-items-center border-3 border-dashed border-line font-display text-lg text-muted enabled:hover:border-accent enabled:hover:text-ink"
         >
-          Build…
+          <Icon name="plus" className="h-7 w-7" />
+          {freeSlots} free
         </button>
-      </Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-scrim/70" />
-        <Dialog.Content className="fixed inset-2 z-50 m-auto flex h-fit max-h-[calc(100dvh-1rem)] w-auto max-w-2xl flex-col rounded-lg border border-line bg-panel p-3 shadow-xl sm:p-5">
-          <div className="flex items-baseline justify-between gap-4">
-            <Dialog.Title className="text-lg font-semibold">Build a facility</Dialog.Title>
-            <span className="text-xs text-muted tabular-nums">
-              {used}/{BASE_RULES.facilitySlots} slots used
-            </span>
-          </div>
-          <Dialog.Description className="mt-1 text-sm text-muted">
+      )}
+      <PopupPanel
+        open={open}
+        onOpenChange={setOpen}
+        variant="wide"
+        art={<BuildScene />}
+        title="Build a facility"
+        subtitle={`${used} of ${BASE_RULES.facilitySlots} spaces used`}
+        facts={(Object.keys(have) as ConstructionMaterial[]).map((m) => ({
+          label: ITEMS[m].name,
+          value: have[m],
+        }))}
+        lead={
+          <>
             Materials come from the base inventory and survivors at the base, and are used up when
             building starts. A build needs one survivor assigned to make progress; every{' '}
             {BASE_RULES.engineeringPerTurnSaved} Engineering they have saves {duration(1)}.
-          </Dialog.Description>
-
-          {/* What's available */}
-          <ul className="mt-3 flex flex-wrap gap-2 text-xs" aria-label="Materials at base">
-            {(Object.keys(have) as ConstructionMaterial[]).map((m) => (
-              <li key={m} className="rounded bg-raised px-2 py-0.5">
-                {ITEMS[m].name} <span className="font-semibold tabular-nums">{have[m]}</span>
-              </li>
-            ))}
-          </ul>
-
-          <ul
-            className="mt-3 grid gap-2 overflow-y-auto pr-1 sm:grid-cols-2"
-            aria-label="Facilities"
-          >
-            {FACILITY_IDS.map((id) => (
-              <FacilityOption
-                key={id}
-                id={id}
-                have={have}
-                blocked={canBuild(game, id)}
-                onBuild={() => build(id)}
-                level={facilityLevel(game, id)}
-                upgradeBlocked={canUpgrade(game, id)}
-                onUpgrade={() => upgrade(id)}
-                status={
-                  game.base.facilities.includes(id)
-                    ? 'built'
-                    : game.base.construction.some((c) => c.facility === id)
-                      ? 'building'
-                      : 'none'
-                }
-              />
-            ))}
-          </ul>
-
-          <div className="mt-4 flex justify-end">
-            <Dialog.Close asChild>
-              <button type="button" className="px-3 py-1 text-sm text-muted hover:text-ink">
-                Close
-              </button>
-            </Dialog.Close>
-          </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+          </>
+        }
+      >
+        <ul className="grid gap-3 min-[1100px]:grid-cols-3 sm:grid-cols-2" aria-label="Facilities">
+          {order.map((id) => (
+            <FacilityOption
+              key={id}
+              id={id}
+              have={have}
+              blocked={canBuild(game, id)}
+              onBuild={() => build(id)}
+              level={facilityLevel(game, id)}
+              upgradeBlocked={canUpgrade(game, id)}
+              onUpgrade={() => upgrade(id)}
+              status={
+                game.base.facilities.includes(id)
+                  ? 'built'
+                  : game.base.construction.some((c) => c.facility === id)
+                    ? 'building'
+                    : 'none'
+              }
+            />
+          ))}
+        </ul>
+      </PopupPanel>
+    </>
   );
 }
 
@@ -128,71 +151,63 @@ function FacilityOption({
   const max = maxLevel(id);
   // A built facility with a next level shows what its upgrade costs instead of its build.
   const upgradable = status === 'built' && level < max;
-  const cost = Object.entries(upgradable ? constructionCost(id, level + 1) : def.cost) as [
-    ConstructionMaterial,
-    number,
-  ][];
+  const cost = upgradable ? constructionCost(id, level + 1) : def.cost;
   const turns = upgradable ? baseBuildTurns(id, level + 1) : def.buildTurns;
+  const open = status === 'none' || upgradable;
+  const why = status === 'none' ? blocked : upgradable ? upgradeBlocked : null;
 
   return (
-    <li className="flex flex-col rounded border border-line bg-raised/40 p-3" aria-label={def.name}>
-      <div className="flex items-baseline justify-between gap-2">
-        <h3 className={`font-medium ${status === 'built' ? 'text-success' : ''}`}>{def.name}</h3>
-        <span className="text-xs text-muted">{duration(turns)}</span>
+    <li
+      className={`flex flex-col border-3 bg-panel ${open && !why ? 'border-accent' : 'border-hair'}`}
+      aria-label={def.name}
+    >
+      <div className="grid grid-cols-[88px_minmax(0,1fr)]">
+        <div
+          className={`relative min-h-22 overflow-hidden ${status === 'building' ? 'hazard' : ''}`}
+        >
+          <FacilityArt id={id} />
+        </div>
+        <div className="self-center px-3 py-1.5">
+          <h3 className="text-xl">{def.name}</h3>
+          <p className={`text-sm ${status === 'none' ? 'text-muted' : 'text-success'}`}>
+            {status === 'built'
+              ? `Built${max > 1 ? ` · Lv ${level}/${max}${upgradable ? '' : ' (highest level)'}` : ''}`
+              : status === 'building'
+                ? 'Under construction'
+                : `Takes ${duration(turns)}`}
+          </p>
+        </div>
       </div>
-      <p className="mt-0.5 text-xs text-muted">{def.description}</p>
-      <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-xs" aria-label="Cost">
-        {cost.map(([m, needed]) => (
-          <li
-            key={m}
-            className={`tabular-nums ${have[m] >= needed || status !== 'none' ? 'text-ink' : 'text-danger'}`}
-          >
-            {ITEMS[m].name} {needed}
-            {status === 'none' && <span className="text-faint"> ({have[m]})</span>}
-          </li>
-        ))}
-      </ul>
-      <div className="mt-auto flex items-end justify-between gap-2 pt-2">
-        {status === 'built' ? (
-          upgradable ? (
-            <>
-              <span className="text-xs">
-                <span className="text-success">
-                  Built · Lv {level}/{max}
-                </span>
-                {upgradeBlocked && <span className="text-warn"> {upgradeBlocked}</span>}
-              </span>
-              <button
-                type="button"
-                disabled={upgradeBlocked !== null}
-                onClick={onUpgrade}
-                aria-label={`Upgrade ${def.name} to level ${level + 1}`}
-                className="shrink-0 rounded bg-accent px-3 py-1 text-xs font-medium text-accent-ink hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Upgrade
-              </button>
-            </>
+      <p className="px-3 py-2 text-sm">{def.description}</p>
+      {open && (
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-hair px-3 py-2">
+          <div className="min-w-0">
+            <CostList cost={cost} have={have} label="Cost" />
+            {upgradable && <p className="text-sm text-muted">Upgrade takes {duration(turns)}</p>}
+            {why && <p className="text-sm text-warn">{why}</p>}
+          </div>
+          {status === 'built' ? (
+            <button
+              type="button"
+              disabled={upgradeBlocked !== null}
+              onClick={onUpgrade}
+              aria-label={`Upgrade ${def.name} to level ${level + 1}`}
+              className="ml-auto btn btn-sm"
+            >
+              Upgrade
+            </button>
           ) : (
-            <span className="text-xs text-success">
-              Built{max > 1 ? ` · Lv ${level}/${max} (highest level)` : ''}
-            </span>
-          )
-        ) : status === 'building' ? (
-          <span className="text-xs text-accent">Under construction</span>
-        ) : (
-          <>
-            <span className="text-xs text-warn">{blocked}</span>
             <button
               type="button"
               disabled={blocked !== null}
               onClick={onBuild}
-              className="shrink-0 rounded bg-accent px-3 py-1 text-xs font-medium text-accent-ink hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+              className="ml-auto btn btn-sm"
             >
               Build
             </button>
-          </>
-        )}
-      </div>
+          )}
+        </div>
+      )}
     </li>
   );
 }

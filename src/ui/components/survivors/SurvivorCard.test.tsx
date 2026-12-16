@@ -80,41 +80,45 @@ describe('SurvivorCard condensed view', () => {
     const panel = screen.getByRole('dialog', { name: fullName(human) });
     expect(within(panel).getByRole('list', { name: 'Skills' })).toBeInTheDocument();
     expect(within(panel).getByRole('meter', { name: 'Health' })).toBeInTheDocument();
-    expect(within(panel).getByRole('region', { name: 'Inventory' })).toBeInTheDocument();
-    expect(within(panel).getByRole('region', { name: 'Relationships' })).toBeInTheDocument();
+    expect(within(panel).getByRole('region', { name: 'Carrying' })).toBeInTheDocument();
+    expect(within(panel).getByRole('region', { name: 'People' })).toBeInTheDocument();
     fireEvent.click(within(panel).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('puts inventory top right and relationships, scrolling after 5, pinned bottom right', () => {
+  it('scrolls everything in one part, so no list hides inside another', () => {
     renderCard();
     const panel = screen.getByRole('dialog', { name: fullName(human) });
-    const inventory = within(panel).getByRole('region', { name: 'Inventory' });
-    const relationships = within(panel).getByRole('region', { name: 'Relationships' });
-    // Same column, inventory first, relationships pushed to the bottom.
-    const column = inventory.parentElement;
-    expect(column).toHaveClass('flex', 'flex-col');
-    expect(column?.contains(relationships)).toBe(true);
-    expect(relationships.parentElement).toHaveClass('mt-auto');
-    // Both scroll; relationships has room for 5 rows.
-    expect(inventory.querySelector('[data-scroll]')).toHaveClass('overflow-y-auto');
-    expect(relationships.querySelector('[data-scroll]')).toHaveClass(
-      'overflow-y-auto',
-      'max-h-[6.75rem]',
-    );
+    const scroller = (el: Element) => el.closest('[data-scroll]');
+    const carrying = within(panel).getByRole('region', { name: 'Carrying' });
+    const people = within(panel).getByRole('region', { name: 'People' });
+    expect(scroller(carrying)).toHaveClass('scroll-view');
+    expect(scroller(people)).toBe(scroller(carrying));
+    expect(panel.querySelectorAll('[data-scroll]')).toHaveLength(1);
   });
 
-  it('shows stress (amber) and trauma (red) as pips in the short list', () => {
-    renderRow({ ...human, stats: { ...human.stats, stress: 2, trauma: 1 } });
-    const pips = screen.getByTestId('threat-pips');
-    const stress = within(pips).getByRole('meter', { name: 'Stress' });
-    const trauma = within(pips).getByRole('meter', { name: 'Trauma' });
+  it('shows stress (amber) and trauma (red) as pips, one per point up to the maximum', () => {
+    renderCard({ ...human, stats: { ...human.stats, stress: 2, trauma: 1 } });
+    const stress = screen.getByRole('meter', { name: 'Stress' });
+    const trauma = screen.getByRole('meter', { name: 'Trauma' });
     expect(stress).toHaveAttribute('aria-valuenow', '2');
     expect(trauma).toHaveAttribute('aria-valuenow', '1');
     expect(stress.querySelectorAll('.bg-warn')).toHaveLength(2);
     expect(trauma.querySelectorAll('.bg-danger')).toHaveLength(1);
-    // One pip per point up to the survivor's maximum.
-    expect(stress.querySelectorAll('.rounded-full')).toHaveLength(statMax(human, 'stress'));
+    expect(stress.children).toHaveLength(statMax(human, 'stress'));
+  });
+
+  it('is only a name and the stat in the worst shape on a phone', () => {
+    useGameStore.setState({ game: newGame('TEST-1'), orders: [], rests: [], survivorPanel: null });
+    render(
+      <Tooltip.Provider>
+        <SurvivorCard human={human} compact />
+      </Tooltip.Provider>,
+    );
+    const card = screen.getByRole('article', { name: fullName(human) });
+    expect(within(card).getAllByRole('definition')).toHaveLength(1);
+    expect(within(card).getByTestId('survivor-status')).toHaveTextContent('At Base');
+    expect(within(card).getAllByRole('button')).toHaveLength(1); // only itself
   });
 });
 
@@ -132,10 +136,10 @@ describe('SurvivorCard', () => {
     // Damage shows as base + their skill with it.
     const melee = skillValue(human, 'meleeWeapons');
     expect(list.children[0]).toHaveTextContent(
-      `${ITEMS.crowbar.name}100/100${ITEMS.crowbar.damage} + ${melee} dmgMelee1.5 kg`,
+      `${ITEMS.crowbar.name}Melee${ITEMS.crowbar.damage} + ${melee} dmg100/1001.5 kg`,
     );
     expect(list.children[1]).toHaveTextContent(`${ITEMS.bandages.name}×3Medicine0.3 kg`);
-    expect(screen.getByRole('region', { name: 'Inventory' })).toHaveTextContent('4 items');
+    expect(screen.getByRole('region', { name: 'Carrying' })).toHaveTextContent('4 items');
   });
 
   it('shows carried weight against capacity on the encumbrance bar', () => {
@@ -200,13 +204,13 @@ describe('SurvivorCard stat hover area', () => {
 });
 
 describe('SurvivorCard relationships', () => {
-  it('shows each relationship with its description in brackets and its points', () => {
+  it('shows each relationship closest first, with its description and points', () => {
     const [a, b, c] = group;
     if (!a || !b || !c) throw new Error('need 3 survivors');
     renderCard({ ...a, info: { ...a.info, relationships: { [b.id]: 45, [c.id]: 90 } } });
     const list = screen.getByRole('list', { name: 'Relationships' });
-    expect(list.children[0]).toHaveTextContent(`${fullName(b)} (Friend)45`);
-    expect(list.children[1]).toHaveTextContent(`${fullName(c)} (Partners)90`);
+    expect(list.children[0]).toHaveTextContent(`${fullName(c)}Partners90`);
+    expect(list.children[1]).toHaveTextContent(`${fullName(b)}Friend45`);
   });
 });
 
@@ -217,7 +221,7 @@ describe('SurvivorCard item details', () => {
     const list = screen.getByRole('list', { name: 'Inventory' });
     // Weapons are listed before food.
     expect(list.children[0]).toHaveTextContent(
-      `Pistol80/80${ITEMS.pistol.damage} + ${skillValue(human, 'firearms')} dmgFirearm`,
+      `PistolFirearm${ITEMS.pistol.damage} + ${skillValue(human, 'firearms')} dmg80/80`,
     );
     expect(list.children[1]).toHaveTextContent('Loaf of Bread×2Food');
     expect(within(list.children[1] as HTMLElement).getByTestId('spoils-in')).toHaveTextContent(
@@ -260,21 +264,21 @@ describe('SurvivorCard weapons', () => {
 });
 
 describe('SurvivorCard equipping', () => {
-  it('marks the equipped weapon (E), and equips another when its name is clicked', () => {
+  it('marks the equipped weapon Equipped, and equips another when its name is clicked', () => {
     renderCard({ ...human, inventory: ensureEquipped(addItem(addItem([], 'pistol'), 'crowbar')) });
     const list = screen.getByRole('list', { name: 'Inventory' });
     const [pistolRow, crowbarRow] = [
       list.children[0] as HTMLElement,
       list.children[1] as HTMLElement,
     ];
-    expect(pistolRow).toHaveTextContent('(E)');
-    expect(crowbarRow).not.toHaveTextContent('(E)');
+    expect(pistolRow).toHaveTextContent('Equipped');
+    expect(crowbarRow).not.toHaveTextContent('Equipped');
     // The equipped one isn't a button; the other is.
     expect(within(pistolRow).queryByRole('button', { name: /^Equip/ })).toBeNull();
     fireEvent.click(within(crowbarRow).getByRole('button', { name: 'Equip Crowbar' }));
     const after = screen.getByRole('list', { name: 'Inventory' }).children;
-    expect(after[1]).toHaveTextContent('(E)');
-    expect(after[0]).not.toHaveTextContent('(E)');
+    expect(after[1]).toHaveTextContent('Equipped');
+    expect(after[0]).not.toHaveTextContent('Equipped');
   });
 
   it('disables equipping a broken weapon', () => {
@@ -473,18 +477,22 @@ describe('Restore all', () => {
 });
 
 describe('SurvivorCard equipped weapon', () => {
-  it('shows the equipped weapon with its durability, in its tier colour', () => {
-    renderRow({
+  it('is named, with its durability in the list, in the survivor’s sheet', () => {
+    renderCard({
       ...human,
       inventory: [{ item: 'crowbar', quantity: 1, durability: 7, equipped: true }],
     });
-    const line = screen.getByTestId('card-weapon');
-    expect(line).toHaveTextContent(`${ITEMS.crowbar.name}7/${ITEMS.crowbar.durability}`);
-    expect(screen.getByText(ITEMS.crowbar.name)).toHaveClass('text-tier-2');
+    const panel = screen.getByRole('dialog', { name: fullName(human) });
+    expect(panel).toHaveTextContent(`Weapon${ITEMS.crowbar.name}`);
+    expect(within(panel).getByTestId('durability')).toHaveTextContent(
+      `7/${ITEMS.crowbar.durability}`,
+    );
   });
 
-  it('says Bare-handed without one', () => {
-    renderRow({ ...human, inventory: [] });
-    expect(screen.getByTestId('card-weapon')).toHaveTextContent('Bare-handed');
+  it('says Bare fists without one', () => {
+    renderCard({ ...human, inventory: [] });
+    expect(screen.getByRole('dialog', { name: fullName(human) })).toHaveTextContent(
+      'WeaponBare fists',
+    );
   });
 });

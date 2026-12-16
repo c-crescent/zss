@@ -27,7 +27,7 @@ export function AmountPicker({ max, value, onChange }: AmountPickerProps) {
         step={1}
         value={value}
         onChange={(e) => onChange(clamp(Number(e.target.value)))}
-        className="flex-1 accent-accent"
+        className="h-11 min-w-0 flex-1 accent-accent"
       />
       <label htmlFor={`${id}-number`} className="sr-only">
         Amount (number)
@@ -43,9 +43,9 @@ export function AmountPicker({ max, value, onChange }: AmountPickerProps) {
           const n = Number(e.target.value);
           if (e.target.value !== '' && Number.isFinite(n)) onChange(clamp(n));
         }}
-        className="w-14 rounded border border-line bg-surface px-1.5 py-0.5 text-right text-ink tabular-nums focus:border-accent focus:outline-none"
+        className="no-spin field w-16 text-right tabular-nums"
       />
-      <span className="text-xs text-muted tabular-nums">/ {max}</span>
+      <span className="text-sm text-muted tabular-nums">/ {max}</span>
     </div>
   );
 }

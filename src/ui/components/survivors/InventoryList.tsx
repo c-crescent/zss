@@ -10,10 +10,10 @@ import { TransferButton } from '../items/TransferButton';
  */
 export function InventoryList({ human }: { human: Human }) {
   if (human.inventory.length === 0) {
-    return <p className="text-sm text-faint">Carrying nothing.</p>;
+    return <p className="py-2 text-muted">Carrying nothing.</p>;
   }
   return (
-    <ul className="space-y-0.5" aria-label="Inventory">
+    <ul className="rows" aria-label="Inventory">
       {sortInventory(human.inventory).map(({ stack, index: i }) => (
         <ItemRow
           key={stackKey(stack, i)}

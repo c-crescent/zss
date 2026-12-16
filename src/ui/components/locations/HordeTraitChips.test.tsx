@@ -23,10 +23,7 @@ describe('HordeTraitChips', () => {
     const names = within(list)
       .getAllByRole('listitem')
       .map((li) => li.textContent);
-    expect(names).toEqual([
-      `${HORDE_TRAITS.runners.emoji} ${HORDE_TRAITS.runners.name}`,
-      `${HORDE_TRAITS.armoured.emoji} ${HORDE_TRAITS.armoured.name}`,
-    ]);
+    expect(names).toEqual([HORDE_TRAITS.runners.name, HORDE_TRAITS.armoured.name]);
   });
 
   it('says what a trait does here, and wording differs at the base', async () => {

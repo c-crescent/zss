@@ -1,4 +1,5 @@
 import { STORIES, type StoryId } from '@/content';
+import { RuinsScene } from '../art/scenes';
 import { PopupPanel } from './PopupPanel';
 
 interface StoryDialogProps {
@@ -7,7 +8,8 @@ interface StoryDialogProps {
 }
 
 /**
- * A narrative pop-up: the text of one entry in `src/content/narrative.ts`.
+ * A narrative pop-up: the text of one entry in `src/content/narrative.ts`,
+ * its paragraphs landing one after another as captions on a splash page.
  * It can only be dismissed with its button, so the story isn't skipped by accident.
  */
 export function StoryDialog({ story, onContinue }: StoryDialogProps) {
@@ -17,23 +19,25 @@ export function StoryDialog({ story, onContinue }: StoryDialogProps) {
       open
       onOpenChange={() => {}}
       closable={false}
+      variant="story"
+      art={<RuinsScene />}
       title={def.title}
       footer={
         <button
           type="button"
           autoFocus
           onClick={onContinue}
-          className="rounded bg-accent px-3 py-1.5 text-sm font-medium text-accent-ink hover:opacity-90"
+          className="btn min-h-14 px-8 text-2xl btn-red"
         >
           {def.button}
         </button>
       }
     >
-      <div className="mx-auto max-w-prose space-y-3 leading-relaxed">
-        {def.paragraphs.map((p) => (
-          <p key={p}>{p}</p>
-        ))}
-      </div>
+      {def.paragraphs.map((p) => (
+        <p key={p} className="story-caption">
+          {p}
+        </p>
+      ))}
     </PopupPanel>
   );
 }

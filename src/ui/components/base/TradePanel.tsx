@@ -1,4 +1,3 @@
-import * as Dialog from '@radix-ui/react-dialog';
 import { useState } from 'react';
 import { ITEMS } from '@/content';
 import {
@@ -11,11 +10,13 @@ import {
   type TradeOffer,
 } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
+import { CaravanScene } from '../../art/scenes';
 import { duration } from '../../format';
 import { formatDollars, stackKey } from '../../itemLabels';
 import { sortInventory } from '../../sortItems';
 import { ItemRow } from '../items/ItemRow';
-import { PopupPanel } from '../PopupPanel';
+import { AskDialog } from '../AskDialog';
+import { PopupPanel, SheetSection } from '../PopupPanel';
 
 interface TradePanelProps {
   open: boolean;
@@ -33,6 +34,7 @@ export function TradePanel({ open, onOpenChange }: TradePanelProps) {
   const tradeWithCaravan = useGameStore((s) => s.tradeWithCaravan);
   const [buy, setBuy] = useState<Record<number, number>>({});
   const [pay, setPay] = useState<Record<string, number>>({});
+  const [asking, setAsking] = useState(false);
   const caravan = game.caravan;
   if (!caravan) return null;
 
@@ -51,159 +53,189 @@ export function TradePanel({ open, onOpenChange }: TradePanelProps) {
     ...humansAtBase(game).map((h) => ({ id: h.id, name: fullName(h), items: h.inventory })),
   ];
 
+  const enough = totals.pay >= totals.buy;
+  const barterPercent = totals.buy > 0 ? Math.min(100, (totals.pay / totals.buy) * 100) : 0;
+
   return (
     <PopupPanel
       open={open}
       onOpenChange={onOpenChange}
+      tall
+      art={<CaravanScene />}
       title="Trade with the caravan"
-      subtitle={
-        <span className="flex flex-wrap gap-x-4">
-          <span>
-            They take goods worth at least what they ask. Leaving in{' '}
-            {duration(caravan.leavesAtTurn - game.turnsElapsed)}.
-          </span>
-          <span className="basis-full text-warn" data-testid="one-deal">
-            One deal only: the caravan leaves as soon as you trade, so put everything you want into
-            this offer.
-          </span>
-          {discount && (
-            <span data-testid="barter">
-              {fullName(discount.barterer)} haggles (Barter {discount.skill}):{' '}
-              <span className="text-success">{discount.percent}% off</span> their asking price.
-            </span>
-          )}
-        </span>
-      }
-      footer={
-        <>
-          <span className="mr-auto text-sm tabular-nums" data-testid="trade-totals">
-            You get <span className="text-ink">{formatDollars(totals.listed)}</span>
-            {totals.buy < totals.listed && (
-              <>
-                {' '}
-                for <span className="text-ink">{formatDollars(totals.buy)}</span>
-              </>
-            )}{' '}
-            · you give{' '}
-            <span className={totals.pay >= totals.buy ? 'text-success' : 'text-warn'}>
+      subtitle={`Leaving in ${duration(caravan.leavesAtTurn - game.turnsElapsed)}`}
+      shout={<span data-testid="one-deal">One deal only: they leave as soon as you trade</span>}
+      facts={[
+        {
+          label: 'You get',
+          value:
+            totals.buy < totals.listed
+              ? `${formatDollars(totals.listed)} for ${formatDollars(totals.buy)}`
+              : formatDollars(totals.listed),
+        },
+        {
+          label: 'You give',
+          value: (
+            <span className={enough ? 'text-success' : 'text-warn'}>
               {formatDollars(totals.pay)}
             </span>
+          ),
+        },
+      ]}
+      lead={
+        discount ? (
+          <span data-testid="barter">
+            {fullName(discount.barterer)} haggles (Barter {discount.skill}):{' '}
+            <span className="text-success">{discount.percent}% off</span> their asking price.
           </span>
+        ) : (
+          'They take goods worth at least what they ask.'
+        )
+      }
+      tabs={[
+        { id: 'buy', label: 'For sale' },
+        { id: 'pay', label: 'Pay with' },
+      ]}
+      footer={
+        <>
+          <div className="mr-auto min-w-44 flex-1" data-testid="trade-totals">
+            <p className="text-sm tabular-nums">
+              You get <span className="font-extrabold">{formatDollars(totals.listed)}</span>
+              {totals.buy < totals.listed && (
+                <>
+                  {' '}
+                  for <span className="font-extrabold">{formatDollars(totals.buy)}</span>
+                </>
+              )}{' '}
+              · you give{' '}
+              <span className={`font-extrabold ${enough ? 'text-success' : 'text-warn'}`}>
+                {formatDollars(totals.pay)}
+              </span>
+            </p>
+            <div aria-hidden className="meter mt-1">
+              <span
+                className={enough ? 'bg-success' : 'bg-warn'}
+                style={{ width: `${barterPercent}%` }}
+              />
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={blocked !== null}
+            title={blocked ?? undefined}
+            onClick={() => setAsking(true)}
+            className="btn"
+          >
+            Trade…
+          </button>
           {/* One deal per caravan: confirm before it goes through. */}
-          <Dialog.Root>
-            <Dialog.Trigger asChild>
-              <button
-                type="button"
-                disabled={blocked !== null}
-                title={blocked ?? undefined}
-                className="rounded bg-accent px-3 py-1 text-sm font-medium text-accent-ink hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Trade…
-              </button>
-            </Dialog.Trigger>
-            <Dialog.Portal>
-              <Dialog.Overlay className="fixed inset-0 z-50 bg-scrim/70" />
-              <Dialog.Content className="fixed inset-2 z-50 m-auto h-fit max-h-[calc(100dvh-1rem)] w-auto max-w-sm overflow-y-auto rounded-lg border border-line bg-panel p-4 shadow-xl sm:p-5">
-                <Dialog.Title className="text-lg font-semibold">Make this deal?</Dialog.Title>
-                <Dialog.Description className="mt-2 text-sm text-muted">
-                  You give {formatDollars(totals.pay)} of goods for {formatDollars(totals.listed)}{' '}
-                  of theirs.{' '}
-                  <span className="text-warn">
-                    The caravan leaves straight after: this is your only trade with it.
-                  </span>
-                </Dialog.Description>
-                <div className="mt-5 flex justify-end gap-3">
-                  <Dialog.Close asChild>
-                    <button type="button" className="px-3 py-1 text-sm text-muted hover:text-ink">
-                      Keep choosing
-                    </button>
-                  </Dialog.Close>
-                  <Dialog.Close asChild>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (tradeWithCaravan(offer) === null) {
-                          setBuy({});
-                          setPay({});
-                          onOpenChange(false); // the caravan has gone
-                        }
-                      }}
-                      className="rounded bg-accent px-3 py-1 text-sm font-medium text-accent-ink hover:opacity-90"
-                    >
-                      Trade, and they leave
-                    </button>
-                  </Dialog.Close>
-                </div>
-              </Dialog.Content>
-            </Dialog.Portal>
-          </Dialog.Root>
+          <AskDialog
+            open={asking}
+            onOpenChange={setAsking}
+            title="Make this deal?"
+            description={
+              <>
+                You give {formatDollars(totals.pay)} of goods for {formatDollars(totals.listed)} of
+                theirs.{' '}
+                <span className="text-warn">
+                  The caravan leaves straight after: this is your only trade with it.
+                </span>
+              </>
+            }
+            actions={
+              <>
+                <button type="button" className="btn btn-line" onClick={() => setAsking(false)}>
+                  Keep choosing
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => {
+                    setAsking(false);
+                    if (tradeWithCaravan(offer) === null) {
+                      setBuy({});
+                      setPay({});
+                      onOpenChange(false); // the caravan has gone
+                    }
+                  }}
+                >
+                  Trade, and they leave
+                </button>
+              </>
+            }
+          />
         </>
       }
     >
-      <div className="grid gap-5 md:grid-cols-2">
-        <section aria-label="Caravan goods">
-          <h3 className="mb-1 text-xs tracking-wide text-muted uppercase">For sale</h3>
-          {caravan.stock.length === 0 ? (
-            <p className="text-sm text-faint">Sold out.</p>
-          ) : (
-            <ul className="space-y-1" aria-label="Caravan goods list">
-              {sortInventory(caravan.stock).map(({ stack, index }) => (
-                <ItemRow
-                  key={stackKey(stack, index)}
-                  stack={stack}
-                  action={
-                    <AmountBox
+      {(shows) => (
+        <div className="grid gap-x-8 gap-y-5 min-[1000px]:grid-cols-2">
+          {shows('buy') && (
+            <SheetSection title="For sale" label="Caravan goods">
+              {caravan.stock.length === 0 ? (
+                <p className="py-2 text-muted">Sold out.</p>
+              ) : (
+                <ul className="rows" aria-label="Caravan goods list">
+                  {sortInventory(caravan.stock).map(({ stack, index }) => (
+                    <ItemRow
+                      key={stackKey(stack, index)}
                       stack={stack}
-                      value={buy[index] ?? 0}
-                      label={`Buy ${ITEMS[stack.item].name}`}
-                      onChange={(n) => setBuy((b) => ({ ...b, [index]: n }))}
-                    />
-                  }
-                />
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section aria-label="Your goods">
-          <h3 className="mb-1 text-xs tracking-wide text-muted uppercase">Pay with</h3>
-          <div data-scroll className="max-h-[60dvh] space-y-3 overflow-y-auto pr-1">
-            {sources.map((src) => (
-              <div key={src.id}>
-                <h4 className="text-xs text-muted">{src.name}</h4>
-                {src.items.length === 0 ? (
-                  <p className="text-xs text-faint">Nothing.</p>
-                ) : (
-                  <ul className="space-y-1" aria-label={`Pay from ${src.name}`}>
-                    {sortInventory(src.items).map(({ stack, index }) => {
-                      const key = `${src.id}:${index}`;
-                      return (
-                        <ItemRow
-                          key={stackKey(stack, index)}
+                      priced
+                      action={
+                        <AmountBox
                           stack={stack}
-                          action={
-                            <AmountBox
-                              stack={stack}
-                              value={pay[key] ?? 0}
-                              label={`Pay with ${ITEMS[stack.item].name} from ${src.name}`}
-                              onChange={(n) => setPay((p) => ({ ...p, [key]: n }))}
-                            />
-                          }
+                          value={buy[index] ?? 0}
+                          label={`Buy ${ITEMS[stack.item].name}`}
+                          onChange={(n) => setBuy((b) => ({ ...b, [index]: n }))}
                         />
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
-            ))}
-          </div>
-        </section>
-      </div>
+                      }
+                    />
+                  ))}
+                </ul>
+              )}
+            </SheetSection>
+          )}
+          {shows('pay') && (
+            <section aria-label="Your goods" className="min-w-0">
+              {sources.map((src) => (
+                <div key={src.id} className="mt-5 first:mt-0">
+                  <div className="section-head">
+                    <h3>{src.name}</h3>
+                  </div>
+                  {src.items.length === 0 ? (
+                    <p className="py-2 text-muted">Nothing.</p>
+                  ) : (
+                    <ul className="rows" aria-label={`Pay from ${src.name}`}>
+                      {sortInventory(src.items).map(({ stack, index }) => {
+                        const key = `${src.id}:${index}`;
+                        return (
+                          <ItemRow
+                            key={stackKey(stack, index)}
+                            stack={stack}
+                            priced
+                            action={
+                              <AmountBox
+                                stack={stack}
+                                value={pay[key] ?? 0}
+                                label={`Pay with ${ITEMS[stack.item].name} from ${src.name}`}
+                                onChange={(n) => setPay((p) => ({ ...p, [key]: n }))}
+                              />
+                            }
+                          />
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+              ))}
+            </section>
+          )}
+        </div>
+      )}
     </PopupPanel>
   );
 }
 
-/** How many of a stack to trade (0 to all of it), with its value each. */
+/** How many of a stack to trade (0 to all of it): type it, or step with − and +. */
 function AmountBox({
   stack,
   value,
@@ -215,21 +247,37 @@ function AmountBox({
   label: string;
   onChange: (n: number) => void;
 }) {
+  const set = (n: number) =>
+    onChange(Number.isFinite(n) ? Math.min(stack.quantity, Math.max(0, n)) : 0);
   return (
-    <span className="flex items-baseline gap-1 text-xs">
-      <span className="text-faint tabular-nums">{formatDollars(ITEMS[stack.item].value)}</span>
+    <span className="flex shrink-0 items-center">
+      <button
+        type="button"
+        aria-label={`${label}: one fewer`}
+        disabled={value <= 0}
+        onClick={() => set(value - 1)}
+        className="btn btn-sm btn-icon text-xl btn-line"
+      >
+        −
+      </button>
       <input
         type="number"
         min={0}
         max={stack.quantity}
         value={value}
         aria-label={label}
-        onChange={(e) => {
-          const n = Math.floor(Number(e.target.value));
-          onChange(Number.isFinite(n) ? Math.min(stack.quantity, Math.max(0, n)) : 0);
-        }}
-        className="w-12 rounded border border-line bg-raised px-1 text-right text-ink tabular-nums focus:border-accent focus:outline-none"
+        onChange={(e) => set(Math.floor(Number(e.target.value)))}
+        className={`no-spin h-9.5 w-11 bg-transparent text-center text-base font-extrabold tabular-nums ${value > 0 ? 'text-warn' : 'text-ink'}`}
       />
+      <button
+        type="button"
+        aria-label={`${label}: one more`}
+        disabled={value >= stack.quantity}
+        onClick={() => set(value + 1)}
+        className="btn btn-sm btn-icon text-xl btn-line"
+      >
+        +
+      </button>
     </span>
   );
 }

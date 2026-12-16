@@ -9,7 +9,7 @@ export function SickWarning({ human, now }: { human: Human; now: number }) {
   if (stage !== 'feverish' && stage !== 'critical') return null;
   const name = human.info.firstName;
   return (
-    <p className="mt-1 text-xs text-warn" role="status">
+    <p className="mt-1 text-sm text-warn" role="status">
       {stage === 'feverish'
         ? `${name} has a fever: fights at three quarters strength.`
         : `${name} is critical: can’t fight, and will turn soon.`}

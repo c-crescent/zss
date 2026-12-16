@@ -1,13 +1,15 @@
 import { WEATHER } from '@/content';
 import { weatherNow, weatherTurnsLeft } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
+import { Icon } from '../art/Icon';
 import { duration } from '../format';
+import { WEATHER_ICON } from '../labels';
 import { Tip } from './Tip';
 
 /**
- * Beside the clock: the weather happening now (its emoji, name and how long
+ * Beside the clock: the weather happening now (its icon, name and how long
  * it has left), with what it does on hover. Nothing in clear weather. On a
- * phone the time left is just the turns and an hourglass ("2 ⏳").
+ * phone the time left is just the number of turns.
  */
 export function WeatherBadge() {
   const game = useGameStore((s) => s.game);
@@ -21,22 +23,23 @@ export function WeatherBadge() {
     <Tip content={def.description}>
       <span
         tabIndex={0}
-        className="inline-flex min-w-0 cursor-help items-center gap-1 rounded-full border border-warn/50 bg-warn/10 px-2 py-0.5 text-sm whitespace-nowrap text-warn sm:gap-1.5 sm:px-2.5 sm:py-1"
+        // (The narrowest phones have no room beside the clock: there it goes beside the game's name.)
+        className="inline-flex min-w-0 cursor-help items-center gap-1.5 py-2 text-base whitespace-nowrap text-warn max-[350px]:absolute max-[350px]:-top-0.5 max-[350px]:left-3"
         data-testid="weather"
       >
-        <span aria-hidden>{def.emoji}</span>
-        <span className="font-medium">{def.name}</span>
-        {/* On a phone just the turns left and an hourglass ("2 ⏳"), so a spell can't
-            push the game menu off screen; the words from `sm` up. */}
+        <Icon name={WEATHER_ICON[weather.kind]} />
+        <span className="font-bold max-[420px]:sr-only">{def.name}</span>
+        {/* On a phone just the turns left, so a spell can't
+            push the game menu off screen; the words where there's room. */}
         <span
           role="img"
           aria-label={`${left} left`}
-          className="text-xs opacity-80 sm:hidden"
+          className="text-muted min-[820px]:hidden"
           data-testid="weather-turns"
         >
-          {turns} ⏳
+          {turns}
         </span>
-        <span className="truncate text-xs opacity-80 max-sm:hidden">· {left} left</span>
+        <span className="text-muted max-[819px]:hidden">{left} left</span>
       </span>
     </Tip>
   );

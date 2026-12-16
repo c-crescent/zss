@@ -14,12 +14,10 @@ import {
 } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
 import { duration } from '../../format';
+import { Icon } from '../../art/Icon';
 import { busyTitle } from '../survivors/busy';
 import { SurvivorName } from '../survivors/SurvivorName';
 import { WorkshopDialog } from './WorkshopDialog';
-
-const SELECT =
-  'rounded border border-line bg-raised px-1.5 py-0.5 text-xs text-ink disabled:cursor-not-allowed disabled:text-faint';
 
 /**
  * In the base panel: the Workshop, once built. Shows what's being crafted
@@ -36,17 +34,20 @@ export function WorkshopSection() {
   const [error, setError] = useState<string | null>(null);
   const job = game.base.crafting;
   const heading = (
-    <h4 className="mb-1 flex items-center justify-between text-xs tracking-wide text-muted uppercase">
-      Workshop
+    <h3 className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 text-muted">
+      <span className="flex items-center gap-2 text-xl text-ink">
+        <Icon name="weapon" />
+        Workshop
+      </span>
       {hasWorkshop(game) && !job && <WorkshopDialog />}
-    </h4>
+    </h3>
   );
 
   if (!hasWorkshop(game)) {
     return (
-      <section aria-label="Workshop">
+      <section aria-label="Workshop" className="border-t border-hair pt-1 pb-3 first:border-t-0">
         {heading}
-        <p className="text-xs text-faint">
+        <p className="text-muted">
           Build a {FACILITIES[WORKSHOP_RULES.facility].name} to craft weapons and ammo.
         </p>
       </section>
@@ -55,9 +56,9 @@ export function WorkshopSection() {
 
   if (!job) {
     return (
-      <section aria-label="Workshop">
+      <section aria-label="Workshop" className="border-t border-hair pt-1 pb-3 first:border-t-0">
         {heading}
-        <p className="text-xs text-faint">Nothing being crafted.</p>
+        <p className="text-muted">Nothing being crafted.</p>
       </section>
     );
   }
@@ -77,9 +78,9 @@ export function WorkshopSection() {
       );
 
   return (
-    <section aria-label="Workshop">
+    <section aria-label="Workshop" className="border-t border-hair pt-1 pb-3 first:border-t-0">
       {heading}
-      <div className="flex flex-wrap items-center gap-1.5 text-xs">
+      <div className="flex flex-wrap items-center gap-2">
         {crafter ? (
           <>
             <SurvivorName human={crafter} />
@@ -93,7 +94,7 @@ export function WorkshopSection() {
             <span className="text-muted">{what} · waiting for a crafter</span>
             <select
               aria-label="Crafter"
-              className={SELECT}
+              className="field min-w-0 flex-1"
               disabled={over || candidates.length === 0}
               value=""
               onChange={(e) => setError(assign(e.target.value))}
@@ -115,13 +116,13 @@ export function WorkshopSection() {
           disabled={over}
           onClick={cancel}
           title="Stop crafting; the materials go back to base storage"
-          className="rounded px-1.5 text-muted hover:text-danger disabled:cursor-not-allowed"
+          className="ml-auto btn btn-sm btn-line"
         >
           Cancel
         </button>
       </div>
       {error && (
-        <p role="alert" className="mt-1 text-xs text-warn">
+        <p role="alert" className="mt-1.5 text-warn">
           {error}
         </p>
       )}

@@ -262,6 +262,7 @@ export {
   traitsOf,
   leaveLocation,
   lootStack,
+  mightDie,
   partyFightScore,
   partyOf,
   teamwork,

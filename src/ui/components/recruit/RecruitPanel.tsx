@@ -1,11 +1,13 @@
 import { ATTRIBUTE_IDS, ATTRIBUTES, GENDERS, SKILL_IDS, SKILLS } from '@/content';
-import { fullName, skillValue, statMax, type Human } from '@/sim';
+import { equippedWeapon, fullName, skillValue, statMax, type Human } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
+import { GateScene } from '../../art/scenes';
 import { PopupPanel } from '../PopupPanel';
 import { OccupationTag } from '../survivors/OccupationTag';
 import { TraitTags } from '../survivors/TraitTags';
 import { ItemNameList } from '../items/ItemNameList';
 import { StoryDialog } from '../StoryDialog';
+import { ChoiceCard } from './ChoiceCard';
 import { PackageChoice } from './PackageChoice';
 
 /**
@@ -30,33 +32,48 @@ export function RecruitPanel() {
       open
       onOpenChange={() => {}}
       closable={false}
+      variant="wide"
+      art={<GateScene />}
       title={choosingPackage ? 'Choose your supplies' : 'Recruit your survivors'}
       subtitle={
-        <span className="flex flex-wrap gap-x-4">
-          <span>
-            {choosingPackage
-              ? `Pick ${total + 1} of ${total + 1}: choose one package for your base.`
-              : `Pick ${roundIndex + 1} of ${total + 1}: choose one survivor to join your group.`}
-          </span>
-          <span>
+        choosingPackage
+          ? 'Choose one package for your base.'
+          : 'Choose one survivor to join your group.'
+      }
+      facts={[
+        {
+          label: `Pick ${roundIndex + 1} of ${total + 1}`,
+          value: (
+            <span aria-hidden className="flex gap-1">
+              {Array.from({ length: total + 1 }, (_, i) => (
+                <span
+                  key={i}
+                  className={`h-2.5 w-7 max-sm:w-4 ${i < roundIndex ? 'bg-accent' : i === roundIndex ? 'bg-blood' : 'bg-emblem'}`}
+                />
+              ))}
+            </span>
+          ),
+        },
+      ]}
+      footer={
+        <>
+          <p data-testid="recruited">
+            {recruit.picked.length > 0
+              ? `So far: ${recruit.picked.map(fullName).join(', ')}`
+              : 'Nobody has joined yet.'}
+          </p>
+          <span className="text-sm text-muted">
             Seed <code className="font-mono text-ink">{recruit.seed}</code>
           </span>
-        </span>
-      }
-      footer={
-        recruit.picked.length > 0 && (
-          <span className="mr-auto text-sm text-muted" data-testid="recruited">
-            So far: {recruit.picked.map(fullName).join(', ')}
-          </span>
-        )
+        </>
       }
     >
       {choosingPackage ? (
         <PackageChoice seed={recruit.seed} picked={recruit.picked} packages={recruit.packages} />
       ) : (
-        <ul className="grid gap-3 md:grid-cols-3" aria-label="Candidates">
-          {round.map((h) => (
-            <CandidateCard key={h.id} human={h} onPick={() => recruitSurvivor(h.id)} />
+        <ul className="grid min-h-full gap-3.5 md:grid-cols-3" aria-label="Candidates">
+          {round.map((h, i) => (
+            <CandidateCard key={h.id} index={i} human={h} onPick={() => recruitSurvivor(h.id)} />
           ))}
         </ul>
       )}
@@ -65,7 +82,15 @@ export function RecruitPanel() {
 }
 
 /** A candidate: who they are, their attributes, best skills and what they'd bring. */
-function CandidateCard({ human, onPick }: { human: Human; onPick: () => void }) {
+function CandidateCard({
+  index,
+  human,
+  onPick,
+}: {
+  index: number;
+  human: Human;
+  onPick: () => void;
+}) {
   const { info, attributes } = human;
   const topSkills = [...SKILL_IDS]
     .sort(
@@ -75,61 +100,52 @@ function CandidateCard({ human, onPick }: { human: Human; onPick: () => void }) 
     .slice(0, 4);
 
   return (
-    <li
-      aria-label={fullName(human)}
-      className="flex flex-col rounded-lg border border-line bg-raised/40 p-3"
+    <ChoiceCard
+      index={index}
+      name={fullName(human)}
+      detail={
+        <>
+          {info.age}, {GENDERS[info.gender].name.toLowerCase()},{' '}
+          <OccupationTag occupation={info.occupation} />
+        </>
+      }
+      weapon={equippedWeapon(human)?.item ?? null}
+      action={`Recruit ${info.firstName}`}
+      onPick={onPick}
     >
-      <h3 className="font-semibold">{fullName(human)}</h3>
-      <p className="text-sm text-muted">
-        {info.age} · {GENDERS[info.gender].name} · <OccupationTag occupation={info.occupation} />
-      </p>
-      <div className="mt-1">
-        <TraitTags traits={human.traits} />
-      </div>
-
-      <ul className="mt-2 grid grid-cols-6 gap-1 text-center" aria-label="Attributes">
+      <TraitTags traits={human.traits} />
+      <ul
+        className="grid grid-cols-6 border-2 border-accent text-center short:grid-cols-3"
+        aria-label="Attributes"
+      >
         {ATTRIBUTE_IDS.map((id) => (
-          <li key={id} className="rounded bg-raised py-0.5" title={ATTRIBUTES[id].name}>
-            <div className="text-[10px] text-muted">{ATTRIBUTES[id].short}</div>
-            <div className="text-sm font-semibold tabular-nums">{attributes[id]}</div>
+          <li
+            key={id}
+            className="border-l-2 border-accent py-0.5 first:border-l-0"
+            title={ATTRIBUTES[id].name}
+          >
+            <div className="text-xs font-bold text-muted">{ATTRIBUTES[id].short}</div>
+            <div className="font-display text-xl leading-tight">{attributes[id]}</div>
           </li>
         ))}
       </ul>
-
-      <p className="mt-2 text-xs text-muted">
-        Health <span className="text-ink tabular-nums">{statMax(human, 'health')}</span> · Stamina{' '}
-        <span className="text-ink tabular-nums">{statMax(human, 'stamina')}</span>
+      <p>
+        Health <span className="font-extrabold tabular-nums">{statMax(human, 'health')}</span>,
+        Stamina <span className="font-extrabold tabular-nums">{statMax(human, 'stamina')}</span>
       </p>
-
-      <h4 className="mt-2 text-xs tracking-wide text-muted uppercase">Best skills</h4>
-      <ul className="text-sm" aria-label="Best skills">
+      <ul aria-label="Best skills">
         {topSkills.map((s) => (
-          <li key={s} className="flex justify-between">
-            <span className="text-muted">{SKILLS[s].name}</span>
-            <span className="tabular-nums">{skillValue(human, s)}</span>
+          <li key={s} className="flex justify-between border-t border-hair py-0.5">
+            <span>{SKILLS[s].name}</span>
+            <span className="font-extrabold tabular-nums">{skillValue(human, s)}</span>
           </li>
         ))}
       </ul>
-
       {human.inventory.length > 0 && (
-        <p className="mt-2 text-xs text-muted">
-          Carries:{' '}
-          <span className="text-ink">
-            <ItemNameList stacks={human.inventory} />
-          </span>
+        <p className="text-sm">
+          <span className="text-muted">Carries</span> <ItemNameList stacks={human.inventory} />
         </p>
       )}
-
-      {/* `mt-auto` pushes the button to the card's bottom; `pt-3` keeps a gap above it when the card is full. */}
-      <div className="mt-auto pt-3">
-        <button
-          type="button"
-          onClick={onPick}
-          className="w-full rounded bg-accent px-3 py-1.5 text-sm font-medium text-accent-ink hover:opacity-90"
-        >
-          Recruit {info.firstName}
-        </button>
-      </div>
-    </li>
+    </ChoiceCard>
   );
 }

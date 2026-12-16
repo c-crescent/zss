@@ -49,7 +49,8 @@ describe('BaseEvents', () => {
   it('shows a caravan, how long until it leaves, and opens trading', () => {
     show(withCaravan(newGame(SEED)));
     const events = screen.getByTestId('base-events');
-    expect(events).toHaveTextContent(`A caravan is here for one deal · leaves in ${duration(7)}`);
+    expect(events).toHaveTextContent('A caravan is here for one deal');
+    expect(events).toHaveTextContent(`Leaves in ${duration(7)}`);
     fireEvent.click(within(events).getByRole('button', { name: 'Trade' }));
     expect(screen.getByRole('dialog', { name: 'Trade with the caravan' })).toBeInTheDocument();
   });
@@ -72,11 +73,10 @@ describe('BaseEvents', () => {
     expect(items).toHaveLength(expected.length);
     const firstItem = items[0];
     if (!firstItem) throw new Error('no items');
-    expect(firstItem).toHaveTextContent(
-      `${EVENT_KINDS[first.kind].name} in ${duration(2)} (seen from the watchtower)`,
-    );
+    expect(firstItem).toHaveTextContent(`${EVENT_KINDS[first.kind].name} in ${duration(2)}`);
+    expect(firstItem).toHaveTextContent('(seen from the watchtower)');
     // Threats are shown as danger; a caravan isn't.
-    expect(firstItem).toHaveClass(first.kind === 'caravan' ? 'text-ink' : 'text-danger');
+    expect(firstItem).toHaveClass(first.kind === 'caravan' ? 'border-home' : 'border-blood');
   });
 
   it('sees nothing coming without a watchtower', () => {

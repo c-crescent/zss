@@ -1,124 +1,121 @@
-import { fullName, humansOnMissions, statMax, tooHeavyToTravel, type Human } from '@/sim';
+import {
+  equippedWeapon,
+  fullName,
+  infectionClock,
+  infectionStage,
+  isSuppressed,
+  tooHeavyToTravel,
+  type Human,
+} from '@/sim';
 import { useGameStore } from '@/store/gameStore';
-import { STAT_LABEL } from '../../labels';
-import { ColourTagPicker } from './ColourTagPicker';
-import { InfectionBar } from './InfectionBar';
-import { CardWeapon } from './CardWeapon';
+import { WeaponEmblem } from '../../art/WeaponEmblem';
+import { duration } from '../../format';
+import type { HeartState } from '../../heartbeat';
+import { INFECTION_STAGE_LABEL } from '../../labels';
+import { ColourTag } from './ColourTag';
+import { Heartbeat } from './Heartbeat';
+import { heartState } from './heartState';
 import { QuickStats } from './QuickStats';
 import { RestButton } from './RestButton';
 import { SurvivorStatus } from './SurvivorStatus';
-import { whole } from '../../format';
-
-interface SurvivorCardProps {
-  human: Human;
-}
+import { Thumbnail } from './Thumbnail';
 
 // Full class names so Tailwind can find them.
-const PIP_COLOUR = { stress: 'bg-warn', trauma: 'bg-danger' } as const;
-
-/** A row of small pips: filled up to `value`, out of `max`. */
-function Pips({ stat, value, max }: { stat: 'stress' | 'trauma'; value: number; max: number }) {
-  return (
-    <span
-      className="flex items-center gap-1"
-      role="meter"
-      aria-label={STAT_LABEL[stat]}
-      aria-valuenow={value}
-      aria-valuemin={0}
-      aria-valuemax={max}
-      title={`${STAT_LABEL[stat]} ${value}/${max}`}
-    >
-      <span className="text-[10px] tracking-wide text-muted uppercase">
-        {stat === 'stress' ? 'STR' : 'TRA'}
-      </span>
-      <span className="flex gap-0.5">
-        {Array.from({ length: max }, (_, i) => (
-          <span
-            key={i}
-            className={`h-1.5 w-1.5 rounded-full ${i < value ? PIP_COLOUR[stat] : 'bg-raised'}`}
-          />
-        ))}
-      </span>
-    </span>
-  );
-}
+const LOOK: Record<HeartState, string> = {
+  fighting: 'is-fighting',
+  infected: 'is-infected',
+  resting: 'is-resting',
+  steady: '',
+};
 
 /**
- * A survivor in the side list: name, level, status, the four vital stats
- * as numbers, and stress (amber) and trauma (red) as pips. Click it to open
- * the survivor panel with everything else. An idle survivor somewhere safe
- * also gets a Rest button (bottom right, outside the card's button).
+ * A survivor in the crew strip: their weapon (or picture) on the colour of
+ * the state they're in, their heartbeat, what they're doing and their four
+ * vital stats, with Rest beside their name. On a phone, just their name and the stat in the worst shape.
+ * Click it for their sheet, with everything else.
  */
-export function SurvivorCard({ human }: SurvivorCardProps) {
-  const heavy = tooHeavyToTravel(human); // over-encumbered: can't travel
-  const { stats } = human;
-  const away = useGameStore((s) => humansOnMissions(s.game).has(human.id));
+export function SurvivorCard({ human, compact = false }: { human: Human; compact?: boolean }) {
+  const game = useGameStore((s) => s.game);
+  const rests = useGameStore((s) => s.rests);
   const openSurvivor = useGameStore((s) => s.openSurvivor);
-  const turn = useGameStore((s) => s.game.turnsElapsed);
+  const heavy = tooHeavyToTravel(human); // over-encumbered: can't travel
+  const state = heartState(game, rests, human);
+  const clock = infectionClock(human, game.turnsElapsed);
+  const stage = infectionStage(human, game.turnsElapsed);
+  const points = human.stats.skillPoints;
 
   return (
-    <article
-      className={`worn relative rounded-lg border border-line bg-panel ${away ? 'opacity-80' : ''}`}
-      aria-label={fullName(human)}
-    >
-      {/*
-        The card's button fills the whole card from behind; the content sits on
-        top without taking clicks, so controls in it (colour tag, quick
-        eat/drink, rest) can be real buttons too (buttons can't nest).
-      */}
+    <article className={`crew-card ${LOOK[state]}`} aria-label={fullName(human)}>
+      {/* The button fills the card from behind; nothing else in it takes clicks. */}
       <button
         type="button"
         aria-haspopup="dialog"
         aria-label={fullName(human)}
+        title={fullName(human)}
         onClick={() => openSurvivor(human.id)}
-        className="absolute inset-0 rounded-lg hover:bg-raised/40"
+        className="absolute inset-0 z-1"
       />
-      <div className="absolute top-2.5 left-2">
-        <ColourTagPicker human={human} />
-      </div>
-      <div className="pointer-events-none relative px-3 py-2">
-        <div className="flex items-center gap-2">
+      <span className="crew-emblem pointer-events-none relative">
+        {human.thumbnail ? (
+          <Thumbnail url={human.thumbnail} large />
+        ) : (
+          <WeaponEmblem item={equippedWeapon(human)?.item ?? null} />
+        )}
+      </span>
+      {points > 0 && (
+        <span
+          className="pointer-events-none absolute top-0 left-0 z-2 bg-warn px-1.5 pb-0.5 text-xs font-extrabold text-accent-ink"
+          title="Skill points to spend"
+        >
+          +{points}
+          <span className="sr-only"> skill points to spend</span>
+        </span>
+      )}
+      {compact ? (
+        <div className="pointer-events-none relative z-2 grid min-w-0 grid-cols-1 content-center justify-items-center px-1 py-1 text-center">
           <h3
-            className={`flex-1 truncate pl-5 font-semibold ${heavy ? 'text-warn' : ''}`}
+            className={`flex max-w-full items-center gap-1 truncate text-base ${heavy ? 'text-warn' : ''}`}
             title={heavy ?? undefined}
           >
-            {fullName(human)}
+            {!human.thumbnail && <ColourTag tag={human.colourTag} />}
+            <span className="truncate">{human.info.firstName}</span>
           </h3>
-          <span className="text-xs text-accent">
-            {STAT_LABEL.level} {stats.level}
-            {stats.skillPoints > 0 && (
-              <span
-                className="ml-1 rounded-full bg-accent px-1.5 text-accent-ink"
-                title="Skill points to spend"
-              >
-                +{stats.skillPoints}
-              </span>
-            )}
+          <QuickStats human={human} single />
+          <span className="sr-only">
+            <SurvivorStatus humanId={human.id} />
           </span>
         </div>
-        <div className="mt-1">
-          <SurvivorStatus humanId={human.id} />
-          <div className="mt-1.5">
-            <QuickStats human={human} />
+      ) : (
+        <div className="pointer-events-none relative z-2 grid min-w-0 grid-cols-1 content-center gap-0.5 py-1.5 pr-2 pl-1">
+          <div className="flex items-center gap-2">
+            <h3
+              className={`flex min-w-0 items-center gap-1 text-lg ${heavy ? 'text-warn' : ''}`}
+              title={heavy ?? undefined}
+            >
+              {!human.thumbnail && <ColourTag tag={human.colourTag} />}
+              <span className="truncate">{human.info.firstName}</span>
+            </h3>
+            <span className="min-w-8 flex-1">
+              <Heartbeat human={human} state={state} />
+            </span>
+            <RestButton humanId={human.id} small />
           </div>
-          <div className="mt-1 pr-16">
-            <CardWeapon human={human} />
-          </div>
-          <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 pr-16" data-testid="threat-pips">
-            <Pips stat="stress" value={whole(stats.stress)} max={statMax(human, 'stress')} />
-            <Pips stat="trauma" value={whole(stats.trauma)} max={statMax(human, 'trauma')} />
-          </div>
-          {human.infection && (
-            <div className="mt-1.5 pr-16" data-testid="card-infection">
-              <InfectionBar human={human} now={turn} tip={false} />
-            </div>
-          )}
+          <p className="truncate text-sm">
+            {clock && stage && state === 'infected' ? (
+              <span className="text-infection" data-testid="card-infection">
+                {INFECTION_STAGE_LABEL[stage]}
+                {isSuppressed(human) && ', paused'}, {duration(Math.max(0, clock.turnsLeft))} left
+                <span className="sr-only">
+                  . <SurvivorStatus humanId={human.id} />
+                </span>
+              </span>
+            ) : (
+              <SurvivorStatus humanId={human.id} />
+            )}
+          </p>
+          <QuickStats human={human} />
         </div>
-      </div>
-      {/* Beside the pips; on top of the card's button, like the colour tag. */}
-      <div className="absolute right-2 bottom-2">
-        <RestButton humanId={human.id} />
-      </div>
+      )}
     </article>
   );
 }

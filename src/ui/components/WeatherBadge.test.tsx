@@ -34,16 +34,16 @@ describe('WeatherBadge', () => {
     });
     expect(screen.getByTestId('weather')).toHaveTextContent('Rain');
     expect(screen.getByTestId('weather')).toHaveTextContent('18 hours left');
-    // On a phone: just the turns left and an hourglass (18 hours = 3 turns), so it stays tiny.
+    // On a phone: just the turns left (18 hours = 3 turns), so it stays tiny.
     expect(screen.getByTestId('weather')).toHaveClass('whitespace-nowrap');
     const turns = screen.getByTestId('weather-turns');
-    expect(turns).toHaveTextContent('3 ⏳');
+    expect(turns).toHaveTextContent('3');
     expect(turns).toHaveAttribute('aria-label', '18 hours left');
-    expect(turns).toHaveClass('sm:hidden');
-    expect(screen.getByText('· 18 hours left')).toHaveClass('max-sm:hidden');
+    expect(turns).toHaveClass('min-[820px]:hidden');
+    expect(screen.getByText('18 hours left')).toHaveClass('max-[819px]:hidden');
   });
 
-  it('shows heat the same way: named just "Heat", with the turns and an hourglass on a phone', () => {
+  it('shows heat the same way: named just "Heat", with just the turns on a phone', () => {
     const g = newGame('BADGE-HEAT');
     show({
       ...g,
@@ -57,6 +57,6 @@ describe('WeatherBadge', () => {
     const badge = screen.getByTestId('weather');
     expect(badge).toHaveTextContent('Heat');
     expect(badge).not.toHaveTextContent('Heat wave');
-    expect(screen.getByTestId('weather-turns')).toHaveTextContent('2 ⏳');
+    expect(screen.getByTestId('weather-turns')).toHaveTextContent('2');
   });
 });

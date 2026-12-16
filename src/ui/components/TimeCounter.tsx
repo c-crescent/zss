@@ -1,6 +1,6 @@
 import { getClock, TIME_SLOTS, type TimeSlot } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
-import { SLOT_EMOJI, SLOT_LABEL } from '../labels';
+import { SLOT_LABEL } from '../labels';
 
 // Full class names so Tailwind can find them when scanning the source.
 const SLOT_BG: Record<TimeSlot, string> = {
@@ -10,53 +10,40 @@ const SLOT_BG: Record<TimeSlot, string> = {
   night: 'bg-slot-night',
 };
 
-const SLOT_TEXT: Record<TimeSlot, string> = {
-  morning: 'text-slot-morning',
-  afternoon: 'text-slot-afternoon',
-  evening: 'text-slot-evening',
-  night: 'text-slot-night',
-};
-
-/** Shows the current day and time slot, plus progress through the day. */
+/** The current day and time slot on a slanted caption, with the day's four slots ticking along its foot. */
 export function TimeCounter() {
   const turnsElapsed = useGameStore((s) => s.game.turnsElapsed);
-  const { day, slot, slotIndex } = getClock(turnsElapsed);
+  const { day, week, slot, slotIndex } = getClock(turnsElapsed);
 
   return (
-    <div className="flex shrink-0 items-center gap-4" role="group" aria-label="Game time">
-      <div className="flex items-baseline gap-2">
-        <span className="text-xs tracking-widest text-muted uppercase">Day</span>
-        <span className="text-2xl font-semibold tabular-nums" data-testid="day">
-          {day}
+    <div
+      className="shrink-0 -rotate-1 px-3 pt-1.5 pb-1.5 whitespace-nowrap caption sm:px-3.5"
+      role="group"
+      aria-label="Game time"
+      title={`Week ${week}`}
+    >
+      <div className="flex items-baseline gap-2 font-display text-[1.4rem] leading-none sm:text-[1.7rem]">
+        <span>
+          Day <span data-testid="day">{day}</span>
+        </span>
+        <span className="font-sans text-base font-bold" data-testid="time-slot">
+          {SLOT_LABEL[slot]}
         </span>
       </div>
-
-      <div className="h-8 w-px bg-line" aria-hidden />
-
-      <div className="flex flex-col gap-1.5">
-        <span className="flex items-center gap-1.5">
-          <span className={`text-sm font-medium ${SLOT_TEXT[slot]}`} data-testid="time-slot">
-            {SLOT_LABEL[slot]}
-          </span>
-          <span className="text-sm leading-none" aria-hidden data-testid="time-slot-emoji">
-            {SLOT_EMOJI[slot]}
-          </span>
-        </span>
-        <ol className="flex gap-1" aria-label="Time of day">
-          {TIME_SLOTS.map((s, i) => (
-            <li
-              key={s}
-              title={SLOT_LABEL[s]}
-              aria-current={i === slotIndex ? 'step' : undefined}
-              className={`h-1.5 w-6 rounded-full transition-colors ${
-                i === slotIndex ? SLOT_BG[s] : i < slotIndex ? 'bg-faint' : 'bg-raised'
-              }`}
-            >
-              <span className="sr-only">{SLOT_LABEL[s]}</span>
-            </li>
-          ))}
-        </ol>
-      </div>
+      <ol className="mt-1 flex gap-0.75 bg-accent-ink p-0.5" aria-label="Time of day">
+        {TIME_SLOTS.map((s, i) => (
+          <li
+            key={s}
+            title={SLOT_LABEL[s]}
+            aria-current={i === slotIndex ? 'step' : undefined}
+            className={`h-1 flex-1 ${
+              i === slotIndex ? SLOT_BG[s] : i < slotIndex ? 'bg-faint' : 'bg-raised'
+            }`}
+          >
+            <span className="sr-only">{SLOT_LABEL[s]}</span>
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }

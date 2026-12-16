@@ -2,15 +2,13 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useState } from 'react';
 import { runReportFileName, runReportJson } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
+import { Icon } from '../art/Icon';
 import { APP_VERSION } from '../version';
 import { ChangelogDialog } from './ChangelogDialog';
 import { NewGameDialog } from './NewGameDialog';
 
-const ITEM =
-  'cursor-pointer rounded px-2 py-1.5 outline-none data-highlighted:bg-accent data-highlighted:text-accent-ink';
-
 /**
- * The cog menu next to the clock: New game, the Auto-Rest setting, and
+ * The menu in the header: New game, the Auto-Rest setting, and
  * below it the run's seed (click to copy it for sharing) Export logs
  * (downloads a report of the run), What's new (the changelog), and the game's version at the bottom.
  */
@@ -55,29 +53,20 @@ export function GameMenu() {
           <button
             type="button"
             aria-label="Game menu"
-            className="rounded p-1.5 text-muted hover:bg-raised hover:text-ink"
+            className="grid h-11 w-9 shrink-0 place-items-center text-ink hover:text-warn sm:w-11"
           >
-            <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden>
-              {/* Cog */}
-              <path
-                d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+            <Icon name="menu" className="h-7 w-7" />
           </button>
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
           <DropdownMenu.Content
             sideOffset={6}
-            align="start"
-            className="z-50 min-w-56 rounded border border-line bg-raised p-1 text-sm shadow-lg shadow-scrim/40"
+            align="end"
+            collisionPadding={8}
+            className="menu max-h-(--radix-dropdown-menu-content-available-height) min-w-64"
           >
             <DropdownMenu.Item
-              className={ITEM}
+              className="menu-item"
               onSelect={() => {
                 setDialogKey((k) => k + 1);
                 setNewGameOpen(true);
@@ -86,7 +75,7 @@ export function GameMenu() {
               New game…
             </DropdownMenu.Item>
             <DropdownMenu.CheckboxItem
-              className={`${ITEM} flex items-center gap-2`}
+              className="menu-item"
               checked={autoRest}
               onCheckedChange={setAutoRest}
               // Stay open, so the player sees the box tick.
@@ -95,16 +84,15 @@ export function GameMenu() {
             >
               <span
                 aria-hidden
-                // Its own colour: the highlighted row turns its text dark, which vanished on the dark box.
-                className="flex h-4 w-4 items-center justify-center rounded border border-line bg-panel text-accent"
+                className="flex h-5 w-5 items-center justify-center border-2 border-current text-base leading-none"
               >
                 <DropdownMenu.ItemIndicator>✓</DropdownMenu.ItemIndicator>
               </span>
               Auto-Rest
             </DropdownMenu.CheckboxItem>
-            <DropdownMenu.Separator className="my-1 h-px bg-line" />
+            <DropdownMenu.Separator className="h-0.75 bg-accent" />
             <DropdownMenu.Item
-              className={ITEM}
+              className="menu-item"
               aria-label={`Seed ${seed}: click to copy`}
               // Stay open, so the player sees it was copied.
               onSelect={(e) => {
@@ -112,25 +100,27 @@ export function GameMenu() {
                 void copy();
               }}
             >
-              <span className="block text-xs text-muted">
-                Seed · {copied ? 'Copied!' : 'click to copy'}
+              <span>
+                <span className="block text-xs opacity-80">
+                  Seed · {copied ? 'Copied!' : 'click to copy'}
+                </span>
+                <code className="font-sans font-extrabold" data-testid="seed">
+                  {seed}
+                </code>
               </span>
-              <code className="font-mono" data-testid="seed">
-                {seed}
-              </code>
             </DropdownMenu.Item>
             <DropdownMenu.Item
-              className={ITEM}
+              className="menu-item"
               onSelect={exportReport}
               title="Saves a file with your seed, the event log and the full game state, so your run can be reviewed."
             >
               Export logs
             </DropdownMenu.Item>
-            <DropdownMenu.Item className={ITEM} onSelect={() => setChangelogOpen(true)}>
+            <DropdownMenu.Item className="menu-item" onSelect={() => setChangelogOpen(true)}>
               What's new
             </DropdownMenu.Item>
-            <DropdownMenu.Separator className="my-1 h-px bg-line" />
-            <DropdownMenu.Label className="px-2 py-1 text-xs text-faint" data-testid="version">
+            <DropdownMenu.Separator className="h-0.75 bg-accent" />
+            <DropdownMenu.Label className="px-3 py-2 text-xs text-muted" data-testid="version">
               ZSS v{APP_VERSION}
             </DropdownMenu.Label>
           </DropdownMenu.Content>

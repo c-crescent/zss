@@ -51,10 +51,10 @@ describe('SkillAllocator', () => {
     const row = screen
       .getByRole('button', { name: 'Add a point to Charm' })
       .closest('li') as HTMLElement;
-    expect(row).toHaveTextContent(`${skillValue(h, 'charm')}+2`);
+    expect(row).toHaveTextContent(`${skillValue(h, 'charm')} +2`);
     expect(left()).toHaveTextContent('3');
     remove('Charm');
-    expect(row).toHaveTextContent(`${skillValue(h, 'charm')}+1`);
+    expect(row).toHaveTextContent(`${skillValue(h, 'charm')} +1`);
     expect(screen.getByRole('button', { name: 'Spend 1 point' })).toBeEnabled();
     // Nothing is spent until Spend is pressed.
     expect(me().stats.skillPoints).toBe(5);

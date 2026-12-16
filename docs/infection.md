@@ -400,7 +400,8 @@ happens and are not seen again:
 
 ## UI
 
-(Layout details belong in [ui-layout.md](ui-layout.md) when built.)
+(This was the plan. How it looks now is in [ui-layout.md](ui-layout.md), which wins where the
+two differ: the card says the stage in words instead of a bar, and the base tile has no infected count.)
 
 - **Infection bar** (new, on the survivor card, list row and panel, **only
   while infected**), the **green** one:

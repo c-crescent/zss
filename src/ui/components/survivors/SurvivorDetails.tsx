@@ -1,210 +1,201 @@
-import type { ReactNode } from 'react';
 import { ATTRIBUTE_IDS, ATTRIBUTES, ITEMS } from '@/content';
 import {
-  effectiveLuck,
-  equippedWeapon,
-  carriedWeight,
-  encumbranceCapacity,
   canFillNeed,
   canRestoreAll,
+  carriedWeight,
+  effectiveLuck,
+  encumbranceCapacity,
+  equippedWeapon,
   explainMax,
   statMax,
   totalItems,
   type Human,
 } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
+import type { IconName } from '../../art/Icon';
 import { formatKg } from '../../format';
-import { NEED_RECOVERY, STAT_LABEL } from '../../labels';
+import { FILL_LABEL, NEED_RECOVERY, STAT_LABEL } from '../../labels';
+import { SheetSection } from '../PopupPanel';
 import { Tip } from '../Tip';
 import { FormulaTip } from './FormulaTip';
 import { InfectionSection } from './InfectionSection';
 import { InventoryList } from './InventoryList';
 import { PipCounter } from './PipCounter';
 import { RelationshipList } from './RelationshipList';
+import { RestButton } from './RestButton';
 import { SkillList } from './SkillList';
 import { StatBar } from './StatBar';
+import { TraitTags } from './TraitTags';
 
-const BAR_STATS = ['health', 'stamina', 'hunger', 'thirst'] as const;
-const PIP_STATS = ['stress', 'trauma'] as const;
-
-function Section({
-  title,
-  meta,
-  action,
-  children,
-}: {
-  title: string;
-  meta?: string;
-  /** A control at the right of the heading (e.g. a button). */
-  action?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <section aria-label={title}>
-      <h4 className="mb-1.5 flex items-center justify-between text-xs tracking-wide text-muted uppercase">
-        {title}
-        {meta && <span className="normal-case">{meta}</span>}
-        {action}
-      </h4>
-      {children}
-    </section>
-  );
-}
+const BAR_STATS = [
+  { stat: 'health', icon: 'heart', short: 'Heal' },
+  { stat: 'stamina', icon: 'stamina' },
+  { stat: 'hunger', icon: 'food', short: 'Eat' },
+  { stat: 'thirst', icon: 'water', short: 'Drink' },
+] as const satisfies { stat: string; icon: IconName; short?: string }[];
+const PIP_STATS = [
+  { stat: 'stress', icon: 'warn', tone: 'warn' },
+  { stat: 'trauma', icon: 'skull', tone: 'danger' },
+] as const satisfies { stat: string; icon: IconName; tone: string }[];
 
 /**
- * Everything about a survivor: statistics (hover for formulas), attributes,
- * skills, inventory and relationships. Shown in the survivor panel.
+ * Everything about a survivor: condition (hover for formulas), traits,
+ * attributes, skills, what they carry and who they know. Shown in the
+ * survivor's sheet; `shows` says which parts are in view.
  */
-export function SurvivorDetails({ human, group }: { human: Human; group: readonly Human[] }) {
+export function SurvivorDetails({
+  human,
+  group,
+  shows,
+}: {
+  human: Human;
+  group: readonly Human[];
+  shows: (tab: string) => boolean;
+}) {
   const { attributes, stats, info } = human;
   const game = useGameStore((s) => s.game);
   const fillNeed = useGameStore((s) => s.fillNeed);
   const restoreAll = useGameStore((s) => s.restoreAll);
   const restoreBlocked = canRestoreAll(game, human.id);
+  const weapon = equippedWeapon(human);
+
+  const formula = (stat: (typeof BAR_STATS | typeof PIP_STATS)[number]['stat']) => (
+    <FormulaTip
+      label={STAT_LABEL[stat]}
+      worked={explainMax(human, stat)}
+      recovery={NEED_RECOVERY[stat]}
+    />
+  );
 
   return (
-    <div className="grid gap-5 md:grid-cols-2">
-      <div className="space-y-5">
-        {human.infection && <InfectionSection human={human} />}
-
-        {/* Statistics. Hover a label to see how its maximum is worked out. */}
-        <Section
-          title="Statistics"
-          action={
-            <Tip
-              content={
-                restoreBlocked ??
-                'Use medicine, eat and drink until health, hunger and thirst are full, wasting as little as possible.'
-              }
-            >
-              <span tabIndex={0} className="inline-flex">
-                <button
-                  type="button"
-                  disabled={restoreBlocked !== null}
-                  onClick={() => restoreAll(human.id)}
-                  className="rounded border border-accent px-2 py-0.5 text-xs tracking-normal text-accent normal-case hover:bg-accent/15 disabled:cursor-not-allowed disabled:border-line disabled:text-faint disabled:hover:bg-transparent"
-                >
-                  Restore all
-                </button>
-              </span>
-            </Tip>
-          }
-        >
-          <div className="grid grid-cols-2 gap-x-4 gap-y-2">
-            {BAR_STATS.map((stat) => (
-              <StatBar
-                key={stat}
-                label={STAT_LABEL[stat]}
-                value={stats[stat]}
-                max={statMax(human, stat)}
-                tip={
-                  <FormulaTip
-                    label={STAT_LABEL[stat]}
-                    worked={explainMax(human, stat)}
-                    recovery={NEED_RECOVERY[stat]}
-                  />
+    <div className="grid gap-x-8 gap-y-5 min-[900px]:grid-cols-2">
+      {shows('condition') && (
+        <div>
+          {human.infection && <InfectionSection human={human} />}
+          <SheetSection
+            title="Condition"
+            action={
+              <Tip
+                content={
+                  restoreBlocked ??
+                  'Use medicine, eat and drink until health, hunger and thirst are full, wasting as little as possible.'
                 }
-                action={
-                  stat === 'health' || stat === 'hunger' || stat === 'thirst'
-                    ? {
-                        label:
-                          stat === 'health'
-                            ? 'Heal until full'
-                            : stat === 'hunger'
-                              ? 'Eat until full'
-                              : 'Drink until full',
-                        onClick: () => fillNeed(human.id, stat),
-                        blocked: canFillNeed(game, human.id, stat),
-                      }
-                    : undefined
-                }
-              />
-            ))}
-            <div className="col-span-2">
-              <StatBar
-                label={STAT_LABEL.encumbrance}
-                value={carriedWeight(human)}
-                max={encumbranceCapacity(human)}
-                format={formatKg}
-                fillMeansBad
-                tip={<FormulaTip label="carry weight" worked={explainMax(human, 'encumbrance')} />}
-              />
-            </div>
-            {PIP_STATS.map((stat) => (
-              <PipCounter
-                key={stat}
-                label={STAT_LABEL[stat]}
-                value={stats[stat]}
-                max={statMax(human, stat)}
-                tip={
-                  <FormulaTip
-                    label={STAT_LABEL[stat]}
-                    worked={explainMax(human, stat)}
-                    recovery={NEED_RECOVERY[stat]}
-                  />
-                }
-              />
-            ))}
-          </div>
-        </Section>
-
-        <Section title="Attributes">
-          <ul className="grid grid-cols-6 gap-1.5">
-            {ATTRIBUTE_IDS.map((id) => {
-              // Luck counts their equipped weapon's bonus (it can go past the maximum).
-              const value = id === 'luck' ? effectiveLuck(human) : attributes[id];
-              const bonus = value - attributes[id];
-              const weapon = equippedWeapon(human);
-              return (
-                <li key={id}>
-                  <Tip
-                    content={
-                      bonus > 0 && weapon
-                        ? `${ATTRIBUTES[id].description} ${attributes[id]}, +${bonus} from their ${ITEMS[weapon.item].name}.`
-                        : ATTRIBUTES[id].description
-                    }
+              >
+                <span tabIndex={restoreBlocked ? 0 : undefined} className="inline-flex">
+                  <button
+                    type="button"
+                    disabled={restoreBlocked !== null}
+                    onClick={() => restoreAll(human.id)}
+                    className="btn btn-sm"
                   >
-                    <div tabIndex={0} className="cursor-help rounded bg-raised py-1 text-center">
-                      <div className="text-[10px] tracking-wide text-muted uppercase">
-                        {ATTRIBUTES[id].short}
-                      </div>
-                      <div
-                        className={`font-semibold tabular-nums ${bonus > 0 ? 'text-success' : ''}`}
-                        data-testid={`attribute-${id}`}
-                      >
-                        {value}
-                      </div>
-                    </div>
-                  </Tip>
-                </li>
-              );
-            })}
-          </ul>
-        </Section>
-
-        <Section title="Skills">
-          <SkillList human={human} />
-        </Section>
-      </div>
-
-      {/* Right column: inventory at the top, relationships pinned to the bottom. */}
-      <div className="flex flex-col gap-5">
-        <Section
-          title="Inventory"
-          meta={`${totalItems(human.inventory)} items · ${formatKg(carriedWeight(human))}`}
-        >
-          <div data-scroll className="max-h-72 overflow-y-auto pr-1">
-            <InventoryList human={human} />
-          </div>
-        </Section>
-        <div className="mt-auto">
-          <Section title="Relationships" meta={`${Object.keys(info.relationships).length} people`}>
-            {/* Room for 5 rows (each 1.25rem, 0.125rem apart), then it scrolls. */}
-            <div data-scroll className="max-h-[6.75rem] overflow-y-auto pr-1">
-              <RelationshipList human={human} group={group} />
-            </div>
-          </Section>
+                    Restore all
+                  </button>
+                </span>
+              </Tip>
+            }
+          >
+            {BAR_STATS.map((s) => (
+              <StatBar
+                key={s.stat}
+                label={STAT_LABEL[s.stat]}
+                icon={s.icon}
+                value={stats[s.stat]}
+                max={statMax(human, s.stat)}
+                tip={formula(s.stat)}
+                action={
+                  s.stat === 'stamina'
+                    ? undefined
+                    : {
+                        short: s.short,
+                        label: FILL_LABEL[s.stat],
+                        onClick: () => fillNeed(human.id, s.stat),
+                        blocked: canFillNeed(game, human.id, s.stat),
+                      }
+                }
+                control={s.stat === 'stamina' ? <RestButton humanId={human.id} /> : undefined}
+              />
+            ))}
+            <StatBar
+              label={STAT_LABEL.encumbrance}
+              icon="box"
+              value={carriedWeight(human)}
+              max={encumbranceCapacity(human)}
+              format={(n) => String(Number(n.toFixed(1)))}
+              fillMeansBad
+              tip={<FormulaTip label="carry weight" worked={explainMax(human, 'encumbrance')} />}
+              unit="kg"
+            />
+            {PIP_STATS.map((s) => (
+              <PipCounter
+                key={s.stat}
+                label={STAT_LABEL[s.stat]}
+                icon={s.icon}
+                tone={s.tone}
+                value={stats[s.stat]}
+                max={statMax(human, s.stat)}
+                tip={formula(s.stat)}
+              />
+            ))}
+          </SheetSection>
+          {human.traits.length > 0 && (
+            <SheetSection title="Traits">
+              <TraitTags traits={human.traits} />
+            </SheetSection>
+          )}
         </div>
+      )}
+
+      <div className="min-w-0">
+        {shows('skills') && (
+          <>
+            <SheetSection title="Attributes">
+              <ul className="grid grid-cols-6 border-3 border-accent">
+                {ATTRIBUTE_IDS.map((id) => {
+                  // Luck counts their equipped weapon's bonus (it can go past the maximum).
+                  const value = id === 'luck' ? effectiveLuck(human) : attributes[id];
+                  const bonus = value - attributes[id];
+                  return (
+                    <li key={id} className="border-l-3 border-accent first:border-l-0">
+                      <Tip
+                        content={
+                          bonus > 0 && weapon
+                            ? `${ATTRIBUTES[id].description} ${attributes[id]}, +${bonus} from their ${ITEMS[weapon.item].name}.`
+                            : ATTRIBUTES[id].description
+                        }
+                      >
+                        <div tabIndex={0} className="cursor-help py-1 text-center">
+                          <div className="text-xs font-bold text-muted">{ATTRIBUTES[id].short}</div>
+                          <div
+                            className={`font-display text-2xl leading-tight ${bonus > 0 ? 'text-success' : ''}`}
+                            data-testid={`attribute-${id}`}
+                          >
+                            {value}
+                          </div>
+                        </div>
+                      </Tip>
+                    </li>
+                  );
+                })}
+              </ul>
+            </SheetSection>
+            <SheetSection title="Skills">
+              <SkillList human={human} />
+            </SheetSection>
+          </>
+        )}
+        {shows('carrying') && (
+          <SheetSection
+            title="Carrying"
+            meta={`${totalItems(human.inventory)} items · ${formatKg(carriedWeight(human))}`}
+          >
+            <InventoryList human={human} />
+          </SheetSection>
+        )}
+        {shows('people') && (
+          <SheetSection title="People" meta={`${Object.keys(info.relationships).length} people`}>
+            <RelationshipList human={human} group={group} />
+          </SheetSection>
+        )}
       </div>
     </div>
   );

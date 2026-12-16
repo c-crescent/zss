@@ -64,6 +64,6 @@ changes.
   (`warningTurns`). A scout rolls Sharp-eyed with half their Awareness.
 - **Traits:** the Weatherproof and Thin-Skinned traits still only cover rain and heat.
   The Weather-bound horde trait also only knows rain and heat.
-- **On screen** (every kind alike; on a phone the time left is just the turns and an hourglass, "2 ⏳"): `WeatherBadge`, beside the clock in the header: emoji, name
-  and time left ("Rain · 18 hours left"), with what it does on hover.
+- **On screen** (every kind alike; below 820px the time left is just the turns, "2"): `WeatherBadge`, beside the clock in the header: icon, name
+  and time left ("Rain 18 hours left"), with what it does on hover.
   Nothing shows in clear weather.

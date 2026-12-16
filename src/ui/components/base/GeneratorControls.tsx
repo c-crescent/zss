@@ -21,9 +21,9 @@ export function GeneratorControls() {
   const running = hasElectricity(game);
 
   return (
-    <span className="inline-flex flex-wrap items-center gap-1 text-xs">
+    <span className="flex w-full flex-wrap items-center gap-1.5">
       <span
-        className={`tabular-nums ${running ? 'text-success' : 'text-muted'}`}
+        className={`mr-auto text-sm tabular-nums ${running ? 'text-success' : 'text-muted'}`}
         data-testid="generator-fuel"
       >
         {fuelTurns > 0 ? `${duration(fuelTurns)} of fuel` : 'No fuel'}
@@ -38,7 +38,7 @@ export function GeneratorControls() {
         }
         aria-label={`Fuel the Generator with a ${FUEL}`}
         onClick={() => setError(fuel(1))}
-        className="rounded border border-accent/60 px-1 text-accent hover:bg-accent/15 disabled:cursor-not-allowed disabled:border-line disabled:text-faint disabled:hover:bg-transparent"
+        className="btn btn-sm btn-line"
       >
         + {FUEL}
       </button>
@@ -49,14 +49,12 @@ export function GeneratorControls() {
         aria-label="Generator on"
         title={on ? 'Switch it off to stop using fuel.' : 'Switch it on to power the base.'}
         onClick={() => setError(setOn(!on))}
-        className={`rounded border px-1 ${
-          on ? 'border-success bg-success/15 text-success' : 'border-line text-muted'
-        } disabled:cursor-not-allowed disabled:text-faint`}
+        className={`btn btn-sm ${on ? '' : 'btn-line'}`}
       >
         {on ? 'On' : 'Off'}
       </button>
       {error && (
-        <span role="alert" className="text-warn">
+        <span role="alert" className="w-full text-sm text-warn">
           {error}
         </span>
       )}

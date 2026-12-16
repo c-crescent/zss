@@ -66,7 +66,7 @@ describe('AssignSlot', () => {
   it('shows a scouting trip’s length, with the breakdown and size on hover', async () => {
     const { game } = setup();
     const slot = show(game, 'scout');
-    expect(slot).toHaveTextContent('Scout · 18 hours');
+    expect(slot).toHaveTextContent('Scout18 hours');
     const tip = await tooltipText(slot, 'Scout');
     expect(tip).toContain('Takes 1 survivor.');
     expect(tip).toContain('6 hours there + 6 hours on site + 6 hours back = 18 hours');
@@ -75,7 +75,7 @@ describe('AssignSlot', () => {
   it('shows a visit as time each way, with an open-ended stay', async () => {
     const { game } = setup();
     const slot = show(game, 'visit');
-    expect(slot).toHaveTextContent('Visit · 12 hours each way');
+    expect(slot).toHaveTextContent('Visit12 hours each way');
     const tip = await tooltipText(slot, 'Visit');
     expect(tip).toContain('Takes 4 survivors.');
     expect(tip).toContain('12 hours each way; stay as long as you like.');
@@ -129,7 +129,7 @@ describe('AssignSlot', () => {
       within(menu)
         .getAllByRole('menuitem')
         .map((m) => m.textContent),
-    ).toEqual([fullName(h3)]);
+    ).toEqual([`${fullName(h3)}${h3.stats.health}${h3.stats.stamina}`]); // with the health and stamina they'd leave with
   });
 
   it('says nobody is available when everyone is away', async () => {
@@ -211,24 +211,7 @@ describe('AssignSlot', () => {
     const names = within(menu)
       .getAllByRole('menuitem')
       .map((o) => o.textContent);
-    expect(names).toEqual(best.map(fullName));
-  });
-
-  it('top-aligns the + in every slot, so they line up however the label wraps', () => {
-    const { game, location } = setup();
-    useGameStore.setState({ game, orders: [], tactics: {} });
-    render(
-      <Tooltip.Provider>
-        <AssignSlot location={location} kind="scout" />
-        <AssignSlot location={location} kind="visit" />
-      </Tooltip.Provider>,
-    );
-    for (const kind of ['scout', 'visit']) {
-      const slot = screen.getByTestId(`slot-${kind}`);
-      const plus = within(slot).getByRole('button', { name: /^Add survivor to/ });
-      expect(plus).toHaveClass('h-7', 'w-7', 'shrink-0');
-      expect(plus.parentElement).toHaveClass('items-start'); // not items-center
-    }
+    expect(names).toEqual(best.map((h) => `${fullName(h)}${h.stats.health}${h.stats.stamina}`));
   });
 
   it('disables scouting and visiting at a location picked clean, saying why', async () => {
@@ -297,7 +280,7 @@ describe('AssignSlot', () => {
       'visit',
       [{ kind: 'visit', locationId: location.id, humanIds: [h1.id] }],
     );
-    expect(slot).toHaveTextContent('Visit · 12 hours each way · 🚗 by vehicle');
+    expect(slot).toHaveTextContent('Visit12 hours each way, by vehicle');
     expect(await tooltipText(slot, 'Visit')).toContain(
       'By vehicle: half the travel time. Uses 1 durability per turn travelling (50 left).',
     );

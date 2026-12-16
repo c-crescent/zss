@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { render, screen, within } from '@testing-library/react';
-import { addItem, encumbranceCapacity, newGame, statMax, type Human } from '@/sim';
+import { newGame, statMax, type Human } from '@/sim';
 import { QuickStats } from './QuickStats';
 
 const base = newGame('UI-QUICK').humans[0] as Human;
@@ -10,30 +10,27 @@ describe('QuickStats', () => {
     render(<QuickStats human={base} />);
     const list = screen.getByRole('definition', { name: /^Health/ }).closest('dl') as HTMLElement;
     expect(list).toHaveAccessibleName('Vital stats');
-    for (const [stat, label, short] of [
-      ['health', 'Health', 'HP'],
-      ['stamina', 'Stamina', 'STA'],
-      ['hunger', 'Hunger', 'HUN'],
-      ['thirst', 'Thirst', 'THI'],
+    for (const [stat, label] of [
+      ['health', 'Health'],
+      ['stamina', 'Stamina'],
+      ['hunger', 'Hunger'],
+      ['thirst', 'Thirst'],
     ] as const) {
       const max = statMax(base, stat);
       const value = within(list).getByLabelText(`${label} ${base.stats[stat]} of ${max}`);
       expect(value).toHaveTextContent(String(base.stats[stat]));
-      expect(within(list).getByText(short)).toBeInTheDocument();
+      expect(within(list).getByText(label)).toBeInTheDocument();
     }
   });
 
-  it('shows an encumbrance bar, red once over capacity', () => {
-    const { rerender } = render(<QuickStats human={base} />);
-    const meter = screen.getByRole('meter', { name: 'Encumbrance' });
-    expect(meter).toHaveAttribute('aria-valuemax', String(encumbranceCapacity(base)));
-    expect(meter).toHaveAttribute('data-tone', 'ok');
-    const heavy: Human = { ...base, inventory: addItem([], 'wood', 200) };
-    rerender(<QuickStats human={heavy} />);
-    expect(screen.getByRole('meter', { name: 'Encumbrance' })).toHaveAttribute(
-      'data-tone',
-      'danger',
-    );
+  it('shows only the stat in the worst shape when there is room for one', () => {
+    const { rerender } = render(<QuickStats human={base} single />);
+    expect(screen.getAllByRole('definition')).toHaveLength(1);
+    expect(screen.getByLabelText(/^Health /)).toBeInTheDocument(); // all well: health
+    rerender(<QuickStats human={{ ...base, stats: { ...base.stats, thirst: 1 } }} single />);
+    expect(screen.getAllByRole('definition')).toHaveLength(1);
+    expect(screen.getByLabelText(/^Thirst 1 /)).toBeInTheDocument();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('colours each number like the bars: normal, yellow at 50% or less, red at 20% or less', () => {

@@ -15,7 +15,7 @@ export function HordeTraitChips({
 }) {
   if (!traits || traits.length === 0) return null;
   return (
-    <ul aria-label="Horde traits" className="inline-flex flex-wrap gap-1 align-middle">
+    <ul aria-label="Horde traits" className="inline-flex flex-wrap gap-1.5 align-middle">
       {traits.map((t) => {
         const def = HORDE_TRAITS[t];
         return (
@@ -23,16 +23,13 @@ export function HordeTraitChips({
             <Tip
               content={
                 <p>
-                  <span className="font-medium">{def.name}.</span>{' '}
+                  <span className="font-extrabold">{def.name}.</span>{' '}
                   {where === 'base' ? def.base : def.visit}
                 </p>
               }
             >
-              <span
-                tabIndex={0}
-                className="cursor-help rounded border border-infection/50 bg-infection/10 px-1 text-xs text-infection"
-              >
-                {def.emoji} {def.name}
+              <span tabIndex={0} className="tag cursor-help text-infection">
+                {def.name}
               </span>
             </Tip>
           </li>

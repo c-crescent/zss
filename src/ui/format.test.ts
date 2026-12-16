@@ -1,4 +1,4 @@
-import { duration, formatKg, signed, whole, wholeXp } from './format';
+import { duration, formatKg, roughly, signed, whole, wholeXp } from './format';
 
 describe('formatKg', () => {
   it.each([
@@ -37,5 +37,17 @@ describe('whole numbers on screen', () => {
     expect(whole(15.050000000000054)).toBe(15);
     expect(whole(7.5)).toBe(8);
     expect(wholeXp(99.9)).toBe(99);
+  });
+});
+
+describe('roughly', () => {
+  it.each([
+    [3, '18 hours'],
+    [7, '1 day 18 hours'],
+    [8, '2 days'],
+    [10, '2 days'],
+    [1343, '335 days'],
+  ])('%d turns → %s', (turns, text) => {
+    expect(roughly(turns)).toBe(text);
   });
 });

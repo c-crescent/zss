@@ -14,11 +14,9 @@ import {
   takeOffJobs,
 } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
+import { Icon } from '../../art/Icon';
 import { busyTitle } from '../survivors/busy';
 import { SurvivorName } from '../survivors/SurvivorName';
-
-const SELECT =
-  'rounded border border-line bg-raised px-1.5 py-0.5 text-xs text-ink disabled:cursor-not-allowed disabled:text-faint';
 
 /** What a meal will make: a Simple Meal, and the chances of an extra one (only with 2 ingredients). */
 function mealOutcome(chances: { excellent: number; fine: number }, ingredientCount: number) {
@@ -48,17 +46,22 @@ export function CookingSection() {
   const kitchen = hasKitchen(game);
   const job = game.base.cooking;
   const heading = (
-    <h4 className="mb-1 flex justify-between text-xs tracking-wide text-muted uppercase">
-      Cooking
-      <span className="normal-case">1–{COOKING_RULES.maxIngredients} ingredients a meal</span>
-    </h4>
+    <h3 className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 text-muted">
+      <span className="flex items-center gap-2 text-xl text-ink">
+        <Icon name="food" />
+        Cooking
+      </span>
+      <span className="font-sans text-sm font-semibold">
+        1–{COOKING_RULES.maxIngredients} ingredients a meal
+      </span>
+    </h3>
   );
 
   if (!kitchen) {
     return (
-      <section aria-label="Cooking">
+      <section aria-label="Cooking" className="border-t border-hair pt-1 pb-3 first:border-t-0">
         {heading}
-        <p className="text-xs text-faint">
+        <p className="text-muted">
           Build a {FACILITIES[COOKING_RULES.facility].name} to cook meals.
         </p>
       </section>
@@ -69,9 +72,9 @@ export function CookingSection() {
     const cook = game.humans.find((h) => h.id === job.cookId);
     const chances = cook ? mealChances(cook, job.ingredients.length) : null;
     return (
-      <section aria-label="Cooking">
+      <section aria-label="Cooking" className="border-t border-hair pt-1 pb-3 first:border-t-0">
         {heading}
-        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+        <div className="flex flex-wrap items-center gap-2">
           {cook && <SurvivorName human={cook} />}
           <span className="text-muted">
             is cooking {job.ingredients.map((i) => ITEMS[i].name).join(' + ')}
@@ -80,13 +83,13 @@ export function CookingSection() {
             type="button"
             disabled={over}
             onClick={cancel}
-            className="rounded px-1.5 text-muted hover:text-danger disabled:cursor-not-allowed"
+            className="ml-auto btn btn-sm btn-line"
           >
             Cancel
           </button>
         </div>
         {chances && (
-          <p className="mt-1 text-xs text-muted" data-testid="meal-chances">
+          <p className="mt-1.5 text-sm text-muted" data-testid="meal-chances">
             Ready at the end of the turn. {mealOutcome(chances, job.ingredients.length)}
           </p>
         )}
@@ -114,14 +117,14 @@ export function CookingSection() {
     onChange: (v: ItemId | '') => void,
     none: string,
   ) => (
-    <label className="flex items-center gap-1 text-xs text-muted">
-      {label}
+    <label className="flex w-full items-center gap-2 text-muted">
+      <span className="w-26 shrink-0">{label}</span>
       <select
         aria-label={label}
         value={value}
         disabled={over}
         onChange={(e) => onChange(e.target.value as ItemId | '')}
-        className={SELECT}
+        className="field min-w-0 flex-1"
       >
         <option value="">{none}</option>
         {options.map((item) => (
@@ -134,20 +137,20 @@ export function CookingSection() {
   );
 
   return (
-    <section aria-label="Cooking">
+    <section aria-label="Cooking" className="border-t border-hair pt-1 pb-3 first:border-t-0">
       {heading}
       {options.length === 0 ? (
-        <p className="text-xs text-faint">No food in base storage to cook with.</p>
+        <p className="text-muted">No food in base storage to cook with.</p>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-1 text-xs text-muted">
-            Cook
+          <label className="flex w-full items-center gap-2 text-muted">
+            <span className="w-26 shrink-0">Cook</span>
             <select
               aria-label="Cook"
               value={cookId}
               disabled={over}
               onChange={(e) => setCookId(e.target.value)}
-              className={SELECT}
+              className="field min-w-0 flex-1"
             >
               <option value="">Pick a cook…</option>
               {cooks.map(({ human: h, free, resting }) => (
@@ -174,19 +177,19 @@ export function CookingSection() {
                 setSecond('');
               }
             }}
-            className="rounded bg-accent px-2 py-0.5 text-xs font-medium text-accent-ink hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            className="ml-auto btn"
           >
             Cook
           </button>
         </div>
       )}
       {options.length > 0 && (reason || chances) && (
-        <p className="mt-1 text-xs text-muted" data-testid="cooking-hint">
+        <p className="mt-1.5 text-sm text-muted" data-testid="cooking-hint">
           {reason ?? (chances && mealOutcome(chances, ingredients.length))}
         </p>
       )}
       {error && (
-        <p role="alert" className="mt-1 text-xs text-warn">
+        <p role="alert" className="mt-1.5 text-warn">
           {error}
         </p>
       )}

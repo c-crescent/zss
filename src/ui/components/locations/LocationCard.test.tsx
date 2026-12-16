@@ -2,7 +2,7 @@
 import 'fake-indexeddb/auto';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import { render, screen, within } from '@testing-library/react';
-import { CACHES } from '@/content';
+import { CACHES, ZOMBIE_TIERS } from '@/content';
 import { generateSpecialLocation, newGame, revealLocation, type Location } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { LocationCard } from './LocationCard';
@@ -29,21 +29,24 @@ function show(location: Location) {
 }
 
 describe('LocationCard for a special location', () => {
-  it('is an Unknown Place with a special border and unknown resources until scouted', () => {
+  it('is an Unknown Place with a special border that keeps what it holds to itself until scouted', () => {
     const card = show(special);
     expect(card).toHaveClass('border-special');
     expect(within(card).getByRole('heading')).toHaveTextContent('Unknown Place');
-    expect(within(card).getByRole('list', { name: 'Resources' })).toHaveTextContent('Unknown');
+    expect(card).toHaveTextContent('Nobody knows what’s inside');
   });
 
-  it('shows its cache’s name and category once scouted, keeping the border', () => {
+  it('shows its cache’s name and its zombies once scouted, keeping the border', () => {
     const scouted = structuredClone(special);
     revealLocation(scouted, new Set());
     const card = show(scouted);
     const cache = CACHES[special.cache ?? 'armory'];
     expect(card).toHaveClass('border-special');
     expect(within(card).getByRole('heading')).toHaveTextContent(cache.name);
-    expect(within(card).getByRole('list', { name: 'Resources' })).not.toHaveTextContent('Unknown');
+    expect(card).not.toHaveTextContent('Nobody knows');
+    expect(card).toHaveTextContent(
+      `Zombies: ${ZOMBIE_TIERS[scouted.hidden.zombies].name.toLowerCase()}`,
+    );
   });
 
   it('leaves normal locations as they were', () => {

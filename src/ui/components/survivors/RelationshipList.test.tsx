@@ -28,10 +28,10 @@ describe('RelationshipList', () => {
     [100, 'Partners'],
   ])('%i points reads as %s', (points, tier) => {
     render(<RelationshipList human={withRelations({ [b.id]: points })} group={group} />);
-    expect(screen.getByRole('listitem')).toHaveTextContent(`${fullName(b)} (${tier})${points}`);
+    expect(screen.getByRole('listitem')).toHaveTextContent(`${fullName(b)}${tier}${points}`);
   });
 
-  it('only lists people still in the group, in group order', () => {
+  it('only lists people still in the group, closest first', () => {
     // c is listed before b in the relationships, and someone no longer in the group is ignored.
     const h = withRelations({ [c.id]: 10, gone: 50, [b.id]: 30 });
     render(<RelationshipList human={h} group={group} />);

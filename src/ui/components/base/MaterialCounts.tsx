@@ -1,6 +1,7 @@
 import { CONSTRUCTION_MATERIALS, ITEMS } from '@/content';
 import { materialBreakdown } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
+import { Icon } from '../../art/Icon';
 import { MATERIAL_ICON } from '../../labels';
 import { Tip } from '../Tip';
 
@@ -14,7 +15,7 @@ export function MaterialCounts() {
   const counts = materialBreakdown(game);
 
   return (
-    <ul className="flex flex-wrap gap-2 text-xs" aria-label="Base materials">
+    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-base" aria-label="Base materials">
       {CONSTRUCTION_MATERIALS.map((m) => {
         const { stored, carried, total } = counts[m];
         const { name, description } = ITEMS[m];
@@ -23,7 +24,7 @@ export function MaterialCounts() {
             <Tip
               content={
                 <div className="space-y-1">
-                  <p className="font-medium">
+                  <p className="font-extrabold">
                     {name}: {total}
                   </p>
                   <p className="text-muted tabular-nums">
@@ -36,10 +37,13 @@ export function MaterialCounts() {
             >
               <span
                 tabIndex={0}
+                role="img"
                 aria-label={`${name}: ${total}`}
-                className={`flex cursor-help items-center gap-1 rounded bg-raised px-1.5 py-0.5 tabular-nums ${total === 0 ? 'text-faint' : 'text-ink'}`}
+                className={`flex min-h-8 cursor-help items-center gap-1.5 font-extrabold tabular-nums ${total === 0 ? 'text-faint' : 'text-ink'}`}
               >
-                <span aria-hidden>{MATERIAL_ICON[m]}</span>
+                <span className="text-muted">
+                  <Icon name={MATERIAL_ICON[m]} className="h-5 w-5" />
+                </span>
                 {total}
               </span>
             </Tip>

@@ -16,7 +16,7 @@ export function OccupationTag({ occupation }: { occupation: OccupationId }) {
               <li key={a} className="flex justify-between gap-4">
                 <span>{ATTRIBUTES[a].name}</span>
                 <span
-                  className={`tabular-nums ${(changes[a] ?? 0) < 0 ? 'text-danger' : 'text-accent'}`}
+                  className={`tabular-nums ${(changes[a] ?? 0) < 0 ? 'text-danger' : 'text-success'}`}
                 >
                   {signed(changes[a] ?? 0)}
                 </span>
@@ -26,7 +26,7 @@ export function OccupationTag({ occupation }: { occupation: OccupationId }) {
         </>
       }
     >
-      <span tabIndex={0} className="cursor-help underline decoration-faint decoration-dotted">
+      <span tabIndex={0} className="cursor-help underline decoration-dotted underline-offset-3">
         {def.name}
       </span>
     </Tip>

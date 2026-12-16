@@ -5,6 +5,7 @@ import { addItem, barterDiscount, countItem, fullName, newGame, tradeTotals } fr
 import { AUTOSAVE_SLOT, deleteSave } from '@/persistence/db';
 import { useGameStore } from '@/store/gameStore';
 import { App } from '../../App';
+import { openBase } from '../../testing';
 
 beforeEach(async () => {
   await deleteSave(AUTOSAVE_SLOT);
@@ -22,11 +23,12 @@ beforeEach(async () => {
   });
 });
 
-const base = () => screen.getByRole('article', { name: 'Base' });
+const base = () => screen.queryByRole('dialog', { name: 'Base' }) ?? openBase();
 
 describe('Trade screen', () => {
-  it('shows the caravan on the Base card, and opens trading from it', () => {
+  it('says on the board that a caravan is here, and opens trading from the base', () => {
     render(<App />);
+    expect(screen.getByTestId('location-base')).toHaveTextContent('A caravan is here');
     expect(within(base()).getByTestId('base-events')).toHaveTextContent('A caravan is here');
     fireEvent.click(within(base()).getByRole('button', { name: 'Trade' }));
     expect(screen.getByRole('dialog', { name: 'Trade with the caravan' })).toBeInTheDocument();
@@ -38,7 +40,7 @@ describe('Trade screen', () => {
     const panel = screen.getByRole('dialog', { name: 'Trade with the caravan' });
     const tradeButton = within(panel).getByRole('button', { name: 'Trade…' });
     expect(within(panel).getByTestId('one-deal')).toHaveTextContent(
-      'One deal only: the caravan leaves as soon as you trade',
+      'One deal only: they leave as soon as you trade',
     );
     fireEvent.change(within(panel).getByLabelText('Buy Pistol'), { target: { value: '1' } });
     expect(tradeButton).toBeDisabled();
@@ -75,13 +77,5 @@ describe('Trade screen', () => {
     expect(game.caravan).toBeNull();
     expect(screen.queryByRole('dialog', { name: 'Trade with the caravan' })).toBeNull();
     expect(within(base()).queryByTestId('base-events')).toBeNull();
-  });
-
-  it('can be opened from the base panel too', () => {
-    render(<App />);
-    fireEvent.click(within(base()).getByTestId('base-item-count'));
-    const panel = screen.getByRole('dialog', { name: 'Base' });
-    fireEvent.click(within(panel).getByRole('button', { name: 'Trade' }));
-    expect(screen.getByRole('dialog', { name: 'Trade with the caravan' })).toBeInTheDocument();
   });
 });

@@ -1,5 +1,12 @@
-import type { ConstructionMaterial, InfectionSite, ItemCategoryId } from '@/content';
+import type {
+  ConstructionMaterial,
+  EventKindId,
+  InfectionSite,
+  ItemCategoryId,
+  WeatherId,
+} from '@/content';
 import type { GeneratorStatus, InfectionStage, TimeSlot } from '@/sim';
+import type { IconName } from './art/Icon';
 
 /**
  * Player-facing wording for game ids that don't carry their own name in
@@ -13,14 +20,6 @@ export const SLOT_LABEL: Record<TimeSlot, string> = {
   afternoon: 'Noon',
   evening: 'Dusk',
   night: 'Dark',
-};
-
-/** A small picture for each time slot, shown next to its name on the clock. */
-export const SLOT_EMOJI: Record<TimeSlot, string> = {
-  morning: '🌅',
-  afternoon: '☀️',
-  evening: '🌇',
-  night: '🌙',
 };
 
 export const STAT_LABEL = {
@@ -52,12 +51,22 @@ export const NEED_RECOVERY = {
 } as const;
 
 /** An icon for each construction material, for the base's at-a-glance counts. */
-export const MATERIAL_ICON: Record<ConstructionMaterial, string> = {
-  wood: '🪵',
-  components: '🔩',
-  machineParts: '⚙️',
-  electronicParts: '🔌',
-};
+export const MATERIAL_ICON = {
+  wood: 'wood',
+  components: 'components',
+  machineParts: 'gear',
+  electronicParts: 'plug',
+} as const satisfies Record<ConstructionMaterial, IconName>;
+
+/** An icon for each item category, at the head of an item's row. */
+export const CATEGORY_ICON = {
+  consumable: 'fuel',
+  material: 'wood',
+  weapon: 'weapon',
+  food: 'food',
+  medicine: 'medicine',
+  vehicle: 'car',
+} as const satisfies Record<ItemCategoryId, IconName>;
 
 /** Why the base has no electricity, by Generator status (the Power tooltip). */
 export const POWER_OFF: Record<GeneratorStatus, string> = {
@@ -90,3 +99,24 @@ export const BITE_SITE_PHRASE: Record<InfectionSite, string> = {
   leg: 'on the leg',
   body: 'in the side',
 };
+
+/** What filling a need does, as the name of its button. */
+export const FILL_LABEL = {
+  health: 'Heal until full',
+  hunger: 'Eat until full',
+  thirst: 'Drink until full',
+} as const;
+
+export const EVENT_ICON = {
+  horde: 'skull',
+  raid: 'fight',
+  caravan: 'car',
+} as const satisfies Record<EventKindId, IconName>;
+
+export const WEATHER_ICON = {
+  rain: 'rain',
+  heatWave: 'heat',
+  coldSnap: 'cold',
+  storm: 'storm',
+  fog: 'fog',
+} as const satisfies Record<WeatherId, IconName>;

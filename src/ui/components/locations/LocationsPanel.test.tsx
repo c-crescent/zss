@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { ITEM_CATEGORIES, ITEMS, ZOMBIE_TIERS } from '@/content';
 import {
   addItem,
@@ -10,13 +10,15 @@ import {
   newGame,
   resolveTurn,
   totalItems,
+  turnsUntilRefresh,
   type Human,
   type Location,
 } from '@/sim';
 import { AUTOSAVE_SLOT, deleteSave } from '@/persistence/db';
 import { useGameStore } from '@/store/gameStore';
 import { App } from '../../App';
-import { endTurn } from '../../testing';
+import { duration } from '../../format';
+import { endTurn, openBase } from '../../testing';
 
 let location: Location;
 let human: Human;
@@ -39,6 +41,12 @@ beforeEach(async () => {
 });
 
 const card = () => screen.getByRole('article', { name: location.name });
+/** Opens the location's sheet and returns it. */
+const openCard = () => {
+  fireEvent.click(within(card()).getByRole('heading', { name: location.name }));
+  return screen.getByRole('dialog', { name: location.name });
+};
+const closeSheet = () => fireEvent.click(screen.getByRole('button', { name: 'Close' }));
 const survivorCard = () => screen.getByRole('article', { name: fullName(human) });
 /** The open survivor panel (after expand()). */
 const survivorPanel = () => screen.getByRole('dialog', { name: fullName(human) });
@@ -63,9 +71,19 @@ describe('Locations', () => {
     expect(game.locations).toHaveLength(10);
     expect(screen.getByText(/Locations · Week 1/)).toBeInTheDocument();
     // Each has its own timer: 3 days at the start.
-    const timers = screen.getAllByTestId('refresh-countdown');
-    expect(timers).toHaveLength(10);
-    for (const t of timers) expect(t).toHaveTextContent('Gone in 3 days if nobody goes');
+    // The board only counts down the last day; the sheet always says.
+    expect(screen.queryAllByTestId('refresh-countdown')).toHaveLength(0);
+    expect(openCard()).toHaveTextContent('ReplacedIn 3 days');
+  });
+
+  it('counts down on the board once a location is about to go', () => {
+    useGameStore.setState((s) => ({ game: { ...s.game, turnsElapsed: 9 } }));
+    render(<App />);
+    const left = turnsUntilRefresh(useGameStore.getState().game, location);
+    if (left === null) throw new Error('no timer');
+    expect(within(card()).getByTestId('refresh-countdown')).toHaveTextContent(
+      `gone in ${duration(left)}`,
+    );
   });
 
   it('shows time in hours and days, never as a number of turns', async () => {
@@ -95,39 +113,33 @@ describe('Locations', () => {
     expect(within(card()).getByText('Signs of other survivors')).toBeInTheDocument();
   });
 
-  it('marks a scouted location with no items left as (Empty), in yellow', () => {
+  it('says nothing is left at a location picked clean, once that is known', () => {
     const show = (l: Location) => {
       useGameStore.setState((st) => ({
         game: { ...st.game, locations: [l, ...st.game.locations.slice(1)] },
       }));
-      const view = render(<App />);
-      const heading = within(card()).getByRole('heading', { level: 3 });
-      return { heading, unmount: view.unmount };
+      return render(<App />);
     };
     const empty = { ...location, hidden: { ...location.hidden, items: [] } };
+    const zombies = `Zombies: ${ZOMBIE_TIERS[location.hidden.zombies].name.toLowerCase()}`;
 
-    // Not scouted: nothing is known, so no label at all.
+    // Not scouted: only its public details.
     let view = show(empty);
-    expect(view.heading).toHaveTextContent(new RegExp(`^${location.name}$`));
+    expect(card()).not.toHaveTextContent('Nothing left');
+    expect(card()).not.toHaveTextContent(zombies);
     view.unmount();
 
-    // Scouted with items: (Scouted), green.
+    // Scouted with items: how many zombies.
     view = show({ ...location, scouted: true });
-    expect(view.heading).toHaveTextContent(`${location.name} (Scouted)`);
-    expect(view.heading).toHaveClass('text-success');
+    expect(card()).toHaveTextContent(zombies);
     view.unmount();
 
-    // Scouted and empty: (Empty), yellow, instead of (Scouted).
-    view = show({ ...empty, scouted: true });
-    expect(view.heading).toHaveTextContent(`${location.name} (Empty)`);
-    expect(view.heading).not.toHaveTextContent('Scouted');
-    expect(view.heading).toHaveClass('text-warn');
+    show({ ...empty, scouted: true });
+    expect(card()).toHaveTextContent('Nothing left');
   });
 
-  it('shows the base with every survivor at home', () => {
+  it('shows everyone at the base to begin with', () => {
     render(<App />);
-    const base = screen.getByRole('list', { name: 'At base' });
-    expect(base.children).toHaveLength(useGameStore.getState().game.humans.length);
     expect(status()).toHaveTextContent('At Base');
   });
 
@@ -145,7 +157,7 @@ describe('Locations', () => {
       return !a || a.distance < b.distance || (a.distance === b.distance && a.name <= b.name);
     });
 
-  it('shows the base’s materials at a glance, with storage and carried split on hover', async () => {
+  it('shows the base’s materials in its sheet, with storage and carried split on hover', async () => {
     const { game } = useGameStore.getState();
     useGameStore.setState({
       game: {
@@ -157,7 +169,7 @@ describe('Locations', () => {
       },
     });
     render(<App />);
-    const base = screen.getByRole('article', { name: 'Base' });
+    const base = openBase();
     const materials = within(base).getByRole('list', { name: 'Base materials' });
     const wood = within(materials).getByLabelText('Wood: 7');
     expect(within(materials).getByLabelText('Electronic Parts: 0')).toBeInTheDocument();
@@ -165,10 +177,6 @@ describe('Locations', () => {
     expect(
       (await screen.findAllByText('4 in storage + 3 carried by survivors at the base')).length,
     ).toBeGreaterThan(0);
-    // The base panel shows them too.
-    fireEvent.click(screen.getByTestId('base-item-count'));
-    const panel = screen.getByRole('dialog', { name: 'Base' });
-    expect(within(panel).getByRole('list', { name: 'Base materials' })).toBeInTheDocument();
   });
 
   it('lists locations closest first (ties by name)', () => {
@@ -235,14 +243,14 @@ describe('Locations', () => {
 
   it('shows public details, and hides zombies and items until scouted', () => {
     render(<App />);
-    expect(within(card()).getByText('12 hours away')).toBeInTheDocument(); // 2 turns
+    expect(within(card()).getByText(/^12 hours away/)).toBeInTheDocument(); // 2 turns
     const resources = within(card()).getByRole('list', { name: 'Resources' });
     for (const c of itemCategories(location)) {
       expect(resources).toHaveTextContent(ITEM_CATEGORIES[c].name);
     }
-    expect(within(card()).getByText('Zombie density')).toBeInTheDocument();
-    expect(within(card()).getByText('Unknown')).toBeInTheDocument();
-    expect(within(card()).queryByRole('list', { name: 'Items found' })).not.toBeInTheDocument();
+    const sheet = openCard();
+    expect(sheet).toHaveTextContent('Zombie densityUnknown');
+    expect(within(sheet).queryByRole('list', { name: 'Items found' })).not.toBeInTheDocument();
   });
 
   it('assigns a survivor by clicking + and picking them from the list', async () => {
@@ -251,7 +259,7 @@ describe('Locations', () => {
     const assigned = within(card()).getByRole('list', { name: 'Assigned to scout' });
     expect(assigned).toHaveTextContent(fullName(human));
     expect(status()).toHaveTextContent(`Scout: ${location.name}`);
-    expect(status()).toHaveTextContent('Leaves at end of turn');
+    expect(status()).toHaveTextContent(/leaves at end of turn/i);
   });
 
   it('has no drag and drop', () => {
@@ -300,7 +308,7 @@ describe('Locations', () => {
       game: { ...game, humans: game.humans.map((h) => (h.id === human.id ? heavy : h)) },
     });
     render(<App />);
-    expect(within(survivorCard()).getByRole('heading', { name: fullName(human) })).toHaveClass(
+    expect(within(survivorCard()).getByRole('heading', { name: human.info.firstName })).toHaveClass(
       'text-warn',
     );
     fireEvent.keyDown(scoutPlus(), { key: 'Enter' });
@@ -338,23 +346,22 @@ describe('Locations', () => {
     endTurn(); // scouting done, heading home: still hidden until they report back
     expect(status()).toHaveTextContent(`Returning from ${location.name}`);
     expect(status()).toHaveTextContent('Back in 6 hours');
-    expect(within(card()).getByText('Zombie density')).toBeInTheDocument();
-    expect(within(card()).getByText('Unknown')).toBeInTheDocument();
-    expect(within(card()).queryByRole('list', { name: 'Items found' })).toBeNull();
-    expect(within(card()).queryByText('(Scouted)')).toBeNull();
+    let sheet = openCard();
+    expect(sheet).toHaveTextContent('Not scouted yet');
+    expect(sheet).toHaveTextContent('Zombie densityUnknown');
+    expect(within(sheet).queryByRole('list', { name: 'Items found' })).toBeNull();
+    closeSheet();
 
     endTurn(); // home: revealed
     expect(status()).toHaveTextContent('At Base');
     const { zombies, items } = location.hidden;
-    expect(within(card()).getByText(ZOMBIE_TIERS[zombies].name)).toBeInTheDocument();
-    const found = within(card()).getByRole('list', { name: 'Items found' });
+    expect(card()).toHaveTextContent(`Zombies: ${ZOMBIE_TIERS[zombies].name.toLowerCase()}`);
+    sheet = openCard();
+    const found = within(sheet).getByRole('list', { name: 'Items found' });
     for (const stack of items) expect(found).toHaveTextContent(ITEMS[stack.item].name);
-    // Long item lists scroll instead of stretching the card.
-    expect(found.closest('[data-scroll]')).toHaveClass('overflow-y-auto');
-    // Marked as scouted, in green.
-    const heading = within(card()).getByRole('heading', { level: 3 });
-    expect(heading).toHaveTextContent(`${location.name} (Scouted)`);
-    expect(heading).toHaveClass('text-success');
+    // Long item lists scroll inside the sheet instead of stretching it.
+    expect(found.closest('[data-scroll]')).toHaveClass('scroll-view');
+    closeSheet();
     // Scouted: the scout + is removed entirely, but the tooltip label stays.
     expect(queryScoutPlus()).toBeNull();
     expect(within(card()).getByTestId('slot-scout')).toHaveTextContent('Scout');
@@ -372,9 +379,7 @@ describe('Base inventory and transfers', () => {
 
   /** Opens the base panel (if it isn't open) and returns its inventory list. */
   const baseList = () => {
-    if (!screen.queryByRole('dialog', { name: 'Base' })) {
-      fireEvent.click(screen.getByTestId('base-item-count'));
-    }
+    if (!screen.queryByRole('dialog', { name: 'Base' })) openBase();
     return screen.getByRole('list', { name: 'Base inventory' });
   };
   const expand = () =>
@@ -387,7 +392,7 @@ describe('Base inventory and transfers', () => {
     const { baseInventory } = useGameStore.getState().game;
     expect(baseInventory.length).toBeGreaterThan(0);
     for (const s of baseInventory) expect(baseList()).toHaveTextContent(ITEMS[s.item].name);
-    expect(baseList().closest('[data-scroll]')).toHaveClass('overflow-y-auto');
+    expect(baseList().closest('[data-scroll]')).toHaveClass('scroll-view');
   });
 
   it('moves an item from a survivor at base into the base inventory', () => {
@@ -469,26 +474,30 @@ describe('Base inventory and transfers', () => {
       }));
     };
 
-    it('is plain until scouted, even while scouting', () => {
-      show(location, 'scout');
+    it('is bone, scouted or not', () => {
+      show(location);
+      expect(card()).toHaveClass('border-accent');
+      act(() =>
+        useGameStore.setState((s) => ({
+          game: {
+            ...s.game,
+            locations: s.game.locations.map((l) => (l.id === location.id ? scouted() : l)),
+          },
+        })),
+      );
+      expect(card()).toHaveClass('border-accent');
+    });
+
+    it('is dull once nothing is left', () => {
+      show(scouted([]));
       expect(card()).toHaveClass('border-line');
     });
 
-    it('is green when scouted, like the label', () => {
-      show(scouted());
-      expect(card()).toHaveClass('border-success');
-    });
-
-    it('is yellow when empty, like the label', () => {
-      show(scouted([]));
-      expect(card()).toHaveClass('border-warn');
-    });
-
-    it('is blue while a group is visiting, whatever the label', () => {
-      // The group arrives while there are items, then takes everything: now it is "empty" too.
+    it('is amber while a group is out there, whatever is left', () => {
+      // The group arrives while there are items, then takes everything.
       show(scouted(), 'visit');
       cleanOut();
-      expect(card()).toHaveClass('border-accent');
+      expect(card()).toHaveClass('border-home');
     });
   });
 });

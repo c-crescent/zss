@@ -1,9 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-// The post-apocalyptic look lives in src/index.css (tokens, the heading face,
-// the grain and vignette, the worn and taped panel edges). jsdom can't draw
-// it, so this guards that the pieces stay defined.
+// The Dead ink look lives in src/index.css (tokens, the self-hosted fonts, the
+// buttons, sheets and scrolling lists). jsdom can't draw it, so this guards
+// that the pieces stay defined.
 const source = readFileSync(join(process.cwd(), 'src/index.css'), 'utf8');
 /** Without comments, so notes about fonts don't count as using them. */
 const css = source.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -22,21 +22,23 @@ describe('theme', () => {
     );
   });
 
-  it('sets headings in a condensed display stack that needs no download', () => {
-    expect(css).toMatch(/--font-display:[^;]*Bahnschrift[^;]*Arial Narrow[^;]*sans-serif/s);
+  it('sets headings in its display face, with a fallback, from fonts served with the game', () => {
+    expect(css).toMatch(/--font-display:[^;]*Anton[^;]*sans-serif/s);
     expect(css).toMatch(/h1,\s*h2,\s*h3,\s*h4\s*\{[^}]*font-family:\s*var\(--font-display\)/s);
-    expect(css).not.toMatch(/@font-face|fonts\.googleapis|@import url/); // nothing fetched from elsewhere
+    const sources = [...css.matchAll(/url\(['"]?([^'")]+)/g)].map((m) => m[1] ?? '');
+    const fonts = sources.filter((url) => url.startsWith('/fonts/'));
+    expect(fonts.length).toBeGreaterThan(0);
+    for (const url of fonts) expect(existsSync(join(process.cwd(), 'public', url))).toBe(true);
+    expect(css).not.toMatch(/https?:\/\/(?!www\.w3\.org)/); // nothing fetched from elsewhere
   });
 
-  it('lays a faint grain and vignette over the page without blocking clicks', () => {
-    expect(css).toMatch(/body::before,\s*body::after\s*\{[^}]*pointer-events:\s*none/s);
-    expect(css).toMatch(/body::before\s*\{[^}]*opacity:\s*0\.0\d/s);
-    expect(css).toMatch(/radial-gradient/);
-    expect(css).toMatch(/@media \(prefers-contrast: more\)[^}]*body::before/s);
+  it('always draws a list’s scrollbar, and never fades the list itself', () => {
+    expect(css).toMatch(/\.scroll-view\s*\{[^}]*scrollbar-width:\s*thin/s);
+    expect(css).not.toMatch(/\.scroll-view\s*\{[^}]*mask/s);
+    expect(css).toMatch(/\.scroll-cue\s*\{[^}]*pointer-events:\s*none/s);
   });
 
-  it('defines the worn and taped panel edges', () => {
-    expect(css).toMatch(/@utility worn\s*\{/);
-    expect(css).toMatch(/@utility taped\s*\{/);
+  it('stands still for players who ask for less motion', () => {
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)/);
   });
 });

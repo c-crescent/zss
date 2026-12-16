@@ -352,6 +352,44 @@ export function dodgeTarget(
   };
 }
 
+/**
+ * What a blow takes from a survivor who doesn't dodge it: their share of the
+ * threat left standing, less what their Endurance soaks up (half as much
+ * against swarmers).
+ */
+export function blowDamage(
+  human: Pick<Human, 'attributes' | 'trainedSkills' | 'traits' | 'inventory'>,
+  share: number,
+  foe?: Foe,
+): number {
+  const toughness = Math.floor(
+    skillValue(human, 'endurance') /
+      (hasTrait(foe, 'swarmers') ? HORDE_TRAIT_RULES.swarmers.enduranceDivisor : 1),
+  );
+  return Math.max(0, share - toughness);
+}
+
+/**
+ * Who might not live through fighting `threat` this turn: the blow they'd
+ * take if they don't dodge, after what fighting bare-handed costs them, is
+ * all the health they have. (Weapons that heal are left out: it's a warning.)
+ */
+export function mightDie<T extends Member>(
+  party: readonly T[],
+  turn: number,
+  threat: number,
+  foe?: Foe,
+): T[] {
+  const left = Math.max(0, threat - partyFightScore(party, turn, foe).result);
+  const share = Math.floor(left / Math.max(1, party.length));
+  return party.filter((h) => {
+    const { health } = h.stats;
+    if (equippedWeapon(h)) return blowDamage(h, share, foe) >= health;
+    if (health <= 1) return true;
+    return blowDamage(h, share, foe) >= Math.max(1, health - fightScore(h, turn, foe).result);
+  });
+}
+
 /** Chance (%) that a d100 roll comes up lower than `target` (rolls 1–100). */
 export function chanceBelow(target: number): number {
   return clampPercent(Math.ceil(target) - 1);

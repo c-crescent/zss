@@ -1,8 +1,10 @@
-import { getClock } from '@/sim';
+import { getClock, summarizeRun } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
+import { GravesScene } from '../../art/scenes';
 import { duration } from '../../format';
 import { SLOT_LABEL } from '../../labels';
-import { PopupPanel } from '../PopupPanel';
+import { PopupPanel, SheetSection } from '../PopupPanel';
+import { CopySummaryButton } from './CopySummaryButton';
 import { RunSummary } from './RunSummary';
 import { FallenList } from '../survivors/FallenList';
 
@@ -20,37 +22,45 @@ export function GameOverPanel() {
 
   const { day, slot } = getClock(game.turnsElapsed);
 
+  const run = summarizeRun(game);
+
   return (
     <PopupPanel
       open={open}
       onOpenChange={setOpen}
+      tall
+      art={<GravesScene count={run.survivorsLost} />}
       title="Game over"
-      subtitle={
-        <span>
-          Everyone has died. Your group held out until Day {day}, {SLOT_LABEL[slot]} (
-          {duration(game.turnsElapsed)}). Seed{' '}
-          <code className="font-mono text-ink">{game.seed}</code>
-        </span>
-      }
+      subtitle="Everyone has died"
+      shout={`You held out until Day ${day}, ${SLOT_LABEL[slot]}`}
+      shoutTone="hot"
+      facts={[
+        { label: 'Time survived', value: duration(run.turns) },
+        { label: 'Survivors lost', value: run.survivorsLost },
+        { label: 'Facilities built', value: run.facilities.length },
+        { label: 'Seed', value: <code className="font-mono break-all">{game.seed}</code> },
+      ]}
       footer={
-        <button
-          type="button"
-          onClick={() => {
-            setOpen(false);
-            beginRecruitment();
-          }}
-          className="mr-auto rounded bg-accent px-3 py-1 text-sm font-medium text-accent-ink hover:opacity-90"
-        >
-          Start a new run
-        </button>
+        <>
+          <p>Close this to look around. Nothing more can be done in this run.</p>
+          <CopySummaryButton />
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              beginRecruitment();
+            }}
+            className="btn"
+          >
+            Start a new run
+          </button>
+        </>
       }
     >
+      <SheetSection title="The fallen">
+        <FallenList />
+      </SheetSection>
       <RunSummary />
-      <h3 className="mb-2 text-sm font-semibold tracking-wide text-muted uppercase">The fallen</h3>
-      <FallenList />
-      <p className="mt-4 text-xs text-faint">
-        Close this to look around. Nothing more can be done in this run.
-      </p>
     </PopupPanel>
   );
 }

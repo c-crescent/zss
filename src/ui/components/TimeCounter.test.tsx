@@ -18,7 +18,6 @@ describe('TimeCounter', () => {
     const time = screen.getByRole('group', { name: 'Game time' });
     expect(within(time).getByTestId('day')).toHaveTextContent('2');
     expect(within(time).getByTestId('time-slot')).toHaveTextContent('Dusk');
-    expect(within(time).getByTestId('time-slot')).toHaveClass('text-slot-evening');
   });
 
   it('marks progress through the day: past slots dim, the current one coloured', () => {
@@ -45,7 +44,6 @@ describe('TimeCounter', () => {
     at(3);
     expect(screen.getByTestId('day')).toHaveTextContent('1');
     expect(screen.getByTestId('time-slot')).toHaveTextContent('Dark');
-    expect(screen.getByTestId('time-slot-emoji')).toHaveTextContent('🌙');
     expect(steps()[3]).toHaveAttribute('aria-current', 'step');
   });
 });

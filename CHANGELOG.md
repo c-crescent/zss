@@ -15,6 +15,21 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 ### Added
 
 - A **story pop-up** opens when a new run begins, before you choose your survivors and supplies.
+- Every location, facility and weapon has its own drawing, and so do the big moments: a horde at the door, a stranger, a caravan, the graves.
+- Each survivor has a **heartbeat** that quickens with stress, a bite, injuries or a fight, and slows while they rest.
+- When a group faces a horde, the location's window names anyone who could die in the fight.
+
+### Changed
+
+- **A new look** for the whole game: an inked horror comic in black, bone and red, with new lettering.
+- The locations, the base and the survivors are on screen together on phones too, upright or sideways. The Locations and Survivors tabs are gone.
+- Scout and Visit run along the bottom of a location under the mouse; on a touch screen they are in its window. Its zombies, items and the time until it is replaced are in its window; a location with less than a day left says so on the board.
+- The base is a tile beside the survivors that shows the most pressing news. Its window has three parts: rooms, jobs and storage.
+- A survivor's load, stress, trauma and weapon durability are in their window instead of on their card. So are the buttons for a colour tag or a picture.
+- The list of who can be sent shows each survivor's health and stamina.
+- Long lists always show their scrollbar, and an arrow where there is more to see.
+- The game's name is in the middle of the header.
+- **End turn** is always red, and shows how many survivors are idle.
 
 ## 0.7.5-beta - 2026-12-05
 

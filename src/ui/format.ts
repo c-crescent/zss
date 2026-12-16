@@ -38,3 +38,9 @@ export function duration(turnCount: number): string {
   if (days === 0) return plural(hours, 'hour');
   return rest === 0 ? plural(days, 'day') : `${plural(days, 'day')} ${plural(rest, 'hour')}`;
 }
+
+/** `duration`, without the odd hours once it's days away: "2 days", not "2 days 12 hours". */
+export function roughly(turnCount: number): string {
+  const perDay = 24 / HOURS_PER_TURN;
+  return duration(turnCount < 2 * perDay ? turnCount : Math.floor(turnCount / perDay) * perDay);
+}

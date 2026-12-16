@@ -2,17 +2,17 @@ import { useState, type FormEvent } from 'react';
 import { BASE_RULES } from '@/content';
 import { canRenameBase } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
-import { PencilIcon } from './PencilIcon';
+import { Icon } from '../../art/Icon';
 
 interface RenameBaseProps {
-  /** Whether the name form is open (the visible name is hidden meanwhile). */
+  /** Whether the name form is open (the other buttons step aside meanwhile). */
   editing: boolean;
   onEditingChange: (editing: boolean) => void;
 }
 
 /**
- * Beside the base's name (Base card and base panel): a pencil button that
- * swaps the name for a small form, with a character count and the reason a
+ * Rename, along the bottom of the base's sheet: the button gives way to a
+ * small form, with a character count and the reason a
  * name is refused.
  */
 export function RenameBase({ editing, onEditingChange }: RenameBaseProps) {
@@ -32,9 +32,10 @@ export function RenameBase({ editing, onEditingChange }: RenameBaseProps) {
           setDraft(game.base.name);
           onEditingChange(true);
         }}
-        className="rounded p-1 text-muted hover:bg-raised hover:text-ink disabled:cursor-not-allowed disabled:text-faint disabled:hover:bg-transparent"
+        className="btn-quiet btn btn-line max-sm:btn-icon short:btn-icon"
       >
-        <PencilIcon />
+        <Icon name="pen" />
+        <span className="max-sm:sr-only short:sr-only">Rename</span>
       </button>
     );
   }
@@ -46,7 +47,11 @@ export function RenameBase({ editing, onEditingChange }: RenameBaseProps) {
   };
 
   return (
-    <form onSubmit={submit} aria-label="Rename base" className="flex flex-wrap items-center gap-2">
+    <form
+      onSubmit={submit}
+      aria-label="Rename base"
+      className="flex flex-1 flex-wrap items-center justify-end gap-2"
+    >
       <input
         type="text"
         aria-label="Base name"
@@ -54,27 +59,19 @@ export function RenameBase({ editing, onEditingChange }: RenameBaseProps) {
         maxLength={BASE_RULES.maxNameLength}
         autoFocus
         onChange={(e) => setDraft(e.target.value)}
-        className="w-64 rounded border border-line bg-raised px-2 py-0.5 text-base text-ink"
+        className="field w-64 max-w-full"
       />
       <span className="text-xs text-muted tabular-nums" data-testid="base-name-count">
         {draft.length}/{BASE_RULES.maxNameLength}
       </span>
-      <button
-        type="submit"
-        disabled={reason !== null}
-        className="rounded bg-accent px-2 py-0.5 text-xs font-medium text-accent-ink hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-      >
+      <button type="submit" disabled={reason !== null} className="btn">
         Save
       </button>
-      <button
-        type="button"
-        onClick={() => onEditingChange(false)}
-        className="rounded px-2 py-0.5 text-xs text-muted hover:text-ink"
-      >
+      <button type="button" onClick={() => onEditingChange(false)} className="btn btn-line">
         Cancel
       </button>
       {reason && (
-        <p role="alert" className="w-full text-xs text-danger">
+        <p role="alert" className="w-full text-sm text-danger">
           {reason}
         </p>
       )}

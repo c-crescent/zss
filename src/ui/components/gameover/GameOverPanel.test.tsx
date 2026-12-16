@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { readIntroStory } from '../../testing';
+import { openBase, readIntroStory } from '../../testing';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { fullName, newGame } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
@@ -47,12 +47,12 @@ describe('game over', () => {
     const game = everyoneDead();
     render(<App />);
     const summary = screen.getByRole('region', { name: 'Run summary' });
-    expect(summary).toHaveTextContent('Day 3');
-    expect(summary).toHaveTextContent(`Survivors lost${game.humans.length}`);
+    const facts = screen.getByRole('dialog', { name: 'Game over' });
+    expect(facts).toHaveTextContent(`Survivors lost${game.humans.length}`);
     expect(within(summary).getByRole('list', { name: 'Fates' })).toHaveTextContent(
       `${game.humans.length}× Starved`,
     );
-    fireEvent.click(within(summary).getByRole('button', { name: 'Copy summary' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy summary' }));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     const text = String((writeText.mock.calls as unknown as string[][])[0]?.[0]);
     expect(text).toContain('Zombie survival run GAME-OVER-UI');
@@ -69,12 +69,14 @@ describe('game over', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
-    expect(screen.getByRole('button', { name: 'End turn' })).toBeDisabled();
+    // End turn gives way to the button that brings the summary back.
+    expect(screen.queryByRole('button', { name: 'End turn' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Game over' })).toBeEnabled();
     for (const plus of screen.getAllByRole('button', { name: /^Add survivor to/ })) {
       expect(plus).toBeDisabled();
     }
     // Looking is still allowed: the base panel opens, but building is disabled.
-    fireEvent.click(screen.getByTestId('base-item-count'));
+    openBase();
     expect(screen.getByRole('button', { name: 'Build…' })).toBeDisabled();
   });
 

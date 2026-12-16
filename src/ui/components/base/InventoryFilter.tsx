@@ -28,20 +28,16 @@ export function InventoryFilter({ items, view, onChange }: InventoryFilterProps)
   ];
 
   return (
-    <div role="group" aria-label="Filter inventory by type" className="mb-2 flex flex-wrap gap-1">
+    <div role="group" aria-label="Filter inventory by type" className="mb-2 flex flex-wrap gap-1.5">
       {chips.map(({ id, label, count }) => (
         <button
           key={id}
           type="button"
           aria-pressed={active === id}
           onClick={() => onChange(active === id ? 'all' : id)}
-          className={`rounded-full border px-2 py-0.5 text-xs ${
-            active === id
-              ? 'border-accent bg-accent/20 text-ink'
-              : 'border-line text-muted hover:text-ink'
-          }`}
+          className="chip"
         >
-          {label} <span className="tabular-nums opacity-70">{count}</span>
+          {label} <span className="tabular-nums">{count}</span>
         </button>
       ))}
     </div>

@@ -26,9 +26,6 @@ function ChanceTip({ chance }: { chance: Worked }) {
   );
 }
 
-const PRIMARY =
-  'rounded bg-accent px-3 py-1 text-sm font-medium text-accent-ink hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40';
-
 /**
  * Another survivor met on a visit. A friendly one offers to join the group;
  * a neutral one can be asked once (a roll against the group's best Charm);
@@ -49,20 +46,20 @@ export function NpcSection({ visit }: { visit: ActiveVisit }) {
 
   let body;
   if (npc.declined) {
-    body = <p className="text-sm text-faint">{first} won’t join the group.</p>;
+    body = <p className="text-muted">{first} won’t join the group.</p>;
   } else if (attitude === 'friendly') {
     const blocked = canRecruitNpc(game, locationId, 'friendly');
     body = (
       <>
-        <p className="text-sm">{first} offers to join your group.</p>
-        <div className="mt-2 flex items-center gap-3">
+        <p>{first} offers to join your group.</p>
+        <div className="mt-3 flex flex-wrap items-center gap-2.5">
           <Tip content={blocked ?? `${first} travels home with the group.`}>
             <span tabIndex={0} className="inline-flex">
               <button
                 type="button"
                 disabled={blocked !== null}
                 onClick={() => answer(locationId, true)}
-                className={PRIMARY}
+                className="btn"
               >
                 Welcome {first}
               </button>
@@ -72,7 +69,7 @@ export function NpcSection({ visit }: { visit: ActiveVisit }) {
             type="button"
             disabled={blocked !== null}
             onClick={() => answer(locationId, false)}
-            className="px-3 py-1 text-sm text-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+            className="btn btn-line"
           >
             Turn down
           </button>
@@ -84,17 +81,15 @@ export function NpcSection({ visit }: { visit: ActiveVisit }) {
     const chance = persuadeChance(visit.party);
     body = (
       <>
-        <p className="text-sm">
-          {first} keeps their distance, but might join if asked. You get one try.
-        </p>
-        <div className="mt-2 flex items-center gap-3">
+        <p>{first} keeps their distance, but might join if asked. You get one try.</p>
+        <div className="mt-3 flex flex-wrap items-center gap-2.5">
           <Tip content={blocked ?? <ChanceTip chance={chance} />}>
             <span tabIndex={0} className="inline-flex">
               <button
                 type="button"
                 disabled={blocked !== null}
                 onClick={() => persuade(locationId)}
-                className={PRIMARY}
+                className="btn"
               >
                 Ask {first} to join ({whole(chance.result)}%)
               </button>
@@ -108,19 +103,19 @@ export function NpcSection({ visit }: { visit: ActiveVisit }) {
     const chance = intimidateChance(visit.party, human);
     body = (
       <>
-        <p className="text-sm">
+        <p>
           {first} (level {human.stats.level}) wants nothing to do with you. Scare them off and they
           leave; a higher level makes that harder. If it goes wrong they attack, and if you beat
           them they drop everything they carry.
         </p>
-        <div className="mt-2 flex items-center gap-3">
+        <div className="mt-3 flex flex-wrap items-center gap-2.5">
           <Tip content={blocked ?? <ChanceTip chance={chance} />}>
             <span tabIndex={0} className="inline-flex">
               <button
                 type="button"
                 disabled={blocked !== null}
                 onClick={() => intimidate(locationId)}
-                className={PRIMARY}
+                className="btn"
               >
                 Scare {first} off ({whole(chance.result)}%)
               </button>
@@ -137,7 +132,7 @@ export function NpcSection({ visit }: { visit: ActiveVisit }) {
                 type="button"
                 disabled={blocked !== null}
                 onClick={() => attack(locationId)}
-                className="rounded border border-blood px-3 py-1 text-sm font-medium text-danger hover:bg-blood/20 disabled:cursor-not-allowed disabled:opacity-40"
+                className="btn btn-red"
               >
                 Attack {first}
               </button>
@@ -149,18 +144,19 @@ export function NpcSection({ visit }: { visit: ActiveVisit }) {
   }
 
   return (
-    <section aria-label="Survivor here" className="rounded-lg border border-line p-3">
-      <h3 className="mb-1 text-xs tracking-wide text-muted uppercase">Survivor here</h3>
-      <p className="text-sm">
-        <span className="font-medium">{fullName(human)}</span>{' '}
-        <span className="text-muted">
-          · {human.info.age} · {GENDERS[human.info.gender].name} ·{' '}
-          <OccupationTag occupation={human.info.occupation} /> ·{' '}
-        </span>
-        <NpcAttitudeTag attitude={attitude} />
+    <section
+      aria-label="Survivor here"
+      className={`mb-6 border-3 bg-panel px-4 py-3 ${attitude === 'hostile' ? 'border-blood' : 'border-accent'}`}
+    >
+      <h3 className="text-2xl">{fullName(human)}</h3>
+      <p className="text-muted">
+        {human.info.age}, {GENDERS[human.info.gender].name.toLowerCase()},{' '}
+        <OccupationTag occupation={human.info.occupation} />, <NpcAttitudeTag attitude={attitude} />
       </p>
-      <TraitTags traits={human.traits} />
-      <div className="mt-1">{body}</div>
+      <div className="my-2">
+        <TraitTags traits={human.traits} />
+      </div>
+      {body}
     </section>
   );
 }

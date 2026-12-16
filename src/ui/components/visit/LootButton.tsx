@@ -13,9 +13,9 @@ import {
 import { useGameOver, useGameStore } from '@/store/gameStore';
 import { middleAmount } from '../../itemLabels';
 import { AmountPicker } from '../items/AmountPicker';
+import { CarrierPicker } from '../items/CarrierPicker';
 import { MoveFooter, MovePopover } from '../items/MovePopover';
 import { Tip } from '../Tip';
-import { SurvivorName } from '../survivors/SurvivorName';
 import { whole } from '../../format';
 
 interface LootButtonProps {
@@ -60,12 +60,7 @@ export function LootButton({ visit, stack, stackIndex }: LootButtonProps) {
     return (
       <Tip content={blocked}>
         <span tabIndex={0} className="inline-flex">
-          <button
-            type="button"
-            disabled
-            aria-label={`Take ${name}`}
-            className="rounded px-1.5 text-xs text-faint"
-          >
+          <button type="button" disabled aria-label={`Take ${name}`} className="btn btn-sm">
             Take
           </button>
         </span>
@@ -89,47 +84,23 @@ export function LootButton({ visit, stack, stackIndex }: LootButtonProps) {
       }}
       title={`Take ${name}`}
       trigger={
-        <button
-          type="button"
-          aria-label={`Take ${name}`}
-          disabled={over}
-          className="rounded border border-accent px-1.5 text-xs text-accent hover:bg-accent/15 disabled:cursor-not-allowed disabled:border-line disabled:text-faint disabled:hover:bg-transparent"
-        >
+        <button type="button" aria-label={`Take ${name}`} disabled={over} className="btn btn-sm">
           Take
         </button>
       }
     >
-      <fieldset className="space-y-1">
-        <legend className="sr-only">Who carries it</legend>
-        {visit.party.map((h) => {
-          const most = maxReceivable(h, stack);
-          return (
-            <label
-              key={h.id}
-              className={`flex items-center gap-2 rounded px-1.5 py-0.5 ${most === 0 ? 'text-faint' : 'cursor-pointer hover:bg-surface/60'}`}
-            >
-              <input
-                type="radio"
-                name={`loot-${locationId}-${stackIndex}`}
-                checked={chosen === h.id}
-                disabled={most === 0}
-                onChange={() => setHumanId(h.id)}
-                className="accent-accent"
-              />
-              <span className="flex-1">
-                <SurvivorName human={h} />
-              </span>
-              <span className="text-xs text-muted tabular-nums">
-                {most === 0 ? "can't carry" : stack.quantity > 1 ? `up to ${most}` : ''}
-              </span>
-            </label>
-          );
-        })}
-      </fieldset>
+      <CarrierPicker
+        legend="Who carries it"
+        name={`loot-${locationId}-${stackIndex}`}
+        people={visit.party}
+        stack={stack}
+        chosen={chosen}
+        onChoose={setHumanId}
+      />
       {stack.quantity > 1 && (
         <AmountPicker max={stack.quantity} value={amount} onChange={setAmount} />
       )}
-      <p className={`text-xs ${alert.result > 0 ? 'text-warn' : 'text-success'}`}>
+      <p className={`text-sm ${alert.result > 0 ? 'text-warn' : 'text-success'}`}>
         {whole(alert.result)}% chance to alert the horde
       </p>
       <MoveFooter

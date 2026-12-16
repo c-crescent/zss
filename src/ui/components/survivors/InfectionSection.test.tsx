@@ -4,7 +4,6 @@ import * as Tooltip from '@radix-ui/react-tooltip';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { addItem, newGame, type GameState, type Human, type Infection } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
-import { BaseCard } from '../locations/BaseCard';
 import { SickWarning } from '../visit/SickWarning';
 import { InfectionBar } from './InfectionBar';
 import { SurvivorCard } from './SurvivorCard';
@@ -66,15 +65,42 @@ const openPanel = () => {
   return screen.getByRole('dialog');
 };
 
-describe('the infection bar and chip', () => {
-  it('appear on the survivor card only while infected', () => {
+describe('the infection on the survivor card', () => {
+  it('shows the stage and time left only while infected', () => {
     show({ infection: null });
     const { unmount } = renderAll();
-    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.queryByTestId('card-infection')).toBeNull();
     unmount();
 
     show({});
     renderAll();
+    expect(screen.getByTestId('card-infection')).toHaveTextContent(
+      /^Feverish, 1 day 18 hours left/,
+    );
+    // What they're doing is still there for screen readers.
+    expect(screen.getByTestId('survivor-status')).toHaveTextContent('At Base');
+  });
+
+  it('says when it is paused, and names Critical, not just by colour', () => {
+    show({ infection: { suppressedFor: 4, suppressedTotal: 2 } });
+    const { unmount } = renderAll();
+    expect(screen.getByTestId('card-infection')).toHaveTextContent(', paused,');
+    unmount();
+
+    show({ turn: 10 });
+    renderAll();
+    expect(screen.getByTestId('card-infection')).toHaveTextContent(/^Critical/);
+  });
+});
+
+describe('the infection bar and chip', () => {
+  it('count up to turning, with the stage and time left in words', () => {
+    show({});
+    render(
+      <Tooltip.Provider>
+        <InfectionBar human={h1()} now={5} />
+      </Tooltip.Provider>,
+    );
     const bar = screen.getByRole('progressbar', { name: /^Infection: Feverish, about/ });
     expect(bar).toHaveAttribute('aria-valuenow', String(Math.round((5 / 12) * 100)));
     expect(screen.getByTestId('infection-chip')).toHaveTextContent(
@@ -82,7 +108,7 @@ describe('the infection bar and chip', () => {
     );
   });
 
-  it('says paused instead of moving, with the stripe, and is Critical in words', () => {
+  it('say paused instead of moving, with the stripe', () => {
     show({ infection: { suppressedFor: 4, suppressedTotal: 2 } });
     render(
       <Tooltip.Provider>
@@ -91,12 +117,6 @@ describe('the infection bar and chip', () => {
     );
     expect(screen.getByRole('progressbar')).toHaveAttribute('data-paused', 'true');
     expect(screen.getByTestId('infection-chip')).toHaveTextContent('· paused');
-  });
-
-  it('names Critical in the chip, not just by colour', () => {
-    show({ turn: 10 });
-    renderAll();
-    expect(screen.getByTestId('infection-chip')).toHaveTextContent(/^Critical/);
   });
 });
 
@@ -168,26 +188,6 @@ describe('the survivor panel’s Infection section', () => {
 });
 
 describe('infection elsewhere on the board', () => {
-  it('the base card counts the infected at home and the soonest to turn', () => {
-    show({ turn: 8 }); // 4 turns left = 1 day
-    render(
-      <Tooltip.Provider>
-        <BaseCard />
-      </Tooltip.Provider>,
-    );
-    expect(screen.getByTestId('infected-home')).toHaveTextContent('1 bitten: 1 day left');
-  });
-
-  it('shows nothing on the base card when nobody is infected', () => {
-    show({ infection: null });
-    render(
-      <Tooltip.Provider>
-        <BaseCard />
-      </Tooltip.Provider>,
-    );
-    expect(screen.queryByTestId('infected-home')).toBeNull();
-  });
-
   it('warns about a Feverish or Critical group member, not a Bitten one', () => {
     show({});
     const { rerender } = render(<SickWarning human={h1()} now={5} />);

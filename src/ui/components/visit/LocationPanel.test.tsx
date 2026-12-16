@@ -59,7 +59,7 @@ describe('Location panel', () => {
     expect(within(panel).getByTestId('alert-chance')).toHaveTextContent('0%');
   });
 
-  it('opens when the card’s item list is clicked', () => {
+  it('opens when the card’s words are clicked, not only its name', () => {
     const first = newGame('UI-VISIT').locations[0];
     if (!first) throw new Error('no location');
     useGameStore.setState({
@@ -76,7 +76,7 @@ describe('Location panel', () => {
     }));
     render(<App />);
     const art = screen.getByRole('article', { name: first.name });
-    fireEvent.click(within(art).getByRole('list', { name: 'Items found' }));
+    fireEvent.click(within(art).getByText(/^Zombies:/));
     expect(screen.getByRole('dialog', { name: first.name })).toBeVisible();
   });
 
@@ -179,11 +179,10 @@ describe('Location panel with an alerted horde', () => {
     const panel = openPanel();
     const horde = within(panel).getByTestId('encounter');
     expect(within(horde).getByTestId('threat')).toHaveTextContent('150');
-    // Threat surfaces use the blood-red token; the location card glows red too.
-    expect(horde).toHaveClass('border-blood', 'bg-blood/20');
+    // The location's frame turns red on the board.
     // (The open panel hides the page behind it from the accessibility tree.)
     expect(screen.getByRole('article', { name: location.name, hidden: true })).toHaveClass(
-      'border-blood',
+      'is-alert',
     );
     expect(within(horde).getByRole('radio', { name: /Fight/ })).toBeChecked();
     expect(within(panel).getAllByRole('button', { name: /^Take / })[0]).toBeDisabled();

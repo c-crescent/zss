@@ -16,8 +16,8 @@ changes.
   goes as soon as the last group is home from it, never while anyone is still
   on the way back; or when it has been untouched for
   `LOCATION_RULES.refreshAfterDays` (3 days, `REFRESH_TURNS`; a new location
-  starts counting from the turn it appears). The card shows the time left
-  (`turnsUntilRefresh`, null while a mission has it). The replacement
+  starts counting from the turn it appears). Its sheet shows the time left
+  (`turnsUntilRefresh`, null while a mission has it), and the board too in its last day. The replacement
   takes the old one's place in the list; its id is `w<week>-<n>`, where n is
   `GameState.locationsMade` (normal locations made this run, starting with
   the first 10) and it rolls on `locations/week<week>/<n>`, with food dated

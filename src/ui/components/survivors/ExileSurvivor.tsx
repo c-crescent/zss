@@ -1,7 +1,7 @@
-import * as Dialog from '@radix-ui/react-dialog';
 import { useState } from 'react';
 import { canExileHuman, exileGrief, fullName, type Human } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
+import { AskDialog } from '../AskDialog';
 import { Tip } from '../Tip';
 
 /**
@@ -26,50 +26,50 @@ export function ExileSurvivor({ human }: { human: Human }) {
             type="button"
             disabled={blocked !== null}
             onClick={() => setOpen(true)}
-            className="rounded border border-danger px-2 py-0.5 text-xs text-danger hover:bg-danger/15 disabled:border-line disabled:text-faint disabled:hover:bg-transparent"
+            className="btn btn-redline"
           >
             Exile
           </button>
         </span>
       </Tip>
-      <Dialog.Root open={open} onOpenChange={setOpen}>
-        <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-scrim/70" />
-          <Dialog.Content className="fixed inset-2 z-50 m-auto h-fit max-h-[calc(100dvh-1rem)] w-auto max-w-sm overflow-y-auto rounded-lg border border-line bg-panel p-4 shadow-xl sm:p-6">
-            <Dialog.Title className="text-lg font-semibold">Exile {fullName(human)}?</Dialog.Title>
-            <Dialog.Description asChild>
-              <div className="mt-2 space-y-2 text-sm text-muted">
-                <p>
-                  {name} leaves the group for good, and their belongings stay where they are. This
-                  can’t be undone.
-                </p>
-                {grief.length > 0 ? (
-                  <p>It will shake {grief.map((g) => `${g.name} (${feltText(g)})`).join(', ')}.</p>
-                ) : (
-                  <p>Nobody else was close to them.</p>
-                )}
-              </div>
-            </Dialog.Description>
-            <div className="mt-6 flex justify-end gap-3">
-              <Dialog.Close className="px-3 py-1 text-sm text-muted hover:text-ink">
-                Keep them
-              </Dialog.Close>
-              <button
-                type="button"
-                autoFocus
-                onClick={() => {
-                  setOpen(false);
-                  exileHuman(human.id);
-                  closeSurvivor();
-                }}
-                className="rounded bg-danger px-3 py-1 text-sm font-medium text-accent-ink hover:opacity-90"
-              >
-                Exile them
-              </button>
-            </div>
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
+      <AskDialog
+        open={open}
+        onOpenChange={setOpen}
+        danger
+        title={`Exile ${fullName(human)}?`}
+        description={
+          <div className="space-y-2">
+            <p>
+              {name} leaves the group for good, and their belongings stay where they are. This can’t
+              be undone.
+            </p>
+            {grief.length > 0 ? (
+              <p>It will shake {grief.map((g) => `${g.name} (${feltText(g)})`).join(', ')}.</p>
+            ) : (
+              <p>Nobody else was close to them.</p>
+            )}
+          </div>
+        }
+        actions={
+          <>
+            <button type="button" className="btn btn-line" onClick={() => setOpen(false)}>
+              Keep them
+            </button>
+            <button
+              type="button"
+              autoFocus
+              className="btn btn-red"
+              onClick={() => {
+                setOpen(false);
+                exileHuman(human.id);
+                closeSurvivor();
+              }}
+            >
+              Exile them
+            </button>
+          </>
+        }
+      />
     </>
   );
 }

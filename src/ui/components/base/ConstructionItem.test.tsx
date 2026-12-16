@@ -70,7 +70,7 @@ describe('ConstructionItem', () => {
       base: { ...state.base, construction: [kitchen({ builderId: first.id, workDone: 1 })] },
     });
     const time = buildTime('kitchen', first);
-    expect(item()).toHaveTextContent(`Builder:${fullName(first)}`);
+    expect(item()).toHaveTextContent(fullName(first));
     expect(within(item()).getByTestId('time-left')).toHaveTextContent(
       `${duration(time.result - 1)} left`,
     );

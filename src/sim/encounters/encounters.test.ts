@@ -3,12 +3,14 @@ import { addItem, countItem, ensureEquipped, skillValue, statMax, type Human } f
 import type { Location } from '../locations';
 import { missionProgress, whereabouts } from '../missions';
 import { newGame } from '../newGame';
+import { createRng } from '../rng';
 import { withoutTraits } from '../testing';
 import { deserialize, serialize } from '../save';
 import type { GameState } from '../state';
 import { resolveTurn } from '../turn';
 import {
   alertChance,
+  blowDamage,
   chanceBelow,
   dodgeTarget,
   fightScore,
@@ -16,9 +18,11 @@ import {
   groupLuck,
   hordeThreat,
   isNight,
+  mightDie,
   partyFightScore,
   teamwork,
 } from './chances';
+import { resolveEncounters } from './combat';
 import { canLeave, canLoot, canLootAll, leaveLocation, lootAllOf, lootStack } from './loot';
 import { activeVisitAt } from './party';
 
@@ -815,5 +819,74 @@ describe('night', () => {
     // Same fighters, same horde: only the time of day differs.
     expect(hit(0)).toBe(8); // turn 1, afternoon: 2 × 21 = 42 of 50
     expect(hit(2)).toBe(12); // turn 3, night: 2 × round(21 × 0.9) = 2 × 19 = 38 of 50
+  });
+});
+
+describe('blowDamage', () => {
+  const tough = withSkills(newGame('BLOW').humans[0] as Human, { endurance: 12 });
+
+  it('is the share of the threat less Endurance, never below 0', () => {
+    expect(blowDamage(tough, 50)).toBe(38);
+    expect(blowDamage(tough, 12)).toBe(0);
+    expect(blowDamage(tough, 5)).toBe(0);
+  });
+
+  it('gets less from Endurance against swarmers', () => {
+    expect(blowDamage(tough, 50, { traits: ['swarmers'], weather: null })).toBeGreaterThan(
+      blowDamage(tough, 50),
+    );
+  });
+});
+
+describe('mightDie', () => {
+  /** h1 and h2 facing `threat`, with this much health each, armed or not. */
+  const facing = (threat: number, health: [number, number], armed: boolean): GameState => {
+    const { game } = arrived('many', { endurance: 5 });
+    return {
+      ...game,
+      missions: game.missions.map((m) => ({ ...m, encounter: { threat } })),
+      humans: game.humans.map((h, i) => ({
+        ...h,
+        inventory: armed ? ensureEquipped(addItem([], 'crowbar')) : [],
+        stats: { ...h.stats, health: health[i] ?? h.stats.health },
+      })),
+    };
+  };
+  const warned = (g: GameState, threat: number) =>
+    mightDie(
+      g.humans.filter((h) => h.id !== 'h3'),
+      g.turnsElapsed,
+      threat,
+    ).map((h) => h.id);
+
+  it('names only those whose health a full blow would use up', () => {
+    const g = facing(400, [10, 400], true);
+    expect(warned(g, 400)).toEqual(['h1']);
+  });
+
+  it('names nobody when the group is strong enough to finish it', () => {
+    expect(warned(facing(5, [10, 10], true), 5)).toEqual([]);
+  });
+
+  it('names someone bare-handed at 1 health whatever the threat', () => {
+    expect(warned(facing(1, [1, 50], false), 1)).toEqual(['h1']);
+  });
+
+  it('never misses a death: everyone who dies in the fight was named', () => {
+    let deaths = 0;
+    let seed = 0;
+    for (const armed of [true, false])
+      for (const threat of [5, 40, 90, 160, 300])
+        for (const health of [1, 15, 40, 80]) {
+          const g = facing(threat, [health, 60], armed);
+          const named = warned(g, threat);
+          const after = structuredClone(g);
+          resolveEncounters(after, createRng(++seed), {});
+          for (const h of after.humans.filter((x) => x.stats.health <= 0)) {
+            deaths++;
+            expect(named).toContain(h.id);
+          }
+        }
+    expect(deaths).toBeGreaterThan(0);
   });
 });

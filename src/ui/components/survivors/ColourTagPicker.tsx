@@ -8,15 +8,14 @@ import { pictureToThumbnail } from '../../thumbnail';
 import { ChevronIcon } from './ChevronIcon';
 
 /**
- * The "Customise survivor" button by a survivor's name: a chevron, empty until the player picks one of the
+ * The "Customise survivor" button on a survivor's sheet: a chevron, empty until the player picks one of the
  * 20 colour tags for them (opt-in), then filled in that colour; or, once they
  * have a picture, that picture instead (never both). Clicking it
  * opens the colour grid, with "No tag" to clear it, and the survivor's
  * picture: choose one from the computer (shrunk to a small square and added to
  * the game's library) or reuse one already in the library.
  */
-export function ColourTagPicker({ human, large = false }: { human: Human; large?: boolean }) {
-  const buttonSize = large ? THUMBNAIL_RULES.size : THUMBNAIL_RULES.smallSize;
+export function ColourTagPicker({ human }: { human: Human }) {
   const setColourTag = useGameStore((s) => s.setColourTag);
   const over = useGameOver();
   const tag = human.colourTag;
@@ -58,17 +57,14 @@ export function ColourTagPicker({ human, large = false }: { human: Human; large?
             disabled={over}
             aria-label={`Colour tag for ${fullName(human)}`}
             title="Customise survivor"
-            className={`rounded p-0.5 hover:bg-raised disabled:cursor-not-allowed ${
-              tag ? TAG_TEXT[tag] : 'text-faint hover:text-muted'
-            }`}
+            className={`btn btn-icon btn-line ${tag ? TAG_TEXT[tag] : ''}`}
           >
             {human.thumbnail ? (
               <img
                 src={human.thumbnail}
                 alt=""
-                width={buttonSize}
-                height={buttonSize}
-                className="rounded-sm"
+                width={THUMBNAIL_RULES.size}
+                height={THUMBNAIL_RULES.size}
               />
             ) : (
               <ChevronIcon filled={tag !== null} />
@@ -81,7 +77,8 @@ export function ColourTagPicker({ human, large = false }: { human: Human; large?
             align="start"
             sideOffset={4}
             aria-label={`Colour tags for ${fullName(human)}`}
-            className="z-50 rounded-lg border border-line bg-panel p-2 shadow-xl"
+            collisionPadding={8}
+            className="menu max-h-(--radix-popover-content-available-height) p-3"
           >
             <div className="grid grid-cols-5 gap-1">
               {COLOUR_TAG_IDS.map((id) => (
@@ -92,8 +89,8 @@ export function ColourTagPicker({ human, large = false }: { human: Human; large?
                     aria-pressed={tag === id}
                     title={COLOUR_TAGS[id].name}
                     onClick={() => pick(id)}
-                    className={`flex h-7 w-7 items-center justify-center rounded hover:bg-raised ${TAG_TEXT[id]} ${
-                      tag === id ? 'ring-1 ring-ink' : ''
+                    className={`flex h-11 w-11 items-center justify-center hover:bg-hover ${TAG_TEXT[id]} ${
+                      tag === id ? 'ring-2 ring-accent' : ''
                     }`}
                   >
                     <ChevronIcon filled />
@@ -106,14 +103,14 @@ export function ColourTagPicker({ human, large = false }: { human: Human; large?
                 type="button"
                 disabled={tag === null}
                 onClick={() => pick(null)}
-                className="mt-2 w-full rounded px-2 py-0.5 text-xs text-muted hover:bg-raised hover:text-ink disabled:cursor-not-allowed disabled:text-faint disabled:hover:bg-transparent"
+                className="mt-2 btn btn-sm w-full btn-line"
               >
                 No tag
               </button>
             </Popover.Close>
 
-            <div className="mt-2 border-t border-line pt-2">
-              <p className="mb-1 text-xs text-muted">Picture</p>
+            <div className="mt-3 border-t border-hair pt-2">
+              <p className="mb-1 text-muted">Picture</p>
               {library.length > 0 && (
                 <ul className="mb-1 grid grid-cols-5 gap-1" aria-label="Saved pictures">
                   {library.map((url, i) => (
@@ -124,8 +121,8 @@ export function ColourTagPicker({ human, large = false }: { human: Human; large?
                           aria-label={`Use saved picture ${i + 1}`}
                           aria-pressed={human.thumbnail === url}
                           onClick={() => setProblem(setThumbnail(human.id, url))}
-                          className={`rounded p-1 hover:bg-raised ${
-                            human.thumbnail === url ? 'ring-1 ring-ink' : ''
+                          className={`p-1 hover:bg-hover ${
+                            human.thumbnail === url ? 'ring-2 ring-accent' : ''
                           }`}
                         >
                           <img
@@ -141,7 +138,7 @@ export function ColourTagPicker({ human, large = false }: { human: Human; large?
                         aria-label={`Delete saved picture ${i + 1}`}
                         title="Delete from the library (survivors using it lose it)"
                         onClick={() => setProblem(removeThumbnail(url))}
-                        className="absolute -top-1 -right-1 hidden h-3.5 w-3.5 items-center justify-center rounded-full bg-danger text-[10px] leading-none text-accent-ink group-focus-within:flex group-hover:flex"
+                        className="absolute -top-1 -right-1 hidden h-5 w-5 items-center justify-center bg-blood leading-none text-blood-ink group-focus-within:flex group-hover:flex pointer-coarse:flex"
                       >
                         ×
                       </button>
@@ -149,11 +146,11 @@ export function ColourTagPicker({ human, large = false }: { human: Human; large?
                   ))}
                 </ul>
               )}
-              <div className="flex gap-1">
+              <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={() => fileInput.current?.click()}
-                  className="flex-1 rounded px-2 py-0.5 text-xs text-accent hover:bg-raised"
+                  className="btn btn-sm flex-1"
                 >
                   Choose picture…
                 </button>
@@ -161,13 +158,13 @@ export function ColourTagPicker({ human, large = false }: { human: Human; large?
                   type="button"
                   disabled={human.thumbnail === null}
                   onClick={() => setProblem(setThumbnail(human.id, null))}
-                  className="rounded px-2 py-0.5 text-xs text-muted hover:bg-raised hover:text-ink disabled:cursor-not-allowed disabled:text-faint disabled:hover:bg-transparent"
+                  className="btn btn-sm btn-line"
                 >
                   No picture
                 </button>
               </div>
               {problem && (
-                <p role="alert" className="mt-1 max-w-48 text-xs text-warn">
+                <p role="alert" className="mt-1 max-w-60 text-sm text-warn">
                   {problem}
                 </p>
               )}

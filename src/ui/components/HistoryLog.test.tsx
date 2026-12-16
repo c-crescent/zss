@@ -17,23 +17,23 @@ function renderWith(log: LogEntry[]) {
 }
 
 describe('History log', () => {
-  it('shows only the latest event, with when it happened', () => {
+  it('shows only the latest event', () => {
     renderWith([entry(0, 'First thing.'), entry(6, 'Latest thing.')]);
     const latest = screen.getByTestId('latest-event');
-    expect(latest).toHaveTextContent('D2 🌇');
     expect(latest).toHaveTextContent('Latest thing.');
     expect(screen.queryByText('First thing.')).not.toBeInTheDocument();
   });
 
-  it('opens every event, newest first, from the log icon', () => {
+  it('opens every event under its day, newest first, from the log icon', () => {
     renderWith([entry(0, 'First thing.'), entry(1, 'Second thing.'), entry(2, 'Third thing.')]);
     fireEvent.click(screen.getByRole('button', { name: 'Open history' }));
     const panel = screen.getByRole('dialog', { name: 'History' });
     const items = within(panel).getAllByRole('listitem');
     expect(items.map((li) => li.textContent)).toEqual([
-      'D1 🌇DuskThird thing.',
-      'D1 ☀️NoonSecond thing.',
-      'D1 🌅DawnFirst thing.',
+      'Day 1',
+      'DuskThird thing.',
+      'NoonSecond thing.',
+      'DawnFirst thing.',
     ]);
   });
 

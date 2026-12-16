@@ -24,6 +24,8 @@ changes.
   already at 1, it kills them (their blows still count); at 0 the horde is wiped
   out (zombies → none). Leftover threat is split evenly as damage: d100
   below `dodgeTarget()` (own Reflexes + own Luck) avoids it, Endurance reduces it, any damage adds 1 trauma.
+  The location's sheet names anyone who **could die** if the group fights this turn (`mightDie()`:
+  the blow they'd take without dodging, `blowDamage()`, after the cost of fighting bare-handed, is all the health they have).
   **Bites:** anyone who lost health in the fight (bare-handed cost and damage together) gets one bite roll
   afterwards (`rollBite`, [infection.md](infection.md)), using the horde's threat from before the fight.
   **Luck:** every survivor-driven roll adds Luck flat. The group's checks

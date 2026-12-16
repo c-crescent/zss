@@ -15,7 +15,14 @@ import { addLog } from '../log';
 import type { Rng } from '../rng';
 import type { GameState } from '../state';
 import { encounterFoe, hasTrait, type Foe } from './horde';
-import { chanceBelow, dodgeTarget, fightScore, fleeTarget, partyFightScore } from './chances';
+import {
+  blowDamage,
+  chanceBelow,
+  dodgeTarget,
+  fightScore,
+  fleeTarget,
+  partyFightScore,
+} from './chances';
 import { partyTooHeavy } from './loot';
 import { activeVisitAt } from './party';
 
@@ -131,11 +138,7 @@ export function resolveEncounters(draft: GameState, rng: Rng, tactics: Tactics):
         log(`${human.info.firstName} dodged the attack (rolled ${roll}, under ${dodge}).`, 'info');
         continue;
       }
-      const toughness = Math.floor(
-        skillValue(human, 'endurance') /
-          (hasTrait(foe, 'swarmers') ? HORDE_TRAIT_RULES.swarmers.enduranceDivisor : 1),
-      );
-      const damage = Math.max(0, share - toughness);
+      const damage = blowDamage(human, share, foe);
       if (damage === 0) {
         log(`${human.info.firstName} shrugged off the attack.`, 'info');
         continue;

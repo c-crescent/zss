@@ -7,7 +7,7 @@ import { whole } from '../../format';
 /** Skills sorted by attribute, then value, then name; fills each column top to bottom. */
 export function SkillList({ human }: { human: Human }) {
   return (
-    <ul className="columns-2 gap-x-4 text-sm" aria-label="Skills">
+    <ul className="columns-[12rem] gap-x-6" aria-label="Skills">
       {sortSkills(human).map((id) => {
         const skill = SKILLS[id];
         const trained = human.trainedSkills[id];
@@ -16,7 +16,10 @@ export function SkillList({ human }: { human: Human }) {
         const bonus = value - skillValue(human, id);
         const weapon = equippedWeapon(human);
         return (
-          <li key={id} className="flex break-inside-avoid justify-between">
+          <li
+            key={id}
+            className="flex min-h-9 break-inside-avoid items-center justify-between border-b border-hair"
+          >
             <Tip
               content={
                 <>
@@ -29,12 +32,15 @@ export function SkillList({ human }: { human: Human }) {
                 </>
               }
             >
-              <span tabIndex={0} className="cursor-help text-muted">
-                {skill.name}
+              <span tabIndex={0} className="cursor-help">
+                {skill.name}{' '}
+                <small aria-hidden className="text-xs text-muted">
+                  {ATTRIBUTES[skill.attribute].short}
+                </small>
               </span>
             </Tip>
             <span
-              className={`tabular-nums ${bonus > 0 ? 'text-success' : trained > 0 ? 'text-ink' : 'text-faint'}`}
+              className={`text-lg font-extrabold tabular-nums ${bonus > 0 ? 'text-success' : trained > 0 ? 'text-ink' : 'text-faint'}`}
               data-testid={`skill-${id}`}
             >
               {value}

@@ -25,7 +25,7 @@ const renderList = (h: Human = human) =>
 const rowFor = (name: string) =>
   within(screen.getByRole('list', { name: 'Skills' }))
     .getAllByRole('listitem')
-    .find((li) => li.firstElementChild?.textContent === name) as HTMLElement;
+    .find((li) => li.firstElementChild?.firstChild?.textContent === name) as HTMLElement;
 
 describe('SkillList', () => {
   it('lists every skill with its value (attribute + trained)', () => {
@@ -47,7 +47,9 @@ describe('SkillList', () => {
 
   it('groups skills by attribute order (Strength skills first, Mental skills last)', () => {
     renderList();
-    const names = screen.getAllByRole('listitem').map((li) => li.firstElementChild?.textContent);
+    const names = screen
+      .getAllByRole('listitem')
+      .map((li) => li.firstElementChild?.firstChild?.textContent);
     const strength = ['Unarmed', 'Melee Weapons', 'Endurance'];
     const mental = ['Charm', 'Barter', 'Intimidate'];
     expect(names.slice(0, 3).sort()).toEqual([...strength].sort());

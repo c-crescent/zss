@@ -37,11 +37,7 @@ export function StoreItemsButton() {
         {/* Wrapper keeps the tooltip working while the button is disabled. */}
         <span tabIndex={idle ? 0 : -1} className="inline-flex">
           <DropdownMenu.Trigger asChild>
-            <button
-              type="button"
-              disabled={idle !== null}
-              className="rounded border border-accent px-2 py-0.5 text-xs text-accent normal-case hover:bg-accent/15 disabled:cursor-not-allowed disabled:border-line disabled:text-faint disabled:hover:bg-transparent"
-            >
+            <button type="button" disabled={idle !== null} className="btn btn-line">
               Store items…
             </button>
           </DropdownMenu.Trigger>
@@ -50,10 +46,11 @@ export function StoreItemsButton() {
       <DropdownMenu.Portal>
         <DropdownMenu.Content
           sideOffset={4}
+          collisionPadding={8}
           align="end"
-          className="z-50 min-w-52 rounded border border-line bg-raised p-1 text-sm normal-case shadow-lg shadow-scrim/40"
+          className="menu max-h-(--radix-dropdown-menu-content-available-height) min-w-60"
         >
-          <DropdownMenu.Label className="px-2 py-1 text-xs text-muted">
+          <DropdownMenu.Label className="px-3 pt-2 pb-1 text-sm text-muted">
             Put into storage
           </DropdownMenu.Label>
           {FILTERS.map(({ id, label }) => {
@@ -68,10 +65,10 @@ export function StoreItemsButton() {
                   e.preventDefault();
                   storeAllItems(id);
                 }}
-                className="flex cursor-pointer items-center justify-between gap-3 rounded px-2 py-1 outline-none data-disabled:cursor-not-allowed data-disabled:text-faint data-highlighted:bg-accent data-highlighted:text-accent-ink data-disabled:data-highlighted:bg-transparent data-disabled:data-highlighted:text-faint"
+                className="menu-item justify-between"
               >
-                <span className={id === 'all' ? 'font-medium' : undefined}>{label}</span>
-                <span className="tabular-nums opacity-70">{carriedAtBase(game, id)}</span>
+                <span className={id === 'all' ? 'font-extrabold' : undefined}>{label}</span>
+                <span className="tabular-nums">{carriedAtBase(game, id)}</span>
               </DropdownMenu.Item>
             );
           })}

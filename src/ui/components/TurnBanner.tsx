@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getClock } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
-import { SLOT_EMOJI, SLOT_LABEL } from '../labels';
+import { SLOT_LABEL } from '../labels';
 
 const SHOW_MS = 3000;
 
@@ -28,13 +28,13 @@ export function TurnBanner() {
   if (shown === null) return null;
   const { day, slot } = getClock(shown);
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center px-2">
+    <div className="pointer-events-none fixed inset-x-0 top-0 z-60 flex justify-center px-2">
       <div
         role="status"
         key={shown}
-        className="turn-banner mt-2 rounded-lg border border-line bg-raised px-5 py-2 text-sm font-semibold shadow-xl"
+        className="turn-banner mt-3 px-6 pt-2 pb-2.5 font-display text-2xl caption shadow-xl"
       >
-        Turn ended · Day {day} · {SLOT_EMOJI[slot]} {SLOT_LABEL[slot]}
+        Turn ended · Day {day} {SLOT_LABEL[slot]}
       </div>
     </div>
   );

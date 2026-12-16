@@ -35,12 +35,8 @@ export function InfectionBar({
 
   const body = (
     <div tabIndex={tip ? 0 : undefined} className={tip ? 'cursor-help' : undefined}>
-      <div className="flex items-baseline justify-between gap-2 text-xs">
-        {heading ? (
-          <span className="text-[10px] tracking-wide text-infection uppercase">Infection</span>
-        ) : (
-          <span />
-        )}
+      <div className="flex items-baseline justify-between gap-2 text-sm">
+        {heading ? <span className="font-extrabold text-infection">Infection</span> : <span />}
         <InfectionChip human={human} now={now} />
       </div>
       <div
@@ -52,10 +48,10 @@ export function InfectionBar({
         aria-valuetext={s.label}
         data-paused={s.paused}
         title={tip ? undefined : s.working}
-        className="relative mt-1 h-1.5 overflow-hidden rounded-full bg-raised"
+        className="meter mt-1.5"
       >
-        <div
-          className={`h-full rounded-full bg-infection ${s.paused ? 'opacity-50' : ''}`}
+        <span
+          className={`bg-infection ${s.paused ? 'opacity-50' : 'creep'}`}
           style={{
             width: `${s.progress * 100}%`,
             ...(s.paused
@@ -67,8 +63,8 @@ export function InfectionBar({
           }}
         />
         {/* The stage boundaries. */}
-        <span aria-hidden className="absolute inset-y-0 left-1/3 w-px bg-ink/50" />
-        <span aria-hidden className="absolute inset-y-0 left-2/3 w-px bg-ink/50" />
+        <span aria-hidden className="left-1/3 w-0.5 bg-surface" />
+        <span aria-hidden className="left-2/3 w-0.5 bg-surface" />
       </div>
     </div>
   );
@@ -80,10 +76,10 @@ export function InfectionChip({ human, now }: { human: Human; now: number }) {
   const s = infectionSummary(human, now);
   if (!s) return null;
   return (
-    <span className={`font-medium ${CHIP_TONE[s.stage]}`} data-testid="infection-chip">
+    <span className={`font-extrabold ${CHIP_TONE[s.stage]}`} data-testid="infection-chip">
       {s.stageLabel}
       {s.paused && ' · paused'}
-      <span className="font-normal opacity-80"> · {s.timeLeft}</span>
+      <span className="font-semibold text-ink"> · {s.timeLeft}</span>
     </span>
   );
 }

@@ -5,7 +5,7 @@ import { Tip } from './Tip';
 const ATTITUDE_TONE: Record<NpcAttitudeId, string> = {
   hostile: 'text-danger',
   neutral: 'text-muted',
-  friendly: 'text-accent',
+  friendly: 'text-success',
 };
 
 /** An NPC's attitude, coloured, with a tooltip saying what to expect from them. */

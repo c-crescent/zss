@@ -1,89 +1,90 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { getClock, LOG_LIMIT, type LogEntry } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
-import { SLOT_EMOJI, SLOT_LABEL } from '../labels';
+import { Icon } from '../art/Icon';
+import { GravesScene } from '../art/scenes';
+import { SLOT_LABEL } from '../labels';
 import { PopupPanel } from './PopupPanel';
 import { Tip } from './Tip';
 
 // Full class names so Tailwind can find them.
 const TONE: Record<LogEntry['tone'], string> = {
-  info: 'text-muted',
+  info: 'text-ink',
   success: 'text-success',
   warn: 'text-warn',
   danger: 'text-danger',
 };
 
-/** "D3 🌇": when an event happened (the slot's name is there for screen readers). */
-function Stamp({ turn, className }: { turn: number; className: string }) {
-  const { day, slot } = getClock(turn);
-  return (
-    <span className={`text-faint tabular-nums ${className}`} title={SLOT_LABEL[slot]}>
-      D{day} <span aria-hidden>{SLOT_EMOJI[slot]}</span>
-      <span className="sr-only">{SLOT_LABEL[slot]}</span>
-    </span>
-  );
+/** The log newest first, split into days. */
+function byDay(log: readonly LogEntry[]): { day: number; entries: LogEntry[] }[] {
+  const days: { day: number; entries: LogEntry[] }[] = [];
+  for (const e of [...log].reverse()) {
+    const { day } = getClock(e.turn);
+    const last = days.at(-1);
+    if (last?.day === day) last.entries.push(e);
+    else days.push({ day, entries: [e] });
+  }
+  return days;
 }
 
 /**
- * The header's event log: the latest event is always shown; the log icon
- * opens the full history (the last LOG_LIMIT events), newest first.
+ * The header's event log: the latest event where there's room for it, and a
+ * button that opens the full history (the last LOG_LIMIT events), newest
+ * first. Each day's heading stays at the top while its events scroll by.
  */
 export function HistoryLog() {
   const log = useGameStore((s) => s.game.log);
+  const fallen = useGameStore((s) => s.game.fallen.length);
   const [open, setOpen] = useState(false);
   const latest = log.at(-1);
 
   return (
-    <div className="flex min-w-0 items-center gap-2 max-sm:flex-1">
+    <div className="flex min-w-0 items-center gap-1 lg:flex-1">
       <Tip content="History: every recent event">
         <button
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Open history"
-          className="shrink-0 rounded p-1.5 text-muted hover:bg-raised hover:text-ink"
+          className="grid h-11 w-9 shrink-0 place-items-center text-muted hover:text-ink sm:w-11"
         >
-          <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden>
-            {/* A scroll of lines: the log. */}
-            <path
-              d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            />
-          </svg>
+          <Icon name="log" className="h-6 w-6" />
         </button>
       </Tip>
       <p
-        className={`max-w-md min-w-0 truncate text-sm ${latest ? TONE[latest.tone] : 'text-faint'}`}
+        className={`min-w-0 truncate text-base max-xl:hidden ${latest ? TONE[latest.tone] : 'text-faint'}`}
         data-testid="latest-event"
         title={latest?.message}
       >
-        {latest ? (
-          <>
-            <Stamp turn={latest.turn} className="mr-1.5" />
-            {latest.message}
-          </>
-        ) : (
-          'Nothing has happened yet.'
-        )}
+        {latest ? latest.message : 'Nothing has happened yet.'}
       </p>
 
       <PopupPanel
         open={open}
         onOpenChange={setOpen}
+        art={<GravesScene count={fallen} />}
         title="History"
-        subtitle={`The last ${LOG_LIMIT} events, newest first.`}
+        subtitle={`The last ${LOG_LIMIT} events, newest first`}
+        tall
       >
         {log.length === 0 ? (
-          <p className="text-sm text-faint">Nothing has happened yet.</p>
+          <p className="py-3 text-faint">Nothing has happened yet.</p>
         ) : (
-          <ol className="space-y-1 text-sm" aria-label="All events">
-            {[...log].reverse().map((e, i) => (
-              <li key={`${e.turn}-${log.length - i}`} className={TONE[e.tone]}>
-                <Stamp turn={e.turn} className="mr-2" />
-                {e.message}
-              </li>
+          <ol aria-label="All events">
+            {byDay(log).map(({ day, entries }) => (
+              <Fragment key={day}>
+                <li className="sticky top-(--stick) z-5 bg-surface py-1.5">
+                  <h3 className="inline-block px-3 pt-0.5 pb-1 text-lg caption">Day {day}</h3>
+                </li>
+                {entries.map((e, i) => (
+                  <li
+                    key={`${e.turn}-${entries.length - i}`}
+                    className="grid grid-cols-[3.4rem_minmax(0,1fr)] items-baseline gap-x-2 border-t border-hair py-2 text-base"
+                  >
+                    <span className="text-sm text-muted">{SLOT_LABEL[getClock(e.turn).slot]}</span>
+                    <span className={TONE[e.tone]}>{e.message}</span>
+                  </li>
+                ))}
+              </Fragment>
             ))}
           </ol>
         )}

@@ -1,4 +1,3 @@
-import * as Dialog from '@radix-ui/react-dialog';
 import { useState, type ReactNode } from 'react';
 import { ATTRIBUTES, INFECTION_RULES } from '@/content';
 import {
@@ -13,6 +12,7 @@ import {
 } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
 import { infectionSummary } from '../../infectionText';
+import { AskDialog } from '../AskDialog';
 import { Tip } from '../Tip';
 import { InfectionBar } from './InfectionBar';
 import { whole } from '../../format';
@@ -49,13 +49,17 @@ export function InfectionSection({ human }: { human: Human }) {
   ].filter((r): r is [string, string] => r[1] !== null);
 
   return (
-    <section aria-label="Infection" data-testid="infection-section">
-      <h4 className="mb-1.5 flex justify-between text-xs tracking-wide text-muted uppercase">
+    <section
+      aria-label="Infection"
+      data-testid="infection-section"
+      className="mb-5 border-3 border-infection p-3"
+    >
+      <h3 className="mb-1.5 flex items-baseline justify-between gap-3 text-xl">
         Infection
-        <span className="normal-case">{s.site}</span>
-      </h4>
+        <span className="font-sans text-sm font-semibold text-muted">{s.site}</span>
+      </h3>
       <InfectionBar human={human} now={game.turnsElapsed} heading={false} />
-      <div className="mt-2 flex flex-wrap gap-2">
+      <div className="mt-3 flex flex-wrap gap-2">
         <ActionButton
           label="Clean wound"
           tone="accent"
@@ -67,25 +71,22 @@ export function InfectionSection({ human }: { human: Human }) {
         <PutDownButton human={human} blocked={over ? 'The game is over.' : downBlock} />
       </div>
       {reasons.length > 0 && !over && (
-        <ul aria-label="Why some actions are unavailable" className="mt-1.5 space-y-0.5 text-xs">
+        <ul aria-label="Why some actions are unavailable" className="mt-2 space-y-1 text-sm">
           {reasons.map(([label, why]) => (
             <li key={label} className="text-muted">
-              <span className="text-faint">{label}:</span> {why}
+              <span className="font-extrabold text-ink">{label}:</span> {why}
             </li>
           ))}
         </ul>
       )}
-      <p className="mt-1.5 text-xs text-muted">
-        Antibiotics and the Serum are used from the inventory below.
+      <p className="mt-2 text-sm text-muted">
+        Antibiotics and the Serum are used from what they carry.
       </p>
     </section>
   );
 }
 
-const TONE = {
-  accent: 'border-accent text-accent hover:bg-accent/15',
-  danger: 'border-danger text-danger hover:bg-danger/15',
-} as const;
+const TONE = { accent: '', danger: 'btn-redline' } as const;
 
 /** A button that explains, in a tooltip, why it is disabled (or what it does). */
 function ActionButton({
@@ -108,7 +109,7 @@ function ActionButton({
           type="button"
           disabled={blocked !== null}
           onClick={onClick}
-          className={`rounded border px-2 py-0.5 text-xs disabled:border-line disabled:text-faint disabled:hover:bg-transparent ${TONE[tone]}`}
+          className={`btn ${TONE[tone]}`}
         >
           {label}
         </button>
@@ -134,33 +135,31 @@ function Confirm({
   children: ReactNode;
 }) {
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-scrim/70" />
-        <Dialog.Content className="fixed inset-2 z-50 m-auto h-fit max-h-[calc(100dvh-1rem)] w-auto max-w-sm overflow-y-auto rounded-lg border border-line bg-panel p-4 shadow-xl sm:p-6">
-          <Dialog.Title className="text-lg font-semibold">{title}</Dialog.Title>
-          <Dialog.Description asChild>
-            <div className="mt-2 space-y-2 text-sm text-muted">{children}</div>
-          </Dialog.Description>
-          <div className="mt-6 flex justify-end gap-3">
-            <Dialog.Close className="px-3 py-1 text-sm text-muted hover:text-ink">
-              Go back
-            </Dialog.Close>
-            <button
-              type="button"
-              autoFocus
-              onClick={() => {
-                onOpenChange(false);
-                onConfirm();
-              }}
-              className="rounded bg-danger px-3 py-1 text-sm font-medium text-accent-ink hover:opacity-90"
-            >
-              {confirmLabel}
-            </button>
-          </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <AskDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      danger
+      title={title}
+      description={<div className="space-y-2">{children}</div>}
+      actions={
+        <>
+          <button type="button" className="btn btn-line" onClick={() => onOpenChange(false)}>
+            Go back
+          </button>
+          <button
+            type="button"
+            autoFocus
+            className="btn btn-red"
+            onClick={() => {
+              onOpenChange(false);
+              onConfirm();
+            }}
+          >
+            {confirmLabel}
+          </button>
+        </>
+      }
+    />
   );
 }
 

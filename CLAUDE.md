@@ -25,7 +25,7 @@ line here, for a new system).
 - [infection.md](docs/infection.md): **Being built** (bites, countdown and treatment exist). Bites, the infection countdown, treatment, turning (exile).
 - [traits.md](docs/traits.md): Innate survivor traits (since 0.4.0-beta): the pool of 89, generation, modifiers, UI.
 - [balance.md](docs/balance.md): **Harness, Average and Skilled bots built, first tuning round done.** The plan and results of the simulation-driven rebalance: safe early, 10% lost by day 14, 80% by day 40.
-- [ui-layout.md](docs/ui-layout.md): Board layout, survivor list and panels, bar colours, inventory and skill display order.
+- [ui-layout.md](docs/ui-layout.md): The Dead ink look, board layout, sheets, scrolling lists, bar colours, inventory and skill display order.
 
 The order of the turn phases across all systems is set in `runPhases`
 (`src/sim/turn.ts`).
@@ -192,16 +192,22 @@ old save.
 - Strict TypeScript, including `noUncheckedIndexedAccess`. Don't silence errors
   with `any`, `!` or `@ts-ignore`; fix the types.
 - Use `import type` for type-only imports (lint enforces this).
-- **Dark mode only**, with a calm, blueish palette. All colours are tokens in
-  `@theme` in `src/index.css` (`bg-surface`, `bg-panel`, `bg-raised`,
-  `border-line`, `text-ink`, `text-muted`, `text-faint`, `text-accent`,
+- **Dark mode only**, in the "Dead ink" look (an inked horror comic: black, bone
+  and one red; see [ui-layout.md](docs/ui-layout.md) for what each colour means).
+  All colours are tokens in `@theme` in `src/index.css` (`bg-surface`, `bg-panel`,
+  `bg-raised`, `border-line`, `border-hair`, `border-home`, `text-ink`, `text-muted`, `text-faint`, `text-accent`,
   `text-success`, `text-warn`, `text-rest`, `text-danger`, `bg-blood`, `bg-slot-*`, `bg-scrim`,
   `text-tier-*`, `border-special`, `text-infection`/`bg-infection`). Never use raw colours or Tailwind's
   stock palette (`blue-500`, `white`) in components; add a token instead. Text on
   an accent background uses `text-accent-ink`.
 - Tailwind only finds complete class names in the source. Never build them by
   concatenation (`bg-slot-${slot}`); use a lookup map (see `TimeCounter.tsx`).
-- Build accessible primitives (dialogs, tooltips, menus) on Radix UI.
+- Build accessible primitives (dialogs, tooltips, menus) on Radix UI. Use
+  `PopupPanel` and `SheetSection` for sheets, `AskDialog` for questions, and the
+  shared utilities in `src/index.css` (`btn`, `menu`, `tag`, `rows`, ...).
+- **Anything that scrolls uses `ScrollArea`** (drawn scrollbar, arrows at edges with
+  more past them, text never faded), with one scrolling part per sheet.
+- Pictures and icons are SVG components in `src/ui/art/`, not emoji.
 - **Cursors match what an element does:** a base rule in `src/index.css`
   gives every clickable kind (buttons, menu items, tabs, radios, sliders)
   a pointer and anything disabled "not allowed"; tooltips-only text uses

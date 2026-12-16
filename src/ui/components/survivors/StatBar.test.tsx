@@ -4,10 +4,10 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { StatBar } from './StatBar';
 
-const renderBar = (props: ComponentProps<typeof StatBar>) =>
+const renderBar = (props: Omit<ComponentProps<typeof StatBar>, 'icon'>) =>
   render(
     <Tooltip.Provider>
-      <StatBar {...props} />
+      <StatBar icon="heart" {...props} />
     </Tooltip.Provider>,
   );
 const meter = (label = 'Health') => screen.getByRole('meter', { name: label });
@@ -58,10 +58,16 @@ describe('StatBar', () => {
     expect(fill()).toHaveStyle({ width: '0%' });
   });
 
-  it('formats the numbers with the given formatter', () => {
-    renderBar({ label: 'Encumbrance', value: 2.5, max: 12, format: (n) => `${n} kg` });
-    expect(screen.getByText('2.5 kg')).toBeInTheDocument();
-    expect(screen.getByText('/12 kg')).toBeInTheDocument();
+  it('formats the numbers with the given formatter, and names the unit once', () => {
+    renderBar({
+      label: 'Encumbrance',
+      value: 2.5,
+      max: 12,
+      format: (n) => n.toFixed(1),
+      unit: 'kg',
+    });
+    expect(screen.getByText('2.5')).toBeInTheDocument();
+    expect(screen.getByText('/12.0 kg')).toBeInTheDocument();
   });
 
   it('only becomes a hoverable group when it has a tooltip', async () => {

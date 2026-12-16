@@ -9,15 +9,12 @@ export function RaiderChip({ type }: { type: RaiderTypeId | undefined }) {
     <Tip
       content={
         <p>
-          <span className="font-medium">{def.name}.</span> {def.description}
+          <span className="font-extrabold">{def.name}.</span> {def.description}
         </p>
       }
     >
-      <span
-        tabIndex={0}
-        className="cursor-help rounded border border-danger/50 bg-danger/10 px-1 text-xs text-danger"
-      >
-        {def.emoji} {def.name}
+      <span tabIndex={0} className="tag cursor-help bg-blood text-blood-ink">
+        {def.name}
       </span>
     </Tip>
   );

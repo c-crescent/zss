@@ -1,4 +1,3 @@
-import * as Dialog from '@radix-ui/react-dialog';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useState } from 'react';
 import { FACILITIES, ITEMS, type ConstructionMaterial } from '@/content';
@@ -15,14 +14,18 @@ import {
   type Construction,
 } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
+import { FacilityArt } from '../../art/FacilityArt';
+import { Icon } from '../../art/Icon';
 import { duration } from '../../format';
+import { AskDialog } from '../AskDialog';
 import { Tip } from '../Tip';
 import { BusyMark } from '../survivors/BusyMark';
 import { SurvivorName } from '../survivors/SurvivorName';
 
 /**
- * One facility being built, upgraded, repaired or demolished: its builder (pick one with +; only one at a
- * time), time left, and a red × to cancel it (with a confirm prompt).
+ * One facility being built, upgraded, repaired or demolished, as a room under
+ * amber tape: its time left, its builder (only one at a time) and a × to
+ * cancel it (with a confirm prompt).
  */
 export function ConstructionItem({ construction }: { construction: Construction }) {
   const game = useGameStore((s) => s.game);
@@ -31,6 +34,7 @@ export function ConstructionItem({ construction }: { construction: Construction 
   const setBuilder = useGameStore((s) => s.setBuilder);
   const cancelBuild = useGameStore((s) => s.cancelBuild);
   const over = useGameOver();
+  const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const def = FACILITIES[construction.facility];
@@ -64,7 +68,7 @@ export function ConstructionItem({ construction }: { construction: Construction 
 
   return (
     <li
-      className="rounded border border-dashed border-accent/60 px-2 py-1 text-xs"
+      className="flex flex-col border-3 border-home bg-panel"
       data-testid="under-construction"
       aria-label={
         repair
@@ -76,23 +80,36 @@ export function ConstructionItem({ construction }: { construction: Construction 
               : `Building ${def.name}`
       }
     >
-      <div className="flex items-center gap-2">
-        <span className="font-medium text-accent">
-          {def.name}
-          {upgrade && <span className="font-normal"> → level {construction.toLevel}</span>}
-          {repair && <span className="font-normal"> · repairing</span>}
+      <div className="hazard relative h-24 overflow-hidden">
+        <FacilityArt id={construction.facility} wide />
+        <div className="absolute top-0 left-0 z-2 max-w-[calc(100%-2.75rem)] px-2.5 pt-0.5 pb-1 caption">
+          <h4 className="text-lg">{def.name}</h4>
+          {upgrade && (
+            <p className="text-sm leading-tight font-bold">to level {construction.toLevel}</p>
+          )}
+          {repair && <p className="text-sm leading-tight font-bold">repairing</p>}
           {demolish && (
             <Tip
               content={`Recovers ${materialText(demolitionRefund(game, construction.facility))}.`}
             >
-              <span tabIndex={0} className="cursor-help font-normal">
-                {' '}
-                · demolishing
-              </span>
+              <p tabIndex={0} className="cursor-help text-sm leading-tight font-bold">
+                demolishing
+              </p>
             </Tip>
           )}
-        </span>
+        </div>
+        <button
+          type="button"
+          aria-label={`Cancel ${verb} ${def.name}`}
+          disabled={over}
+          onClick={() => setAsking(true)}
+          className="absolute top-0 right-0 z-2 grid h-9 w-9 place-items-center bg-surface text-ink enabled:hover:bg-blood disabled:text-faint pointer-coarse:h-11 pointer-coarse:w-11"
+        >
+          <Icon name="close" />
+        </button>
+      </div>
 
+      <div className="px-2.5 pt-1.5 text-sm">
         {/* Time left (with the Engineering formula on hover) */}
         {left === null ? (
           <span className="text-warn">Paused: needs a builder</span>
@@ -123,71 +140,24 @@ export function ConstructionItem({ construction }: { construction: Construction 
             </span>
           </Tip>
         )}
-
-        {/* Cancel */}
-        <Dialog.Root>
-          <Dialog.Trigger asChild>
-            <button
-              type="button"
-              aria-label={`Cancel ${verb} ${def.name}`}
-              disabled={over}
-              className="ml-auto rounded px-1 text-danger hover:bg-danger/15 disabled:cursor-not-allowed disabled:text-faint disabled:hover:bg-transparent"
-            >
-              ×
-            </button>
-          </Dialog.Trigger>
-          <Dialog.Portal>
-            <Dialog.Overlay className="fixed inset-0 z-50 bg-scrim/70" />
-            <Dialog.Content className="fixed inset-2 z-50 m-auto h-fit max-h-[calc(100dvh-1rem)] w-auto max-w-sm overflow-y-auto rounded-lg border border-line bg-panel p-4 shadow-xl sm:p-5">
-              <Dialog.Title className="text-lg font-semibold">
-                Cancel {verb} the {def.name}?
-              </Dialog.Title>
-              <Dialog.Description className="mt-2 text-sm text-muted">
-                {repair
-                  ? 'What’s been repaired stays repaired; materials already used are gone.'
-                  : demolish
-                    ? `The ${def.name} stays standing. Any work done so far is lost.`
-                    : `All its materials (${refund}) go back to the base inventory. Any work done so far is lost.`}
-              </Dialog.Description>
-              <div className="mt-5 flex justify-end gap-3">
-                <Dialog.Close asChild>
-                  <button type="button" className="px-3 py-1 text-sm text-muted hover:text-ink">
-                    Keep {verb}
-                  </button>
-                </Dialog.Close>
-                <Dialog.Close asChild>
-                  <button
-                    type="button"
-                    onClick={() => cancelBuild(construction.facility)}
-                    className="rounded bg-danger px-3 py-1 text-sm font-medium text-accent-ink hover:opacity-90"
-                  >
-                    {repair
-                      ? 'Stop repairing'
-                      : demolish
-                        ? 'Stop demolishing'
-                        : 'Cancel construction'}
-                  </button>
-                </Dialog.Close>
-              </div>
-            </Dialog.Content>
-          </Dialog.Portal>
-        </Dialog.Root>
       </div>
 
       {/* Builder */}
-      <div className="mt-1 flex items-center gap-1.5">
-        <span className="text-muted">Builder:</span>
+      <div className="mt-auto flex items-center gap-2 px-2.5 pt-1 pb-2">
         {builder ? (
-          <span className="flex items-center gap-1 rounded-full bg-accent/20 py-0.5 pr-1 pl-2 text-ink">
-            <SurvivorName human={builder} />
+          <span className="flex min-w-0 flex-1 items-stretch bg-warn font-bold text-accent-ink pointer-coarse:min-h-11">
+            <span className="flex-1 self-center truncate px-2.5 py-1.5">
+              <span className="sr-only">Builder: </span>
+              <SurvivorName human={builder} />
+            </span>
             <button
               type="button"
               disabled={over}
               onClick={() => setBuilder(construction.facility, null)}
               aria-label={`Remove ${fullName(builder)} as builder`}
-              className="rounded-full px-1 text-muted hover:text-danger"
+              className="grid w-9 shrink-0 place-items-center hover:bg-accent pointer-coarse:w-11"
             >
-              ×
+              <Icon name="close" className="h-3.5 w-3.5" />
             </button>
           </span>
         ) : (
@@ -197,27 +167,29 @@ export function ConstructionItem({ construction }: { construction: Construction 
                 type="button"
                 aria-label={`Assign a builder to ${def.name}`}
                 disabled={over}
-                className="flex h-5 w-5 items-center justify-center rounded-full border border-dashed border-accent leading-none text-accent hover:bg-accent/15 disabled:cursor-not-allowed disabled:border-line disabled:text-faint disabled:hover:bg-transparent"
+                className="btn btn-sm flex-1"
               >
-                +
+                <Icon name="plus" />
+                Pick a builder
               </button>
             </DropdownMenu.Trigger>
             <DropdownMenu.Portal>
               <DropdownMenu.Content
                 sideOffset={4}
+                collisionPadding={8}
                 align="start"
-                className="z-50 min-w-52 rounded border border-line bg-raised p-1 text-sm shadow-lg shadow-scrim/40"
+                className="menu max-h-(--radix-dropdown-menu-content-available-height) min-w-64"
               >
                 {candidates.length === 0 ? (
-                  <div className="px-2 py-1 text-faint">Nobody available</div>
+                  <div className="px-3 py-3 text-muted">Nobody available</div>
                 ) : (
                   candidates.map(({ human: h, free, resting }) => (
                     <DropdownMenu.Item
                       key={h.id}
                       onSelect={() => setError(setBuilder(construction.facility, h.id))}
-                      className="flex cursor-pointer justify-between gap-3 rounded px-2 py-1 outline-none data-highlighted:bg-accent data-highlighted:text-accent-ink"
+                      className="menu-item"
                     >
-                      <span>
+                      <span className="flex-1">
                         <SurvivorName human={h} />
                         {!free && <BusyMark resting={resting} />}
                       </span>
@@ -235,10 +207,38 @@ export function ConstructionItem({ construction }: { construction: Construction 
         )}
       </div>
       {error && (
-        <p role="alert" className="mt-1 text-warn">
+        <p role="alert" className="px-2.5 pb-2 text-sm text-warn">
           {error}
         </p>
       )}
+
+      <AskDialog
+        open={asking}
+        onOpenChange={setAsking}
+        danger
+        title={`Cancel ${verb} the ${def.name}?`}
+        description={
+          repair
+            ? 'What’s been repaired stays repaired; materials already used are gone.'
+            : demolish
+              ? `The ${def.name} stays standing. Any work done so far is lost.`
+              : `All its materials (${refund}) go back to the base inventory. Any work done so far is lost.`
+        }
+        actions={
+          <>
+            <button type="button" className="btn btn-line" onClick={() => setAsking(false)}>
+              Keep {verb}
+            </button>
+            <button
+              type="button"
+              className="btn btn-red"
+              onClick={() => cancelBuild(construction.facility)}
+            >
+              {repair ? 'Stop repairing' : demolish ? 'Stop demolishing' : 'Cancel construction'}
+            </button>
+          </>
+        }
+      />
     </li>
   );
 }

@@ -7,6 +7,7 @@ export {
   fleeTarget,
   groupLuck,
   hordeThreat,
+  mightDie,
   partyFightScore,
   teamwork,
 } from './chances';

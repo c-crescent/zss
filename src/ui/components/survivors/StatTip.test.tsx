@@ -32,9 +32,9 @@ describe('StatTip', () => {
 
 describe('StatName', () => {
   it('has a dotted underline only when there is a tooltip', () => {
-    const { rerender } = render(<StatName label="Health" hasTip />);
+    const { rerender } = render(<StatName icon="heart" label="Health" hasTip />);
     expect(screen.getByText('Health')).toHaveClass('underline', 'decoration-dotted');
-    rerender(<StatName label="Health" hasTip={false} />);
+    rerender(<StatName icon="heart" label="Health" hasTip={false} />);
     expect(screen.getByText('Health')).not.toHaveClass('underline');
   });
 });

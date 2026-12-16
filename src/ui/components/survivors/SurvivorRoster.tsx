@@ -1,63 +1,65 @@
-import * as Accordion from '@radix-ui/react-accordion';
+import { useState } from 'react';
 import { useGameStore } from '@/store/gameStore';
+import { Icon } from '../../art/Icon';
+import { GravesScene } from '../../art/scenes';
+import { useMediaQuery } from '../../useMediaQuery';
+import { BaseCard } from '../locations/BaseCard';
+import { PopupPanel } from '../PopupPanel';
+import { ScrollArea } from '../ScrollArea';
 import { FallenList } from './FallenList';
 import { SurvivorCard } from './SurvivorCard';
 
+/** Phones, either way up, get smaller cards; held sideways, the strip is a column. */
+const COMPACT = '(max-width: 899px), (max-height: 520px)';
+const COLUMN = '(max-height: 520px)';
+
 /**
- * The list of survivors: the living, with the fallen as a collapsible
- * category underneath (closed until opened).
+ * The crew strip: the base, then everyone alive, then (once someone has
+ * died) the fallen. It scrolls on its own when the crew outgrows it.
  */
 export function SurvivorRoster() {
   const humans = useGameStore((s) => s.game.humans);
-  const fallenCount = useGameStore((s) => s.game.fallen.length);
+  const fallen = useGameStore((s) => s.game.fallen.length);
+  const compact = useMediaQuery(COMPACT, false);
+  const column = useMediaQuery(COLUMN, false);
+  const [fallenOpen, setFallenOpen] = useState(false);
 
   return (
-    // Wide screens: the titles stay put; the list under them (and the fallen) scrolls.
-    <section
-      aria-labelledby="survivors-heading"
-      className="lg:flex lg:h-full lg:min-h-0 lg:flex-col"
-    >
-      <h2
-        id="survivors-heading"
-        className="mb-3 text-sm font-semibold tracking-wide text-muted uppercase max-lg:sr-only lg:shrink-0"
-      >
-        Survivors
+    <section aria-labelledby="survivors-heading" className="crew grid min-h-0">
+      <h2 id="survivors-heading" className="sr-only">
+        Survivors, {humans.length} alive
       </h2>
-      <h3 className="mb-2 text-xs tracking-wide text-muted uppercase lg:shrink-0">
-        Alive ({humans.length})
-      </h3>
-      <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
-        {humans.length === 0 ? (
-          <p className="text-sm text-faint">No one is left alive.</p>
-        ) : (
-          <ul className="space-y-2" aria-label="Living survivors">
+      <ScrollArea axis={column ? 'y' : 'x'} className="min-h-0">
+        <div className="crew-list">
+          <BaseCard />
+          <ul className="contents" aria-label="Living survivors">
             {humans.map((h) => (
-              <li key={h.id}>
-                <SurvivorCard human={h} />
+              <li key={h.id} className="grid min-w-0">
+                <SurvivorCard human={h} compact={compact} />
               </li>
             ))}
           </ul>
-        )}
-
-        <Accordion.Root type="single" collapsible className="mt-4">
-          <Accordion.Item value="fallen" className="rounded-lg border border-line bg-panel">
-            <Accordion.Header>
-              <Accordion.Trigger className="group flex w-full items-center justify-between px-3 py-2 text-left text-sm text-muted hover:text-ink">
-                <span>Fallen ({fallenCount})</span>
-                <span
-                  aria-hidden
-                  className="text-xs transition-transform group-data-[state=open]:rotate-180"
-                >
-                  ▾
-                </span>
-              </Accordion.Trigger>
-            </Accordion.Header>
-            <Accordion.Content className="px-3 pb-3">
-              <FallenList />
-            </Accordion.Content>
-          </Accordion.Item>
-        </Accordion.Root>
-      </div>
+          {fallen > 0 && (
+            <button
+              type="button"
+              onClick={() => setFallenOpen(true)}
+              className="grid min-h-11 content-center justify-items-center border-3 border-emblem px-2 text-center font-display text-base text-muted hover:border-accent hover:text-ink max-[899px]:border-2"
+            >
+              <Icon name="grave" className="h-6 w-6" />
+              Fallen ({fallen})
+            </button>
+          )}
+        </div>
+      </ScrollArea>
+      <PopupPanel
+        open={fallenOpen}
+        onOpenChange={setFallenOpen}
+        art={<GravesScene count={fallen} />}
+        title="Fallen"
+        subtitle={`${fallen} lost this run`}
+      >
+        <FallenList />
+      </PopupPanel>
     </section>
   );
 }

@@ -5,6 +5,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { BASE_RULES } from '@/content';
 import { newGame, type GameState } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
+import { openBase } from '../../testing';
 import { BaseCard } from '../locations/BaseCard';
 
 const show = (game: GameState) => {
@@ -14,8 +15,7 @@ const show = (game: GameState) => {
       <BaseCard />
     </Tooltip.Provider>,
   );
-  fireEvent.click(screen.getByTestId('base-item-count'));
-  return screen.getByRole('dialog', { name: 'Base' });
+  return openBase();
 };
 
 const startRenaming = (panel: HTMLElement) => {
@@ -24,25 +24,6 @@ const startRenaming = (panel: HTMLElement) => {
 };
 
 describe('renaming the base', () => {
-  it('renames from the pencil on the Base card', () => {
-    useGameStore.setState({ game: newGame('RENAME-UI'), orders: [], tactics: {} });
-    render(
-      <Tooltip.Provider>
-        <BaseCard />
-      </Tooltip.Provider>,
-    );
-    const card = screen.getByRole('article', { name: 'Base' });
-    fireEvent.click(within(card).getByRole('button', { name: 'Rename base' }));
-    const input = within(card).getByRole('textbox', { name: 'Base name' });
-    fireEvent.change(input, { target: { value: 'Fort Hope' } });
-    fireEvent.click(within(card).getByRole('button', { name: 'Save' }));
-
-    expect(useGameStore.getState().game.base.name).toBe('Fort Hope');
-    const renamed = screen.getByRole('article', { name: 'Fort Hope' });
-    expect(within(renamed).getByRole('heading', { name: 'Fort Hope' })).toBeVisible();
-    expect(within(renamed).getByRole('button', { name: 'Rename base' })).toBeEnabled();
-  });
-
   it('renames the base, and the card and panel show the new name', () => {
     const panel = show(newGame('RENAME-UI'));
     const input = startRenaming(panel);
@@ -54,8 +35,7 @@ describe('renaming the base', () => {
     expect(useGameStore.getState().game.base.name).toBe('Fort Hope');
     expect(screen.getByRole('dialog', { name: 'Fort Hope' })).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: 'Base name' })).not.toBeInTheDocument();
-    const card = screen.getByRole('article', { name: 'Fort Hope', hidden: true });
-    expect(within(card).getByRole('heading', { name: 'Fort Hope', hidden: true })).toBeVisible();
+    expect(screen.getByTestId('location-base')).toHaveTextContent('Fort Hope');
   });
 
   it('shows why a blank name is refused, and cannot save it', () => {

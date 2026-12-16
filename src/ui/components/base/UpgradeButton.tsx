@@ -50,15 +50,19 @@ export function UpgradeButton({ facility }: { facility: FacilityId }) {
     : `Upgrade to level ${level + 1}: ${cost}, ${duration(baseBuildTurns(facility, level + 1))} of work.${reason ? ` ${reason}` : ''}`;
 
   return (
-    <span className="inline-flex items-center gap-1 text-xs">
-      <span className="text-muted tabular-nums" data-testid={`level-${facility}`}>
+    <span className="contents">
+      <span className="mr-auto text-sm text-muted tabular-nums" data-testid={`level-${facility}`}>
         Lv {level}/{max}
+        {defence && (
+          <>
+            {' '}
+            ·{' '}
+            <span data-testid="static-defence">
+              {game.base.staticDefence}/{staticDefenceMax(game)}
+            </span>
+          </>
+        )}
       </span>
-      {defence && (
-        <span className="text-muted tabular-nums" data-testid="static-defence">
-          · {game.base.staticDefence}/{staticDefenceMax(game)}
-        </span>
-      )}
       {damaged && !repairing && (
         <button
           type="button"
@@ -66,7 +70,7 @@ export function UpgradeButton({ facility }: { facility: FacilityId }) {
           title={repairDetails}
           aria-label={`Repair ${name}`}
           onClick={() => setError(repairDefence())}
-          className="rounded border border-accent/60 px-1 text-accent hover:bg-accent/15 disabled:cursor-not-allowed disabled:border-line disabled:text-faint disabled:hover:bg-transparent"
+          className="btn btn-sm btn-line"
         >
           Repair
         </button>
@@ -78,13 +82,13 @@ export function UpgradeButton({ facility }: { facility: FacilityId }) {
           title={details}
           aria-label={`Upgrade ${name} to level ${level + 1}`}
           onClick={() => setError(upgrade(facility))}
-          className="rounded border border-accent/60 px-1 text-accent hover:bg-accent/15 disabled:cursor-not-allowed disabled:border-line disabled:text-faint disabled:hover:bg-transparent"
+          className="btn btn-sm btn-line"
         >
           Upgrade
         </button>
       )}
       {error && (
-        <span role="alert" className="text-warn">
+        <span role="alert" className="w-full text-sm text-warn">
           {error}
         </span>
       )}

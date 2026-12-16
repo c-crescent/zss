@@ -3,11 +3,11 @@ import { useGameStore } from '@/store/gameStore';
 import { Tip } from '../Tip';
 
 /**
- * On a survivor's card: orders an idle survivor to rest this turn (a toggle,
+ * On a survivor's card (`small`) and sheet: orders an idle survivor to rest this turn (a toggle,
  * like any order it's carried out when the turn ends). Hidden while they
  * can't rest (busy, or somewhere unsafe), unless already ordered to.
  */
-export function RestButton({ humanId }: { humanId: HumanId }) {
+export function RestButton({ humanId, small = false }: { humanId: HumanId; small?: boolean }) {
   const game = useGameStore((s) => s.game);
   const resting = useGameStore((s) => s.rests.includes(humanId));
   const setResting = useGameStore((s) => s.setResting);
@@ -25,11 +25,7 @@ export function RestButton({ humanId }: { humanId: HumanId }) {
         type="button"
         aria-pressed={resting}
         onClick={() => setResting(humanId, !resting)}
-        className={`rounded border px-2 py-0.5 text-xs ${
-          resting
-            ? 'border-accent bg-accent text-accent-ink'
-            : 'border-accent text-accent hover:bg-accent/15'
-        }`}
+        className={`pointer-events-auto btn btn-sm ${small ? 'min-h-7.5 px-2.5 pointer-coarse:min-h-9' : ''} ${resting ? '' : 'btn-line'}`}
       >
         {resting ? 'Resting' : 'Rest'}
       </button>

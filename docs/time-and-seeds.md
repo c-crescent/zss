@@ -40,5 +40,4 @@ changes.
   `JOURNAL_LIMIT` (3000) entries are kept; the log keeps 100. `SAVE_VERSION` 79.
   New game (`NewGameDialog`, controlled by the menu) asks for a seed, then
   asks to confirm abandoning the current run (skipped once the run is over).
-  The clock shows an emoji beside each time slot (`SLOT_EMOJI` in
-  `src/ui/labels.ts`).
+  The clock (`TimeCounter`) names the time slot and marks the day's four slots.

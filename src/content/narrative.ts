@@ -18,9 +18,9 @@ export const STORIES = {
   intro: {
     title: 'The end of the world',
     paragraphs: [
-      'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.',
-      'Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.',
-      'Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.',
+      'The sirens stopped on the third day. Nobody came to say why.',
+      'By the end of the week the streets were full again. They just weren’t full of people.',
+      'You found a place with walls. Now you need someone to stand behind them with you.',
     ],
     button: 'Begin',
   },

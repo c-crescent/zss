@@ -1,6 +1,7 @@
 import {
   CONSTRUCTION_MATERIALS,
   FACILITIES,
+  ITEMS,
   STARTING_PACKAGES,
   type ItemId,
   type StartingPackageId,
@@ -16,6 +17,8 @@ import { useGameStore } from '@/store/gameStore';
 import { OccupationTag } from '../survivors/OccupationTag';
 import { TraitTags } from '../survivors/TraitTags';
 import { itemList } from '../../itemLabels';
+import { FacilityArt } from '../../art/FacilityArt';
+import { ChoiceCard } from './ChoiceCard';
 import { ItemNameList } from '../items/ItemNameList';
 
 const isMaterial = (id: ItemId) => (CONSTRUCTION_MATERIALS as readonly ItemId[]).includes(id);
@@ -39,18 +42,19 @@ export function PackageChoice({ seed, picked, packages }: PackageChoiceProps) {
 
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted" data-testid="base-supplies">
+      <p className="text-muted" data-testid="base-supplies">
         Your base already has:{' '}
         <span className="text-ink">
           <ItemNameList stacks={base.filter((s) => !isMaterial(s.item))} />
         </span>
         , and materials ({itemList(base.filter((s) => isMaterial(s.item)))}).
       </p>
-      <ul className="grid gap-3 md:grid-cols-3" aria-label="Starting packages">
-        {packages.map((id) => (
+      <ul className="grid gap-3.5 md:grid-cols-3" aria-label="Starting packages">
+        {packages.map((id, i) => (
           <PackageCard
             key={id}
             id={id}
+            index={i}
             contents={rollStartingPackage(seed, id, baseItems, names)}
             onPick={() => choose(id)}
           />
@@ -62,27 +66,37 @@ export function PackageChoice({ seed, picked, packages }: PackageChoiceProps) {
 
 function PackageCard({
   id,
+  index,
   contents,
   onPick,
 }: {
   id: StartingPackageId;
+  index: number;
   contents: StartingPackage;
   onPick: () => void;
 }) {
   const def = STARTING_PACKAGES[id];
   const goods = contents.items.filter((s) => !isMaterial(s.item));
   const materials = contents.items.filter((s) => isMaterial(s.item));
+  const weapon = goods.find((g) => ITEMS[g.item].category === 'weapon')?.item ?? null;
+  const facility = contents.facilities[0];
   return (
-    <li
-      aria-label={def.name}
-      className="flex flex-col rounded-lg border border-line bg-raised/40 p-3"
+    <ChoiceCard
+      index={index}
+      name={def.name}
+      weapon={weapon}
+      picture={facility && <FacilityArt id={facility} wide />}
+      action={`Choose ${def.name}`}
+      onPick={onPick}
     >
-      <h3 className="font-semibold">{def.name}</h3>
-      <p className="text-sm text-muted">{def.description}</p>
-      <ul className="mt-2 space-y-1 text-sm" aria-label={`${def.name} contents`}>
+      <p>{def.description}</p>
+      <ul
+        className="[&>li]:border-t [&>li]:border-hair [&>li]:py-1.5"
+        aria-label={`${def.name} contents`}
+      >
         {contents.facilities.map((f) => (
           <li key={f}>
-            <span className="text-success">{FACILITIES[f].name}</span>
+            <span className="font-extrabold">{FACILITIES[f].name}</span>
             {(contents.levels[f] ?? 1) > 1 && (
               <span className="text-muted"> Lv {contents.levels[f]}</span>
             )}{' '}
@@ -101,24 +115,14 @@ function PackageCard({
         )}
         {contents.survivors.map((h) => (
           <li key={h.id}>
-            <span className="font-medium">{fullName(h)}</span>{' '}
+            <span className="font-extrabold">{fullName(h)}</span>{' '}
             <span className="text-muted">
-              · {h.info.age} · <OccupationTag occupation={h.info.occupation} />
+              {h.info.age}, <OccupationTag occupation={h.info.occupation} />
             </span>
             <TraitTags traits={h.traits} />
           </li>
         ))}
       </ul>
-      {/* `mt-auto` pushes the button to the card's bottom; `pt-3` keeps a gap above it when the card is full. */}
-      <div className="mt-auto pt-3">
-        <button
-          type="button"
-          onClick={onPick}
-          className="w-full rounded bg-accent px-3 py-1.5 text-sm font-medium text-accent-ink hover:opacity-90"
-        >
-          Choose {def.name}
-        </button>
-      </div>
-    </li>
+    </ChoiceCard>
   );
 }

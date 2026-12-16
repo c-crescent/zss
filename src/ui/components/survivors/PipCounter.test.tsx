@@ -6,7 +6,7 @@ import { PipCounter } from './PipCounter';
 const renderPips = (value: number, max: number, tip?: string) =>
   render(
     <Tooltip.Provider>
-      <PipCounter label="Stress" value={value} max={max} tip={tip} />
+      <PipCounter label="Stress" icon="warn" value={value} max={max} tip={tip} />
     </Tooltip.Provider>,
   );
 
@@ -17,10 +17,10 @@ describe('PipCounter', () => {
     const pips = Array.from(meter.children);
     expect(pips).toHaveLength(5);
     expect(pips.filter((p) => p.classList.contains('bg-danger'))).toHaveLength(2);
-    expect(pips.filter((p) => p.classList.contains('bg-raised'))).toHaveLength(3);
+    expect(pips.filter((p) => p.classList.contains('bg-hair'))).toHaveLength(3);
     // Filled pips come first.
     expect(pips[0]).toHaveClass('bg-danger');
-    expect(pips[4]).toHaveClass('bg-raised');
+    expect(pips[4]).toHaveClass('bg-hair');
   });
 
   it('exposes the value and max on the meter', () => {

@@ -40,6 +40,7 @@ describe('WorkshopSection', () => {
     fireEvent.click(within(section).getByRole('button', { name: 'Craft…' }));
     const dialog = screen.getByRole('dialog', { name: 'Workshop' });
     for (const group of ['Tier 1', 'Tier 2', 'Tier 3', 'Tier 4', 'Supplies']) {
+      fireEvent.click(within(dialog).getByRole('button', { name: group }));
       expect(within(dialog).getByRole('region', { name: group })).toBeInTheDocument();
     }
     const craft = within(dialog).getByRole('button', { name: 'Craft' });

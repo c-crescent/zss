@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Icon, type IconName } from '../../art/Icon';
 import { Tip } from '../Tip';
 
 interface StatTipProps {
@@ -21,7 +22,7 @@ export function StatTip({ label, tip, className = '', children }: StatTipProps) 
         tabIndex={0}
         role="group"
         aria-label={label}
-        className={`-m-1 cursor-help rounded p-1 hover:bg-raised/60 focus-visible:bg-raised/60 focus-visible:outline-none ${className}`}
+        className={`cursor-help hover:bg-panel ${className}`}
       >
         {children}
       </div>
@@ -29,11 +30,26 @@ export function StatTip({ label, tip, className = '', children }: StatTipProps) 
   );
 }
 
-/** A stat's name. Dotted underline when it has a tooltip. */
-export function StatName({ label, hasTip }: { label: string; hasTip: boolean }) {
+/** A stat's icon and name. Dotted underline when it has a tooltip. */
+export function StatName({
+  label,
+  icon,
+  hasTip,
+}: {
+  label: string;
+  icon: IconName;
+  hasTip: boolean;
+}) {
   return (
-    <span className={`text-muted ${hasTip ? 'underline decoration-faint decoration-dotted' : ''}`}>
-      {label}
+    <span className="flex items-center gap-2 font-bold">
+      <span className="text-muted">
+        <Icon name={icon} className="h-5 w-5" />
+      </span>
+      <span
+        className={hasTip ? 'underline decoration-line decoration-dotted underline-offset-3' : ''}
+      >
+        {label}
+      </span>
     </span>
   );
 }

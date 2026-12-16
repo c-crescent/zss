@@ -3,9 +3,9 @@ import { Tip } from '../Tip';
 
 /** A boon reads as good news, a flaw as a cost, a mixed trait as a trade-off. */
 const KIND_STYLE: Record<TraitKind, string> = {
-  boon: 'border-success/50 text-success',
-  flaw: 'border-danger/50 text-danger',
-  mixed: 'border-warn/50 text-warn',
+  boon: 'border-success text-success',
+  flaw: 'border-danger text-danger',
+  mixed: 'border-warn text-warn',
 };
 
 const KIND_LABEL: Record<TraitKind, string> = {
@@ -14,11 +14,11 @@ const KIND_LABEL: Record<TraitKind, string> = {
   mixed: 'Boon and flaw',
 };
 
-/** A survivor's innate traits as small chips; hover for what each one does. */
+/** A survivor's innate traits as chips; hover for what each one does. */
 export function TraitTags({ traits }: { traits: readonly TraitId[] }) {
   if (traits.length === 0) return null;
   return (
-    <ul aria-label="Traits" className="flex flex-wrap gap-1">
+    <ul aria-label="Traits" className="flex flex-wrap gap-1.5">
       {traits.map((id) => {
         const def = traitDef(id);
         return (
@@ -33,7 +33,7 @@ export function TraitTags({ traits }: { traits: readonly TraitId[] }) {
             >
               <span
                 tabIndex={0}
-                className={`cursor-help rounded border px-1.5 text-xs ${KIND_STYLE[def.kind]}`}
+                className={`tag cursor-help border-l-4 text-sm ${KIND_STYLE[def.kind]}`}
               >
                 {def.name}
               </span>

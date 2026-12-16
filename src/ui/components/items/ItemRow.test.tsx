@@ -36,14 +36,14 @@ const me = (): Human => useGameStore.getState().game.humans.find((h) => h.id ===
 /** Renders one row; `usable` makes it a row of h1's own inventory at `index`. */
 function renderRow(
   stack: InventoryStack,
-  opts: { usable?: number; action?: ReactNode; compact?: boolean } = {},
+  opts: { usable?: number; action?: ReactNode; priced?: boolean } = {},
 ) {
   return render(
     <Tooltip.Provider>
       <ul>
         <ItemRow
           stack={stack}
-          compact={opts.compact ?? false}
+          priced={opts.priced ?? false}
           action={opts.action}
           {...(opts.usable === undefined
             ? {}
@@ -72,9 +72,10 @@ describe('ItemRow display', () => {
     expect(within(row).queryByTestId('durability')).toBeNull();
   });
 
-  it('hides the weight column when compact', () => {
+  it('shows what one is worth instead of its weight when trading', () => {
     setup([]);
-    renderRow({ item: 'cookbook', quantity: 4 }, { compact: true });
+    renderRow({ item: 'cookbook', quantity: 4 }, { priced: true });
+    expect(screen.getByRole('listitem')).toHaveTextContent(`$${ITEMS.cookbook.value} each`);
     expect(screen.queryByTestId('item-weight')).toBeNull();
   });
 
@@ -83,7 +84,7 @@ describe('ItemRow display', () => {
     renderRow(weapon('crowbar', 100));
     const row = screen.getByRole('listitem');
     expect(within(row).getByTestId('durability')).toHaveTextContent('100/100');
-    expect(within(row).getByTestId('durability')).toHaveClass('text-muted');
+    expect(within(row).getByTestId('durability')).not.toHaveClass('text-warn');
     expect(within(row).getByTestId('damage')).toHaveTextContent(`${ITEMS.crowbar.damage} dmg`);
     expect(within(row).getByTestId('damage')).toHaveAccessibleName(
       `Damage ${ITEMS.crowbar.damage}`,
@@ -115,7 +116,7 @@ describe('ItemRow display', () => {
     setup([]);
     const { unmount } = renderRow({ item: 'bread', quantity: 1, expiresAtTurn: 16 });
     expect(screen.getByTestId('spoils-in')).toHaveTextContent('spoils in 4 days');
-    expect(screen.getByTestId('spoils-in')).toHaveClass('text-faint');
+    expect(screen.getByTestId('spoils-in')).not.toHaveClass('text-warn');
     unmount();
     renderRow({ item: 'bread', quantity: 1, expiresAtTurn: 3 });
     expect(screen.getByTestId('spoils-in')).toHaveTextContent('spoils in 18 hours');
@@ -131,12 +132,12 @@ describe('ItemRow display', () => {
 });
 
 describe('ItemRow weapons in a survivor’s inventory', () => {
-  it('marks the equipped weapon with (E), shows base + skill damage, and offers no equip', () => {
+  it('marks the equipped weapon with Equipped, shows base + skill damage, and offers no equip', () => {
     const inv = [weapon('crowbar', 100, true)];
     const h = setup(inv);
     renderRow(inv[0] as InventoryStack, { usable: 0 });
     const row = screen.getByRole('listitem');
-    expect(within(row).getByTitle('Equipped: fights with this')).toHaveTextContent('(E)');
+    expect(within(row).getByTitle('Equipped: fights with this')).toHaveTextContent('Equipped');
     const skill = skillValue(h, 'meleeWeapons');
     expect(within(row).getByTestId('damage')).toHaveTextContent(
       `${ITEMS.crowbar.damage} + ${skill} dmg`,
@@ -151,7 +152,7 @@ describe('ItemRow weapons in a survivor’s inventory', () => {
     const inv = [weapon('crowbar', 100, true), weapon('kitchenKnife', 30)];
     setup(inv);
     renderRow(inv[1] as InventoryStack, { usable: 1 });
-    expect(screen.queryByText('(E)')).toBeNull();
+    expect(screen.queryByText('Equipped')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Equip Kitchen Knife' }));
     expect(me().inventory[1]?.equipped).toBe(true);
     expect(me().inventory[0]?.equipped).toBeFalsy();
@@ -403,12 +404,12 @@ describe('weapon names by tier', () => {
     expect(screen.getByText('Assault Rifle')).toHaveClass('text-tier-4');
   });
 
-  it('leaves Tier 1 as before', () => {
+  it('leaves Tier 1 plain', () => {
     const inv: InventoryStack[] = [weapon('kitchenKnife', 30)];
     setup(inv);
     renderRow(inv[0] as InventoryStack, { usable: 0 });
     const button = screen.getByRole('button', { name: 'Equip Kitchen Knife' });
-    expect(button).toHaveClass('text-accent');
+    expect(button).toHaveClass('text-ink');
     expect(button.className).not.toMatch(/text-tier/);
   });
 });

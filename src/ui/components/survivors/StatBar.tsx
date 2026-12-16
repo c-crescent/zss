@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
+import type { IconName } from '../../art/Icon';
 import { barTone, loadTone, type BarTone } from '../../barTone';
-import { StatName, StatTip } from './StatTip';
 import { whole } from '../../format';
+import { StatName, StatTip } from './StatTip';
 
 const FILL: Record<BarTone, string> = {
   ok: 'bg-accent',
@@ -9,8 +10,13 @@ const FILL: Record<BarTone, string> = {
   danger: 'bg-danger',
 };
 
+/** The columns every line of a survivor's condition shares, so bars, pips and buttons line up. */
+export const STAT_ROW =
+  'grid min-h-11 grid-cols-[7.2rem_minmax(0,1fr)_auto] items-center gap-x-3 border-t border-hair py-1';
+
 interface StatBarProps {
   label: string;
+  icon: IconName;
   value: number;
   max: number;
   /**
@@ -19,72 +25,80 @@ interface StatBarProps {
    * it's over (see loadTone).
    */
   fillMeansBad?: boolean;
-  /** Formats the numbers in the label, e.g. formatKg. */
+  /** Formats the numbers beside the bar, e.g. formatKg. */
   format?: (n: number) => string;
+  /** What's counted, after the maximum. */
+  unit?: string;
   /** Tooltip shown when hovering the stat, e.g. how the maximum is worked out. */
   tip?: ReactNode;
   /**
-   * Makes the bar a button, e.g. "Eat until full". `blocked` is why it can't
-   * be used right now (the button is then disabled and says why on hover).
+   * A button at the end of the line, e.g. "Eat" (named "Eat until full").
+   * `blocked` is why it can't be used right now (it is then disabled and says
+   * why on hover).
    */
-  action?: { label: string; onClick: () => void; blocked: string | null } | undefined;
+  action?:
+    { short: string; label: string; onClick: () => void; blocked: string | null } | undefined;
+  /** Any other control there (Rest). */
+  control?: ReactNode;
 }
 
 /**
- * A labelled horizontal bar for statistics such as health or hunger. Turns
- * yellow at 50% or less and red at 20% or less (see barTone.ts). With an
- * `action` the bar itself is a button (health, hunger and thirst: heal, eat or drink until full).
+ * A line of a survivor's condition: name, bar, numbers and what can be done
+ * about it. The bar turns yellow at 50% or less and red at 20% or less (see
+ * barTone.ts).
  */
 export function StatBar({
   label,
+  icon,
   value,
   max,
   fillMeansBad = false,
   format = (n) => String(whole(n)),
+  unit,
   tip,
   action,
+  control,
 }: StatBarProps) {
   const pct = max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0;
   const tone = fillMeansBad ? loadTone(value, max) : barTone(value, max);
-  const meter = (clickable: boolean) => (
-    <div
-      className={`mt-1 h-1.5 rounded-full bg-raised ${clickable ? 'group-enabled:group-hover:ring-1 group-enabled:group-hover:ring-accent' : ''}`}
-      role="meter"
-      aria-label={label}
-      aria-valuenow={value}
-      aria-valuemin={0}
-      aria-valuemax={max}
-      data-tone={tone}
-    >
-      <div
-        className={`h-full rounded-full transition-colors ${FILL[tone]}`}
-        style={{ width: `${pct}%` }}
-      />
-    </div>
-  );
   return (
-    <StatTip label={label} tip={tip}>
-      <div className="flex justify-between text-xs">
-        <StatName label={label} hasTip={tip !== undefined} />
-        <span className="tabular-nums">
-          {format(value)}
-          <span className="text-faint">/{format(max)}</span>
-        </span>
-      </div>
-      {action ? (
+    <div className={STAT_ROW}>
+      <StatTip label={label} tip={tip} className="col-span-2 grid grid-cols-subgrid items-center">
+        <StatName label={label} icon={icon} hasTip={tip !== undefined} />
+        <div className="flex items-center gap-3">
+          <div
+            className="meter flex-1"
+            role="meter"
+            aria-label={label}
+            aria-valuenow={value}
+            aria-valuemin={0}
+            aria-valuemax={max}
+            data-tone={tone}
+          >
+            <span className={FILL[tone]} style={{ width: `${pct}%` }} />
+          </div>
+          <span className="min-w-15 text-right font-bold whitespace-nowrap tabular-nums">
+            {format(value)}
+            <span className="font-semibold text-faint">
+              /{format(max)}
+              {unit && ` ${unit}`}
+            </span>
+          </span>
+        </div>
+      </StatTip>
+      {action && (
         <button
           type="button"
           onClick={action.onClick}
           disabled={action.blocked !== null}
           aria-label={action.label}
-          title={action.blocked ?? `${action.label}: click`}
-          className="group -my-1 block w-full py-1 disabled:cursor-not-allowed"
+          title={action.blocked ?? undefined}
+          className="btn btn-sm min-w-18 btn-line"
         >
-          {meter(true)}
+          {action.short}
         </button>
-      ) : (
-        meter(false)
       )}
-    </StatTip>
+      {control}
+    </div>
   );
 }

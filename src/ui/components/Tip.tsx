@@ -9,10 +9,11 @@ export function Tip({ content, children }: { content: ReactNode; children: React
       <Tooltip.Portal>
         <Tooltip.Content
           sideOffset={6}
-          className="z-50 max-w-xs rounded border border-line bg-raised px-3 py-2 text-sm text-ink shadow-lg shadow-scrim/40"
+          collisionPadding={8}
+          className="z-70 max-w-sm border-2 border-accent bg-surface px-3 py-2 text-sm text-ink shadow-xl shadow-scrim"
         >
           {content}
-          <Tooltip.Arrow className="fill-line" />
+          <Tooltip.Arrow className="fill-accent" />
         </Tooltip.Content>
       </Tooltip.Portal>
     </Tooltip.Root>

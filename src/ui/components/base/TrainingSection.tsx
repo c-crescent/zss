@@ -12,12 +12,10 @@ import {
   trainsAttributes,
 } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
+import { Icon } from '../../art/Icon';
 import { busyTitle } from '../survivors/busy';
 import { SurvivorName } from '../survivors/SurvivorName';
 import { whole, wholeXp } from '../../format';
-
-const SELECT =
-  'rounded border border-line bg-raised px-1.5 py-0.5 text-xs text-ink disabled:cursor-not-allowed disabled:text-faint';
 
 /**
  * In the base panel: the Training Area, once built. One survivor at the base
@@ -33,20 +31,23 @@ export function TrainingSection() {
   const [error, setError] = useState<string | null>(null);
   const fx = FACILITY_EFFECTS.trainingArea;
   const heading = (
-    <h4 className="mb-1 flex justify-between text-xs tracking-wide text-muted uppercase">
-      Training
-      <span className="normal-case">
+    <h3 className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 text-muted">
+      <span className="flex items-center gap-2 text-xl text-ink">
+        <Icon name="fight" />
+        Training
+      </span>
+      <span className="font-sans text-sm font-semibold">
         {fx.staminaMultiplier}× stamina, {fx.staminaMultiplier * fx.experienceMultiplier}×
         experience
       </span>
-    </h4>
+    </h3>
   );
 
   if (facilityLevel(game, 'trainingArea') === 0) {
     return (
-      <section aria-label="Training">
+      <section aria-label="Training" className="border-t border-hair pt-1 pb-3 first:border-t-0">
         {heading}
-        <p className="text-xs text-faint">Build a {FACILITIES.trainingArea.name} to train.</p>
+        <p className="text-muted">Build a {FACILITIES.trainingArea.name} to train.</p>
       </section>
     );
   }
@@ -55,9 +56,9 @@ export function TrainingSection() {
   if (trainee) {
     const chance = trainsAttributes(game) ? attributeChance(trainee) : null;
     return (
-      <section aria-label="Training">
+      <section aria-label="Training" className="border-t border-hair pt-1 pb-3 first:border-t-0">
         {heading}
-        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+        <div className="flex flex-wrap items-center gap-2">
           <SurvivorName human={trainee} />
           <span className="text-muted">
             is training
@@ -69,7 +70,7 @@ export function TrainingSection() {
             disabled={over}
             onClick={() => setError(assign(null))}
             aria-label={`Stop ${fullName(trainee)} training`}
-            className="rounded px-1.5 text-muted hover:text-danger disabled:cursor-not-allowed"
+            className="ml-auto btn btn-sm btn-line"
           >
             Stop
           </button>
@@ -87,13 +88,13 @@ export function TrainingSection() {
     rests,
   );
   return (
-    <section aria-label="Training">
+    <section aria-label="Training" className="border-t border-hair pt-1 pb-3 first:border-t-0">
       {heading}
-      <div className="flex flex-wrap items-center gap-1.5 text-xs">
-        <label className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="flex w-full items-center gap-2">
           <span className="text-muted">Trainee</span>
           <select
-            className={SELECT}
+            className="field min-w-0 flex-1"
             disabled={over || candidates.length === 0}
             value=""
             onChange={(e) => setError(assign(e.target.value))}
@@ -110,7 +111,7 @@ export function TrainingSection() {
         </label>
       </div>
       {error && (
-        <p role="alert" className="mt-1 text-xs text-warn">
+        <p role="alert" className="mt-1.5 text-warn">
           {error}
         </p>
       )}

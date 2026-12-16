@@ -14,7 +14,7 @@ export function ZombieDensity({ zombies }: { zombies: ZombieTierId }) {
     <Tip
       content={
         <div className="space-y-0.5 tabular-nums">
-          <p className="font-medium">Horde strength: {threat.result}</p>
+          <p className="font-extrabold">Horde strength: {threat.result}</p>
           <p className="text-muted">= {threat.formula}</p>
           <p className="text-muted">= {threat.working}</p>
         </div>

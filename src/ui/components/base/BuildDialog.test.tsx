@@ -5,7 +5,7 @@ import { addItem, buildTime, countItem, fullName, newGame, totalFortification } 
 import { duration } from '../../format';
 import { useGameStore } from '@/store/gameStore';
 import { App } from '../../App';
-import { endTurn } from '../../testing';
+import { endTurn, openBase } from '../../testing';
 
 beforeEach(() => {
   // Enough for a Garden (6 wood, 2 components), but not a Generator.
@@ -15,15 +15,10 @@ beforeEach(() => {
   useGameStore.setState({ game: { ...game, baseInventory, humans }, orders: [] });
 });
 
-/** The Base card on the main board (the short summary). */
-const card = () => screen.getByRole('article', { name: 'Base' });
-/** The base panel, opening it first if needed. */
-const basePanel = () => {
-  if (!screen.queryByRole('dialog', { name: 'Base' })) {
-    fireEvent.click(within(card()).getByTestId('base-item-count'));
-  }
-  return screen.getByRole('dialog', { name: 'Base' });
-};
+/** The base's tile in the crew strip. */
+const card = () => screen.getByTestId('location-base');
+/** The base's sheet, opening it first if needed. */
+const basePanel = () => screen.queryByRole('dialog', { name: 'Base' }) ?? openBase();
 const closeBase = () => fireEvent.click(within(basePanel()).getByRole('button', { name: 'Close' }));
 const openBuild = () => {
   fireEvent.click(within(basePanel()).getByRole('button', { name: 'Build…' }));
@@ -44,30 +39,26 @@ const endTurnClosed = () => {
 };
 
 describe('Base', () => {
-  it('shows survivor slots, fortification and facility slots on the board', () => {
+  it('shows survivor slots, fortification and facility slots in its sheet', () => {
     render(<App />);
-    expect(within(card()).getByTestId('survivor-slots')).toHaveTextContent('3/10');
+    const panel = basePanel();
+    expect(panel).toHaveTextContent('3/10 survivors');
     // The total: the base's own (0 at the start) plus everyone's fight score.
-    expect(within(card()).getByTestId('fortification')).toHaveTextContent(
+    expect(within(panel).getByTestId('fortification')).toHaveTextContent(
       String(totalFortification(useGameStore.getState().game).result),
     );
-    const summary = within(card()).getByRole('region', { name: 'Facilities summary' });
-    expect(summary).toHaveTextContent('0/10');
-    expect(summary).toHaveTextContent('Nothing being built.');
+    const facilities = within(panel).getByRole('region', { name: 'Facilities' });
+    expect(facilities).toHaveTextContent('0/10');
+    expect(facilities).toHaveTextContent('10 free');
   });
 
-  it('keeps the long lists in the base panel, not on the board', () => {
+  it('keeps the long lists in its sheet, in one scrolling part, not on the board', () => {
     render(<App />);
-    expect(within(card()).queryByRole('list', { name: 'Base inventory' })).toBeNull();
-    expect(within(card()).getByTestId('base-item-count')).toHaveTextContent('items stored');
-    const panel = basePanel();
-    expect(within(panel).getByRole('list', { name: 'Base inventory' })).toBeInTheDocument();
-    expect(within(panel).getByRole('region', { name: 'Facilities' })).toHaveTextContent(
-      'Nothing built yet.',
-    );
-    expect(
-      within(panel).getByRole('list', { name: 'Base inventory' }).closest('[data-scroll]'),
-    ).toHaveClass('overflow-y-auto');
+    expect(screen.queryByRole('list', { name: 'Base inventory' })).toBeNull();
+    const inventory = within(basePanel()).getByRole('list', { name: 'Base inventory' });
+    const scroller = inventory.closest('[data-scroll]');
+    expect(scroller).toHaveClass('scroll-view');
+    expect(scroller?.parentElement?.closest('[data-scroll]')).toBeNull();
   });
 });
 
@@ -76,10 +67,10 @@ describe('Build dialog', () => {
   // (the panel is layer 40; dialogs had no layer), so nothing could be built.
   it('opens above the base panel, not behind it', () => {
     render(<App />);
-    const layer = (el: HTMLElement) => Number(/\bz-(\d+)\b/.exec(el.className)?.[1] ?? 0);
     const panel = basePanel();
     const build = openBuild();
-    expect(layer(build)).toBeGreaterThan(layer(panel));
+    // Both sheets share a layer, so the one later in the page is on top.
+    expect(panel.compareDocumentPosition(build) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('lists all fourteen facilities with their cost and build time', () => {
@@ -112,11 +103,9 @@ describe('Build dialog', () => {
     expect(item()).toHaveTextContent('Paused: needs a builder');
     endTurnClosed();
     expect(item()).toHaveTextContent('Paused: needs a builder');
-    // The board's short list shows it too.
+    // The base's tile says so too.
     closeBase();
-    expect(within(card()).getByRole('list', { name: 'Being built' })).toHaveTextContent(
-      'Garden · paused: needs a builder',
-    );
+    expect(card()).toHaveTextContent('Garden needs a builder');
 
     // Assign a builder from the + list.
     const builder = useGameStore.getState().game.humans[0];
@@ -129,20 +118,16 @@ describe('Build dialog', () => {
     const needed = buildTime('garden', builder).result;
     expect(within(item()).getByTestId('time-left')).toHaveTextContent(`${duration(needed)} left`);
     closeBase();
-    expect(within(card()).getByRole('list', { name: 'Being built' })).toHaveTextContent(
-      `Garden · ${builder.info.firstName}, ${duration(needed)} left`,
-    );
+    expect(card()).toHaveTextContent(`Garden: ${duration(needed)}`);
 
     // Their card says what they're doing.
     const survivor = () => screen.getByRole('article', { name: fullName(builder) });
     expect(within(survivor()).getByTestId('survivor-status')).toHaveTextContent('Building Garden');
 
     for (let i = 0; i < needed; i++) endTurnClosed();
-    expect(within(card()).getByRole('region', { name: 'Facilities summary' })).toHaveTextContent(
-      '1/10',
-    );
     expect(within(survivor()).getByTestId('survivor-status')).toHaveTextContent('At Base');
     const panel = basePanel();
+    expect(within(panel).getByRole('region', { name: 'Facilities' })).toHaveTextContent('1/10');
     expect(within(panel).getByRole('list', { name: 'Built facilities' })).toHaveTextContent(
       'Garden',
     );

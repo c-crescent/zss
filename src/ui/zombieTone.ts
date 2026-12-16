@@ -6,7 +6,7 @@ import type { ZombieTierId } from '@/content';
  * Tailwind can find the classes.
  */
 export const ZOMBIE_TONE: Record<ZombieTierId, string> = {
-  none: 'text-accent',
+  none: 'text-success',
   few: 'text-ink',
   moderate: 'text-warn',
   many: 'text-warn',

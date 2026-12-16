@@ -47,8 +47,10 @@ describe('BasePanel', () => {
     const game = newGame('BASE-PANEL');
     show(game);
     const subtitle = panel();
-    expect(subtitle).toHaveTextContent(`Survivors ${game.humans.length}/10`);
-    expect(subtitle).toHaveTextContent(`Fortification ${totalFortification(game).result}`);
+    expect(subtitle).toHaveTextContent(`${game.humans.length}/10 survivors`);
+    expect(within(subtitle).getByTestId('fortification')).toHaveTextContent(
+      String(totalFortification(game).result),
+    );
     expect(subtitle).toHaveTextContent(
       `Home: ${game.humans.map((h) => h.info.firstName).join(', ')}`,
     );
@@ -63,7 +65,7 @@ describe('BasePanel', () => {
     if (!first) throw new Error('no survivors');
     show(away(game, [first.id]));
     expect(panel()).toHaveTextContent(`Home: ${rest.map((h) => h.info.firstName).join(', ')}`);
-    expect(panel()).toHaveTextContent(`Survivors ${game.humans.length}/10`); // still in the group
+    expect(panel()).toHaveTextContent(`${game.humans.length}/10 survivors`); // still in the group
   });
 
   it('says nobody is home when everyone is away', () => {
@@ -98,8 +100,9 @@ describe('BasePanel', () => {
   it('explains the fortification total on hover', async () => {
     const game = newGame('BASE-PANEL');
     show(game);
-    fireEvent.focus(within(panel()).getByText(/^Fortification/));
     const total = totalFortification(game);
+    const shown = within(panel()).getByTestId('fortification');
+    fireEvent.focus(within(shown).getByText(String(total.result)));
     expect(
       (await screen.findAllByText(`= ${total.working} = ${total.result}`)).length,
     ).toBeGreaterThan(0);
@@ -223,10 +226,8 @@ describe('Base inventory filter', () => {
 
   it('keeps the panel a reasonable height, so filtering a small type does not make it jump', () => {
     show(stocked());
-    // At least 40rem (or the screen, if shorter), whatever the list holds.
-    expect(screen.getByRole('dialog', { name: 'Base' })).toHaveClass(
-      'min-h-[min(40rem,calc(100dvh-1rem))]',
-    );
+    // A tall sheet takes all the height there is, whatever the list holds.
+    expect(panel()).toHaveClass('is-tall');
   });
 
   it('offers All and each type that is stored, with counts', () => {
@@ -316,16 +317,14 @@ describe('Generator controls', () => {
     expect(within(facilities).getByTestId('generator-fuel')).toHaveTextContent('off');
   });
 
-  it('shows a lit bulb by Power in the panel only while the Generator runs', () => {
+  it('shows the power on only while the Generator runs', () => {
     show(withGenerator());
     const power = within(panel()).getByTestId('base-panel-power');
     expect(power).toHaveTextContent('Off');
-    expect(within(power).queryByRole('img', { name: 'Lights on' })).not.toBeInTheDocument();
     fireEvent.click(
       within(panel()).getByRole('button', { name: 'Fuel the Generator with a Gas Can' }),
     );
     expect(power).toHaveTextContent('On');
-    expect(within(power).getByRole('img', { name: 'Lights on' })).toBeInTheDocument();
   });
 
   it('isn’t shown before the Generator is built', () => {

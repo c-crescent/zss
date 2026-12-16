@@ -13,7 +13,6 @@ import { middleAmount } from '../../itemLabels';
 import { Tip } from '../Tip';
 import { AmountPicker } from './AmountPicker';
 import { MoveFooter, MovePopover } from './MovePopover';
-import { TransferIcon } from './TransferIcon';
 
 interface TransferButtonProps {
   humanId: HumanId;
@@ -23,7 +22,7 @@ interface TransferButtonProps {
 }
 
 /**
- * Red transfer icon on a survivor's item: puts items down wherever the
+ * Store (at the base) or Drop, on a survivor's item: puts items down wherever the
  * survivor is (the base, or the location they're at). A single item moves
  * straight away; for a stack of more, a slider picks how many. Disabled
  * while travelling, or when the move would break a rule.
@@ -55,9 +54,9 @@ export function TransferButton({ humanId, stack, stackIndex }: TransferButtonPro
       disabled={blocked !== null}
       onClick={needsPicker || quiet ? undefined : () => transferItem(humanId, stackIndex, 1)}
       aria-label={label}
-      className="rounded p-0.5 text-accent hover:bg-accent/15 disabled:cursor-not-allowed disabled:text-faint disabled:hover:bg-transparent"
+      className="btn btn-sm btn-line"
     >
-      <TransferIcon />
+      {destination?.type === 'base' ? 'Store' : 'Drop'}
     </button>
   );
 

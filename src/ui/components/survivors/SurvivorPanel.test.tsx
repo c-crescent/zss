@@ -35,11 +35,12 @@ describe('Survivor panel as the level-up panel', () => {
     const h = survivor('h1');
     expect(h.stats).toMatchObject({ level: 2, skillPoints: 15 });
 
-    const panel = screen.getByRole('dialog', { name: `${fullName(h)}: Level up!` });
+    const panel = screen.getByRole('dialog', { name: fullName(h) });
+    expect(panel).toHaveTextContent('Level up!');
     expect(panel).toHaveTextContent('Reached level 2!');
     expect(within(panel).getByTestId('points-left')).toHaveTextContent('15');
     // The rest of the survivor's details are right there too.
-    expect(within(panel).getByRole('region', { name: 'Inventory' })).toBeInTheDocument();
+    expect(within(panel).getByRole('region', { name: 'Carrying' })).toBeInTheDocument();
 
     const before = skillValue(h, 'stealth');
     const add = within(panel).getByRole('button', { name: 'Add a point to Stealth' });
@@ -56,7 +57,7 @@ describe('Survivor panel as the level-up panel', () => {
     aboutToLevel(['h1']);
     render(<App />);
     endTurn();
-    const panel = screen.getByRole('dialog', { name: /Level up!/ });
+    const panel = screen.getByRole('dialog', { name: fullName(survivor('h1')) });
     const add = within(panel).getByRole('button', { name: 'Add a point to Athletics' });
     for (let i = 0; i < 15; i++) fireEvent.click(add);
     expect(add).toBeDisabled();
@@ -67,10 +68,10 @@ describe('Survivor panel as the level-up panel', () => {
     aboutToLevel(['h1', 'h2']);
     render(<App />);
     endTurn();
-    const first = screen.getByRole('dialog', { name: `${fullName(survivor('h1'))}: Level up!` });
+    const first = screen.getByRole('dialog', { name: fullName(survivor('h1')) });
     expect(first).toHaveTextContent('1 more survivor levelled up');
     fireEvent.click(within(first).getByRole('button', { name: 'Close' }));
-    const second = screen.getByRole('dialog', { name: `${fullName(survivor('h2'))}: Level up!` });
+    const second = screen.getByRole('dialog', { name: fullName(survivor('h2')) });
     fireEvent.click(within(second).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).toBeNull();
   });

@@ -1,120 +1,208 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { Icon } from '../art/Icon';
+import { useMediaQuery } from '../useMediaQuery';
+import { ScrollArea } from './ScrollArea';
+
+/** One part of a busy sheet. On a phone only the picked one shows; elsewhere they all do. */
+export interface SheetTab {
+  id: string;
+  label: string;
+}
 
 interface PopupPanelProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: ReactNode;
-  /** Shown before the title, outside it (so it isn't part of the dialog's name), e.g. a customise menu. */
-  titleLead?: ReactNode;
-  /** Shown beside the title, outside it (so it isn't part of the dialog's name), e.g. an edit button. */
-  titleAction?: ReactNode;
-  /** Short line under the title. */
+  /** Short line under the title, on the drawing. */
   subtitle?: ReactNode;
-  /** Buttons along the bottom (a Close button is added unless `closable` is false). */
+  /** The drawing the title sits on. */
+  art: ReactNode;
+  /** A slanted strip across the drawing: what is happening. `hot` is a threat, `sick` an infection, `up` good news. */
+  shout?: ReactNode;
+  shoutTone?: 'plain' | 'hot' | 'sick' | 'up';
+  /** Small buttons on the drawing, e.g. rename and step to the next one. */
+  tools?: ReactNode;
+  /** A few numbers kept in sight beside the list. */
+  facts?: { label: string; value: ReactNode; testId?: string }[];
+  /** A line kept in sight above the list. */
+  lead?: ReactNode;
+  /** Parts to switch between on a phone; `children` is then called with the ones to show. */
+  tabs?: SheetTab[];
+  /** Buttons along the bottom. Text in a `<p>` goes to the left. */
   footer?: ReactNode;
-  /**
-   * Keeps the panel at least this tall (up to the screen), so content that grows and
-   * shrinks (a filtered list) doesn't make the whole panel jump. Off by default.
-   */
-  minHeight?: boolean;
-  /** False for panels that must be finished first: no Close, Escape or click-outside. */
+  /** `wide`: the drawing is a band along the top. `story`: the drawing is the page. */
+  variant?: 'side' | 'wide' | 'story';
+  /** Always as tall as a sheet can be, so a list that grows and shrinks (a filter) doesn't make it jump. */
+  tall?: boolean;
+  /** False for sheets that must be finished first: no Close, Escape or click-outside. */
   closable?: boolean;
-  /** Arrows beside the panel to step to the previous / next item (e.g. the next survivor). */
-  stepper?:
-    | {
-        onPrevious: () => void;
-        onNext: () => void;
-        previousLabel: string;
-        nextLabel: string;
-      }
-    | undefined;
-  children: ReactNode;
+  /** What to show; with `tabs`, a function given whether a part is in view. */
+  children?: ReactNode | ((shows: (tab: string) => boolean) => ReactNode);
 }
 
-const STEP_BUTTON =
-  'absolute top-1/2 z-10 flex h-10 w-8 -translate-y-1/2 items-center justify-center rounded-lg border border-line bg-raised/90 text-lg text-muted hover:text-ink min-[62rem]:w-10 min-[62rem]:bg-panel';
+// Full class names so Tailwind can find them.
+const SHOUT_TONE = { plain: '', hot: 'is-hot', sick: 'is-sick', up: 'is-up' } as const;
+const VARIANT = { side: '', wide: 'is-wide', story: 'is-story' } as const;
+
+/** Phones, either way up: the sheet fills the screen. */
+const SMALL = '(max-width: 899px) and (min-height: 521px), (max-height: 520px)';
+const UPRIGHT = '(max-width: 899px) and (min-height: 521px)';
 
 /**
- * A large pop-up panel over the game, for looking at one thing in detail
- * (e.g. a location being visited). The body scrolls; header and footer stay put.
- * Centred with insets and auto margins (not left-1/2 + translate, which can
- * drift off-screen when the page is wider than the phone), at most 56rem wide
- * and as tall as the visible viewport (dvh, so a phone's address bar doesn't
- * hide the footer), with a small margin and tighter padding on small screens.
+ * "The sheet": every screen over the board. A drawing with the title on it,
+ * a few facts, and beside them the one list that scrolls, with its line of
+ * tabs or text above and its buttons below always in sight. Centred with
+ * insets and auto margins (not left-1/2 + translate, which can drift
+ * off-screen when the page is wider than the phone). On a phone it fills the
+ * screen: drawing on top upright, at the side when it's turned (see .sheet in
+ * index.css).
  */
 export function PopupPanel({
   open,
   onOpenChange,
   title,
-  titleLead,
-  titleAction,
   subtitle,
+  art,
+  shout,
+  shoutTone = 'plain',
+  tools,
+  facts,
+  lead,
+  tabs,
   footer,
-  minHeight = false,
+  variant = 'side',
+  tall = false,
   closable = true,
-  stepper,
   children,
 }: PopupPanelProps) {
+  const small = useMediaQuery(SMALL, false);
+  const upright = useMediaQuery(UPRIGHT, false);
+  const [picked, setPicked] = useState<string | null>(null);
+  const tab = tabs?.find((t) => t.id === picked)?.id ?? tabs?.[0]?.id;
+  const tabbed = small && !!tabs && tabs.length > 1;
   const block = (e: Event) => {
     if (!closable) e.preventDefault();
   };
+  const close = closable && (
+    <Dialog.Close asChild>
+      <button type="button" aria-label="Close" className={`sheet-close ${upright ? 'on-art' : ''}`}>
+        <Icon name="close" />
+      </button>
+    </Dialog.Close>
+  );
+  const story = variant === 'story';
+  const shown = typeof children === 'function' ? children((t) => !tabbed || t === tab) : children;
+
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-scrim/70" />
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-scrim/80" />
         <Dialog.Content
           onEscapeKeyDown={block}
           onInteractOutside={block}
-          className={`worn fixed inset-2 z-40 m-auto flex h-fit max-h-[calc(100dvh-1rem)] w-auto max-w-4xl flex-col rounded-lg border border-line bg-panel shadow-xl ${
-            minHeight ? 'min-h-[min(40rem,calc(100dvh-1rem))]' : ''
-          }`}
+          // The sheet itself takes the focus: the first thing in it is often a tip, which would pop open.
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            if (e.currentTarget instanceof HTMLElement) e.currentTarget.focus();
+          }}
+          tabIndex={-1}
+          className={`sheet ${VARIANT[variant]} ${footer ? '' : 'no-foot'} ${tall ? 'is-tall' : ''}`}
+          {...(subtitle ? {} : { 'aria-describedby': undefined })}
         >
-          {stepper && (
-            <>
-              <button
-                type="button"
-                aria-label={stepper.previousLabel}
-                onClick={stepper.onPrevious}
-                className={`${STEP_BUTTON} left-0 min-[62rem]:-left-12`}
-              >
-                ‹
-              </button>
-              <button
-                type="button"
-                aria-label={stepper.nextLabel}
-                onClick={stepper.onNext}
-                className={`${STEP_BUTTON} right-0 min-[62rem]:-right-12`}
-              >
-                ›
-              </button>
-            </>
-          )}
-          <div className="border-b border-line px-3 py-3 sm:px-5 sm:py-4">
-            <div className="flex flex-wrap items-center gap-2">
-              {titleLead}
-              <Dialog.Title className="text-lg font-semibold">{title}</Dialog.Title>
-              {titleAction}
+          <div className={`sheet-art ${tools ? 'has-tools' : ''}`}>
+            {art}
+            <div className={`sheet-title ${story ? '' : 'caption'}`}>
+              <Dialog.Title>{title}</Dialog.Title>
+              {subtitle && (
+                <Dialog.Description asChild>
+                  <p>{subtitle}</p>
+                </Dialog.Description>
+              )}
             </div>
-            {subtitle && (
-              <Dialog.Description asChild>
-                <div className="mt-1 text-sm text-muted">{subtitle}</div>
-              </Dialog.Description>
-            )}
+            {shout && <div className={`shout ${SHOUT_TONE[shoutTone]}`}>{shout}</div>}
+            {tools && <div className="sheet-tools">{tools}</div>}
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3 sm:px-5 sm:py-4">{children}</div>
-          <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t border-line px-3 py-2 sm:px-5 sm:py-3">
-            {footer}
-            {closable && (
-              <Dialog.Close asChild>
-                <button type="button" className="px-3 py-1 text-sm text-muted hover:text-ink">
-                  Close
-                </button>
-              </Dialog.Close>
-            )}
-          </div>
+          {facts && facts.length > 0 && (
+            <dl className="sheet-facts">
+              {facts.map((f) => (
+                <div key={f.label}>
+                  <dt>{f.label}</dt>
+                  <dd data-testid={f.testId}>{f.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {upright && close}
+          {!story && (
+            <div
+              className={`sheet-bar ${tabbed ? 'has-tabs' : ''} ${lead || closable ? '' : 'is-empty'}`}
+            >
+              {tabbed ? (
+                <div role="tablist" aria-label="Parts" className="sheet-tabs">
+                  {tabs.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={t.id === tab}
+                      onClick={() => setPicked(t.id)}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="sheet-bar-text">{lead}</div>
+              )}
+              {!upright && close}
+            </div>
+          )}
+          {story ? (
+            <div className="sheet-body">{shown}</div>
+          ) : (
+            // A new part starts at its own top.
+            <ScrollArea key={tabbed ? tab : ''} className="sheet-body" viewClassName="sheet-pad">
+              {upright && lead && <div className="pb-2 text-xs text-muted">{lead}</div>}
+              {shown}
+            </ScrollArea>
+          )}
+          {footer && <div className="sheet-foot">{footer}</div>}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
+  );
+}
+
+/** A titled part of a sheet. Its title stays at the top while its list scrolls by. */
+export function SheetSection({
+  title,
+  label,
+  meta,
+  action,
+  className = '',
+  children,
+}: {
+  title: ReactNode;
+  /** Its accessible name, when that isn't the title. */
+  label?: string;
+  meta?: ReactNode;
+  /** A control at the end of the title's line. */
+  action?: ReactNode;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      aria-label={label ?? (typeof title === 'string' ? title : undefined)}
+      className={`mt-5 first:mt-0 ${className}`}
+    >
+      <div className="section-head">
+        <h3>{title}</h3>
+        {meta && <span>{meta}</span>}
+        {action}
+      </div>
+      {children}
+    </section>
   );
 }

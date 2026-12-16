@@ -16,18 +16,18 @@ export function FormulaTip({
   const trivial = worked.working === String(worked.result);
   return (
     <div className="space-y-0.5">
-      <p className="font-medium">Max {label.toLowerCase()}</p>
+      <p className="font-extrabold">Max {label.toLowerCase()}</p>
       <p className="text-muted">= {worked.formula}</p>
       <p className="tabular-nums">
         = {trivial ? '' : `${worked.working} = `}
-        <span className="font-semibold text-accent">
+        <span className="font-extrabold text-warn">
           {whole(worked.result)}
           {unit}
         </span>
       </p>
       {recovery && (
         <p className="max-w-64 pt-1 text-muted">
-          <span className="font-medium text-ink">Recovers: </span>
+          <span className="font-extrabold text-ink">Recovers: </span>
           {recovery}
         </p>
       )}

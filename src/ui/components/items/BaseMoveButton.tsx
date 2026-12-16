@@ -12,8 +12,7 @@ import { useGameOver, useGameStore } from '@/store/gameStore';
 import { middleAmount } from '../../itemLabels';
 import { AmountPicker } from './AmountPicker';
 import { MoveFooter, MovePopover } from './MovePopover';
-import { TransferIcon } from './TransferIcon';
-import { SurvivorName } from '../survivors/SurvivorName';
+import { CarrierPicker } from './CarrierPicker';
 
 interface BaseMoveButtonProps {
   stack: InventoryStack;
@@ -22,9 +21,8 @@ interface BaseMoveButtonProps {
 }
 
 /**
- * Move icon on a base item: choose which survivor at the base takes it, and
- * (for a stack of more than one) how many. Survivors who can't take any
- * (too heavy, already have a vehicle) are shown but can't be picked.
+ * Give, on a base item: choose which survivor at the base takes it, and
+ * (for a stack of more than one) how many.
  */
 export function BaseMoveButton({ stack, stackIndex }: BaseMoveButtonProps) {
   const game = useGameStore((s) => s.game);
@@ -63,40 +61,22 @@ export function BaseMoveButton({ stack, stackIndex }: BaseMoveButtonProps) {
           aria-label={`Give ${name} to a survivor`}
           title={over ? GAME_OVER_REASON : `Give ${name} to a survivor`}
           disabled={over}
-          className="rounded p-0.5 text-accent hover:bg-accent/15 disabled:cursor-not-allowed disabled:text-faint disabled:hover:bg-transparent"
+          className="btn btn-sm btn-line"
         >
-          <TransferIcon />
+          Give
         </button>
       }
     >
-      <fieldset className="space-y-1">
-        <legend className="sr-only">Survivor</legend>
-        {candidates.length === 0 && <p className="text-xs text-faint">Nobody is at the base.</p>}
-        {candidates.map((h) => {
-          const most = maxReceivable(h, stack);
-          return (
-            <label
-              key={h.id}
-              className={`flex items-center gap-2 rounded px-1.5 py-0.5 ${most === 0 ? 'text-faint' : 'cursor-pointer hover:bg-surface/60'}`}
-            >
-              <input
-                type="radio"
-                name={`give-${stackIndex}`}
-                checked={chosen === h.id}
-                disabled={most === 0}
-                onChange={() => setHumanId(h.id)}
-                className="accent-accent"
-              />
-              <span className="flex-1">
-                <SurvivorName human={h} />
-              </span>
-              <span className="text-xs text-muted tabular-nums">
-                {most === 0 ? "can't carry" : stack.quantity > 1 ? `up to ${most}` : ''}
-              </span>
-            </label>
-          );
-        })}
-      </fieldset>
+      {candidates.length > 0 && (
+        <CarrierPicker
+          legend="Survivor"
+          name={`give-${stackIndex}`}
+          people={candidates}
+          stack={stack}
+          chosen={chosen}
+          onChoose={setHumanId}
+        />
+      )}
       {stack.quantity > 1 && (
         <AmountPicker max={stack.quantity} value={amount} onChange={setAmount} />
       )}

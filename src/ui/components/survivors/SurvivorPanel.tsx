@@ -1,18 +1,22 @@
 import { useEffect, useState } from 'react';
-import { GENDERS } from '@/content';
-import { experienceToNextLevel, fullName } from '@/sim';
+import { GENDERS, ITEMS } from '@/content';
+import { carriedWeight, equippedWeapon, experienceToNextLevel, fullName } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
+import { Icon } from '../../art/Icon';
+import { formatKg, wholeXp } from '../../format';
+import { infectionSummary } from '../../infectionText';
 import { STAT_LABEL } from '../../labels';
-import { PopupPanel } from '../PopupPanel';
+import { PopupPanel, SheetSection } from '../PopupPanel';
 import { ColourTagPicker } from './ColourTagPicker';
 import { ExileSurvivor } from './ExileSurvivor';
 import { OccupationTag } from './OccupationTag';
-import { TraitTags } from './TraitTags';
+import { heartState } from './heartState';
+import { Portrait } from './Portrait';
 import { RenameSurvivor } from './RenameSurvivor';
 import { SkillAllocator } from './SkillAllocator';
 import { SurvivorDetails } from './SurvivorDetails';
+import { SURVIVOR_TABS } from './survivorTabs';
 import { SurvivorStatus } from './SurvivorStatus';
-import { wholeXp } from '../../format';
 
 /**
  * The survivor panel: a pop-up with everything about one survivor. It also
@@ -22,7 +26,9 @@ import { wholeXp } from '../../format';
  */
 export function SurvivorPanel() {
   const panel = useGameStore((s) => s.survivorPanel);
-  const humans = useGameStore((s) => s.game.humans);
+  const game = useGameStore((s) => s.game);
+  const rests = useGameStore((s) => s.rests);
+  const { humans } = game;
   const closeSurvivor = useGameStore((s) => s.closeSurvivor);
   const openSurvivor = useGameStore((s) => s.openSurvivor);
   const human = humans.find((h) => h.id === panel?.queue[0]);
@@ -68,6 +74,10 @@ export function SurvivorPanel() {
   const { info, stats } = human;
   const levelUp = panel.levelUp;
   const waiting = panel.queue.length - 1;
+  const clock = infectionSummary(human, game.turnsElapsed);
+  const weapon = equippedWeapon(human);
+  const state = heartState(game, rests, human);
+  const fighting = state === 'fighting';
 
   return (
     <PopupPanel
@@ -75,74 +85,93 @@ export function SurvivorPanel() {
       key={human.id}
       open
       onOpenChange={(open) => !open && closeSurvivor()}
-      // While renaming, the form stands in for the name; the title stays for screen readers.
-      title={
-        renaming ? (
-          <span className="sr-only">{fullName(human)}</span>
-        ) : levelUp ? (
-          `${fullName(human)}: Level up!`
-        ) : (
-          fullName(human)
-        )
-      }
-      stepper={
-        canStep
-          ? {
-              onPrevious: () => step(-1),
-              onNext: () => step(1),
-              previousLabel: 'Previous survivor',
-              nextLabel: 'Next survivor',
-            }
-          : undefined
-      }
-      titleLead={<ColourTagPicker human={human} large />}
-      titleAction={
-        <RenameSurvivor
-          human={human}
-          editing={renaming}
-          onEditingChange={(editing) => setRenamingId(editing ? human.id : null)}
-        />
-      }
+      title={fullName(human)}
       subtitle={
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span>
-            {info.age} · {GENDERS[info.gender].name} ·{' '}
-            <OccupationTag occupation={info.occupation} />
-          </span>
-          <TraitTags traits={human.traits} />
-          <span className="text-accent">
-            {STAT_LABEL.level} {stats.level}
-          </span>
-          <span className="tabular-nums" data-testid="experience">
-            {wholeXp(stats.experience)}/{experienceToNextLevel(stats.level)} {STAT_LABEL.experience}
-          </span>
-          <SurvivorStatus humanId={human.id} />
-        </span>
-      }
-      footer={
         <>
-          {waiting > 0 && (
-            <span className="mr-auto text-xs text-muted">
-              {waiting} more survivor{waiting === 1 ? '' : 's'} levelled up: close to see the next.
-            </span>
-          )}
-          <ExileSurvivor human={human} />
+          {info.age}, {GENDERS[info.gender].name.toLowerCase()},{' '}
+          <OccupationTag occupation={info.occupation} />
         </>
       }
+      art={<Portrait human={human} state={state} />}
+      shout={
+        levelUp ? (
+          'Level up!'
+        ) : clock ? (
+          `${clock.stageLabel}${clock.paused ? ', paused' : ''}: ${clock.timeLeft}`
+        ) : (
+          <SurvivorStatus humanId={human.id} plain />
+        )
+      }
+      shoutTone={levelUp ? 'up' : fighting ? 'hot' : clock ? 'sick' : 'plain'}
+      facts={[
+        { label: STAT_LABEL.level, value: stats.level },
+        {
+          label: STAT_LABEL.experience,
+          value: `${wholeXp(stats.experience)}/${experienceToNextLevel(stats.level)}`,
+          testId: 'experience',
+        },
+        { label: 'Carrying', value: formatKg(carriedWeight(human)) },
+        { label: 'Weapon', value: weapon ? ITEMS[weapon.item].name : 'Bare fists' },
+      ]}
+      tabs={
+        stats.skillPoints > 0
+          ? [{ id: 'points', label: `Points (${stats.skillPoints})` }, ...SURVIVOR_TABS]
+          : SURVIVOR_TABS
+      }
+      tall
+      footer={
+        renaming ? (
+          <RenameSurvivor human={human} editing onEditingChange={() => setRenamingId(null)} />
+        ) : (
+          <>
+            {canStep && (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-icon btn-line"
+                  aria-label="Previous survivor"
+                  onClick={() => step(-1)}
+                >
+                  <Icon name="previous" />
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-icon btn-line"
+                  aria-label="Next survivor"
+                  onClick={() => step(1)}
+                >
+                  <Icon name="next" />
+                </button>
+              </>
+            )}
+            <p>
+              {waiting > 0 &&
+                `${waiting} more survivor${waiting === 1 ? '' : 's'} levelled up: close to see the next.`}
+            </p>
+            <ColourTagPicker human={human} />
+            <RenameSurvivor
+              human={human}
+              editing={false}
+              onEditingChange={() => setRenamingId(human.id)}
+            />
+            <ExileSurvivor human={human} />
+          </>
+        )
+      }
     >
-      <div className="space-y-5">
-        {stats.skillPoints > 0 && (
-          <div
-            className={`rounded-lg border p-3 ${levelUp ? 'border-accent bg-accent/10' : 'border-line'}`}
-          >
-            <h3 className="mb-2 font-semibold text-accent">
-              {levelUp ? `Reached level ${stats.level}! ` : ''}Skill points to spend
-            </h3>
-            <SkillAllocator human={human} />
-          </div>
-        )}
-        <SurvivorDetails human={human} group={humans} />
-      </div>
+      {(shows) => (
+        <>
+          {stats.skillPoints > 0 && shows('points') && (
+            <SheetSection
+              title={levelUp ? `Reached level ${stats.level}!` : 'Skill points to spend'}
+              className="mb-5"
+            >
+              <SkillAllocator human={human} />
+            </SheetSection>
+          )}
+          <SurvivorDetails human={human} group={humans} shows={shows} />
+        </>
+      )}
     </PopupPanel>
   );
 }

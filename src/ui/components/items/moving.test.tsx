@@ -4,6 +4,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { addItem, countItem, fullName, newGame, type GameState, type Human } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
 import { App } from '../../App';
+import { openBase } from '../../testing';
 
 let human: Human;
 
@@ -32,9 +33,7 @@ const expand = () =>
   );
 /** Opens the base panel (if it isn't open) and returns its inventory list. */
 const baseList = () => {
-  if (!screen.queryByRole('dialog', { name: 'Base' })) {
-    fireEvent.click(screen.getByTestId('base-item-count'));
-  }
+  if (!screen.queryByRole('dialog', { name: 'Base' })) openBase();
   return screen.getByRole('list', { name: 'Base inventory' });
 };
 const baseRow = (name: string) =>

@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
-/** Recruits the first candidate each round, then takes the first starting package. */
+/** Reads the opening story, recruits the first candidate each round, then takes the first starting package. */
 async function recruitFirstEachRound(page: Page) {
+  await page.getByRole('button', { name: 'Begin' }).click();
   const recruit = page.getByRole('dialog', { name: 'Recruit your survivors' });
   for (let i = 0; i < 3; i++) {
     await recruit
@@ -49,10 +50,9 @@ test('the same seed gives the same survivors', async ({ page }) => {
     await page.getByRole('button', { name: 'Abandon and start' }).click();
     await recruitFirstEachRound(page);
     const names = await page
-      .getByRole('complementary')
+      .getByRole('list', { name: 'Living survivors' })
       .getByRole('article')
-      .locator('h3')
-      .allTextContents();
+      .evaluateAll((cards) => cards.map((c) => c.getAttribute('aria-label')));
     await menu.click();
     await expect(page.getByTestId('seed')).toHaveText(seed);
     await page.keyboard.press('Escape');
