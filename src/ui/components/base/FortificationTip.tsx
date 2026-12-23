@@ -15,8 +15,8 @@ export function FortificationTip() {
       <p className="text-muted">
         Attacks hit the Static Defence first (that loss stays until it’s repaired), then the
         defenders, then their weapons (or, for the unarmed, their health). Build or upgrade a Static
-        Defence for 100 a level. With nobody home, raiders take the base; a horde just wears the
-        Static Defence.
+        Defence for 100 a level. With nobody home, raiders take the base, and so does a horde the
+        Static Defence can’t stop.
       </p>
     </div>
   );

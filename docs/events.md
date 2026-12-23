@@ -29,7 +29,7 @@ changes.
   choose from, most caravans carry most of them), 4.5 fuel and weapon supplies, 5 skill
   items, 7 medicine, 7 food, 3 weapons (40/30/20/10% by tier) and a
   vehicle 84% of the time) and leaves
-  after its stay; a horde (50–150) or raid (10–50, before growth) hits the base: its
+  after its stay; a horde (50–150) or raid (13–63, before growth) hits the base: its
   strength comes off the base's Static Defence first (that loss stays until
   it's repaired; see [base.md](base.md)),
   then the defenders' fight scores (10% lower at night, see [encounters.md](encounters.md)) take the rest (no lasting harm), then
@@ -44,8 +44,8 @@ changes.
   falls: every survivor joins `fallen` and the run is
   over. **Nobody home** (nobody at the base): a raid takes the base outright
   (it falls, whatever the Static Defence: "Raiders found the base undefended
-  and took it."), while a horde only wears down the Static Defence and moves
-  on, harming nobody ("A horde hit the empty base…"). Every attack writes its
+  and took it."); a horde goes through the Static Defence first, and the base falls
+  unless that stops all of it. Every attack writes its
   own numbers into `GameState.baseAttacks` (`BaseAttack`: the strength that
   arrived, the Static Defence and the defenders' total fight score when it
   did, and whether it felled the base; cleared each turn) — the balance
@@ -74,17 +74,14 @@ changes.
   **Raider types** (`RAIDER_TYPES`, `src/content/raiders.ts`): each raid
   rolls one of 10 types by weight (stream `raiders/turn<n>`, so its turn and baseline
   never move) and `ScheduledEvent.raiders` carries it; the Watchtower list shows a chip.
-  The baseline strength is 125% of the old 10–50 (`raid.strength` 13–63; growth is
-  unchanged) and the type multiplies it (`strength`): **Bandits** (18, ×1, plain),
+  The type multiplies the baseline strength (`raid.strength`, 13–63): **Bandits** (18, ×1, plain),
   **Looters** (15, ×0.6; if the base holds they carry off one weapon, one stack of
   medicine and two stacks of food, whole and random, from storage), **Marauders** (11, ×1.3, weapons wear ×1.5), **Snipers** (9, 40% of the attack
   skips the Static Defence, +1 trauma to defenders if the base holds), **Arsonists** (9,
   the Static Defence loses ×2), **Ambushers** (9, ×0.8, unseen by the Watchtower),
   **Night raiders** (9, defenders ×0.8 at night), **Fanatics** (6, ×1.3, +1 trauma),
   **Mercenaries** (5, ×1.5, defenders ×0.9, weapon wear ×1.25) and **Bikers** (9, ×0.9,
-  defenders ×0.85). Weighted, the types average about 0.99× the baseline, so raids are
-  about 24% stronger than before overall. Effects stack with nothing else (raids have no
-  horde traits). `SAVE_VERSION` 87.
+  defenders ×0.85). Weighted, the types average about 0.99× the baseline. Raids have no horde traits.
   **Escalating difficulty** (`attackStrengthRange`, `schedule.ts`): both
   ends of a horde's strength range grow by `EVENT_RULES.horde.growthPerWeek`
   (100) for every full week since the run began; a raid's by

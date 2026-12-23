@@ -10,6 +10,12 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 (What's new), so keep to headings, short paragraphs and "- " lists.
 -->
 
+## Unreleased
+
+### Changed
+
+- A horde that finds nobody at the base now takes it, and the run is over, unless the Static Defence stops all of the horde. Before, it only damaged the Static Defence and moved on. Raiders still take an empty base whatever its Static Defence.
+
 ## 0.10.2-beta - 2026-12-16
 
 ### Changed

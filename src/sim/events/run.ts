@@ -42,8 +42,8 @@ import { eventsBetween, type ScheduledEvent } from './schedule';
  *     after its stay. Trading: trade.ts.
  *   - A horde attack or raid hits the base's Static Defence, then its
  *     defenders and their weapons (see attack()). If it gets through, the
- *     base falls: everyone is lost and the run is over. With nobody home, a
- *     raid always takes the base; a horde only wears the Static Defence.
+ *     base falls: everyone is lost and the run is over. With nobody home
+ *     raiders always take it, and a horde does unless the Static Defence stops all of it.
  *   - With a Watchtower built, each event is logged as a warning
  *     EVENT_RULES.warning.turnsAhead turns before it arrives; otherwise the
  *     player only learns of it when it comes.
@@ -213,9 +213,9 @@ export function runEvents(draft: GameState): void {
  * If what's left after 2 is more than those weapons and the unarmed
  * defenders' health can take, the base falls.
  *
- * With nobody at the base, raids and hordes differ: raiders take the
- * undefended base (it falls, whatever the Static Defence), while a horde
- * only wears down the Static Defence and moves on, harming nobody.
+ * With nobody at the base, raiders take it whatever the Static Defence. A
+ * horde has to get through the Static Defence first: if that stops all of it
+ * the base holds, otherwise (or with none) it falls.
  */
 function attack(draft: GameState, event: ScheduledEvent): void {
   const foe: Foe = {
@@ -258,12 +258,18 @@ function attack(draft: GameState, event: ScheduledEvent): void {
   );
   draft.base.staticDefence -= Math.min(draft.base.staticDefence, Math.ceil(own * wallLoss));
   if (defenders.length === 0) {
+    record.fell = own < strength;
     draft.baseAttacks.push(record);
-    log(
-      `${who} hit the empty base (strength ${strength}). The Static Defence took ${own}; finding nobody home, it moved on.` +
-        ` Static Defence ${draft.base.staticDefence}/${staticDefenceMax(draft)} left.`,
-      'warn',
-    );
+    if (record.fell) {
+      const how = record.wall > 0 ? 'broke through the Static Defence of' : 'walked into';
+      baseFalls(draft, event, `${who} ${how} the empty base. The base has fallen.`);
+    } else {
+      log(
+        `${who} hit the empty base (strength ${strength}). The Static Defence held.` +
+          ` Static Defence ${draft.base.staticDefence}/${staticDefenceMax(draft)} left.`,
+        'warn',
+      );
+    }
     return;
   }
   // Some raiders unsettle the defenders (all the time, or at night).

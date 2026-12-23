@@ -2,6 +2,7 @@ import { EVENT_RULES, ITEMS, RAIDER_TYPES, type ItemId, type RaiderTypeId } from
 import { fightScore } from '../encounters';
 import { addItem, countItem, weaponTier } from '../humans';
 import { humansAtBase } from '../transfer';
+import { isGameOver } from '../gameOver';
 import { newGame } from '../newGame';
 import { sharedGame } from '../testing';
 import type { GameState } from '../state';
@@ -239,16 +240,24 @@ describe('horde attacks and raids', () => {
     expect(game.log.some((e) => /The base has fallen/.test(e.message))).toBe(true);
   });
 
-  it('a horde finding nobody home wears the Static Defence and moves on, harming nobody', () => {
+  it('a horde takes an empty base unless the Static Defence stops all of it', () => {
     const h = first('ATTACK', 'horde');
-    for (const walls of [0, 30]) {
+    // None, and one that breaks.
+    for (const walls of [0, 10]) {
       const before = onlyHome(justBefore('ATTACK', h.turn, walls), []);
       const game = resolveTurn(before);
-      expect(game.humans).toHaveLength(before.humans.length);
-      expect(game.fallen).toEqual([]);
-      expect(game.base.staticDefence).toBe(Math.max(0, walls - (h.strength ?? 0)));
-      expect(game.log.some((e) => /hit the empty base.*moved on/.test(e.message))).toBe(true);
+      expect(isGameOver(game), `${walls}`).toBe(true);
+      expect(game.fallen.filter((f) => f.cause === 'Consumed when the base fell')).toHaveLength(
+        before.humans.length,
+      );
+      expect(game.baseAttacks).toMatchObject([{ kind: 'horde', defenders: 0, fell: true }]);
     }
+    const before = onlyHome(justBefore('ATTACK', h.turn, 100_000), []);
+    const game = resolveTurn(before);
+    expect(isGameOver(game)).toBe(false);
+    expect(game.humans).toHaveLength(before.humans.length);
+    expect(game.base.staticDefence).toBeLessThan(100_000);
+    expect(game.log.some((e) => /empty base.*Static Defence held/.test(e.message))).toBe(true);
   });
 
   it('raiders finding nobody home take the base, whatever the Static Defence', () => {

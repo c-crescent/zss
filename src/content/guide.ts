@@ -317,7 +317,8 @@ export const GUIDE: readonly GuidePart[] = [
         title: 'Attacks on the base',
         points: [
           `**Hordes** come about once every two weeks, from day ${EVENT_RULES.horde.startDay}. Each week makes them stronger.`,
-          `**Raids** can come from day ${EVENT_RULES.raid.startDay}. Raiders are weaker than a horde, but they take an empty base outright.`,
+          `**Raids** can come from day ${EVENT_RULES.raid.startDay}. Raiders are weaker than a horde.`,
+          '**An empty base** falls to any raid, and to a horde unless its Static Defence stops all of it. Then the run is over, even for survivors who are away.',
           `A **Watchtower** shows most of them ${EVENT_RULES.warning.turnsAhead} turns ahead. Without one there is no warning.`,
         ],
       },
