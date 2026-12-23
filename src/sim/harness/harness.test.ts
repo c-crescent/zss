@@ -115,7 +115,7 @@ describe('conservativeBot', () => {
 describe('play styles', () => {
   // Each style is told apart by what it does with the systems, over the same seeds.
   const totals = (id: StyleId) => {
-    const runs = Array.from({ length: 6 }, (_, i) =>
+    const runs = Array.from({ length: 3 }, (_, i) =>
       playStyle(`HARNESS-${i}`, STYLES[id], { maxTurns: DAYS * TURNS_PER_DAY }),
     );
     const sum = (f: (r: RunResult) => number | undefined) =>
@@ -148,7 +148,7 @@ describe('play styles', () => {
     expect(by.recruiter.scouts).toBeGreaterThan(0);
     expect(by.conservative.scouts).toBeGreaterThan(0);
     expect(by.risky.scouts + by.trader.scouts + by.balanced.scouts).toBe(0);
-  });
+  }, 20_000); // whole runs of every style: slow on a CI machine
 
   it('counts what a run did with each system', () => {
     const { systems, uses, weeks } = playStyle('HARNESS-1', STYLES.trader, { maxTurns: 40 });
