@@ -1,6 +1,6 @@
 # Infection and bites
 
-**Built** (since `SAVE_VERSION` 75). Wounds from the dead can turn a survivor. A bite starts a countdown the player
+Wounds from the dead can turn a survivor. A bite starts a countdown the player
 can slow, cut out or end, but never ignore. Numbers live in
 `src/content/infection.ts` (`INFECTION_RULES`), the rules in `src/sim/infection/`.
 
@@ -214,8 +214,7 @@ survivor who dies of something else while infected counts under that cause.
 ## Traits
 
 Several survivor traits change the bite chance, incubation, cleaning,
-Antibiotics, the fever, amputation, or the stress of being near the sick. The
-modifiers and where each is read are in [traits.md](traits.md).
+Antibiotics, the fever, amputation, or the stress of being near the sick. See [traits.md](traits.md).
 
 ## UI
 
@@ -229,75 +228,20 @@ Tune by simulation, not by feel (the harness in [balance.md](balance.md) plays
 whole runs). What to aim for:
 
 - **Bites per run:** about 2 to 4 in a month of play for a group of around 8;
-  never more than 1 in 4 wounds. The first simulation gives about 0.5 to 1 bite
-  per 100 survivor-days (see the [simulation check](#simulation-check-before-building)).
+  never more than 1 in 4 wounds. The bots see 0.1 to 0.5 bites
+  per 100 survivor-days, below this target (see [balance.md](balance.md)).
 - **Infected deaths** should be a minority of all deaths (under a third); starvation and
   fights should stay the main killers.
 - **Turns that hurt someone** should be rare when the player treats, and
   common when they don't.
 - Antibiotics: about 3 to 5 found per run in the first month; enough to be a
   real choice, never enough to hold off every bite.
+- The levers, if bites stay too rare: `tierRisk` first, not a lower cap. Early bites are
+  limited by how few wounds there are, so a higher chance per wound only goes so far.
 - A run with a Clinic should be a safe-ish but expensive build, and one without
   it should still be survivable.
 
 All numbers are in content; the designer can rebalance without touching logic.
-
-## Simulation check (before building)
-
-Before building, the bite formula was run against the real game: 150 seeds
-over 28 days through `resolveTurn`, with a bot that visits nearby locations
-(looting water and food first, fleeing fights it can't win), and a stocked base
-so starvation didn't end the runs early. Every time a survivor's health dropped
-in a fight, the formula was applied to that wound as an expected value (no dice,
-so no noise). The test file was thrown away, and it hasn't been redone with real
-bite rolls.
-
-| Policy                         | Wounds per 100 survivor-days | Avg bite chance per wound | Expected bites per 100 survivor-days    |
-| ------------------------------ | ---------------------------- | ------------------------- | --------------------------------------- |
-| Visits unscouted places, flees | 5.7                          | 16.3%                     | 0.94                                    |
-| Scouts first, avoids tier 4+   | 3.6                          | 12.6%                     | 0.46                                    |
-| Visits unscouted, never flees  | not measured                 | 15.3%                     | 0.72 per run (about 4.7 wounds per run) |
-
-What it showed, and what changed because of it (some numbers were raised again
-in the early-game rebalance below):
-
-- **Per-wound chance is in range** (11% to 16%): `tierRisk` stays at 4. At 3 or 2
-  the bites per run fell 20% to 40%, which would be too rare for a group this
-  small.
-- **Mean damage per wound was about 25**, so the damage term adds about 2 points.
-- **Bare-handed wounds were 31% to 38% of all wounds**, so the close-quarters
-  bonus matters. Kept at 5.
-- **The Endurance term did almost nothing at divisor 10** (mean Endurance skill
-  about 14, so about 1 point off). Changed to **5**.
-- **The 25% cap only bound on base horde attacks** (2% to 9% of wounds, hordes
-  counted as threat tier 3 to 8). Left as it is. If it feels too safe late on, raise it with the
-  weeks rather than raise the base risk.
-- **Deaths:** the group lost about 1.2 survivors per run, against 0.3 to 0.7
-  expected bites, so infection would be roughly a fifth to a third of all deaths
-  (the target is under a third).
-- **Per-run totals look low** (0.3 to 0.7 bites) only because the groups were
-  small (about 1.8 survivors left of 3). At 8 survivors over 28 days the same rates give about 1 to 2
-  bites, a little under the target of 2 to 4. Watch this when real groups are
-  tested; the likeliest fix is `tierRisk` 5, not a lower cap.
-
-Limits: the bot is no clever player; base hordes were rare because the Static
-Defence was topped up daily (about 0.3 base wounds per run); wounds that killed
-the survivor were counted as possible bites (a small overcount); and nothing
-after the bite (cleaning, amputation, chain bites, turning) was simulated.
-
-### Early-game rebalance (2026-12-03)
-
-Early bites were too rare. A bot playthrough (120 seeds, 28 days, default
-3-survivor group) found about 0.33 bites per run by day 7 (30% of runs) for a
-player who visits the nearest places, and 0.08 (8%) for one who skips tier 4+.
-Early bites are limited mostly by how few wounds there are (about 2 by day 7),
-so raising the chance per wound only goes so far. `tierRisk` 4 → 6,
-`closeQuarters` 5 → 10 (bare-handed fights are common early) and `maxChance`
-25 → 35, then `closeQuarters` lowered to 7 (not re-simulated). Simulated at 10, with 200 seeds: about 0.47 bites by day 7 (35% of runs) for a
-typical player, up from 0.33 (28%), and 0.09 (8%) for the careful one, up from
-0.05 (5%). `tierRisk` 8 was tried first (0.54, 39%) and judged too strong. A raised `minChance` barely changed anything and was
-left at 1. Getting careful players bitten would need a structural change (a
-bite chance on any horde fight, not only on a wound).
 
 ## Decisions
 
@@ -307,12 +251,3 @@ bite chance on any horde fight, not only on a wound).
 - **End Turn:** no extra warning for Critical survivors; the bar, the stage and
   the log carry it.
 - **Fight bites** use the horde's threat before the fight, not what's left.
-
-## Open questions
-
-1. **Is a body cut too cheap?** At a Clinic it is a certain cure for 60% of
-   health, 3 trauma and a point each of Strength and Speed. If that makes
-   Clinics too safe, raise the price or give the Clinic a Medicine roll.
-2. **Are the numbers right?** The targets above were only checked against
-   simulations made before or during the build. The feature audit in
-   [balance.md](balance.md) didn't cover infection.

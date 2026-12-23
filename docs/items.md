@@ -74,9 +74,8 @@ changes.
   1–4 (18 / 12 / 9 / 6 in all); **Tier 5 is unique** (`unique` on the
   tier; `UNIQUE_ITEM_IDS`): 9 weapons, 3 per type (melee: Heaven’s Will (Tonkin) 50/140,
   Galatine (Longsword) 48/180, Ame-no-Nuboko (Spear) 58/120; ranged: Sharkha (Bow) 49/90,
-  Red Rain (Flamethrower) 54/85, Bird of Prey (Tomahawk) 59/70; firearms: Lyudmila (Sniper Rifle) 55/80,
-  Post-Trauma (Diamondback DB 15) 68/120, 1st Amendment 75/90, damage/durability; a first draft
-  to tune). Each turns up at most once a run: the moment a survivor loots one it goes
+  Red Rain (Flamethrower) 54/85, Bird of Prey (Tomahawk) 59/70; firearms: Lyudmila (Mosin-Nagant) 55/80,
+  Post-Trauma (Diamondback DB 15) 68/120, 1st Amendment 75/90, damage/durability). Each turns up at most once a run: the moment a survivor loots one it goes
   into `GameState.uniquesLooted` (`recordLooted`, in `lootStack`) and leaves
   the pool for good, so putting it down or selling it never brings it back.
   One still lying in an Armory on the map is out of the pool too, but back
@@ -96,8 +95,7 @@ changes.
   has a Luck line. **Day weapons:** a weapon's optional
   `dayDamageMultiplier` multiplies its damage by day (`isDaytime`: the
   Dawn and Noon slots, ids `morning` and `afternoon`; Dusk and Dark don't count), via
-  `damageAt` in `src/sim/humans/weapons.ts`. Galatine (Longsword) doubles:
-  36 → 72 damage. It counts wherever damage does (the fight score, so
+  `damageAt` in `src/sim/humans/weapons.ts`. Galatine (Longsword) doubles: 48 → 96 damage. It counts wherever damage does (the fight score, so
   horde fights and base defence), and since fights wear a weapon by the
   fight score it also wears twice as fast in daytime fights. Survivor
   inventories show the damage as it is right now; the tooltip has a "By
@@ -120,15 +118,11 @@ changes.
   per skill. **Age weapons:** a
   weapon's optional `ageDamageYears` gives +1 damage for every that many
   years of its wielder's age, rounded down (`damageAt`; survivors are 18–65
-  and don't age, so Lyudmila (Sniper Rifle) gets +6 to +21 on its 38
-  damage, 3 years per point: 44–59, about 51 at the average age; it's
-  judged at that age against Tier 4, so its base stats alone are lower). It counts in the fight score, whose working
+  and don't age, so Lyudmila (Mosin-Nagant), at 3 years per point, gets +6 to +21 on its 55 damage). It counts in the fight score, whose working
   shows "38 + 15 for age 45", and in the damage survivor inventories show;
   the tooltip has a "By age" line. **Trauma weapons:** a weapon's optional
   `damagePerTrauma` adds that much damage per point of its wielder's trauma
-  (`damageFactors`); the Post-Trauma (Diamondback DB 15) adds 10 per point
-  (47 base, so 67 at 2 trauma, 97 at 5), and the fight score's working
-  shows "47 + 20 for trauma 2". The parts combine as base × daytime
+  (`damageFactors`); the Post-Trauma (Diamondback DB 15) adds 10 per point (68 base, so 88 at 2 trauma), and the fight score's working shows "68 + 20 for trauma 2". The parts combine as base × daytime
   multiplier + the trauma bonus + the age bonus. The tooltip has a "By
   trauma" line. **Healing weapons:** a weapon's optional `healPerFight`
   restores that much health to its wielder, up to their maximum, every
@@ -150,16 +144,13 @@ trauma })`; `damageContext(human, turn)` builds the context. Tier weights are
   shared within each weapon type (`weaponWeightByTier`), so among one
   type's weapons the tiers come up 4 : 3 : 2 : 1, and every weapon hits harder and lasts
   longer (damage × durability) than any of a lower tier of its type
-  (content tests). Roughly: damage Tier 1 5–12 (firearms 12–22), Tier 2
-  13–18 (firearms 27–32), Tier 3 20–25 (35–38), Tier 4 30–34 (40–45).
-  Weapons rolled at random (location loot, caravans, the base's starting
+  (content tests). Weapons rolled at random (location loot, caravans, the base's starting
   weapons, starting packages, every generated human's kit) are weighted
   by tier (`weaponFindWeight`, `src/sim/humans/weapons.ts`): 4 : 3 : 2 : 1
   for Tiers 1–4 however many each has, scaled so weapons as a whole are as
   likely as before.
   About 9 weapons a week across the 10 locations (weapon cap 4 a location,
-  plus the type's weight): 3.5 / 2.7 / 1.9 / 0.9 by
-  tier, averaging 19.8 damage (firearms 27.8). The tier shows in the item
+  plus the type's weight): 3.5 / 2.7 / 1.9 / 0.9 by tier. The tier shows in the item
   tooltip and sets the Workshop's crafting cost ([base.md](base.md)).
   **Vehicles are all
   cars** from fictional brands, differing only by body type (hatchback,
@@ -172,7 +163,7 @@ trauma })`; `damageContext(human, turn)` builds the context. Tier weights are
   ties in weapon order), equipped, any weapon of that type weighted by tier
   (4 : 3 : 2 : 1, so 1 in 10 starts with a Tier 4); one medicine; one food,
   each from the category's `startingItem` items (weapons ignore the flag).
-  They keep it: `newGame()` no longer moves items to the base.
+  They keep it.
 - **Inventory:** `Human.inventory` (and the base's and a location's items)
   is a list of stacks `{ item, quantity, expiresAtTurn?, durability? }`,
   quantity 1–99 (`ITEM_RULES`). Only identical items share a stack
@@ -198,8 +189,7 @@ trauma })`; `damageContext(human, turn)` builds the context. Tier weights are
   looting, putting down, an NPC joining, a weapon breaking), so the first
   weapon received is equipped. `addStack` drops the flag, so a moved weapon
   is never equipped where it lands. `equipWeapon()` (instant; clicking a
-  weapon's name in a survivor's inventory) switches; the equipped one shows
-  a green (E), and survivor inventories show weapon damage as base + skill.
+  weapon's name in a survivor's inventory) switches; the equipped one shows a green **Equipped**, and survivor inventories show weapon damage as base + skill.
 - **Repairing weapons and refuelling vehicles** (`src/sim/repair.ts`,
   instant): consumables with `repairs: { target, amount }`, where `target`
   is a weapon type or `'vehicle'` (Whetstone: melee, Projectiles: ranged,
@@ -240,5 +230,5 @@ trauma })`; `damageContext(human, turn)` builds the context. Tier weights are
   a heavy-laden NPC joins): `tooHeavyToTravel()` stops them being sent on
   a mission (`canAssign`), and `partyTooHeavy()` stops their group leaving
   a location (`canLeave`) or fleeing (they fight instead). Resting and
-  building at the base still work. The location panel's **Your group** list also shows each survivor's load against capacity (coloured like the bar) and the weight of each of their stacks (`ItemRow`'s `showWeight`), so the player can pick who takes an item. The UI shows their name in yellow (roster
+  building at the base still work. The location panel's **Your group** list also shows each survivor's load against capacity (coloured like the bar) and the weight of each of their stacks, so the player can pick who takes an item. The UI shows their name in yellow (roster
   and the assign list, where it's disabled) and the bar red.

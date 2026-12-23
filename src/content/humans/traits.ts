@@ -29,7 +29,7 @@ import type { SkillId } from './skills';
 export type TraitKind = 'boon' | 'flaw' | 'mixed';
 export type TraitRarity = 'common' | 'uncommon' | 'rare';
 
-/** The modifiers rules can read. Each is documented where it is read (docs/traits.md). */
+/** The modifiers rules can read. What each does in words is in src/ui/traitText.ts. */
 export const TRAIT_MODS = [
   'amputationHealth',
   'amputationTrauma',

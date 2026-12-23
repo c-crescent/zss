@@ -6,7 +6,7 @@ Part of the game design notes indexed in [CLAUDE.md](../CLAUDE.md), which holds
 the architecture and coding rules. Keep this file up to date when the system
 changes.
 
-- **Time:** each turn is one time slot: **Dawn, Noon, Dusk, Dark** (the ids stay `morning`, `afternoon`, `evening`, `night`; only the words shown, `SLOT_LABEL` in `src/ui/labels.ts`, changed).
+- **Time:** each turn is one time slot: **Dawn, Noon, Dusk, Dark** (ids `morning`, `afternoon`, `evening`, `night`; the words shown are `SLOT_LABEL` in `src/ui/labels.ts`).
   Four turns make a day. `GameState.turnsElapsed` is the only stored value;
   day and slot are derived with `getClock()` (`src/sim/time.ts`).
   **The UI never shows turns:** durations are shown in hours (1 turn = 6
@@ -41,7 +41,7 @@ changes.
   and gave no reason isn't recorded. Mission orders, rests and horde tactics are
   written into the end-turn entry, when they take effect. Cosmetic actions
   (colour tags, pictures) and opening panels aren't recorded. Only the last
-  `JOURNAL_LIMIT` (3000) entries are kept; the log keeps 100. `SAVE_VERSION` 79.
+  `JOURNAL_LIMIT` (3000) entries are kept; the log keeps 100.
   New game (`NewGameDialog`, controlled by the menu) asks for a seed, then
   asks to confirm abandoning the current run (skipped once the run is over).
   The clock (`TimeCounter`) names the time slot and marks the day's four slots.

@@ -26,8 +26,7 @@ changes.
   items, maybe an NPC, horde traits (see [encounters.md](encounters.md)), and the "Signs of other survivors" line) that the UI
   only shows once
   `scouted`, which happens when the scouts get back to base (not when they
-  finish scouting). Scouted locations show "(Scouted)" in `text-success`, or
-  "(Empty)" in `text-warn` once they're empty (no items, no survivor).
+  finish scouting). A scouted location's panel says how many zombies there are, or "Nothing left" once it's picked clean.
   Item categories are derived from the hidden items.
   **Distance and horde size:** the map's normal locations always hold one of
   every distance (1–5) and one of every horde size. The starting ten are
@@ -42,7 +41,7 @@ changes.
   far locations are `growthPerWeek` (1.35) times likelier and none/near ones
   that much rarer (in proportion in between); earlier weeks the reverse (the
   week of the turn the location appears).
-  **Loot by danger:** the more dangerous the location, the more it holds. Each category's total is scaled by the horde tier's `loot` (`ZOMBIE_TIERS`: None 0.55, Few 0.75, Moderate 0.95, Many 1.15, Excessive 1.35, Overwhelming 1.55; vehicles aren't scaled), a fraction of an item becoming one more by chance and never fewer than 1. A location with None holds about 6.6 items on average and an Overwhelming one about 18; the average over all locations stays about 11.7. The horde tier is rolled before the items (`generateLocation`), so a seed's locations changed. The maximums below are for a tier with `loot` 1; the most is the maximum times the tier's `loot`, rounded up.
+  **Loot by danger:** the more dangerous the location, the more it holds. Each category's total is scaled by the horde tier's `loot` (`ZOMBIE_TIERS`: None 0.55, Few 0.75, Moderate 0.95, Many 1.15, Excessive 1.35, Overwhelming 1.55; vehicles aren't scaled), a fraction of an item becoming one more by chance and never fewer than 1. A location with None holds about 6.6 items on average and an Overwhelming one about 18; the average over all locations stays about 11.7. The horde tier is rolled before the items (`generateLocation`). The maximums below are for a tier with `loot` 1; the most is the maximum times the tier's `loot`, rounded up.
   **Item weighting:** each of the 15 location types in `src/content/locations/locationTypes.ts`
   has a `categories` table of weights (item category → number; only the
   ratios within a type matter; leave a category out for never). Consumables
@@ -61,17 +60,13 @@ changes.
   likely: each is picked by its `findWeight` (`materials.ts`), Wood 5 :
   Components 3 : Machine Parts 1 : Electronic Parts 1, roughly what
   facilities use. Consumables too: the Gas Can has `findWeight` 7.7, Whetstone, Projectiles and
-  Ammo 5.2 each and each skill item the default 1. Gas Cans are found twice as
-  often as before (the Generator burns about 3.5 a week, more than the map held)
-  and the others at about their old rate: the consumable maximum went from 2 to
-  3 (about 15% more consumables), and the Gas Can's weight took all of that and more. Every other category's
+  Ammo 5.2 each and each skill item the default 1. The Generator burns about 3.5 Gas Cans a week, hence their weight. Every other category's
   items are equally likely (caravans weight their goods the same way, see [events.md](events.md)). The maximum is the
   category's `maxPerLocation` (`src/content/items/categories.ts`: food 4,
   material 20, medicine 4, weapon 4, consumable 3, vehicle 1) plus the type's
   weight for it, so a Supermarket has up to 4 + 11 = 15 food and a Pharmacy
   up to 4 + 2 = 6; vehicles have `weightRaisesMax: false` and stay at 1.
-  Edit the numbers by hand to rebalance; changing them changes what every
-  existing seed generates.
+  Changing the numbers changes what every existing seed generates.
 - **Special locations** (`src/sim/locations/special.ts`; rules and caches in
   `src/content/locations/special.ts`): big caches of one kind of item, on
   top of the 10 normal locations. From week 2, the first morning of each week has a 50%
@@ -96,9 +91,8 @@ changes.
   Ration Depot (30–50 food), Supply Bunker (20–30 Gas Cans and weapon
   supplies) and Abandoned Library (8–12 skill items). Its card has a violet
   border (`border-special`, `--color-special`) before and after scouting;
-  visiting (blue) and an alerted horde (red) still show over it.
-- **Missions** (`src/sim/missions/`): the player assigns survivors with a
-  location's + during a turn; these are `MissionOrder`s held in the store
+  a group out there (amber) and an alerted horde (red) still show over it.
+- **Missions** (`src/sim/missions/`): the player assigns survivors with a location's **Scout** or **Visit** during a turn; these are `MissionOrder`s held in the store
   (not saved) and passed to `resolveTurn(state, orders)`, which starts them.
   The turn they're sent counts as their first. Missions store only
   `startedAtTurn`; the phase (outbound, on site, return) comes from
@@ -107,12 +101,10 @@ changes.
   (distance − 1) + 1 + (distance − 1).
   `MISSION_KINDS[kind].maxSurvivors` caps a mission's size (scouting: 1,
   visiting: 4); `canAssign(..., orders)` and `startMissions` both enforce it.
-  The + is removed when a location is scouted or the slot is full, and only
-  disabled when the mission isn't possible right now; the tooltip explains.
+  How the buttons look and when they're disabled is in [ui-layout.md](ui-layout.md).
 - **Picked-clean locations** (`isDepleted(location)`, `src/sim/locations`):
-  scouted with no items left, shown "(Empty)". `canSendMission` refuses new
-  scouting and visits there ("There is nothing left at …": the + is disabled
-  with that tooltip, and `startMissions` skips such an order); a trip already
+  scouted with no items left. `canSendMission` refuses new
+  scouting and visits there ("There is nothing left at …": the button is disabled with that reason, and `startMissions` skips such an order); a trip already
   there carries on and can leave. The board lists them last once no mission is
   going to, at or coming back from them (`sortLocations`).
 - **Sharp-eyed scouts** (`src/sim/missions/awareness.ts`; `SCOUT_RULES`,
@@ -143,8 +135,4 @@ changes.
 - **Visits** (`kind: 'visit'`): travel the full distance each way and stay on
   site (`onSite: null` in the schedule) until `leaveLocation()` (instant) or
   a successful flee sets `Mission.leftSiteAtTurn`. Arriving reveals the
-  location. Nobody can join a visit once it's under way. While on site, the
-  click anywhere on the card (outside its controls) opens `LocationPanel` (a
-  `PopupPanel`). A card nobody is visiting opens `LocationOverview` instead
-  (read-only: what is known, and what happened there). There is no Open
-  button; an alert still shows on the card as a red "Horde alerted!" or "Under attack!" message.
+  location. Nobody can join a visit once it's under way. The sheets a location opens are in [ui-layout.md](ui-layout.md).

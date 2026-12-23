@@ -63,8 +63,7 @@ changes.
   don't count): items that fit in the missing health first, then the smallest
   that wastes least, stopping rather than lose more than half of one; each use
   heals trauma and cleans wounds as by hand. Refused when unhurt or with no
-  medicine. **Restore all** (button at the right of the Statistics heading in
-  the survivor panel; `restoreAll`, `canRestoreAll`) fills health, then hunger,
+  medicine. **Restore all** (in the Condition section of the survivor's sheet; `restoreAll`, `canRestoreAll`) fills health, then hunger,
   then thirst, each exactly as its own click does, skipping any that can't be
   done; refused (with every reason) only when none can. The log says "drank" for food marked `drink` in content
   (water, juice, milk…) and "ate" for everything else, meals included,
@@ -87,16 +86,12 @@ changes.
   (`zombies: 'none'`) and no hostile survivor. Ordering a rest takes them off
   any mission order; assigning a mission or a base job takes them off resting.
   Their status reads "Idle" or "Resting".
-  **End turn** (`EndTurnButton`) is green once nobody would be idle
-  (`idleThisTurn(state, orders, rests)`: idle, with no mission order and no
-  rest order that still holds) and yellow otherwise; a yellow one asks
+  **End turn** (`EndTurnButton`) says how many would be idle (`idleThisTurn(state, orders, rests)`: idle, with no mission order and no rest order that still holds) and, if anyone would, asks
   "Let survivors idle?", naming them, before ending the turn (Go back /
   Let them idle). Survivors idle at an unsafe location (who can't rest)
   count too. **Auto-Rest** (a checkbox in the cog menu; store `autoRest`,
   kept in localStorage as `zss.autoRest`, not in the save): End turn adds
-  every idle survivor who can rest to the rest orders (`withAutoRest`) and
-  never asks; the button still shows yellow until everyone has an order, and
-  anyone idle somewhere unsafe just idles.
+  every idle survivor who can rest to the rest orders (`withAutoRest`) and never asks; the button still shows the count until everyone has an order, and anyone idle somewhere unsafe just idles.
 - **Deaths** (`src/sim/deaths.ts`, turn phase `removeDead`): health, hunger
   or thirst at 0, or stress/trauma at max. Those close to them grieve
   (trauma and stress; see Grief in [humans.md](humans.md)). Items stay where they died;

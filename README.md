@@ -2,7 +2,7 @@
 
 A turn-based zombie-apocalypse survivor simulator that runs in the browser.
 Manage a group of survivors and their needs, scavenge resources, and defend
-your base. Each day has four turns: morning, afternoon, evening and night.
+your base. Each day has four turns: Dawn, Noon, Dusk and Dark.
 
 ## Getting started
 
@@ -21,7 +21,7 @@ Then open http://localhost:5173.
 | -------------------- | -------------------------------------------------------------------- |
 | `npm run dev`        | Start the dev server with hot reload                                 |
 | `npm run build`      | Build a production bundle into `dist/` (no typecheck)                |
-| `npm run check`      | Typecheck, lint, format check and unit tests (run before committing) |
+| `npm run check`      | Format check, lint, typecheck and unit tests (run before committing) |
 | `npm test`           | Unit tests (Vitest)                                                  |
 | `npm run test:watch` | Unit tests in watch mode                                             |
 | `npm run e2e`        | Browser tests (Playwright)                                           |
@@ -53,7 +53,7 @@ at a time without a browser.
 
 ## Seeds
 
-Every run has a seed, shown in the header (e.g. `K7M2-QX9D`). Start a new
+Every run has a seed, shown in the game menu (e.g. `K7M2-QX9D`). Start a new
 game with the same seed to replay exactly the same run, or type any text as a
 seed. Seeds are not case-sensitive.
 
@@ -67,7 +67,7 @@ seed. Seeds are not case-sensitive.
 | Occupations and their attribute changes            | `src/content/humans/occupations.ts`                 |
 | Relationship range and descriptions                | `src/content/humans/relationships.ts`               |
 | Names, genders                                     | `src/content/humans/names.ts`, `genders.ts`         |
-| Items and their weights                            | `src/content/items/items.ts`                        |
+| Items, by category                                 | `src/content/items/` (`weapons.ts`, `food.ts`, ...) |
 | Item categories and weapon types                   | `src/content/items/categories.ts`, `weaponTypes.ts` |
 | Location types, place names, rules                 | `src/content/locations/`                            |
 | Zombie tiers (tier, stealth chance), NPC attitudes | `src/content/locations/zombies.ts`, `npcs.ts`       |
@@ -83,6 +83,9 @@ seed. Seeds are not case-sensitive.
 | Bites and infection                                | `src/content/infection.ts`                          |
 | Survivor traits                                    | `src/content/humans/traits.ts`                      |
 | Story text and milestones                          | `src/content/narrative.ts`                          |
+| Story events                                       | `src/content/storyEvents.ts`                        |
+| Weather                                            | `src/content/weather.ts`                            |
+| Workshop recipes, cooking                          | `src/content/workshop.ts`, `cooking.ts`             |
 | The How to play guide                              | `src/content/guide.ts`                              |
 | Colours                                            | `src/index.css`                                     |
 

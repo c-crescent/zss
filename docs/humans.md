@@ -44,7 +44,7 @@ traits (see [encounters.md](encounters.md)).
   with none. 15 skills in all (`src/content/humans/skills.ts`). Intelligence's
   are Cooking (used in the Kitchen: see [base.md](base.md)), Engineering and
   Medicine (each point heals 1 more health whenever the survivor uses
-  medicine: see [survival.md](survival.md)). (Cooking replaced Electronics, which did nothing.)
+  medicine: see [survival.md](survival.md)).
 - **Skill value = linked attribute + trained points**, capped at 100 (so only
   an attribute of 20 with all 80 trained points reaches 100). A trait's bonus
   goes on top of the cap (see [traits.md](traits.md)).
@@ -113,8 +113,7 @@ traits (see [encounters.md](encounters.md)).
   characters, not another survivor's, ignoring capitals). It's stored as the
   whole `info.firstName` with an empty `lastName`, and `fullName()` trims, so
   always build a display name with `fullName()`, never `first + last`. Refused
-  once the game is over. The survivor panel's pencil (`RenameSurvivor`) opens
-  the form, like the base's.
+  once the game is over. The form is `RenameSurvivor`, in the survivor's sheet.
 - **Exile** (voluntary): `exileHuman()` (instant, `src/sim/exile.ts`) sends a
   survivor away for good, from the panel's **Exile** button after a confirm
   dialog (`exileGrief()` previews who will be shaken). Refused for the last

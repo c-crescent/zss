@@ -12,10 +12,8 @@ changes.
   and `construction` in progress.
   **Fortification** (`src/sim/base/fortify.ts`): the base defends with
   `totalFortification()` = its Static Defence (`base.staticDefence`) + the
-  fight score of everyone at the base; nothing else adds to it (there is no
-  Fortify job any more). 13 facilities (`src/content/base/facilities.ts`),
-  each buildable once (a facility with `disabled: true` in `FacilityDef`
-  would be listed but refused by `canBuild`; none is now), into 10 facility slots (in-progress builds count). Some need another
+  fight score of everyone at the base; nothing else adds to it. 13 facilities (`src/content/base/facilities.ts`),
+  each buildable once , into 10 facility slots (in-progress builds count). Some need another
   facility built first (`FACILITY_BUILD_NEEDS`: the Workshop needs a
   Generator; `canBuild` refuses "Building the Workshop needs a Generator
   first.").
@@ -68,8 +66,7 @@ changes.
   dropped, the Workshop's job returns its materials. Cancelling loses only
   the work done. UI: a small × beside each built facility (`DemolishButton`,
   with a confirm showing the time and the materials recovered); the job
-  shows like any construction ("Kitchen · demolishing", builder status
-  "Demolishing Kitchen"). `SAVE_VERSION` 78.
+  shows like any construction ("Kitchen · demolishing", builder status "Demolishing Kitchen").
 - **Static Defence** (`src/sim/base/staticDefence.ts`; numbers in
   `FACILITY_EFFECTS.staticDefence`): the base's own fortification. Cost 15
   Wood + 10 Components, 8 turns (upgrades half, like any facility), max
@@ -91,10 +88,8 @@ changes.
   Components, and never Machine or Electronic Parts (`repairCost`;
   `repairablePoints` goes as far as the scarcest material pays for; the
   Repair tooltip lists a full turn's cost; base storage first, then survivors
-  at the base). With no materials left the repair **ends** at the next
-  turn (logged, warn: "… stopped repairing the Static Defence: out of
-  materials") instead of sitting in the queue: before this, a stalled
-  repair held the build queue about half the time in the balance runs.
+  at the base). With no materials left the repair **ends** at the next turn (logged, warn: "… stopped repairing the Static Defence: out of
+  materials") instead of holding the build queue.
   While it's short, `repairStalledBy()` names what's missing and the repair job reads "Waiting:
   needs … more at the base" (the base's tile: "waiting for materials")
   instead of a time left. A survivor who leaves carrying the last of a
@@ -145,8 +140,7 @@ changes.
 - **Parking** (`src/sim/base/parking.ts`): the base has room for
   `parkingCapacity()` = `BASE_RULES.startingParkingSpaces` (3) + 2
   (`FACILITY_EFFECTS.logistics.parkingSpacesPerLevel`) per **Storage Area** level
-  (max 5: 5, 7, 9, 11, 13; there is no separate Parking Area since
-  `SAVE_VERSION` 95, when old saves' Parking Area levels became Storage Area levels). Parked = `vehiclesAtBase()`: vehicles in base storage
+  (max 5: 5, 7, 9, 11, 13). Parked = `vehiclesAtBase()`: vehicles in base storage
   plus those carried by survivors at the base (broken ones too). Shown as
   "Parking n/max" in the base's sheet.
   With no room: `canTrade` refuses a caravan trade that would leave more
@@ -220,9 +214,8 @@ changes.
   (`startCooking`, instant; `base.cooking = { cookId, ingredients }`; the base
   panel's Cooking section), with 1–2 food items from base storage (the same
   item twice uses 2; cooked meals can't be ingredients). The cook is busy
-  (activity `cooking`) and can't be sent out, build or fortify;
-  `cancelCooking` frees them and uses nothing. At the end of the turn
-  (`cookMeals` phase, after `fortifyBase`) the ingredients are used up and a
+  (activity `cooking`) and can't be sent out or build; `cancelCooking` frees them and uses nothing. At the end of the turn
+  (`cookMeals` phase) the ingredients are used up and a
   **Simple Meal** (hunger 30, thirst 40) goes into base storage. Only a meal
   with 2 ingredients (`ingredientsForExtraMeal`; `rollsForExtraMeal`) can
   make more: the cook rolls a d100 (turns stream) against their cooking score
@@ -249,8 +242,7 @@ changes.
   per Kitchen level (`foodRelief`'s `feeds`; drinks and food eaten away get
   none; it adds to a meal's own relief, and the Dining Area's multiplier then
   applies to the total). **Refrigeration** (`refrigerationLevel` 1: any
-  Kitchen; it was level 2 until `SAVE_VERSION` 95 — the Kitchen's level 2,
-  which still needs a Generator to upgrade, now doubles the stress relief):
+  Kitchen):
   while the base has electricity (`isRefrigerated`, `src/sim/spoilage.ts`),
   food in base storage doesn't spoil. Each turn `spoilFood` pushes every
   base stack's spoil-by turn back by one, so the time it has left holds
@@ -270,10 +262,7 @@ crafter, level)`, `workshopLevel(state)`, `FACILITY_EFFECTS.workshop`; recipes i
   4 Machine Parts, 3 Electronic Parts, 4 turns. **Supplies**, 1 turn each:
   Whetstone cheap (1 Machine Parts, makes 4), Projectiles medium (2 Machine
   Parts, makes 4), Ammo expensive (2 Machine Parts, 1 Electronic Parts, makes
-  6). Crafting uses **only Machine and Electronic Parts** (since `SAVE_VERSION` 95):
-  the Wood and Components that building and repairing need are never spent on
-  it (the audit in [balance.md](balance.md) found crafting cost the base its
-  defence). `startCrafting` (instant; `canStartCrafting` needs the Workshop, no
+  6). Crafting uses **only Machine and Electronic Parts** , so it never spends the Wood and Components that building and repairing need. `startCrafting` (instant; `canStartCrafting` needs the Workshop, no
   job already, a crafter at the base who isn't building, cooking or training,
   and the materials) uses the materials like a build (base first, then
   survivors at the base) and records them in `spent`; `cancelCrafting`

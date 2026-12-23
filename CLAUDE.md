@@ -26,7 +26,7 @@ line here, for a new system).
 - [weather.md](docs/weather.md): Random weather (rain, heat, cold snaps, storms, fog): when it comes, what it does, the badge by the clock.
 - [infection.md](docs/infection.md): Bites, the infection countdown, treatment, turning (exile).
 - [traits.md](docs/traits.md): Innate survivor traits (since 0.4.0-beta): the pool of 89, generation, modifiers, UI.
-- [balance.md](docs/balance.md): The simulation-driven rebalance: targets, the three play-style bots, the feature audit and what is still open: safe early, 10% lost by day 14, 80% by day 40.
+- [balance.md](docs/balance.md): How difficulty is measured: the targets (10% of runs lost by day 14, 80% by day 40), the five play-style bots, what they found, facility worth and what has been tuned. What to change next is in [TODO.md](TODO.md).
 - [save-migrations.md](docs/save-migrations.md): Old saves are upgraded, not rejected, when `SAVE_VERSION` goes up (since 0.8.0-beta): the steps, how to bump, sample saves, the load notices.
 - [ui-layout.md](docs/ui-layout.md): The Dead ink look, board layout, sheets, scrolling lists, bar colours, inventory and skill display order.
 
@@ -97,7 +97,7 @@ counts save-format changes and goes up much more often.
 - `npm run test:changed`: only tests affected by uncommitted changes.
 - Typecheck, lint and Prettier cache their results in `node_modules/.cache`,
   so repeat runs only redo changed files.
-- `npm run balance -- --seeds 300 --prefix BAL`: plays whole runs with the Risky, Balanced or Conservative bot (`--bot`, and one starting package with `--package <id>`) in worker threads and prints the survival report against the targets in [balance.md](docs/balance.md) (~10 s). Not part of `npm test`.
+- `npm run balance -- --seeds 300 --prefix BAL`: plays whole runs with one play-style bot (`--bot risky`, `balanced`, `conservative`, `trader` or `recruiter`; one starting package with `--package <id>`; `--threads 2` to leave cores free) in worker threads and prints the survival report against the targets in [balance.md](docs/balance.md) (~10 s). Not part of `npm test`.
 - `npm run save-sample`: writes the sample save for the current `SAVE_VERSION` after a format change (it says so when none is needed; ~30 s). See [save-migrations.md](docs/save-migrations.md).
 - `npm run e2e`: Playwright browser tests. They start and stop their own throwaway
   server on port 5174 and never touch the dev server on 5173. **AI: don't run
