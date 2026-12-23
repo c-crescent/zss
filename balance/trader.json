@@ -1,0 +1,173 @@
+{
+  "args": {
+    "seeds": "300",
+    "prefix": "BASE",
+    "bot": "trader"
+  },
+  "summary": {
+    "bot": "trader",
+    "runs": 300,
+    "lostBy": [
+      {
+        "day": 7,
+        "percent": 0,
+        "target": {
+          "lost": 2,
+          "tolerance": 3
+        },
+        "ok": true
+      },
+      {
+        "day": 14,
+        "percent": 11,
+        "target": {
+          "lost": 10,
+          "tolerance": 3
+        },
+        "ok": true
+      },
+      {
+        "day": 21,
+        "percent": 24.333333333333332,
+        "target": {
+          "lost": 22,
+          "tolerance": 5
+        },
+        "ok": true
+      },
+      {
+        "day": 28,
+        "percent": 40.666666666666664,
+        "target": {
+          "lost": 45,
+          "tolerance": 5
+        },
+        "ok": true
+      },
+      {
+        "day": 35,
+        "percent": 60.333333333333336,
+        "target": {
+          "lost": 68,
+          "tolerance": 5
+        },
+        "ok": false
+      },
+      {
+        "day": 40,
+        "percent": 73.66666666666667,
+        "target": {
+          "lost": 80,
+          "tolerance": 3
+        },
+        "ok": false
+      },
+      {
+        "day": 49,
+        "percent": 92,
+        "target": {
+          "lost": 93,
+          "tolerance": 4
+        },
+        "ok": true
+      },
+      {
+        "day": 56,
+        "percent": 96,
+        "target": {
+          "lost": 97,
+          "tolerance": 3
+        },
+        "ok": true
+      },
+      {
+        "day": 70,
+        "percent": 99
+      }
+    ],
+    "medianDay": 32,
+    "survivedPercent": 1,
+    "wonPercent": 8,
+    "causes": [
+      {
+        "cause": "Consumed when the base fell",
+        "percent": 85.66666666666667
+      },
+      {
+        "cause": "Broke under the stress",
+        "percent": 7.666666666666667
+      },
+      {
+        "cause": "Killed when the base fell",
+        "percent": 5.666666666666667
+      }
+    ],
+    "survivorsByWeek": [
+      3.3933333333333335, 3.2533333333333334, 2.9366666666666665, 2.3433333333333333, 1.58,
+      0.8466666666666667, 0.33666666666666667, 0.16333333333333333, 0.10666666666666667,
+      0.03333333333333333
+    ],
+    "baseFalls": {
+      "horde": 85.66666666666667,
+      "raid": 5.666666666666667,
+      "undefended": 0,
+      "never": 8.666666666666666
+    },
+    "defenceByWeek": [
+      {
+        "week": 2,
+        "attacks": 166,
+        "avgStrength": 180.80722891566265,
+        "avgCapacity": 183.0120481927711
+      },
+      {
+        "week": 3,
+        "attacks": 317,
+        "avgStrength": 147.9211356466877,
+        "avgCapacity": 239.13249211356467
+      },
+      {
+        "week": 4,
+        "attacks": 226,
+        "avgStrength": 207.67256637168143,
+        "avgCapacity": 267.3362831858407
+      },
+      {
+        "week": 5,
+        "attacks": 172,
+        "avgStrength": 274.15697674418607,
+        "avgCapacity": 293.15697674418607
+      },
+      {
+        "week": 6,
+        "attacks": 112,
+        "avgStrength": 368.3125,
+        "avgCapacity": 329.92857142857144
+      },
+      {
+        "week": 7,
+        "attacks": 78,
+        "avgStrength": 565.0384615384615,
+        "avgCapacity": 395.5128205128205
+      },
+      {
+        "week": 8,
+        "attacks": 20,
+        "avgStrength": 714.8,
+        "avgCapacity": 539.35
+      },
+      {
+        "week": 9,
+        "attacks": 18,
+        "avgStrength": 654.7222222222222,
+        "avgCapacity": 558.7222222222222
+      },
+      {
+        "week": 10,
+        "attacks": 4,
+        "avgStrength": 866,
+        "avgCapacity": 658.75
+      }
+    ]
+  }
+}

@@ -5,12 +5,15 @@ import {
   storyEventDef,
   type FacilityId,
   type HordeTraitId,
+  type ItemCategoryId,
   type ItemId,
+  type SkillId,
 } from '@/content';
 import {
   activeVisitAt,
   answerRoad,
   answerStoryEvent,
+  canAnswerStoryEvent,
   closeStoryEvent,
   readStory,
   alertChance,
@@ -34,6 +37,7 @@ import {
   equipWeapon,
   fleeTarget,
   foeAt,
+  hasSignsOfSurvivors,
   encounterFoe,
   traitsOf,
   humansAtBase,
@@ -53,11 +57,15 @@ import {
   startBuilding,
   startDefenceRepair,
   startUpgrade,
+  skillValue,
   statMax,
+  storyChance,
   storeAll,
   takeFromBase,
   tooSickReason,
+  travelTurns,
   upcomingEvents,
+  usableVehicle,
   visitIsQuiet,
   maxReceivable,
   type Human,
@@ -71,6 +79,7 @@ import type { Bot, BotTurn } from './bot';
 import { equipParty, keepEngaged } from './engage';
 import { keepEconomy, keepTraining } from './economy';
 import { step, uses, type FeatureSwitches } from './features';
+import { treatBites } from './treat';
 
 /**
  * The shared core of the play-style bots (see docs/balance.md): a
@@ -79,10 +88,9 @@ import { step, uses, type FeatureSwitches } from './features';
  * fights it can't win, builds facilities in a set order, keeps the Static
  * Defence up and spends skill points. `BotConfig` says how much of the rest
  * it does: the BALANCED style (balanced.ts) is the plain version the targets
- * are measured on, the RISKY style (risky.ts) pushes every risk, and the
- * CONSERVATIVE style (conservative.ts) also scouts, trades, cooks, crafts,
- * trains, studies skill items and plans around the attacks its Watchtower
- * shows.
+ * are measured on, and the others each bet on one way to live: RISKY on
+ * raiding (risky.ts), CONSERVATIVE on its walls (conservative.ts), TRADER on
+ * goods (trader.ts) and RECRUITER on people (recruiter.ts).
  *
  * All of them use only what a player can see: a location's public card (type,
  * distance, item categories) before arriving, and on site the items, the
@@ -122,7 +130,8 @@ export interface BotConfig extends FeatureSwitches {
    * Also uses what the plain routine skips (engage.ts): the Generator's
    * power, cars for the parties, repair supplies and skill items lying in
    * base storage, medicine at the base and the radio. Off for the Balanced
-   * and Risky styles so their numbers stay as measured.
+   * style so its numbers stay as measured. A style leaves out the parts that
+   * aren't its own with `skip`.
    */
   engage: boolean;
   /** Uses the Watchtower's view: recalls parties and stays home for an attack. */
@@ -133,16 +142,54 @@ export interface BotConfig extends FeatureSwitches {
    * the fight score and the flee odds all take them into account.
    */
   avoidTraits: HordeTraitId[];
+
+  // What makes a style more than a set of risk limits. All optional: without
+  // them the bot plays the plain routine (the Balanced style sets none).
+
+  /** The fewest it sends out together (default 2; a group of one or two always may go alone). */
+  minParty?: number;
+  /** Parties it can send in one turn (default 1). */
+  parties?: number;
+  /** What it goes out for: how much each item category on a location's card draws it (over the usual weights). */
+  taste?: Partial<Record<ItemCategoryId, number>>;
+  /** Goes for food above its own taste while the base has under 3 plain meals or 3 drinks a survivor. */
+  watchesPantry?: boolean;
+  /** How much distance puts it off a location: 1 (the default) weighs a turn's travel like a tier of zombies. */
+  distanceWeight?: number;
+  /** Sets out at this share of full stamina (default 0.6). */
+  fitAt?: number;
+  /** How much an "Unknown Place" (a big, well-guarded cache) draws it. */
+  cacheAppeal?: number;
+  /** What it picks up first on site: a score per category, over the usual ones (food 8–10, medicine 9, a better weapon 7, material 6). */
+  lootFirst?: Partial<Record<ItemCategoryId, number>>;
+  /** Goes to scouted places with signs of other survivors before any other. */
+  seeksSurvivors?: boolean;
+  /** Attacks hostile survivors for their gear instead of trying to scare them off first. */
+  attacksHostiles?: boolean;
+  /**
+   * Story events: `gamble` takes the best odds of 50% or more, `give` pays
+   * for the answer that costs something; both fall back on the free, certain
+   * answer that every style without this gives.
+   */
+  storyStyle?: 'gamble' | 'give';
+  /** Whoever is best at this skill puts all their points into it; the others into their weapon. */
+  specialist?: SkillId;
+  /** Keeps whoever is best at `specialist` at the base (it only counts there). */
+  specialistStaysHome?: boolean;
+  /** Treats bites (treat.ts). Without it they run their course. */
+  treat?: boolean;
+  /** Crafts weapons from spare parts to pay the next caravan with. */
+  craftsToSell?: boolean;
 }
 
 const ratio = (h: Human, stat: 'health' | 'stamina'): number =>
   h.stats[stat] / Math.max(1, statMax(h, stat));
 
 /** A survivor fit to be sent out: rested, fed, hydrated and not sick. */
-function fitToTravel(h: Human, turn: number): boolean {
+function fitToTravel(h: Human, turn: number, fitAt = 0.6): boolean {
   return (
     ratio(h, 'health') >= 0.6 &&
-    ratio(h, 'stamina') >= 0.6 &&
+    ratio(h, 'stamina') >= fitAt &&
     h.stats.hunger >= 40 &&
     h.stats.thirst >= 40 &&
     !tooSickReason(h, turn)
@@ -162,8 +209,15 @@ function thirstOf(item: ItemId): number {
 }
 
 /** How much the bot wants a stack, 0 for not at all. */
-function wanted(stack: InventoryStack, game: GameState, party: readonly Human[]): number {
+function wanted(
+  stack: InventoryStack,
+  game: GameState,
+  party: readonly Human[],
+  cfg: BotConfig,
+): number {
   const def = ITEMS[stack.item];
+  const first = cfg.lootFirst?.[def.category];
+  if (first !== undefined) return first;
   switch (def.category) {
     case 'food':
       return thirstOf(stack.item) >= 20 ? 10 : 8; // drink goes fast
@@ -201,7 +255,7 @@ function lootVisit(
     if (!visit || visit.mission.encounter) return { game, done: false };
     const items = visit.location.hidden.items;
     const ranked = items
-      .map((stack, index) => ({ stack, index, score: wanted(stack, game, visit.party) }))
+      .map((stack, index) => ({ stack, index, score: wanted(stack, game, visit.party, cfg) }))
       .filter((x) => x.score > 0)
       .sort((a, b) => b.score - a.score);
     const chance = alertChance(
@@ -276,7 +330,9 @@ function runVisit(
   if (looted.done || weary || recall || shunned) {
     // A hostile survivor won't let the group walk away: scare them off first.
     if (now.location.hidden.npc?.attitude === 'hostile' && canLeave(game, locationId)) {
-      game = step(cfg, 'intimidate', game, (g) => intimidateNpc(g, locationId).state);
+      if (!cfg.attacksHostiles) {
+        game = step(cfg, 'intimidate', game, (g) => intimidateNpc(g, locationId).state);
+      }
       // Still blocked and no fight started (the scare was skipped): attack, rather than sit there until thirst wins.
       const after = activeVisitAt(game, locationId);
       if (after && !after.mission.encounter && canLeave(game, locationId)) {
@@ -288,9 +344,22 @@ function runVisit(
   return game;
 }
 
-/** Spends a survivor's skill points on the skill of their weapon, then Stealth. */
-function spendPoints(game: GameState, human: Human): GameState {
+/** The survivor who is best at the style's `specialist` skill (the first on a tie). */
+function specialistOf(game: GameState, cfg: BotConfig): Human | undefined {
+  const skill = cfg.specialist;
+  if (!skill) return undefined;
+  return [...game.humans].sort((a, b) => skillValue(b, skill) - skillValue(a, skill))[0];
+}
+
+/** Spends a survivor's skill points on the skill of their weapon, or the style's own skill if they are its specialist. */
+function spendPoints(game: GameState, human: Human, cfg: BotConfig): GameState {
   if (human.stats.skillPoints <= 0) return game;
+  if (cfg.specialist && specialistOf(game, cfg)?.id === human.id) {
+    const points = { [cfg.specialist]: human.stats.skillPoints };
+    if (!canSpendSkillPoints(game, human.id, points)) {
+      return spendSkillPoints(game, human.id, points);
+    }
+  }
   const weaponSkill = {
     melee: 'meleeWeapons',
     ranged: 'rangedWeapons',
@@ -314,7 +383,7 @@ function keepBase(start: GameState, cfg: BotConfig): GameState {
   for (const filter of stored) game = storeAll(game, filter);
 
   for (const h of humansAtBase(game)) {
-    game = step(cfg, 'skillPoints', game, (g) => spendPoints(g, h));
+    game = step(cfg, 'skillPoints', game, (g) => spendPoints(g, h, cfg));
     const stacks = game.humans.find((x) => x.id === h.id)?.inventory ?? [];
     stacks.forEach((s, i) => {
       if (ITEMS[s.item].category === 'consumable' && !canRepair(game, h.id, i)) {
@@ -400,30 +469,52 @@ function provision(start: GameState, humanId: string, cfg: BotConfig): GameState
   return game;
 }
 
+/** Whether the base is short of plain food or of drinks: under 3 of either a survivor. */
+function pantryLow(game: GameState): boolean {
+  let meals = 0;
+  let drinks = 0;
+  for (const s of game.baseInventory) {
+    if (itemDef(s.item).category !== 'food') continue;
+    if (thirstOf(s.item) >= 20) drinks += s.quantity;
+    else meals += s.quantity;
+  }
+  return Math.min(meals, drinks) < 3 * game.humans.length;
+}
+
 /** How attractive a location is to visit: its useful categories over its distance and danger. */
-function appeal(l: Location, needWood: boolean): number {
-  const worth: Record<string, number> = {
+function appeal(l: Location, needWood: boolean, needFood: boolean, cfg: BotConfig): number {
+  const worth: Record<ItemCategoryId, number> = {
     food: 3,
     medicine: 3,
     weapon: 2,
     material: needWood ? 5 : 2,
     consumable: 2,
     vehicle: 0,
+    ...cfg.taste,
   };
-  const value = (shownCategories(l) ?? ['food']).reduce((sum, c) => sum + (worth[c] ?? 0), 0);
+  if (needWood) worth.material = Math.max(worth.material, 5);
+  if (needFood) worth.food = Math.max(worth.food, 7);
+  const shown = shownCategories(l);
+  let value = shown ? shown.reduce((sum, c) => sum + worth[c], 0) : (cfg.cacheAppeal ?? worth.food); // an Unknown Place
+  if (cfg.seeksSurvivors && l.scouted && hasSignsOfSurvivors(l)) value += 30;
   const danger = l.scouted ? ZOMBIE_TIERS[l.hidden.zombies].tier : 2;
-  return (value + 1) / (l.distance + danger);
+  return (value + 1) / (l.distance * (cfg.distanceWeight ?? 1) + danger);
 }
 
 /** Locations nobody is at or heading for that are worth a visit, best first. */
-function visitTargets(game: GameState, cfg: BotConfig): Location[] {
-  const busy = new Set(game.missions.map((m) => m.locationId));
+function visitTargets(
+  game: GameState,
+  cfg: BotConfig,
+  orders: readonly MissionOrder[] = [],
+): Location[] {
+  const busy = new Set([...game.missions, ...orders].map((m) => m.locationId));
   const needWood = materialsAtBase(game).wood < cfg.woodGoal; // most facilities are mainly wood
+  const needFood = cfg.watchesPantry === true && pantryLow(game);
   return game.locations
     .filter((l) => !busy.has(l.id) && !isDepleted(l) && l.distance <= cfg.maxDistance)
     .filter((l) => !l.scouted || ZOMBIE_TIERS[l.hidden.zombies].tier < cfg.avoidTier)
     .filter((l) => !l.scouted || !traitsOf(l).some((t) => cfg.avoidTraits.includes(t)))
-    .sort((a, b) => appeal(b, needWood) - appeal(a, needWood));
+    .sort((a, b) => appeal(b, needWood, needFood, cfg) - appeal(a, needWood, needFood, cfg));
 }
 
 /** Sends one party to the best location. */
@@ -436,8 +527,12 @@ function sendParty(
   const party = ready.slice(0, cfg.partySize);
   // Stamina for the round trip (5 a turn each way) and still 20+ on arrival home;
   // below 20 every turn adds stress, which kills far more often than zombies.
+  // A style that brings a car counts on it, so it can reach further.
+  const drives = cfg.engage && party.some((h) => usableVehicle(h));
   const weakest = Math.min(...party.map((h) => h.stats.stamina));
-  const target = visitTargets(game, cfg).find((l) => l.distance * 10 + 20 <= weakest);
+  const target = visitTargets(game, cfg, orders).find(
+    (l) => travelTurns(l.distance, drives) * 10 + 20 <= weakest,
+  );
   if (!target) return orders;
   let next = orders;
   for (const h of party) {
@@ -460,32 +555,48 @@ function sendScout(game: GameState, orders: MissionOrder[], ready: Human[]): Mis
 }
 
 /**
- * Reads any milestone story, then answers a story event with its first choice
- * that costs and risks nothing (every event has one). An unread story would
- * hold back the next event.
+ * Reads any milestone story, then answers a story event the style's way
+ * (`storyStyle`), else with its first choice that costs and risks nothing
+ * (every event has one). An unread story would hold back the next event.
  */
-function answerStory(start: GameState): GameState {
+function answerStory(start: GameState, cfg: BotConfig): GameState {
   let game = start;
   // (The bots stay when the trucks come, so a run still shows how long they last.)
   while (game.story.pending) game = readStory(answerRoad(game, 'stay'));
   const { event } = game.story;
   if (!event) return game;
-  const free = Object.entries(storyEventDef(event.id).choices).find(([, c]) => !c.cost && !c.check);
-  return closeStoryEvent(free ? answerStoryEvent(game, free[0]) : game);
+  const open = Object.entries(storyEventDef(event.id).choices).filter(
+    ([id]) => !canAnswerStoryEvent(game, id),
+  );
+  const odds = (c: (typeof open)[number][1]) => storyChance(game, c)?.result ?? 0;
+  const bold =
+    cfg.storyStyle === 'gamble'
+      ? open.filter(([, c]) => odds(c) >= 50).sort(([, a], [, b]) => odds(b) - odds(a))[0]
+      : cfg.storyStyle === 'give'
+        ? open.find(([, c]) => c.cost)
+        : undefined;
+  const answer = bold ?? open.find(([, c]) => !c.cost && !c.check);
+  return closeStoryEvent(answer ? answerStoryEvent(game, answer[0]) : game);
 }
 
 export function makeBot(cfg: BotConfig): Bot {
   return {
     name: cfg.name,
     play(start: GameState): BotTurn {
-      let game = step(cfg, 'topUp', step(cfg, 'story', start, answerStory), topUp);
+      let game = step(
+        cfg,
+        'topUp',
+        step(cfg, 'story', start, (g) => answerStory(g, cfg)),
+        topUp,
+      );
       const tactics: Record<string, Tactic> = {};
 
       for (const m of start.missions.filter((x) => x.kind === 'visit')) {
         game = runVisit(game, m.id, m.locationId, tactics, cfg);
       }
+      if (cfg.treat) game = step(cfg, 'treat', game, treatBites);
       game = keepBase(game, cfg);
-      if (cfg.economy) game = keepEconomy(game, cfg.engage ? 2 : 1, cfg);
+      if (cfg.economy) game = keepEconomy(game, cfg.engage ? 2 : 1, cfg, cfg.craftsToSell);
       else if (cfg.train) game = step(cfg, 'train', game, keepTraining);
       if (cfg.engage) game = keepEngaged(game, cfg);
 
@@ -500,7 +611,7 @@ export function makeBot(cfg: BotConfig): Bot {
           h.id !== game.base.cooking?.cookId,
       );
       const keepHome = Math.max(1, Math.floor(game.humans.length * cfg.homeShare));
-      const fit = atBase.filter((h) => fitToTravel(h, game.turnsElapsed));
+      const fit = atBase.filter((h) => fitToTravel(h, game.turnsElapsed, cfg.fitAt));
       for (const h of atBase) {
         if (!fit.includes(h) || ratio(h, 'stamina') < 0.8) rests.push(h.id);
       }
@@ -511,8 +622,11 @@ export function makeBot(cfg: BotConfig): Bot {
       }
       // An attack the Watchtower shows: nobody goes out, everyone is home and rested.
       const attackSoon = cfg.planAttacks && uses(cfg, 'planAttacks') && turnsToAttack(game) <= 8;
-      const sendable = attackSoon ? [] : fit.slice(0, Math.max(0, atBase.length - keepHome));
-      if (sendable.length >= 2 || (sendable.length === 1 && game.humans.length <= 2)) {
+      const homebody = cfg.specialistStaysHome ? specialistOf(game, cfg)?.id : undefined;
+      const goers = homebody ? fit.filter((h) => h.id !== homebody) : fit;
+      const sendable = attackSoon ? [] : goers.slice(0, Math.max(0, atBase.length - keepHome));
+      const minParty = cfg.minParty ?? 2;
+      if (sendable.length >= minParty || (sendable.length === 1 && game.humans.length <= 2)) {
         let ready = sendable;
         // Scout only with someone to spare, and only when fewer than two scouted
         // places are worth a visit (otherwise the group is better off looting).
@@ -524,15 +638,20 @@ export function makeBot(cfg: BotConfig): Bot {
           const scouting = new Set(orders.flatMap((o) => o.humanIds));
           ready = ready.filter((h) => !scouting.has(h.id));
         }
-        if (ready.length >= 2 || (ready.length === 1 && game.humans.length <= 2)) {
+        if (ready.length >= minParty || (ready.length === 1 && game.humans.length <= 2)) {
           for (const h of ready)
             game = step(cfg, 'provision', game, (g) => provision(g, h.id, cfg));
-          if (cfg.engage) {
-            const ids = ready.slice(0, cfg.partySize).map((h) => h.id);
-            game = step(cfg, 'cars', game, (g) => equipParty(g, ids));
+          // The first party goes however small the group; a further one needs two.
+          for (let p = 0; p < (cfg.parties ?? 1); p++) {
+            const party = ready.slice(p * cfg.partySize, (p + 1) * cfg.partySize);
+            if (party.length === 0 || (p > 0 && party.length < 2)) break;
+            if (cfg.engage) {
+              const ids = party.map((h) => h.id);
+              game = step(cfg, 'cars', game, (g) => equipParty(g, ids));
+            }
+            const fresh = party.map((h) => game.humans.find((x) => x.id === h.id) ?? h);
+            orders = sendParty(game, orders, fresh, cfg);
           }
-          const fresh = ready.map((h) => game.humans.find((x) => x.id === h.id) ?? h);
-          orders = sendParty(game, orders, fresh, cfg);
         }
         for (const o of orders) {
           for (const id of o.humanIds) {

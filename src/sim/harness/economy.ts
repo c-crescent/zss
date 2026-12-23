@@ -16,6 +16,7 @@ import {
   setTrainee,
   skillValue,
   startCooking,
+  recipeFor,
   startCrafting,
   takeFromBase,
   trade,
@@ -29,7 +30,7 @@ import type { GameState } from '../state';
 import { step, type FeatureSwitches } from './features';
 
 /**
- * What the Skilled bot does with the base economy: skill items, caravan
+ * What the bots with `BotConfig.economy` do with the base economy: skill items, caravan
  * trading, cooking, crafting and training. All through the player's actions.
  */
 
@@ -158,8 +159,19 @@ function cook(game: GameState): GameState {
     : game;
 }
 
-/** Crafts a repair supply the group is short of, else a weapon better than someone's worst. */
-function craft(game: GameState): GameState {
+/** The weapon that turns parts into the most caravan money per turn of work, or undefined. */
+function bestToSell(game: GameState, crafter: Human): ItemId | undefined {
+  const worth = (item: ItemId) => ITEMS[item].value / (recipeFor(item)?.turns ?? 1);
+  return craftableItems()
+    .filter((item) => damageOf(item) > 0 && canStartCrafting(game, crafter.id, item) === null)
+    .sort((a, b) => worth(b) - worth(a))[0];
+}
+
+/**
+ * Crafts a repair supply the group is short of, else a weapon better than
+ * someone's worst; with `toSell`, else the weapon a caravan pays best for.
+ */
+function craft(game: GameState, toSell: boolean): GameState {
   if (!hasWorkshop(game) || game.base.crafting) return game;
   const crafter = best(freeAtBase(game), 'engineering');
   if (!crafter) return game;
@@ -179,9 +191,10 @@ function craft(game: GameState): GameState {
   const worst = Math.min(
     ...game.humans.map((h) => Math.max(0, ...h.inventory.map((s) => damageOf(s.item)))),
   );
-  const weapon = options
+  const better = options
     .filter((item) => damageOf(item) > worst && canStartCrafting(game, crafter.id, item) === null)
     .sort((a, b) => damageOf(b) - damageOf(a))[0];
+  const weapon = better ?? (toSell ? bestToSell(game, crafter) : undefined);
   return weapon ? startCrafting(game, crafter.id, weapon) : game;
 }
 
@@ -201,13 +214,18 @@ export function keepTraining(start: GameState): GameState {
   return pick ? setTrainee(game, pick.id) : game;
 }
 
-/** The Skilled bot's base economy for one turn. */
-export function keepEconomy(start: GameState, keepVehicles = 1, sw?: FeatureSwitches): GameState {
+/** The base economy for one turn. */
+export function keepEconomy(
+  start: GameState,
+  keepVehicles = 1,
+  sw?: FeatureSwitches,
+  craftsToSell = false,
+): GameState {
   let game = step(sw, 'study', start, study);
   game = step(sw, 'trade', game, (g) => dealWithCaravan(g, keepVehicles));
   game = step(sw, 'armUp', game, armUp);
   game = step(sw, 'cook', game, cook);
-  game = step(sw, 'craft', game, craft);
+  game = step(sw, 'craft', game, (g) => craft(g, craftsToSell));
   game = step(sw, 'train', game, keepTraining);
   return game;
 }

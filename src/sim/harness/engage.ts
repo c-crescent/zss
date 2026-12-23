@@ -30,9 +30,9 @@ import { step, type FeatureSwitches } from './features';
 /**
  * The parts of the game a careful player uses that the plain routine
  * (core.ts) skips, so every starting package is put to work and compared
- * fairly (docs/balance.md, Starting packages). Only the Conservative style
- * turns this on (`BotConfig.engage`); the Balanced and Risky styles stay as
- * they were. All of it goes through the player's own actions:
+ * fairly (docs/balance.md, Starting packages). `BotConfig.engage` turns it
+ * on, for every style but the Balanced one, and each style's `skip` leaves
+ * out what isn't its own. All of it goes through the player's own actions:
  *   - power: feeds the Generator Gas Cans and keeps it switched on;
  *   - vehicles: takes a car from storage for each party and refuels it;
  *   - supplies: fits weapons from base storage with repair supplies, and

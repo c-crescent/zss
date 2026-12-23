@@ -2,13 +2,13 @@ import type { GameState } from '../state';
 
 /**
  * The bot's actions that can be switched off one at a time, so an ablation
- * run can measure what each is worth to survival (docs/balance.md, Feature
- * audit). A step switched off is skipped; every step that changed the game
+ * run can measure what each is worth to survival (docs/balance.md, The
+ * harness). A step switched off is skipped; every step that changed the game
  * is reported to `onUse`, so a run can also count how often each one fired.
  */
 export const BOT_FEATURES = [
   // The plain routine (core.ts)
-  'story', // answers story events with the first free, certain choice
+  'story', // answers story events (the style's way, else the first free, certain choice)
   'topUp', // eats and drinks to full under 60%
   'provision', // packs drinks, food and medicine before a trip
   'skillPoints', // spends skill points on the weapon skill
@@ -18,6 +18,7 @@ export const BOT_FEATURES = [
   'intimidate', // scares off a hostile survivor blocking the way home
   'attack', // attacks a hostile survivor that is still in the way
   'scout', // sends scouts
+  'treat', // treats bites (treat.ts)
   'planAttacks', // reads the Watchtower's schedule
   // The economy (economy.ts)
   'study', // studies skill items survivors carry
@@ -39,7 +40,7 @@ export type BotFeature = (typeof BOT_FEATURES)[number];
 
 /** Which bot steps run, and who hears that one fired. */
 export interface FeatureSwitches {
-  /** Steps switched off (default none). */
+  /** Steps switched off (default none): what a style doesn't do, and what an ablation takes away. */
   skip?: readonly BotFeature[];
   /** Called each time a step changed the game. Not part of the game: for counting only. */
   onUse?: (feature: BotFeature) => void;

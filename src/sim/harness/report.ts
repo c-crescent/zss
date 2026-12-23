@@ -46,12 +46,12 @@ export interface BatchSummary {
   survivorsByWeek: number[];
   /**
    * The base-fall split (percent of runs): a horde broke through or raiders
-   * took the base (undefended: nobody was home for a raid); never is the
+   * took the base (undefended: nobody was home, counted in the other two as well); never is the
    * share of runs whose base still stood at the end.
    */
   baseFalls: { horde: number; raid: number; undefended: number; never: number };
   /**
-   * The defence capacity curve (docs/balance.md, Step 3): per week (1-based),
+   * The defence capacity curve (docs/balance.md, The harness): per week (1-based),
    * the attacks that arrived, their average strength, and the average
    * capacity that met them (Static Defence + the defenders' total fight
    * score, before a raid's unsettling and before the wall took its share).
@@ -121,7 +121,7 @@ export function summarize(results: readonly RunResult[]): BatchSummary {
         runs,
       ),
       undefended: pct(
-        felledBy((a) => a.kind === 'raid' && a.defenders === 0),
+        felledBy((a) => a.defenders === 0),
         runs,
       ),
       never: pct(runs - felled.filter((a) => a !== null).length, runs),
@@ -157,7 +157,7 @@ export function formatSummary(s: BatchSummary): string {
   lines.push(
     '',
     `Base fell to: horde ${s.baseFalls.horde.toFixed(1)}%, raid ${s.baseFalls.raid.toFixed(1)}%` +
-      ` (${s.baseFalls.undefended.toFixed(1)}% undefended), neither ${s.baseFalls.never.toFixed(1)}%.`,
+      ` (${s.baseFalls.undefended.toFixed(1)}% with nobody home), neither ${s.baseFalls.never.toFixed(1)}%.`,
   );
   if (s.defenceByWeek.length > 0) {
     lines.push('', 'Week  Attacks  Strength  Capacity');

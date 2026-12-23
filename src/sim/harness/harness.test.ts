@@ -1,14 +1,23 @@
+import { countItem } from '../humans';
 import { TURNS_PER_DAY } from '../time';
 import {
   balancedBot,
   conservativeBot,
   formatSummary,
   playRun,
+  playStyle,
+  recruiterBot,
   riskyBot,
+  startOf,
+  STYLE_IDS,
+  STYLES,
   summarize,
+  traderBot,
   type Bot,
   type RunResult,
+  type StyleId,
 } from '.';
+import { newTally } from './telemetry';
 
 const DAYS = 25;
 /** Plays one run from scratch (the determinism test calls this, so it really runs twice). */
@@ -29,7 +38,7 @@ const run = (seed: string, bot: Bot = balancedBot): RunResult => {
 
 describe('playRun', () => {
   it('is repeatable: the same seed and bot give the same run', () => {
-    for (const bot of [balancedBot, riskyBot, conservativeBot]) {
+    for (const bot of [balancedBot, riskyBot, conservativeBot, traderBot, recruiterBot]) {
       expect(runFresh('HARNESS-1', bot), bot.name).toEqual(run('HARNESS-1', bot));
     }
   });
@@ -103,6 +112,71 @@ describe('conservativeBot', () => {
   });
 });
 
+describe('play styles', () => {
+  // Each style is told apart by what it does with the systems, over the same seeds.
+  const totals = (id: StyleId) => {
+    const runs = Array.from({ length: 6 }, (_, i) =>
+      playStyle(`HARNESS-${i}`, STYLES[id], { maxTurns: DAYS * TURNS_PER_DAY }),
+    );
+    const sum = (f: (r: RunResult) => number | undefined) =>
+      runs.reduce((n, r) => n + (f(r) ?? 0), 0);
+    return {
+      away: sum((r) => r.systems.awayTurns) / sum((r) => r.systems.awayTurns + r.systems.homeTurns),
+      trades: sum((r) => r.uses?.trade),
+      crafts: sum((r) => r.uses?.craft),
+      cars: sum((r) => r.uses?.cars),
+      scouts: sum((r) => r.uses?.scout),
+    };
+  };
+
+  it('play differently: each does what it is built around, and leaves out what it isn’t', () => {
+    const by = Object.fromEntries(STYLE_IDS.map((id) => [id, totals(id)])) as Record<
+      StyleId,
+      ReturnType<typeof totals>
+    >;
+    // Raiders are out more than homebodies, and only homebodies walk everywhere on purpose.
+    expect(by.risky.away).toBeGreaterThan(by.conservative.away);
+    expect(by.conservative.cars).toBe(0);
+    expect(by.risky.cars).toBeGreaterThan(0);
+    // Only traders trade and craft.
+    expect(by.trader.trades).toBeGreaterThan(0);
+    expect(by.trader.crafts).toBeGreaterThan(0);
+    for (const id of ['risky', 'balanced', 'conservative', 'recruiter'] as const) {
+      expect(by[id].trades + by[id].crafts, id).toBe(0);
+    }
+    // Those who look before they go.
+    expect(by.recruiter.scouts).toBeGreaterThan(0);
+    expect(by.conservative.scouts).toBeGreaterThan(0);
+    expect(by.risky.scouts + by.trader.scouts + by.balanced.scouts).toBe(0);
+  });
+
+  it('counts what a run did with each system', () => {
+    const { systems, uses, weeks } = playStyle('HARNESS-1', STYLES.trader, { maxTurns: 40 });
+    expect(systems.homeTurns).toBeGreaterThan(systems.awayTurns);
+    expect(systems.visits).toBeGreaterThan(0);
+    expect(systems.drivenVisits).toBeLessThanOrEqual(systems.visits);
+    expect(systems.bitesBeaten).toBeLessThanOrEqual(systems.bites);
+    expect(systems.facilities.well?.level).toBe(1);
+    expect(systems.startingTraits.length).toBeGreaterThan(0);
+    expect(uses?.topUp).toBeGreaterThan(0);
+    expect(weeks).toHaveLength(1);
+  });
+
+  it('can start a run with facilities already standing', () => {
+    const { base } = startOf('HARNESS-1', { give: { clinic: 1, staticDefence: 2 } });
+    expect(base.facilities).toEqual(expect.arrayContaining(['clinic', 'staticDefence']));
+    expect(base.levels.staticDefence).toBe(2);
+    expect(base.staticDefence).toBe(200);
+  });
+
+  it('can start a run with items in storage', () => {
+    const fuel = (game: ReturnType<typeof startOf>) => countItem(game.baseInventory, 'gasCan');
+    expect(fuel(startOf('HARNESS-1', { supply: { gasCan: 15 } }))).toBe(
+      fuel(startOf('HARNESS-1')) + 15,
+    );
+  });
+});
+
 describe('summarize', () => {
   const result = (day: number, lost: boolean, cause: string | null): RunResult => ({
     seed: `S${day}`,
@@ -115,6 +189,7 @@ describe('summarize', () => {
     causes: cause ? [cause] : [],
     weeks: [{ survivors: lost ? 0 : 3, staticDefence: 0, staticDefenceMax: 0, facilities: 0 }],
     attacks: [],
+    systems: newTally(startOf('HARNESS-1')),
   });
   const results = [
     result(10, true, 'Starved'),

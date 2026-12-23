@@ -87,12 +87,10 @@ the answers; check it upright and sideways on a phone.
   oldest first. Follow-ups and endings are worked out from it.
 - `answerStoryEvent` and `closeStoryEvent` are instant actions. Answers are in the run
   journal, so a tester's exported report shows them.
-- **Bots** give the first free and certain answer (the `story` step), and never pay or
-  gamble, so their runs say nothing about those. Over 300 runs each, the Risky and
-  Balanced bots lose the same share of groups by each day as without events, give or
-  take 2 points. The **Conservative** bot wins more often because of the recruit in
-  _One more_: 28% against 19% on the `BASE` seeds, 30% against 27% on a second set
-  (`ALT`). To watch with testers; the event's `weight` and `days` are the knobs.
+- **Bots:** Risky gambles at 50% odds or better, Recruiter pays, and the others give
+  the first free and certain answer (`storyStyle`). Neither gambling nor paying
+  changed how long a run lasts ([balance.md](balance.md), Play styles). The recruit
+  in _One more_ is the event most likely to; its `weight` and `days` are the knobs.
 
 ## Follow-ups
 

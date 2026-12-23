@@ -3,6 +3,12 @@
 //
 //   npm run balance -- [--seeds 300] [--start 0] [--prefix BAL] [--bot balanced]
 //                      [--max-days 70] [--package scout] [--json out.json [--runs]]
+//                      [--threads 2] [--config '{"skip":["trade"]}'] [--give '{"clinic":1}']
+//                      [--supply '{"gasCan":10}'] [--all]
+//
+// --bot is a style in src/sim/harness/styles.ts. --config overrides its BotConfig
+// (its `skip` adds to the style's own), --give starts every run with those facilities and
+// --supply with those items in storage. --all makes a style use every system it would leave out.
 //
 // Seeds are `<prefix>-<n>` for n from --start, so the same arguments always
 // replay the same runs. Use one prefix to tune and another to check.
@@ -23,16 +29,18 @@ async function loadHarness() {
 }
 
 if (!isMainThread) {
-  const { seeds, bot, maxDays, pkg } = workerData;
+  const { seeds, bot, maxDays, pkg, config, give, supply, all } = workerData;
   const { harness, close } = await loadHarness();
-  const bots = {
-    risky: harness.riskyBot,
-    balanced: harness.balancedBot,
-    conservative: harness.conservativeBot,
-  };
-  const player = bots[bot];
+  const style = harness.STYLES[bot];
+  if (!style) throw new Error(`No style "${bot}": ${harness.STYLE_IDS.join(', ')}`);
+  // --config's `skip` adds to what the style already leaves out.
+  const skip = [...(all ? [] : (style.skip ?? [])), ...(config.skip ?? [])];
   const results = seeds.map((seed) =>
-    harness.playRun(seed, player, { maxTurns: maxDays * 4, package: pkg }),
+    harness.playStyle(
+      seed,
+      { ...style, ...config, skip },
+      { maxTurns: maxDays * 4, package: pkg, give, supply },
+    ),
   );
   await close();
   parentPort.postMessage(results);
@@ -48,10 +56,16 @@ if (!isMainThread) {
   const prefix = args.prefix ?? 'BAL';
   const bot = args.bot ?? 'balanced';
   const maxDays = Number(args['max-days'] ?? 70);
+  const config = JSON.parse(args.config ?? '{}');
+  const give = JSON.parse(args.give ?? '{}');
+  const supply = JSON.parse(args.supply ?? '{}');
+  const all = args.all !== undefined;
   const pkg = args.package; // undefined: the first package offered for each seed
   const seeds = Array.from({ length: count }, (_, i) => `${prefix}-${start + i}`);
 
-  const workers = Math.max(1, Math.min(os.availableParallelism(), count));
+  // --threads leaves cores free for other work (default: all of them).
+  const threads = Number(args.threads ?? os.availableParallelism());
+  const workers = Math.max(1, Math.min(threads, count));
   const chunks = Array.from({ length: workers }, (_, w) =>
     seeds.filter((_, i) => i % workers === w),
   );
@@ -61,7 +75,7 @@ if (!isMainThread) {
       (chunk) =>
         new Promise((resolve, reject) => {
           const worker = new Worker(new URL(import.meta.url), {
-            workerData: { seeds: chunk, bot, maxDays, pkg },
+            workerData: { seeds: chunk, bot, maxDays, pkg, config, give, supply, all },
           });
           worker.once('message', resolve);
           worker.once('error', reject);
