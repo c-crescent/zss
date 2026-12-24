@@ -453,17 +453,11 @@ export const useGameStore = create<GameStore>()((set, get) =>
     },
 
     startCooking: (humanId, ingredients) => {
-      // Picking someone busy takes them off their other job first (the override).
-      const freed = takeOffJobs(get().game, humanId);
-      const error = canStartCooking(freed, humanId, ingredients);
+      const error = canStartCooking(get().game, humanId, ingredients);
       if (error) return error;
-      const game = startCooking(freed, humanId, ingredients);
-      // The cook stays at the base, so drop any mission they were set up for.
-      set({
-        game,
-        orders: unassignFromOrders(get().orders, humanId),
-        rests: setRestOrder(get().rests, humanId, false),
-      });
+      // Cooking takes no time: the cook keeps their job, mission or rest.
+      const game = startCooking(get().game, humanId, ingredients);
+      set({ game });
       void saveGame(AUTOSAVE_SLOT, game);
       return null;
     },

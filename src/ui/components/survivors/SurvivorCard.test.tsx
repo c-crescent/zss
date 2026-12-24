@@ -376,7 +376,7 @@ describe('SurvivorCard rest button', () => {
       useGameStore.setState({
         game: {
           ...game,
-          base: { ...game.base, cooking: { cookId: human.id, ingredients: ['cannedBeans'] } },
+          base: { ...game.base, traineeId: human.id },
         },
       });
     });

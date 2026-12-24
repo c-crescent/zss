@@ -83,6 +83,7 @@ export {
   canSwitchGenerator,
   fuelAtBase,
   fuelGenerator,
+  floodlightFight,
   generatorStatus,
   type GeneratorStatus,
   hasElectricity,

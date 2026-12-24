@@ -12,7 +12,9 @@ changes.
   and `construction` in progress.
   **Fortification** (`src/sim/base/fortify.ts`): the base defends with
   `totalFortification()` = its Static Defence (`base.staticDefence`) + the
-  fight score of everyone at the base; nothing else adds to it. 13 facilities (`src/content/base/facilities.ts`),
+  fight score of everyone at the base, + 50 (`floodlightFight()`,
+  `FACILITY_EFFECTS.generator.floodlightFight`) from the Generator's floodlights while
+  the base has electricity and someone is home; nothing else adds to it. 13 facilities (`src/content/base/facilities.ts`),
   each buildable once , into 10 facility slots (in-progress builds count). Some need another
   facility built first (`FACILITY_BUILD_NEEDS`: the Workshop needs a
   Generator; `canBuild` refuses "Building the Workshop needs a Generator
@@ -159,9 +161,9 @@ changes.
   the base's tile and sheet titles, "At …" whereabouts, the place in death
   records and log lines, and item destinations.
 - **Storage** (`src/sim/storage.ts`): base storage holds
-  `storageCapacity()` = `BASE_RULES.storageCapacityKg` (1000 kg) + 200 kg
+  `storageCapacity()` = `BASE_RULES.storageCapacityKg` (150 kg: every starting package fits) + 50 kg
   (`FACILITY_EFFECTS.logistics.storageKgPerLevel`) per **Storage Area**
-  level (facility id `logistics`, max level 5: up to 2000 kg; each level also
+  level (facility id `logistics`, max level 5: up to 400 kg; each level also
   adds parking spaces, see Parking). Stored =
   `storedWeight()`: weight × quantity of everything in `baseInventory`
   except vehicles (they need parking instead). Shown as "Storage n/max kg"
@@ -213,8 +215,9 @@ changes.
   needs the Kitchen. One survivor at the base at a time can cook
   (`startCooking`, instant; `base.cooking = { cookId, ingredients }`; the base
   panel's Cooking section), with 1–2 food items from base storage (the same
-  item twice uses 2; cooked meals can't be ingredients). The cook is busy
-  (activity `cooking`) and can't be sent out or build; `cancelCooking` frees them and uses nothing. At the end of the turn
+  item twice uses 2; cooked meals can't be ingredients). Cooking doesn't take the cook's turn: anyone at the base can
+  cook, whatever their job, and still rest, work or set out that turn. The one job
+  slot keeps it to one meal a turn. `cancelCooking` calls it off and uses nothing. At the end of the turn
   (`cookMeals` phase) the ingredients are used up and a
   **Simple Meal** (hunger 30, thirst 40) goes into base storage. Only a meal
   with 2 ingredients (`ingredientsForExtraMeal`; `rollsForExtraMeal`) can
@@ -225,7 +228,7 @@ changes.
   Excellent Meal is about half as likely as a Fine one (score 60: Excellent
   on 1–19, Fine on 20–59). With 1 ingredient there's no roll (and no draw
   from the turn stream).
-  It's logged and the cook is unassigned. If the cook or an ingredient is
+  It's logged and the job is cleared. If the cook or an ingredient is
   gone by then, nothing is cooked or used. Meals spoil after 18 turns (4.5
   days) and are `cookedOnly`: never found (see [items.md](items.md)).
   **Meal relief** (`FoodItemDef.relief`; `applyFoodRelief`, `eat.ts`): eaten,
@@ -326,12 +329,14 @@ crafter, level)`, `workshopLevel(state)`, `FACILITY_EFFECTS.workshop`; recipes i
   user's own; at level 2 it also heals 1 more trauma. **Resting at the
   base** also heals `restHealth` (3) health, and from level 2 eases
   `restTrauma` (1) trauma (`restRecovery`, `applyNeeds`; not while feverish
-  or critical from an infection). No effect away from the base. **Generator** (`src/sim/base/generator.ts`; max level 2): the costliest
+  or critical from an infection). A survivor at the base whose stress is at its maximum
+  uses a healing medicine there instead of dying (`calmAtClinic`, `needs.ts`; see Deaths in
+  [survival.md](survival.md)). No effect away from the base. **Generator** (`src/sim/base/generator.ts`; max level 2): the costliest
   facility to build (6 Wood, 8 Components, 12 Machine Parts, 10 Electronic
   Parts, 14 turns: over twice the average materials, nearly twice the
   average time). It supplies electricity to the whole base while it runs
   (`hasElectricity`, `generatorStatus`: none / off / empty / running):
-  built, switched on, and fuelled. A storm knocks the power out while it lasts, and a cold snap burns 1.5× the fuel (see [weather.md](weather.md)). `base.generator = { on, fuelTurns }`
+  built, switched on, and fuelled. Its floodlights add 50 to the defenders' side of an attack (see Fortification). A storm knocks the power out while it lasts, and a cold snap burns 1.5× the fuel (see [weather.md](weather.md)). `base.generator = { on, fuelTurns }`
   (on, 0 at the start of a run). `fuelGenerator(state, n)` (instant;
   `canFuelGenerator` needs it built and n Gas Cans at the base, taken from
   storage first, then survivors at the base) adds 2 days (8 turns,

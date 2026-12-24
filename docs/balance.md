@@ -176,7 +176,8 @@ relationships on their own, and anything after about week 8.
 
 ### Which facilities underperform
 
-Build 0.10.2-beta, after the empty-base fix.
+Build 0.10.2-beta, after the empty-base fix and **before** the facility buffs listed under
+[What has been tuned](#what-has-been-tuned).
 
 Three styles (Conservative, Trader, Recruiter), made to use every system
 (`--all`), on the same seeds with and without each facility given free. The
@@ -258,6 +259,18 @@ Wilderness 0.0, Scout −0.4, Chef −0.6, Lab Site −0.7, Salt of the Earth �
 | 0.8.1 | Workshop crafts from Machine and Electronic Parts only                         | It had cost 6.3 days by using up the materials for walls      |
 | 0.8.1 | Radio tower recruit chance 5% to 3%                                            | Still the strongest facility after the walls                  |
 | 0.8.1 | Passive effects for the Clinic, Kitchen and Dining Area                        | Clinic still nothing; Kitchen and Dining Area small           |
+
+| 0.10.2+ | Generator floodlights, Clinic calming, free cooking, storage cut to 150 kg | See below |
+
+**The facility buffs after 0.10.2-beta** (bots replayed on the same seeds, before and after):
+
+- With a Clinic, Kitchen and Generator (15 Gas Cans) given free, runs last
+  4.8 ± 0.7 days longer (150 seeds each for Conservative, Trader and Recruiter).
+- Played normally, the five styles barely move (+0.2 ± 0.1 days, 300 seeds each; share
+  lost by days 14 and 40 within 2 points), because they rarely reach these facilities.
+- Starting storage of 150 kg cost the bots nothing; 100 kg cost 1.6 ± 0.5 days and
+  75 kg 3.6 ± 0.7. The typical base holds about 75 kg on day 14, so the Storage Area
+  matters only to players who stockpile, and still doesn't pay for itself.
 
 **Tried and dropped:** raising maximum stress by 1. Stress deaths went up, and the
 Balanced bot fell below its day 40 band.

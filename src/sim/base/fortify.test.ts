@@ -32,6 +32,22 @@ describe('fortification', () => {
     expect(totalFortification(g).result).toBe(scores.reduce((a, b) => a + b, 0));
   });
 
+  it('adds floodlights while the power is on and someone is home', () => {
+    const lit = (on: boolean, humans = setup().humans): GameState => ({
+      ...setup(40),
+      humans,
+      base: {
+        ...setup(40).base,
+        facilities: ['generator'],
+        generator: { on, fuelTurns: 4 },
+      },
+    });
+    const dark = totalFortification(lit(false)).result;
+    expect(totalFortification(lit(true)).result).toBe(dark + 50);
+    expect(totalFortification(lit(true)).formula).toMatch(/floodlights/);
+    expect(totalFortification(lit(true, [])).result).toBe(40);
+  });
+
   it('is weaker at night, as every survivor’s fight score is', () => {
     const day = { ...setup(40), turnsElapsed: 0 };
     const night = { ...setup(40), turnsElapsed: 3 };

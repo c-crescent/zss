@@ -5,7 +5,8 @@ import type { ItemId } from './items';
  * COOKING
  *
  * Cooking at the base, once the Kitchen is built. One survivor at a time
- * cooks, using 1 to `maxIngredients` food items from base storage. At the end
+ * cooks (alongside whatever else they do that turn), using 1 to
+ * `maxIngredients` food items from base storage. At the end
  * of the turn the ingredients are used up and the cook makes one `simple`
  * meal. Only a meal with `ingredientsForExtraMeal` ingredients can make
  * more: the cook then rolls a d100 against their cooking score (their

@@ -42,11 +42,11 @@ describe('storing materials at base', () => {
   });
 
   it('overflows into a new storage stack past 99', () => {
-    const g = setup(addItem([], 'wood', 10), addItem([], 'wood', 95));
+    const g = setup(addItem([], 'components', 10), addItem([], 'components', 95));
     const next = storeItems(g, 'h1', 'material');
-    expect(next.baseInventory.filter((s) => s.item === 'wood').map((s) => s.quantity)).toEqual([
-      99, 6,
-    ]);
+    expect(
+      next.baseInventory.filter((s) => s.item === 'components').map((s) => s.quantity),
+    ).toEqual([99, 6]);
   });
 });
 
@@ -162,8 +162,8 @@ describe('storing by category, or everything', () => {
 
   it('refuses the lot (never part of it) when it will not all fit', () => {
     const g = kit();
-    // 500 wood × 2 kg fills the 1000 kg of storage.
-    const full = { ...g, baseInventory: addItem([], 'wood', 500) };
+    // 75 wood × 2 kg fills the 150 kg of storage.
+    const full = { ...g, baseInventory: addItem([], 'wood', 75) };
     expect(canStoreAll(full, 'all')).toMatch(/Base storage is full/);
     expect(canStoreAll(full, 'food')).toMatch(/Base storage is full/);
     expect(storeAll(full, 'all')).toBe(full); // nothing moved

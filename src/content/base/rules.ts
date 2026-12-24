@@ -28,7 +28,7 @@ export const BASE_RULES = {
    * past it; the Well and Garden produce nothing while it's full (see
    * src/sim/storage.ts).
    */
-  storageCapacityKg: 1000,
+  storageCapacityKg: 150,
 
   /** Most facilities the base can have, counting ones being built. */
   facilitySlots: 10,

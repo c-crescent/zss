@@ -71,16 +71,17 @@ export const GUIDE: readonly GuidePart[] = [
         points: [
           'The base’s defence is its **Static Defence** plus the fight score of everyone at home.',
           'An attack wears down the Static Defence first, then the defenders’ weapons. Defenders without a weapon lose health.',
+          `A **Generator** that’s running adds ${FACILITY_EFFECTS.generator.floodlightFight} with its floodlights, as long as someone is home.`,
           'Damage to the Static Defence stays until a builder **repairs** it with Wood and Components.',
         ],
       },
       {
         title: 'Jobs',
         points: [
-          '**Cooking** (Kitchen) turns 1 or 2 foods into a meal. With 2, a good cook may make a better meal as well.',
+          '**Cooking** (Kitchen) turns 1 or 2 foods into a meal. With 2, a good cook may make a better meal as well. It’s one meal a turn, and the cook can still do anything else.',
           '**Crafting** (Workshop) makes weapons, and the supplies that repair them, from Machine and Electronic Parts.',
           '**Training** (Training Area) earns experience quickly but is very tiring.',
-          'Someone with a job can’t be sent out or rest until it’s done or you take them off it.',
+          'Someone building, crafting or training can’t be sent out or rest until it’s done or you take them off it.',
         ],
       },
       { title: 'Every facility', catalogue: 'facilities' },
@@ -95,6 +96,7 @@ export const GUIDE: readonly GuidePart[] = [
         points: [
           'Health, stamina, hunger and thirst are best **full**. Stress and trauma are best **empty**.',
           'A survivor dies when health, hunger or thirst reaches 0, or when stress or trauma is full.',
+          `With a **Clinic**, someone at the base whose stress is full uses a healing medicine instead of dying. It eases ${FACILITY_EFFECTS.clinic.calmStressPerLevel} stress for each Clinic level.`,
           `Every turn costs ${SURVIVAL_RULES.hungerPerTurn} hunger and ${SURVIVAL_RULES.thirstPerTurn} thirst, so water runs out long before food does.`,
           `If health, stamina, hunger or thirst is under ${LOW} when a turn ends, they gain stress.`,
           `They eat and drink by themselves at ${SURVIVAL_RULES.eatAtOrBelow} or less, and use medicine under ${SURVIVAL_RULES.healBelow} health, if there is any to use.`,
@@ -333,7 +335,7 @@ export const GUIDE: readonly GuidePart[] = [
         title: 'Power',
         points: [
           `A **Generator** powers the base while it’s switched on. Each Gas Can lasts ${FACILITY_EFFECTS.generator.daysPerFuel} days.`,
-          'Power keeps food in a Kitchen’s storage fresh, runs hot showers and the radio tower, and keeps people safe in a cold snap.',
+          'Power keeps food in a Kitchen’s storage fresh, runs hot showers, floodlights and the radio tower, and keeps people safe in a cold snap.',
         ],
       },
       { title: 'Weather', catalogue: 'weather' },

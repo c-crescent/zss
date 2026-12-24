@@ -9,6 +9,7 @@ import {
   mealChances,
   newGame,
   resolveTurn,
+  skillValue,
   type GameState,
 } from '@/sim';
 import { useGameStore } from '@/store/gameStore';
@@ -100,7 +101,7 @@ describe('CookingSection', () => {
     expect(countItem(after.baseInventory, 'cannedBeans')).toBe(1);
   });
 
-  it('lists free cooks first, best Cooking skill first, with busy ones marked', () => {
+  it('lists the best Cooking skill first, and cooking leaves their other job alone', () => {
     const game = withKitchen();
     const humans = game.humans.map((h, i) => ({
       ...h,
@@ -118,9 +119,10 @@ describe('CookingSection', () => {
       .map((o) => o.textContent ?? '');
     const trainee = humans[1];
     if (!trainee) throw new Error('no survivor');
-    expect(options.at(-1)).toBe(`${fullName(trainee)} (busy)`);
-    expect(options.slice(0, -1).some((t) => t.endsWith('(busy)'))).toBe(false);
-    // Picking the busy cook is allowed and takes them off training.
+    const byCooking = [...humans].sort(
+      (a, b) => skillValue(b, 'cooking') - skillValue(a, 'cooking'),
+    );
+    expect(options).toEqual(byCooking.map((h) => fullName(h))); // nobody marked busy
     fireEvent.change(within(section).getByLabelText('Cook'), { target: { value: trainee.id } });
     fireEvent.change(within(section).getByLabelText('Ingredient 1'), {
       target: { value: 'cannedBeans' },
@@ -128,6 +130,6 @@ describe('CookingSection', () => {
     fireEvent.click(within(section).getByRole('button', { name: 'Cook' }));
     const state = useGameStore.getState().game.base;
     expect(state.cooking?.cookId).toBe(trainee.id);
-    expect(state.traineeId).toBeNull();
+    expect(state.traineeId).toBe(trainee.id);
   });
 });

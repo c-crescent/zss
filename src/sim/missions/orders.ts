@@ -93,7 +93,6 @@ export function canAssign(
     const verb = building.demolish ? 'demolishing' : building.repair ? 'repairing' : 'building';
     return `${human.info.firstName} is ${verb} the ${FACILITIES[building.facility].name}.`;
   }
-  if (state.base.cooking?.cookId === humanId) return `${human.info.firstName} is cooking.`;
   if (state.base.crafting?.crafterId === humanId) return `${human.info.firstName} is crafting.`;
   if (state.base.traineeId === humanId) return `${human.info.firstName} is training.`;
   const heavy = tooHeavyToTravel(human);

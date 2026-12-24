@@ -45,8 +45,7 @@ function freeAtBase(game: GameState): Human[] {
     (h) =>
       !game.base.construction.some((c) => c.builderId === h.id) &&
       h.id !== game.base.traineeId &&
-      h.id !== game.base.crafting?.crafterId &&
-      h.id !== game.base.cooking?.cookId,
+      h.id !== game.base.crafting?.crafterId,
   );
 }
 
@@ -149,8 +148,7 @@ function cook(game: GameState): GameState {
   if (!hasKitchen(game) || game.base.cooking) return game;
   const stock = game.baseInventory.filter((s) => isIngredient(s.item));
   if (stock.reduce((sum, s) => sum + s.quantity, 0) < 8) return game;
-  const cooks = freeAtBase(game);
-  const cook = best(cooks, 'cooking');
+  const cook = best(humansAtBase(game), 'cooking'); // it takes no time, so anyone home will do
   const top = [...stock].sort((a, b) => b.quantity - a.quantity)[0];
   if (!cook || !top) return game;
   const ingredients = top.quantity >= 2 ? [top.item, top.item] : [top.item];

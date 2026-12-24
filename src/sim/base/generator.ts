@@ -17,7 +17,8 @@ import { isWeather } from '../weather';
  * a Gas Can (instant; from base storage first, then survivors at the base)
  * adds `daysPerFuel` days of running; fuel can't be taken back out. Each
  * turn it runs uses a turn of fuel (runGenerator phase); switched off it
- * uses none.
+ * uses none. While there's electricity, floodlights help the defenders
+ * (floodlightFight).
  */
 
 const RULES = FACILITY_EFFECTS.generator;
@@ -36,6 +37,13 @@ export function hasElectricity(
   state: Pick<GameState, 'base' | 'weather' | 'turnsElapsed'>,
 ): boolean {
   return generatorStatus(state) === 'running' && !isWeather(state, 'storm');
+}
+
+/** What the floodlights add to the defenders' fight in an attack: only with the power on. */
+export function floodlightFight(
+  state: Pick<GameState, 'base' | 'weather' | 'turnsElapsed'>,
+): number {
+  return hasElectricity(state) ? RULES.floodlightFight : 0;
 }
 
 /** Where the Generator stands: not built, switched off, out of fuel, or running (powering the base). */

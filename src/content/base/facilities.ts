@@ -60,7 +60,7 @@ export const FACILITIES = {
   clinic: {
     name: 'Clinic',
     description:
-      'Medicine used at the base heals 25% more health, using the best Medicine skill among survivors there (for treating bites too). Amputations here are safe. Survivors resting at the base also regain 3 health. Level 2 also heals 1 more trauma from medicine, and each rest at the base eases 1 trauma.',
+      'Medicine used at the base heals 25% more health, using the best Medicine skill among survivors there (for treating bites too). Amputations here are safe. Survivors resting at the base also regain 3 health. Someone at the base about to break under the stress takes a healing medicine instead, which eases 3 stress (6 at level 2). Level 2 also heals 1 more trauma from medicine, and each rest at the base eases 1 trauma.',
     cost: { wood: 8, components: 6, electronicParts: 4 },
     buildTurns: 12,
     maxLevel: 2,
@@ -92,7 +92,7 @@ export const FACILITIES = {
   kitchen: {
     name: 'Kitchen',
     description:
-      'Cook raw food into proper meals, which also restore stamina and ease stress. Any food eaten at the base eases 1 stress, and no food spoils in base storage while the power is on. Level 2 (needs a Generator) eases 2 stress per meal.',
+      'Cook raw food into proper meals, which also restore stamina and ease stress. One meal a turn, and the cook can still do something else. Any food eaten at the base eases 1 stress, and no food spoils in base storage while the power is on. Level 2 (needs a Generator) eases 2 stress per meal.',
     cost: { wood: 6, components: 6, machineParts: 2 },
     buildTurns: 8,
     maxLevel: 2,
@@ -132,7 +132,7 @@ export const FACILITIES = {
   generator: {
     name: 'Generator',
     description:
-      'Electricity for the whole base while it runs: each Gas Can fed in keeps it going 2 days (fuel can’t be taken back out). Can be switched off to save fuel. Costly to build. Level 2 is an efficient engine: each Gas Can keeps it going 3 days.',
+      'Electricity for the whole base while it runs: each Gas Can fed in keeps it going 2 days (fuel can’t be taken back out). While the power is on, floodlights add 50 to the defence of anyone at the base. Can be switched off to save fuel. Costly to build. Level 2 is an efficient engine: each Gas Can keeps it going 3 days.',
     // Deliberately the most expensive facility: well above the average cost and build time.
     cost: { wood: 6, components: 8, machineParts: 12, electronicParts: 10 },
     buildTurns: 14,
@@ -149,7 +149,7 @@ export const FACILITIES = {
   logistics: {
     name: 'Storage Area',
     description:
-      'Shelving, a yard and a garage: base storage holds 200 kg more and there is room for 2 more vehicles with each level.',
+      'Shelving, a yard and a garage: base storage holds 50 kg more and there is room for 2 more vehicles with each level.',
     cost: { wood: 8, components: 6, electronicParts: 4 },
     buildTurns: 10,
     maxLevel: 5,
@@ -186,7 +186,9 @@ export const FACILITY_EFFECTS = {
    * instead of the user's own. From `extraTraumaLevel`, it also heals
    * `extraTrauma` more trauma. A survivor resting at the base regains
    * `restHealth` health, and from `restTraumaLevel` eases `restTrauma` trauma
-   * (not while feverish or critical from an infection).
+   * (not while feverish or critical from an infection). A survivor at the
+   * base whose stress would kill them uses a healing medicine there instead,
+   * easing `calmStressPerLevel` stress for each Clinic level (calmAtClinic).
    */
   clinic: {
     healthMultiplier: 1.25,
@@ -195,6 +197,7 @@ export const FACILITY_EFFECTS = {
     restHealth: 3,
     restTraumaLevel: 2,
     restTrauma: 1,
+    calmStressPerLevel: 3,
   },
   /**
    * Static Defence: the base's own fortification. Each level adds
@@ -214,9 +217,17 @@ export const FACILITY_EFFECTS = {
   /**
    * Generator: runs on `fuelItem` fed in at the base; each one keeps it
    * running `daysPerFuel` days (`efficientDaysPerFuel` from `efficientLevel`).
-   * Fuel fed in can't be taken back out.
+   * Fuel fed in can't be taken back out. While the base has electricity, its
+   * floodlights add `floodlightFight` to what the defenders fight an attack
+   * with (nothing with nobody home).
    */
-  generator: { fuelItem: 'gasCan', daysPerFuel: 2, efficientLevel: 2, efficientDaysPerFuel: 3 },
+  generator: {
+    fuelItem: 'gasCan',
+    daysPerFuel: 2,
+    efficientLevel: 2,
+    efficientDaysPerFuel: 3,
+    floodlightFight: 50,
+  },
   /**
    * Kitchen: from `refrigerationLevel`, while the base has electricity, food
    * in base storage doesn't spoil (its spoil-by turn is pushed back a turn
@@ -251,7 +262,7 @@ export const FACILITY_EFFECTS = {
    * Storage Area (id `logistics`): each level adds this many kg to
    * BASE_RULES.storageCapacityKg and this many spaces to BASE_RULES.startingParkingSpaces.
    */
-  logistics: { storageKgPerLevel: 200, parkingSpacesPerLevel: 2 },
+  logistics: { storageKgPerLevel: 50, parkingSpacesPerLevel: 2 },
   /**
    * Survivors resting at the base gain `restStaminaMultiplier` times the
    * usual stamina. From `level2`, that's `level2.staminaMultiplier` times
@@ -320,6 +331,7 @@ export const FACILITY_EFFECTS = {
     restHealth: number;
     restTraumaLevel: number;
     restTrauma: number;
+    calmStressPerLevel: number;
   };
   staticDefence: {
     pointsPerLevel: number;
@@ -333,6 +345,7 @@ export const FACILITY_EFFECTS = {
     daysPerFuel: number;
     efficientLevel: number;
     efficientDaysPerFuel: number;
+    floodlightFight: number;
   };
   kitchen: { refrigerationLevel: number; mealStressPerLevel: number };
   trainingArea: {

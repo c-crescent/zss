@@ -4,6 +4,7 @@ import { addItem, countItem, skillValue, type Human } from '../humans';
 import { canAssign } from '../missions';
 import { activityOf } from '../needs';
 import { newGame } from '../newGame';
+import { canRest } from '../rest';
 import type { Rng } from '../rng';
 import { deserialize, serialize } from '../save';
 import type { GameState } from '../state';
@@ -86,14 +87,34 @@ describe('starting to cook', () => {
     expect(canStartCooking(withMeal, 'h1', ['simpleMeal'])).toBe('Simple Meal can’t be cooked.');
   });
 
-  it('allows only one cook, who is busy and can’t be sent out or build', () => {
+  it('allows only one cook a turn, who is still free to rest, train or go out', () => {
     const g = startCooking(kitchenGame(), 'h1', ['cannedBeans']);
     expect(g.base.cooking).toEqual({ cookId: 'h1', ingredients: ['cannedBeans'] });
     expect(canStartCooking(g, 'h2', ['riceBag'])).toBe('Someone is already cooking.');
-    expect(activityOf(g, 'h1')).toBe('cooking');
+    expect(activityOf(g, 'h1')).toBe('idle');
+    expect(canRest(g, 'h1')).toBeNull();
     const location = g.locations[0];
     if (!location) throw new Error('no locations');
-    expect(canAssign(g, 'h1', location.id, 'scout')).toMatch(/is cooking/);
+    expect(canAssign(g, 'h1', location.id, 'scout')).toBeNull();
+    // Someone with a job can cook too, and one who sets out still leaves a meal behind.
+    const training = { ...kitchenGame(), base: { ...kitchenGame().base, traineeId: 'h1' } };
+    expect(canStartCooking(training, 'h1', ['cannedBeans'])).toBeNull();
+    const far = { ...g, locations: g.locations.map((l) => ({ ...l, distance: 3 })) };
+    const gone = resolveTurn(far, [{ kind: 'scout', locationId: location.id, humanIds: ['h1'] }]);
+    expect(gone.missions).toHaveLength(1);
+    expect(meals(gone).simple).toBe(1);
+  });
+
+  it('is refused for someone away on a mission', () => {
+    const g = kitchenGame();
+    const locationId = g.locations[0]?.id ?? '';
+    const away = {
+      ...g,
+      missions: [
+        { id: 'm1', kind: 'scout' as const, locationId, humanIds: ['h1'], startedAtTurn: 0 },
+      ],
+    };
+    expect(canStartCooking(away, 'h1', ['cannedBeans'])).toMatch(/away on a mission/);
   });
 
   it('can be cancelled without using anything', () => {
@@ -112,7 +133,7 @@ describe('cooking a meal (end of turn)', () => {
   const started = (ingredients: ItemId[], cooking = 50) =>
     startCooking(kitchenGame({ cooking }), 'h1', ingredients);
 
-  it('uses the ingredients, always makes a Simple Meal, logs it and frees the cook', () => {
+  it('uses the ingredients, always makes a Simple Meal, logs it and clears the job', () => {
     const g = cook(started(['cannedBeans', 'riceBag']), 100); // a failed roll
     expect(countItem(g.baseInventory, 'cannedBeans')).toBe(2);
     expect(countItem(g.baseInventory, 'riceBag')).toBe(0);

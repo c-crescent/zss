@@ -1,5 +1,5 @@
 import { produce } from 'immer';
-import { BASE_RULES, FACILITIES, FACILITY_EFFECTS, ITEMS } from '@/content';
+import { BASE_RULES, FACILITIES, FACILITY_EFFECTS, ITEMS, STARTING_PACKAGE_IDS } from '@/content';
 import { drawWater, growGarden } from './base';
 import { addItem, countItem, type InventoryStack } from './humans';
 import { newGame } from './newGame';
@@ -36,14 +36,12 @@ const give = (g: GameState, id: string, inventory: InventoryStack[]): GameState 
 });
 
 describe('storage capacity', () => {
-  it('is 1000 kg, plus 200 per Storage Area level up to level 5', () => {
-    expect(BASE_RULES.storageCapacityKg).toBe(1000);
-    expect(FACILITY_EFFECTS.logistics.storageKgPerLevel).toBe(200);
+  it('is 150 kg, plus 50 per Storage Area level up to level 5', () => {
+    expect(BASE_RULES.storageCapacityKg).toBe(150);
+    expect(FACILITY_EFFECTS.logistics.storageKgPerLevel).toBe(50);
     expect(FACILITIES.logistics.name).toBe('Storage Area');
     expect(FACILITIES.logistics.maxLevel).toBe(5);
-    expect([0, 1, 2, 5].map((l) => storageCapacity(store([], l)))).toEqual([
-      1000, 1200, 1400, 2000,
-    ]);
+    expect([0, 1, 2, 5].map((l) => storageCapacity(store([], l)))).toEqual([150, 200, 250, 400]);
   });
 
   it('weighs everything stored but vehicles', () => {
@@ -52,15 +50,19 @@ describe('storage capacity', () => {
     expect(storedWeight(store(items))).toBe(storageWeight(items));
   });
 
-  it('leaves a new run with plenty of room', () => {
-    const g = newGame('STORAGE');
-    expect(storedWeight(g)).toBeLessThan(storageCapacity(g));
+  it('holds what every starting package brings', () => {
+    const over = STARTING_PACKAGE_IDS.flatMap((id) =>
+      Array.from({ length: 20 }, (_, i) => newGame(`STORAGE-${i}`, undefined, id))
+        .filter((g) => storedWeight(g) > storageCapacity(g))
+        .map(() => id),
+    );
+    expect(over).toEqual([]);
   });
 });
 
 describe('moving items in', () => {
   it('refuses a drop that doesn’t fit, and allows one that does', () => {
-    let g = give(store(heavy(990)), 'h1', wood(20));
+    let g = give(store(heavy(140)), 'h1', wood(20));
     expect(storageRoom(g)).toBe(10);
     expect(canDrop(g, 'h1', 0, 5)).toBeNull(); // 10 kg
     expect(canDrop(g, 'h1', 0, 6)).toMatch(/Base storage is full: room for 10 kg more/);
@@ -69,15 +71,15 @@ describe('moving items in', () => {
   });
 
   it('always lets a vehicle in: it parks, it isn’t stored', () => {
-    const g = give(store(heavy(1000)), 'h1', addItem([], 'familySedan', 1));
+    const g = give(store(heavy(150)), 'h1', addItem([], 'familySedan', 1));
     expect(canDrop(g, 'h1', 0, 1)).toBeNull();
   });
 
   it('refuses storing materials that don’t all fit', () => {
-    const g = give(store(heavy(995)), 'h1', wood(10));
+    const g = give(store(heavy(145)), 'h1', wood(10));
     expect(canStoreItems(g, 'h1', 'material')).toMatch(/Base storage is full/);
     expect(canStoreAll(g, 'material')).toMatch(/Base storage is full/);
-    expect(canStoreItems(give(store(heavy(990)), 'h1', wood(10)), 'h1', 'material')).toBeNull();
+    expect(canStoreItems(give(store(heavy(140)), 'h1', wood(10)), 'h1', 'material')).toBeNull();
   });
 });
 
@@ -89,7 +91,7 @@ describe('caravan purchases', () => {
 
   it('refuses goods that don’t fit, counting stored payment as freed', () => {
     // Full storage; 5 wood (10 kg) for 5 wood: paid from storage it fits, carried it doesn't.
-    const g = market(heavy(1000), wood(20));
+    const g = market(heavy(150), wood(20));
     const buy = [{ index: 0, quantity: 5 }];
     expect(canTrade(g, { buy, pay: [{ from: 'base', index: 0, quantity: 5 }] })).toBeNull();
     const carried = give(g, 'h1', wood(10));
@@ -101,7 +103,7 @@ describe('caravan purchases', () => {
 
 describe('production', () => {
   it('stops the Well and Garden adding anything while storage is full', () => {
-    const full = store(heavy(1000));
+    const full = store(heavy(150));
     const g: GameState = {
       ...full,
       turnsElapsed: 104, // a turn the level 1 garden gives a vegetable

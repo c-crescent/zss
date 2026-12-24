@@ -43,8 +43,6 @@ export function statusText(
       detail: left === null ? undefined : `${duration(left)} left`,
     };
   }
-  if (where.type === 'base' && game.base.cooking?.cookId === humanId)
-    return { tone: 'building', title: 'Cooking', detail: 'Meal ready at end of turn' };
   if (where.type !== 'assigned' && activityOf(game, humanId) === 'idle') {
     // Only an order to rest restores stamina; idle does nothing.
     return {

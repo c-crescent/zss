@@ -607,15 +607,14 @@ export function makeBot(cfg: BotConfig): Bot {
         (h) =>
           !game.base.construction.some((c) => c.builderId === h.id) &&
           h.id !== game.base.traineeId &&
-          h.id !== game.base.crafting?.crafterId &&
-          h.id !== game.base.cooking?.cookId,
+          h.id !== game.base.crafting?.crafterId,
       );
       const keepHome = Math.max(1, Math.floor(game.humans.length * cfg.homeShare));
       const fit = atBase.filter((h) => fitToTravel(h, game.turnsElapsed, cfg.fitAt));
       for (const h of atBase) {
         if (!fit.includes(h) || ratio(h, 'stamina') < 0.8) rests.push(h.id);
       }
-      // Builders, cooks and trainees spend stamina every turn and would sink under
+      // Builders, crafters and trainees spend stamina every turn and would sink under
       // the low-stamina stress line, so they take a rest turn when worn down.
       for (const h of humansAtBase(game)) {
         if (!atBase.includes(h) && ratio(h, 'stamina') < 0.4) rests.push(h.id);

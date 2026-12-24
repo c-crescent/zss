@@ -99,7 +99,7 @@ describe('ConstructionItem', () => {
     if (!location) throw new Error('no locations');
     show({
       ...state,
-      base: { ...state.base, cooking: { cookId: first.id, ingredients: ['cannedBeans'] } },
+      base: { ...state.base, traineeId: first.id },
       missions: [
         {
           id: 'm1',
@@ -122,11 +122,11 @@ describe('ConstructionItem', () => {
     expect(options[1]).toHaveTextContent(
       `${fullName(first)}(busy)${duration(buildTime('kitchen', first).result)}`,
     );
-    // The busy cook can still be picked: it takes them off cooking.
+    // The busy trainee can still be picked: it takes them off training.
     fireEvent.click(options[1] as HTMLElement);
     const game = useGameStore.getState().game;
     expect(game.base.construction[0]?.builderId).toBe(first.id);
-    expect(game.base.cooking).toBeNull();
+    expect(game.base.traineeId).toBeNull();
   });
 
   it('shows each candidate’s time left, not the total, once work is done', async () => {

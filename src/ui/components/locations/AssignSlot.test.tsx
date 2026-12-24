@@ -158,10 +158,7 @@ describe('AssignSlot', () => {
 
   it('marks a busy survivor and lists them after free ones, but still lets you pick them', async () => {
     const { game, location, h1 } = setup();
-    const slot = show(
-      { ...game, base: { ...game.base, cooking: { cookId: h1.id, ingredients: ['cannedBeans'] } } },
-      'scout',
-    );
+    const slot = show({ ...game, base: { ...game.base, traineeId: h1.id } }, 'scout');
     const plus = plusFor('scout', location);
     if (!plus) throw new Error('no +');
     const menu = await open(plus);
@@ -169,8 +166,8 @@ describe('AssignSlot', () => {
     expect(items.at(-1)).toHaveTextContent(`${fullName(h1)}(busy)`);
     expect(items[0]).not.toHaveTextContent('busy');
     fireEvent.click(items.at(-1) as HTMLElement);
-    // Taken off cooking and set up for the scout.
-    expect(useGameStore.getState().game.base.cooking).toBeNull();
+    // Taken off training and set up for the scout.
+    expect(useGameStore.getState().game.base.traineeId).toBeNull();
     expect(useGameStore.getState().orders).toEqual([
       { kind: 'scout', locationId: location.id, humanIds: [h1.id] },
     ]);

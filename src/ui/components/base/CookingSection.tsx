@@ -10,12 +10,10 @@ import {
   isIngredient,
   mealChances,
   rollsForExtraMeal,
-  sortForJob,
-  takeOffJobs,
+  skillValue,
 } from '@/sim';
 import { useGameOver, useGameStore } from '@/store/gameStore';
 import { Icon } from '../../art/Icon';
-import { busyTitle, busyWord } from '../survivors/busy';
 import { SurvivorName } from '../survivors/SurvivorName';
 import { ButtonTip } from '../ButtonTip';
 
@@ -30,12 +28,11 @@ function mealOutcome(chances: { excellent: number; fine: number }, ingredientCou
  * In the base panel: cooking, once the Kitchen is built. Pick a cook (one
  * at a time) and 1–2 food ingredients from base storage; at the end of the
  * turn they become a Simple Meal, and with 2 ingredients maybe a Fine or
- * Excellent one too.
+ * Excellent one too. The cook can do anything else that turn as well, so
+ * nobody is marked busy here.
  */
 export function CookingSection() {
   const game = useGameStore((s) => s.game);
-  const orders = useGameStore((s) => s.orders);
-  const rests = useGameStore((s) => s.rests);
   const start = useGameStore((s) => s.startCooking);
   const cancel = useGameStore((s) => s.cancelCooking);
   const over = useGameOver();
@@ -98,17 +95,18 @@ export function CookingSection() {
     );
   }
 
-  const cooks = sortForJob(game, orders, humansAtBase(game), 'cooking', rests);
+  const cooks = humansAtBase(game).sort(
+    (a, b) => skillValue(b, 'cooking') - skillValue(a, 'cooking'),
+  );
   const options = [
     ...new Set(game.baseInventory.map((s) => s.item).filter((i) => isIngredient(i))),
   ];
   const ingredients = [first, second].filter((i): i is ItemId => i !== '');
-  const cook = cooks.find((c) => c.human.id === cookId)?.human;
+  const cook = cooks.find((h) => h.id === cookId);
   const reason = over
     ? GAME_OVER_REASON
     : cook
-      ? // Someone busy can still be picked: the start takes them off their other job.
-        canStartCooking(takeOffJobs(game, cook.id), cook.id, ingredients)
+      ? canStartCooking(game, cook.id, ingredients)
       : 'Pick a cook.';
   const chances = cook && ingredients.length > 0 ? mealChances(cook, ingredients.length) : null;
 
@@ -154,10 +152,9 @@ export function CookingSection() {
               className="field min-w-0 flex-1"
             >
               <option value="">Pick a cook…</option>
-              {cooks.map(({ human: h, free, resting }) => (
-                <option key={h.id} value={h.id} title={busyTitle({ free, resting })}>
+              {cooks.map((h) => (
+                <option key={h.id} value={h.id}>
                   {fullName(h)}
-                  {busyWord({ free, resting })}
                 </option>
               ))}
             </select>

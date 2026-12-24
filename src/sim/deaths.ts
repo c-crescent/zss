@@ -2,6 +2,7 @@ import { grieve, type GriefTable } from './grief';
 import { addStack, fullName, maxStress, maxTrauma, type Human } from './humans';
 import { addLog } from './log';
 import { whereabouts } from './missions';
+import { calmAtClinic } from './needs';
 import type { GameState } from './state';
 
 /**
@@ -43,9 +44,11 @@ export function causeOfDeath(human: Human): string | null {
  * inventory of where they were (a location, or the base); they're taken off
  * missions, constructions and everyone's relationships. Those close to them
  * grieve (grief.ts). Everyone dead is found first, so grief that pushes
- * someone over their limit kills them at the next check, not now.
+ * someone over their limit kills them at the next check, not now. A Clinic
+ * can first save those only stress would kill (calmAtClinic).
  */
 export function removeDead(draft: GameState): void {
+  calmAtClinic(draft);
   const dead = draft.humans.filter((h) => causeOfDeath(h) !== null);
   for (const human of dead) {
     const cause = causeOfDeath(human) ?? 'Died';

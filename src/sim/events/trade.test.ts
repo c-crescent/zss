@@ -103,7 +103,7 @@ describe('bartering', () => {
     const building = haggling(40);
     const busy = {
       ...building,
-      base: { ...building.base, cooking: { cookId: 'h2', ingredients: ['cannedBeans' as const] } },
+      base: { ...building.base, traineeId: 'h2' },
     };
     expect(barterDiscount(busy)?.barterer.id).toBe('h2');
     const away = haggling(40, ['h2']);

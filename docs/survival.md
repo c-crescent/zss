@@ -81,7 +81,7 @@ changes.
   `rests` (not saved, cleared at End turn) and passes them to
   `resolveTurn(state, orders, tactics, rests)`; `withRest` turns each one's
   `idle` activity into `resting` if `canRest` still allows it, and drops the
-  rest. `canRest`: idle (not building or repairing, cooking, travelling,
+  rest. `canRest`: idle (not building or repairing, crafting, training, travelling,
   scouting or fighting), and, on a visit, the location has no zombies left
   (`zombies: 'none'`) and no hostile survivor. Ordering a rest takes them off
   any mission order; assigning a mission or a base job takes them off resting.
@@ -93,7 +93,10 @@ changes.
   kept in localStorage as `zss.autoRest`, not in the save): End turn adds
   every idle survivor who can rest to the rest orders (`withAutoRest`) and never asks; the button still shows the count until everyone has an order, and anyone idle somewhere unsafe just idles.
 - **Deaths** (`src/sim/deaths.ts`, turn phase `removeDead`): health, hunger
-  or thirst at 0, or stress/trauma at max. Those close to them grieve
+  or thirst at 0, or stress/trauma at max. First, with a **Clinic**, each survivor at the
+  base that only stress would kill uses the weakest healing medicine to hand (their own,
+  else the base's) and loses 3 stress per Clinic level (`calmAtClinic`,
+  `calmStressPerLevel`); the medicine does nothing else, and without one they die. Those close to them grieve
   (trauma and stress; see Grief in [humans.md](humans.md)). Items stay where they died;
   they're recorded in `GameState.fallen`. Notable events go in
   `GameState.log` (`addLog`, last 100). The header shows the latest one,

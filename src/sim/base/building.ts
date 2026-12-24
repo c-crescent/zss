@@ -317,7 +317,6 @@ export function canAssignBuilder(
   const sick = tooSickReason(human, state.turnsElapsed);
   if (sick) return sick;
   if (humansOnMissions(state).has(humanId)) return `${human.info.firstName} is away on a mission.`;
-  if (state.base.cooking?.cookId === humanId) return `${human.info.firstName} is cooking.`;
   if (state.base.crafting?.crafterId === humanId) return `${human.info.firstName} is crafting.`;
   if (state.base.traineeId === humanId) return `${human.info.firstName} is training.`;
   const other = constructionBy(state, humanId);

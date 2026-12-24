@@ -21,7 +21,7 @@ import { humansAtBase } from '../transfer';
  * buy and items to pay with, from the base's storage or from survivors at
  * the base. A trade goes through when what's paid is worth at least what's
  * bought (by the items' trade `value`), after the barter discount: the best
- * Barter skill of anyone at the base (even if they're building or cooking)
+ * Barter skill of anyone at the base (even if they're building or training)
  * takes EVENT_RULES.caravan.barterDiscountPerPoint off the asking price per
  * point. Bought goods go into the base's storage; payment goes into the
  * caravan's stock.

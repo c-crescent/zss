@@ -92,6 +92,24 @@ describe('horde attacks and raids', () => {
     expect(game.humans).toHaveLength(3);
   });
 
+  it('meet 50 more from the floodlights while the power is on', () => {
+    const h = first('ATTACK', 'horde');
+    const at = (on: boolean) => {
+      const g = onlyHome(crowbars(justBefore('ATTACK', h.turn), ['h1']), ['h1']);
+      // 40 more than the walls and the defender can take.
+      const staticDefence = (h.strength ?? 0) - Math.floor(defence(g)) - 40;
+      const base = {
+        ...g.base,
+        staticDefence,
+        facilities: ['generator' as const],
+        generator: { on, fuelTurns: 4 },
+      };
+      return durabilities(resolveTurn({ ...g, base }), ['h1']);
+    };
+    expect(at(false)).toEqual([60]);
+    expect(at(true)).toEqual([100]);
+  });
+
   it('restore 10 health to a defender fighting with Red Rain', () => {
     const h = first('ATTACK', 'horde');
     const start = onlyHome(justBefore('ATTACK', h.turn, 0), ['h1']);

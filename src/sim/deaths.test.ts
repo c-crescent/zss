@@ -238,3 +238,38 @@ describe('time survived', () => {
     expect(next.fallen[0]?.survivedTurns).toBe(9);
   });
 });
+
+describe('a Clinic and stress', () => {
+  /** h1 at their stress limit, with a Clinic at `level` and `medicine` in storage. */
+  const breaking = (level: number, medicine: number, stats: Partial<Human['stats']> = {}) => {
+    const g = editH1(start(), (h) => ({
+      ...withStats(h, { stress: maxStress(h), ...stats }),
+      inventory: [],
+    }));
+    return {
+      ...g,
+      baseInventory: addItem([], 'bandages', medicine),
+      base: { ...g.base, facilities: ['clinic' as const], levels: { clinic: level } },
+    };
+  };
+
+  it('uses a medicine to calm someone at the base who would break, 3 stress a level', () => {
+    for (const level of [1, 2]) {
+      const g = breaking(level, 2);
+      const next = afterRemoveDead(g);
+      const limit = maxStress(h1Of(g));
+      expect(byId(next, 'h1')?.stats.stress).toBe(Math.max(0, limit - 3 * level));
+      expect(countItem(next.baseInventory, 'bandages')).toBe(1);
+      expect(next.log.at(-1)?.message).toMatch(/calmed at the Clinic/);
+    }
+  });
+
+  it('can’t help without medicine, away from the base, or when something else kills them', () => {
+    expect(byId(afterRemoveDead(breaking(1, 0)), 'h1')).toBeUndefined();
+    const away = afterRemoveDead(onVisit(breaking(1, 2), ['h1']).game);
+    expect(byId(away, 'h1')).toBeUndefined();
+    const starved = afterRemoveDead(breaking(1, 2, { hunger: 0 }));
+    expect(byId(starved, 'h1')).toBeUndefined();
+    expect(countItem(starved.baseInventory, 'bandages')).toBe(2); // not wasted
+  });
+});

@@ -21,7 +21,6 @@ type RestState = Pick<
 /** Why a survivor busy with `activity` can't rest. */
 const BUSY: Record<Exclude<Activity, 'idle' | 'resting'>, string> = {
   building: 'is building',
-  cooking: 'is cooking',
   crafting: 'is crafting',
   training: 'is training',
   travelling: 'is travelling',

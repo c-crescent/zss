@@ -14,7 +14,6 @@ import { deserialize, serialize } from '../save';
 import type { GameState } from '../state';
 import { resolveTurn } from '../turn';
 import { assignBuilder, canAssignBuilder, startBuilding } from './building';
-import { canStartCooking } from './cooking';
 import {
   attributeChance,
   canTrain,
@@ -72,12 +71,11 @@ describe('assigning a trainee', () => {
     expect(deserialize(serialize(g))).toEqual(g);
   });
 
-  it('keeps the trainee at the base: no missions, building, cooking or resting', () => {
+  it('keeps the trainee at the base: no missions, building or resting', () => {
     const g = setTrainee(gym(), 'h1');
     expect(canAssign(g, 'h1', g.locations[0]?.id ?? '', 'visit')).toBe(
       `${h1(g).info.firstName} is training.`,
     );
-    expect(canStartCooking(g, 'h1', ['cannedBeans'])).toMatch(/is training/);
     expect(canRest(g, 'h1')).toMatch(/is training/);
     const withBuild = startBuilding(
       {

@@ -50,7 +50,7 @@ export interface GeneratorState {
   fuelTurns: number;
 }
 
-/** One survivor cooking a meal this turn, from these ingredients in base storage. */
+/** One survivor cooking a meal this turn (alongside anything else they do), from these ingredients in base storage. */
 export interface CookingJob {
   cookId: HumanId;
   /** 1 to COOKING_RULES.maxIngredients food items (the same one twice uses 2). */

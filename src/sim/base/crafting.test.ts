@@ -8,7 +8,6 @@ import { deserialize, serialize } from '../save';
 import type { GameState } from '../state';
 import { resolveTurn } from '../turn';
 import { takeOffJobs } from '../jobs';
-import { canStartCooking } from './cooking';
 import {
   assignCrafter,
   canStartCrafting,
@@ -154,8 +153,6 @@ describe('starting to craft', () => {
     });
     expect(canStartCrafting(g, 'h2', 'ammo')).toBe('Something is already being crafted.');
     expect(activityOf(g, 'h1')).toBe('crafting');
-    const kitchen = { ...g, base: { ...g.base, facilities: ['kitchen' as const] } };
-    expect(canStartCooking(kitchen, 'h1', ['wood'])).toBe(`${h1(g).info.firstName} is crafting.`);
     const location = g.locations[0];
     if (!location) throw new Error('no locations');
     expect(canAssign(g, 'h1', location.id, 'scout')).toMatch(/is crafting/);

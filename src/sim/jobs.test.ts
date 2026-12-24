@@ -26,9 +26,9 @@ describe('isFree', () => {
         'h1',
       ),
     ).toBe(false);
+    // Cooking takes no time, so the cook is still free.
     const cooking = { ...game, base: { ...game.base, cooking: { cookId: 'h2', ingredients: [] } } };
-    expect(isFree(cooking, [], 'h2')).toBe(false);
-    expect(isFree(cooking, [], 'h1')).toBe(true);
+    expect(isFree(cooking, [], 'h2')).toBe(true);
     const training = { ...game, base: { ...game.base, traineeId: 'h3' } };
     expect(isFree(training, [], 'h3')).toBe(false);
   });
@@ -61,10 +61,10 @@ describe('sortForJob', () => {
     const busy: GameState = {
       ...game,
       humans,
-      base: { ...game.base, cooking: { cookId: 'h2', ingredients: [] } },
+      base: { ...game.base, traineeId: 'h2' },
     };
     const sorted = sortForJob(busy, [], busy.humans, 'engineering');
-    // h2 has the best Engineering (15) but is cooking: last.
+    // h2 has the best Engineering (15) but is training: last.
     expect(sorted.map((c) => c.human.id)).toEqual(['h3', 'h1', 'h2']);
     expect(sorted.map((c) => c.free)).toEqual([true, true, false]);
   });
@@ -90,7 +90,7 @@ describe('sortForJob', () => {
 });
 
 describe('takeOffJobs', () => {
-  it('takes a survivor off building, cooking and training', () => {
+  it('takes a survivor off building and training, but not cooking', () => {
     const state: GameState = {
       ...game,
       base: {
@@ -102,12 +102,12 @@ describe('takeOffJobs', () => {
         ],
       },
     };
-    expect(takeOffJobs(state, 'h1').base.cooking).toBeNull();
+    expect(takeOffJobs(state, 'h1')).toBe(state); // only cooking: nothing to take them off
     expect(takeOffJobs(state, 'h2').base.traineeId).toBeNull();
     expect(takeOffJobs(state, 'h3').base.construction[0]?.builderId).toBeNull();
     // Only theirs: the others keep their jobs.
-    expect(takeOffJobs(state, 'h1').base.traineeId).toBe('h2');
-    expect(state.base.cooking?.cookId).toBe('h1'); // input untouched
+    expect(takeOffJobs(state, 'h3').base.traineeId).toBe('h2');
+    expect(state.base.traineeId).toBe('h2'); // input untouched
   });
 
   it('returns the same state for someone with no job', () => {

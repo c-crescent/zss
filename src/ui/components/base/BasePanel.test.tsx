@@ -390,13 +390,13 @@ describe('Training section', () => {
     const game = withGym();
     const [first, second] = game.humans;
     if (!first || !second) throw new Error('need survivors');
-    // The first survivor is cooking, so busy.
+    // The first survivor is crafting, so busy.
     show({
       ...game,
       base: {
         ...game.base,
-        facilities: ['trainingArea', 'kitchen'],
-        cooking: { cookId: first.id, ingredients: ['cannedBeans'] },
+        facilities: ['trainingArea', 'workshop'],
+        crafting: { crafterId: first.id, item: 'ammo', workDone: 0, spent: {} },
       },
     });
     const select = within(section()).getByRole('combobox', { name: 'Trainee' });
@@ -413,6 +413,6 @@ describe('Training section', () => {
     fireEvent.change(select, { target: { value: first.id } });
     const after = useGameStore.getState().game.base;
     expect(after.traineeId).toBe(first.id);
-    expect(after.cooking).toBeNull(); // taken off cooking
+    expect(after.crafting?.crafterId).toBeNull(); // taken off crafting
   });
 });

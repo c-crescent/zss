@@ -55,13 +55,13 @@ import { deriveSeed, STREAMS } from './seed';
 /**
  * What a survivor is doing this turn. `idle` means nothing at all (no
  * order); `resting` is an idle survivor ordered to rest (see rest.ts).
- * Everything else is busy.
+ * Everything else is busy. Cooking isn't an activity: the cook does it
+ * alongside whatever else they do.
  */
 export type Activity =
   | 'idle'
   | 'resting'
   | 'building'
-  | 'cooking'
   | 'crafting'
   | 'training'
   | 'travelling'
@@ -89,7 +89,6 @@ export function activityOf(
     return mission.encounter ? 'fighting' : 'idle';
   }
   if (state.base.construction.some((c) => c.builderId === humanId)) return 'building';
-  if (state.base.cooking?.cookId === humanId) return 'cooking';
   if (state.base.crafting?.crafterId === humanId) return 'crafting';
   if (state.base.traineeId === humanId) return 'training';
   return 'idle';
@@ -108,7 +107,7 @@ const WATCHED = ['health', 'stamina', 'hunger', 'thirst'] as const;
 /**
  * Turn phase: applies the turn's survival costs to everyone still alive.
  *   - everyone: −hunger, −thirst (more thirst in a heat wave, see weather.ts)
- *   - busy (travelling, scouting, fighting, building, cooking, crafting, training): −stamina
+ *   - busy (travelling, scouting, fighting, building, crafting, training): −stamina
  *     (3× when training, earning 2× the experience per point; double when
  *     fighting; only SURVIVAL_RULES.drivingStaminaCost when travelling by vehicle); every point spent is gained as experience, which can level
  *     them up
@@ -369,6 +368,37 @@ export function lookAfterThemselves(draft: GameState): void {
       });
       if (def.cleansWounds) tryCleanWound(draft, human);
     }
+  }
+}
+
+/**
+ * Clinic: a survivor at the base whose stress is at its maximum, and who would
+ * otherwise live, uses the weakest healing medicine to hand (their own, else
+ * the base's) to calm down instead of dying of it. It eases
+ * `calmStressPerLevel` stress per Clinic level and does nothing else. With no
+ * medicine left they break as before. Called by removeDead (deaths.ts).
+ */
+export function calmAtClinic(draft: GameState): void {
+  const eased = facilityLevel(draft, 'clinic') * FACILITY_EFFECTS.clinic.calmStressPerLevel;
+  if (eased === 0) return;
+  for (const human of draft.humans) {
+    const s = human.stats;
+    if (s.stress < statMax(human, 'stress')) continue;
+    if (Math.min(s.health, s.hunger, s.thirst) <= 0) continue;
+    if (s.trauma >= statMax(human, 'trauma')) continue;
+    if (whereabouts(draft, [], human.id).type !== 'base') continue;
+    const item = takeBest(
+      suppliesFor(draft, human),
+      (stack) => isHealingMedicine(stack.item),
+      (a, b) => heals(a) - heals(b),
+    );
+    if (!item) continue;
+    s.stress = Math.max(0, s.stress - eased);
+    addLog(draft, {
+      turn: draft.turnsElapsed,
+      tone: 'warn',
+      message: `${human.info.firstName} was close to breaking, and was calmed at the Clinic with ${itemDef(item).name} (−${eased} stress).`,
+    });
   }
 }
 

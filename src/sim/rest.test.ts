@@ -31,11 +31,7 @@ describe('canRest', () => {
     expect(canRest(assignBuilder(startBuilding(g, 'garden'), 'garden', 'h1'), 'h1')).toMatch(
       /building/,
     );
-    const cooking: GameState = {
-      ...g,
-      base: { ...g.base, cooking: { cookId: 'h1', ingredients: ['cannedBeans'] } },
-    };
-    expect(canRest(cooking, 'h1')).toMatch(/cooking/);
+    expect(canRest({ ...g, base: { ...g.base, traineeId: 'h1' } }, 'h1')).toMatch(/training/);
   });
 
   it('refuses survivors travelling', () => {
@@ -103,7 +99,7 @@ describe('idleThisTurn', () => {
     const [first, second, ...others] = ids;
     if (!first || !second) throw new Error('need two survivors');
     const locationId = g.locations[0]?.id ?? '';
-    g = { ...g, base: { ...g.base, cooking: { cookId: second, ingredients: ['cannedBeans'] } } };
+    g = { ...g, base: { ...g.base, traineeId: second } };
     const orders = [{ kind: 'visit' as const, locationId, humanIds: [first] }];
     expect(idleThisTurn(g, orders, others)).toEqual([]);
     expect(idleThisTurn(g, orders, [])).toEqual(others);

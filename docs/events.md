@@ -32,7 +32,8 @@ changes.
   after its stay; a horde (50–150) or raid (13–63, before growth) hits the base: its
   strength comes off the base's Static Defence first (that loss stays until
   it's repaired; see [base.md](base.md)),
-  then the defenders' fight scores (10% lower at night, see [encounters.md](encounters.md)) take the rest (no lasting harm), then
+  then the defenders' fight scores (10% lower at night, see [encounters.md](encounters.md)), plus 50 from the
+  Generator's floodlights while the power is on, take the rest (no lasting harm), then
   what's left is spread evenly one point at a time over the defenders: an
   armed one's equipped weapon loses durability, an unarmed one (fight score
   Unarmed + Strength) loses health instead, never below 1 unless already at
@@ -114,7 +115,7 @@ changes.
   (`EVENT_RULES.caravan.rare`, `caravanStock`'s `barter`), on top of the usual
   goods, which stay the same. Rolled after them from the same stream.
   **Bartering** (`barterDiscount`): the survivor at
-  the base with the best Barter skill (busy building or cooking
+  the base with the best Barter skill (busy building or training
   or not; first in the roster on a tie; nobody if everyone is away) takes
   `EVENT_RULES.caravan.barterDiscountPerPoint` (0.5%) per point off the
   asking price (up to 50% at Barter 100, which takes Mental 20 and all 80

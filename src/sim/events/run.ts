@@ -18,7 +18,7 @@ import {
   maxTrauma,
   type InventoryStack,
 } from '../humans';
-import { staticDefenceMax } from '../base';
+import { floodlightFight, staticDefenceMax } from '../base';
 import { removeDead, turnsSurvived } from '../deaths';
 import { fightScore, hasTrait, isNight, traitNames, type Foe } from '../encounters';
 import { itemFindWeight } from '../findWeight';
@@ -204,7 +204,8 @@ export function runEvents(draft: GameState): void {
 /**
  * A horde attack or raid hits the base. Its strength is taken, in order:
  *   1. off the Static Defence (that loss stays until it's repaired);
- *   2. by the fight scores of everyone at the base (for this attack only);
+ *   2. by the fight scores of everyone at the base, and the Generator's
+ *      floodlights while the power is on (for this attack only);
  *   3. anything left is spread evenly, one point at a time, over the
  *      defenders: an armed one's equipped weapon loses durability (one that
  *      breaks is swapped for the next, see ensureEquipped); an unarmed one
@@ -280,7 +281,7 @@ function attack(draft: GameState, event: ScheduledEvent): void {
       : 1);
   const fight = defenders.reduce(
     (sum, h) => sum + fightScore(h, draft.turnsElapsed, foe).result,
-    0,
+    floodlightFight(draft),
   );
   record.fight = fight;
   const fought = Math.min(Math.floor(fight * unsettled), strength - own);

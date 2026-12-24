@@ -120,7 +120,7 @@ describe('BaseCard', () => {
       },
     };
     show(state);
-    expect(within(openBase()).getByTestId('base-panel-storage')).toHaveTextContent('20/1200 kg');
+    expect(within(openBase()).getByTestId('base-panel-storage')).toHaveTextContent('20/200 kg');
   });
 
   it('shows parked vehicles against parking spaces, more with a Storage Area', () => {

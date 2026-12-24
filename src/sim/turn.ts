@@ -78,7 +78,7 @@ export function resolveTurn(
     advanceConstruction(draft);
     advanceDemolition(draft); // a finished demolition frees its slot and gives materials back
     repairStaticDefence(draft); // a builder at home patches up the Static Defence
-    cookMeals(draft, rng); // the cook turns ingredients into meals
+    cookMeals(draft, rng); // the cook (busy or not) turns ingredients into meals
     advanceCrafting(draft); // a turn's work at the Workshop; maybe a finished item
     growGarden(draft, rng); // a ready garden gives a vegetable
     drawWater(draft); // a well gives a water bottle

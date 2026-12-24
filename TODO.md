@@ -8,10 +8,8 @@ these against what testers report before changing numbers. The evidence is in
 
 **Underperforming facilities** ([the table](docs/balance.md#which-facilities-underperform))
 
-- [ ] **Storage Area:** no effect at any level (storage peaked at 292 of 1,000 kg). Lower the starting storage so the space matters, or give it another job.
-- [ ] **Clinic:** no measurable effect at level 1 or 2 (almost nobody dies of wounds). Give it a job that saves runs, or cut its price.
-- [ ] **Kitchen:** cooking cost 2.6 days, because the cook misses supply trips. Make it quicker or the meals stronger.
-- [ ] **Generator:** the highest price for under a day on its own. Make it cheaper, or useful by itself.
+- [ ] **Storage Area:** the base now starts with 150 kg, but the bots rarely fill it, so it still doesn't pay for itself. See if testers run out of room; if not, give it another job.
+- [ ] **Kitchen, Clinic and Generator:** buffed after 0.10.2-beta. Check that testers find them worth building; the bots rarely reach them.
 - [ ] **Upgrades that add little or nothing:** level 3 of the Garden, and level 2 of the Well, Kitchen, Generator, Latrine & Showers, Dining Area and Workshop.
 
 **Other findings**

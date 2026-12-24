@@ -194,19 +194,20 @@ the Tailwind variant for a phone held sideways.
   the card. The × on a saved picture deletes it from the library, for every
   survivor using it.
 - **Turn banner:** `TurnBanner` drops in from the top for 3 seconds when the clock advances by one turn (not on load or new game); no motion with reduced-motion.
-- **Survivor pickers** (the Scout and Visit menus, a construction's builder, the cook,
+- **Survivor pickers** (the Scout and Visit menus, a construction's builder, the crafter,
   the trainee): `sortForJob()` (`src/sim/jobs.ts`) lists **free** survivors
   first (`isFree`: idle at the base, not set up for a mission and not ordered to rest this turn; a survivor ordered to rest is marked (resting), and picking them cancels the rest),
   and, if the job uses a skill, the highest skill first (builder:
-  Engineering; cook: Cooking; a mission kind can name one in
+  Engineering; a mission kind can name one in
   `MissionKindDef.skill`: scouting uses Awareness); ties keep the roster order. A survivor
   who isn't free is marked (busy) (`BusyMark`, or `busyWord` in a native select) but
   can still be picked as an **override**: the store takes them off what they
-  were doing first (`takeOffJobs`: builder, cook or trainee; a mission order
+  were doing first (`takeOffJobs`: builder, crafter or trainee; a mission order
   is moved as before), then runs the usual checks. Survivors away on a
   mission aren't offered (they can't be reached). The base's own `can…`
   checks stay strict (they refuse someone busy); only the store's actions
-  `assign`, `setBuilder`, `startCooking` and `setTrainee` free them first.
+  `assign`, `setBuilder`, `startCrafting` and `setTrainee` free them first. The Cook picker lists everyone
+  at the base by Cooking and marks nobody busy: cooking takes no time.
 - **Base inventory filter** (`InventoryFilter`, in the base panel above the
   list): chips for **All** and each item type that is stored (Materials,
   Weapons, Food, Medicine, Consumables, Vehicles), each with how many items.

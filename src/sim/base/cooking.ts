@@ -16,7 +16,6 @@ import { addLog } from '../log';
 import { humansOnMissions } from '../missions';
 import type { Rng } from '../rng';
 import type { GameState } from '../state';
-import { constructionBy } from './building';
 import { tooSickReason } from '../infection';
 
 /**
@@ -26,8 +25,8 @@ import { tooSickReason } from '../infection';
  * end of that turn (`cookMeals` phase) the ingredients are used up and a
  * Simple Meal goes into storage. With 2 ingredients, a d100 against the
  * cook's cooking score may also add a Fine Meal (success) or an Excellent
- * Meal (critical success). Then the cook is free again. Cooking is busy
- * work, like building.
+ * Meal (critical success). That makes it one meal a turn. Cooking doesn't
+ * take the cook's turn: they can rest, work or leave on a mission as well.
  */
 
 /** Whether the base has what it needs to cook at all. */
@@ -95,10 +94,6 @@ export function canStartCooking(
       : 'Someone is already cooking.';
   }
   if (humansOnMissions(state).has(humanId)) return `${first} is away on a mission.`;
-  const building = constructionBy(state, humanId);
-  if (building) return `${first} is building.`;
-  if (state.base.traineeId === humanId) return `${first} is training.`;
-  if (state.base.crafting?.crafterId === humanId) return `${first} is crafting.`;
   if (ingredients.length === 0) return 'Pick at least one ingredient.';
   if (ingredients.length > COOKING_RULES.maxIngredients) {
     return `A meal takes at most ${COOKING_RULES.maxIngredients} ingredients.`;
@@ -125,7 +120,7 @@ export function startCooking(
   });
 }
 
-/** Takes the cook off cooking; nothing is used. Instant. */
+/** Calls off this turn's meal; nothing is used. Instant. */
 export function cancelCooking(state: GameState): GameState {
   if (!state.base.cooking || gameOverBlock(state)) return state;
   return produce(state, (draft) => {
@@ -142,7 +137,7 @@ const ingredientList = (items: readonly ItemId[]) => items.map((i) => ITEMS[i].n
  * rolls a d100 against the cooking score: under a third of it
  * (COOKING_RULES.criticalDivisor) adds an Excellent Meal, otherwise under it
  * a Fine Meal. (One ingredient: no roll, and no turn-stream draw.) Logs the
- * result and frees the cook. If the cook or an ingredient is gone, nothing
+ * result and clears the job. If the cook or an ingredient is gone, nothing
  * is cooked or used.
  */
 export function cookMeals(draft: GameState, rng: Rng): void {

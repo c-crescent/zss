@@ -148,7 +148,6 @@ function crafterBlocked(state: GameState, humanId: HumanId): string | null {
   if (isCrafting(state, humanId)) return `${first} is already crafting.`;
   if (humansOnMissions(state).has(humanId)) return `${first} is away on a mission.`;
   if (constructionBy(state, humanId)) return `${first} is building.`;
-  if (state.base.cooking?.cookId === humanId) return `${first} is cooking.`;
   if (state.base.traineeId === humanId) return `${first} is training.`;
   return null;
 }

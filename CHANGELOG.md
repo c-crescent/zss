@@ -14,6 +14,10 @@ bumped (see "Versioning" in CLAUDE.md). This file is shown in the game menu
 
 ### Changed
 
+- The base starts with room for 150 kg of items instead of 1,000 kg, and each level of the **Storage Area** adds 50 kg instead of 200 kg. Items already stored in a run stay, even over the limit.
+- **Generator:** while the power is on, floodlights add 50 to the base's defence against hordes and raids, as long as someone is home.
+- **Clinic:** a survivor at the base whose stress is full uses a healing medicine instead of dying, if there is one. It eases 3 stress, or 6 with a level 2 Clinic.
+- **Kitchen:** cooking no longer takes up the cook's turn. The base still cooks one meal a turn, and the cook can rest, work or leave on a trip as well.
 - A horde that finds nobody at the base now takes it, and the run is over, unless the Static Defence stops all of the horde. Before, it only damaged the Static Defence and moved on. Raiders still take an empty base whatever its Static Defence.
 
 ## 0.10.2-beta - 2026-12-16
