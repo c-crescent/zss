@@ -249,20 +249,19 @@ Wilderness 0.0, Scout −0.4, Chef −0.6, Lab Site −0.7, Salt of the Earth �
 
 ## What has been tuned
 
-| Build | Change                                                                         | Result                                                        |
-| ----- | ------------------------------------------------------------------------------ | ------------------------------------------------------------- |
-| 0.5.0 | Wood costs cut by about a quarter                                              | Inside the noise                                              |
-| 0.5.0 | Horde breather, up to 120 weaker in week 5                                     | Brought the reference bot near the target curve               |
-| 0.5.0 | Horde ramp after the breather, +60 a week                                      | A cliff in the last weeks                                     |
-| 0.7.1 | Ramp cut to +40 a week                                                         | Day 49 back inside its band, the earlier curve unchanged      |
-| 0.8.1 | Static Defence repairs from Wood and Components only, at a quarter of the rate | +2.1 ± 0.5 days; repairs had blocked building on 48% of turns |
-| 0.8.1 | Workshop crafts from Machine and Electronic Parts only                         | It had cost 6.3 days by using up the materials for walls      |
-| 0.8.1 | Radio tower recruit chance 5% to 3%                                            | Still the strongest facility after the walls                  |
-| 0.8.1 | Passive effects for the Clinic, Kitchen and Dining Area                        | Clinic still nothing; Kitchen and Dining Area small           |
+| Build  | Change                                                                         | Result                                                        |
+| ------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------- |
+| 0.5.0  | Wood costs cut by about a quarter                                              | Inside the noise                                              |
+| 0.5.0  | Horde breather, up to 120 weaker in week 5                                     | Brought the reference bot near the target curve               |
+| 0.5.0  | Horde ramp after the breather, +60 a week                                      | A cliff in the last weeks                                     |
+| 0.7.1  | Ramp cut to +40 a week                                                         | Day 49 back inside its band, the earlier curve unchanged      |
+| 0.8.1  | Static Defence repairs from Wood and Components only, at a quarter of the rate | +2.1 ± 0.5 days; repairs had blocked building on 48% of turns |
+| 0.8.1  | Workshop crafts from Machine and Electronic Parts only                         | It had cost 6.3 days by using up the materials for walls      |
+| 0.8.1  | Radio tower recruit chance 5% to 3%                                            | Still the strongest facility after the walls                  |
+| 0.8.1  | Passive effects for the Clinic, Kitchen and Dining Area                        | Clinic still nothing; Kitchen and Dining Area small           |
+| 0.10.3 | Generator floodlights, Clinic calming, free cooking, storage cut to 150 kg     | See below                                                     |
 
-| 0.10.2+ | Generator floodlights, Clinic calming, free cooking, storage cut to 150 kg | See below |
-
-**The facility buffs after 0.10.2-beta** (bots replayed on the same seeds, before and after):
+**The facility buffs in 0.10.3-beta** (bots replayed on the same seeds, before and after):
 
 - With a Clinic, Kitchen and Generator (15 Gas Cans) given free, runs last
   4.8 ± 0.7 days longer (150 seeds each for Conservative, Trader and Recruiter).
