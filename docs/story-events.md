@@ -1,7 +1,5 @@
 # Story events
 
-Part of the game design notes indexed in [CLAUDE.md](../CLAUDE.md). Keep up to date.
-
 Short scenes between the [milestones](narrative.md) where the player makes a
 choice. They make each run its own story, with small stakes: a few items, a little
 stress, a place on the map, and in one thread a person. An event never kills anyone and never starts an attack.
@@ -84,7 +82,8 @@ the answers; check it upright and sideways on a phone.
 - `GameState.story.event`: the event in front of the player; `changes` is what the
   answer did, once there is one.
 - `GameState.story.told`: every answered event (choice, whether it worked, who did it),
-  oldest first. Follow-ups and endings are worked out from it.
+  oldest first. Follow-ups, and the lines the threads add to
+  the [endings](narrative.md#the-endings), are worked out from it.
 - `answerStoryEvent` and `closeStoryEvent` are instant actions. Answers are in the run
   journal, so a tester's exported report shows them.
 - **Bots:** Risky gambles at 50% odds or better, Recruiter pays, and the others give
@@ -113,10 +112,3 @@ welcome, turn away and room rules as the radio tower's (`bringToGate`,
 `src/sim/base/radio.ts`). Their id says where they came from (`story-<turn>` or
 `radio-<turn>`, `cameByRadio`), which picks the words. The event doesn't come while
 someone else is waiting.
-
-## Day 50
-
-The threads end on the victory screen: each one the run followed adds a line to
-its ending, by how it was last answered. The two endings and those lines
-(`ENDINGS`, `ENDING_THREADS`) are in `src/content/narrative.ts`; see
-[narrative.md](narrative.md).

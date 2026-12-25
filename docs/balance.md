@@ -4,8 +4,7 @@ How the game's difficulty is measured, and what the measurements say: the target
 the five play-style bots, what they found, and what has been tuned. The game
 should be **safe early, then turn hard, with 80% of runs lost by day 40**.
 
-Part of the game design notes indexed in [CLAUDE.md](../CLAUDE.md). What to tune
-next is in [TODO.md](../TODO.md).
+What to tune next is in [TODO.md](../TODO.md).
 
 ## Target
 

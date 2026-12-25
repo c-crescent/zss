@@ -9,7 +9,6 @@ these against what testers report before changing numbers. The evidence is in
 **Underperforming facilities** ([the table](docs/balance.md#which-facilities-underperform))
 
 - [ ] **Storage Area:** the base now starts with 150 kg, but the bots rarely fill it, so it still doesn't pay for itself. See if testers run out of room; if not, give it another job.
-- [ ] **Kitchen, Clinic and Generator:** buffed in 0.10.3-beta. Check that testers find them worth building; the bots rarely reach them.
 - [ ] **Upgrades that add little or nothing:** level 3 of the Garden, and level 2 of the Well, Kitchen, Generator, Latrine & Showers, Dining Area and Workshop.
 
 **Other findings**

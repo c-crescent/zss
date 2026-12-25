@@ -2,10 +2,6 @@
 
 The base's storage, fortification, facilities, construction, cooking and crafting.
 
-Part of the game design notes indexed in [CLAUDE.md](../CLAUDE.md), which holds
-the architecture and coding rules. Keep this file up to date when the system
-changes.
-
 - **Base** (`GameState.base`, `src/sim/base/`; numbers in
   `src/content/base/rules.ts`): a `name`, survivor slots (start 10), the
   Static Defence's points (`staticDefence`, start 0), finished `facilities`,
@@ -105,8 +101,8 @@ changes.
   `FACILITY_EFFECTS.trainingArea`; max level 2). One survivor at the base
   at a time can train (`setTrainee`, instant; a standing job in
   `base.traineeId`; `canTrain` needs the facility built and refuses anyone
-  away, building or cooking, and a second trainee). The trainee can't be
-  sent out, build, cook or rest (those checks say "is training"); a dead
+  away, building or crafting, and a second trainee). The trainee can't be
+  sent out, build, craft or rest (those checks say "is training"); a dead
   trainee is taken off. Activity `training`: busy work at 3×
   (`staminaMultiplier`) the busy stamina a turn (15), earning 2×
   (`experienceMultiplier`) the experience per point spent: 6× a normal busy
@@ -266,11 +262,11 @@ crafter, level)`, `workshopLevel(state)`, `FACILITY_EFFECTS.workshop`; recipes i
   Whetstone cheap (1 Machine Parts, makes 4), Projectiles medium (2 Machine
   Parts, makes 4), Ammo expensive (2 Machine Parts, 1 Electronic Parts, makes
   6). Crafting uses **only Machine and Electronic Parts** , so it never spends the Wood and Components that building and repairing need. `startCrafting` (instant; `canStartCrafting` needs the Workshop, no
-  job already, a crafter at the base who isn't building, cooking or training,
+  job already, a crafter at the base who isn't building or training,
   and the materials) uses the materials like a build (base first, then
   survivors at the base) and records them in `spent`; `cancelCrafting`
   returns them to base storage. The crafter is busy (activity `crafting`)
-  and can't be sent out, build, cook, train or rest. The `advanceCrafting`
+  and can't be sent out, build, train or rest. The `advanceCrafting`
   phase (right after `cookMeals`) adds 1 to `workDone` per turn; at
   `craftTime()` = turns − ⌊Engineering ÷ 5⌋, minimum 1, the item goes into
   base storage at full durability (even over the storage limit), logged

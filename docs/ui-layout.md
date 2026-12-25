@@ -3,10 +3,6 @@
 How the game looks, how the board is laid out, and how lists, bars and skills
 are shown.
 
-Part of the game design notes indexed in [CLAUDE.md](../CLAUDE.md), which holds
-the architecture and coding rules. Keep this file up to date when the system
-changes.
-
 ## The look: Dead ink
 
 An inked horror comic: black pages, bone paper, one red. Every colour, font

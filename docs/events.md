@@ -2,10 +2,6 @@
 
 Caravans, horde attacks and raids on the base, and trading with caravans.
 
-Part of the game design notes indexed in [CLAUDE.md](../CLAUDE.md), which holds
-the architecture and coding rules. Keep this file up to date when the system
-changes.
-
 - **Base events** (`src/sim/events/`; numbers in `EVENT_RULES`,
   `src/content/events.ts`): caravans, horde attacks and raids. The schedule
   is never stored: `eventsBetween(seed, from, to)` rolls it from the seed

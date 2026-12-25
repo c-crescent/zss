@@ -2,10 +2,6 @@
 
 Random weather spells: rain, heat, cold snaps, storms and fog.
 
-Part of the game design notes indexed in [CLAUDE.md](../CLAUDE.md), which holds
-the architecture and coding rules. Keep this file up to date when the system
-changes.
-
 - **Weather** (`src/sim/weather.ts`, `src/sim/weatherEffects.ts`; kinds in `WEATHER`, numbers in
   `WEATHER_RULES`, `src/content/weather.ts`). Stored as a fact in
   `GameState.weather = { current, lastKind, lastEndedAtTurn }`: `current` is the spell

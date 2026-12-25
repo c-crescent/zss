@@ -1,7 +1,5 @@
 # The guide (How to play)
 
-Part of the game design notes indexed in [CLAUDE.md](../CLAUDE.md). Keep up to date.
-
 The **?** beside the game menu (`GuideButton`) opens the guide (`GuideDialog`,
 `src/ui/components/guide/`): what the game's rules are, by subject, for a new
 player or for looking something up. It can be opened at any time during a run, and changes nothing in it. While a run is being set up the header is covered, so

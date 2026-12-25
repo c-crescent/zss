@@ -2,43 +2,31 @@
 
 Needs each turn, what kills a survivor, and what happens when nobody is left.
 
-Part of the game design notes indexed in [CLAUDE.md](../CLAUDE.md), which holds
-the architecture and coding rules. Keep this file up to date when the system
-changes.
-
 - The panel's tooltip for each need also says how it's recovered (`NEED_RECOVERY`, `src/ui/labels.ts`: keep it in step with the rules below).
 - Health, stamina, hunger and thirst count **down** (max = fine; everyone
   starts full). Stress and trauma count **up** (0 = fine).
 - **Survival** (`src/sim/needs.ts`; numbers in `src/content/survival.ts`).
-  Turn phases, in order: `applyNeeds` (every turn −1 hunger, −7 thirst (9 in
-  a heat wave; rain adds 1 to travelling's stamina cost: see
-  [weather.md](weather.md); half as much, shared out over turns, for someone
-  holding Bird of Prey: see [items.md](items.md));
+  Turn phases, in order: `applyNeeds` (every turn −1 hunger, −7 thirst
+  (weather changes some of these: see [weather.md](weather.md); half as much,
+  shared out over turns, for someone holding Bird of Prey: see [items.md](items.md));
   busy survivors per `activityOf` — travelling, scouting, fighting,
   building, training — lose 5 stamina (15 training, for 6× the experience: see
   Training Area in [base.md](base.md)) (double when fighting, only 1 when travelling by
   vehicle: `drivingStaminaCost`, activity `driving`, and the experience earned
   from it shrinks to match); **idle** ones (nothing to do: at the base with
   no job, or on a visit with no horde alerted) recover nothing; **resting**
-  ones gain 15 stamina (30 at a base with a **Sleeping Area**, 36 at its level 2;
-  Homebody and Restless change it by 5 at the base). **Resting eases no stress by
+  ones gain 15 stamina. **Resting eases no stress by
   itself**, and no stamina overflow eases any while resting (`gainStamina`'s
-  `easeStress` is false for rest; a meal's overflow still does). At the base,
-  a level 2 **Sleeping Area** and a **Latrine & Showers** each ease 1 stress
-  per rest (`restExtraStressRelief`, 2 together); a **Clinic** also heals 3
-  health per rest, and 1 trauma at its level 2 (`restRecovery`, not while
-  feverish or critical); meals ease stress too, and at a base with a
-  **Kitchen** any food that fills hunger eases 1 stress per Kitchen level
-  (`foodRelief`)), then `lookAfterThemselves`
+  `easeStress` is false for rest; a meal's overflow still does). At the base the
+  Sleeping Area, Latrine & Showers, Clinic, Kitchen and Dining Area add to what
+  rest, food and medicine give: see Facility effects and Cooking in
+  [base.md](base.md)), then `lookAfterThemselves`
   (hunger or thirst at or below 20: eat/drink one item at a time until
-  above 20, soonest-to-spoil first; food eaten at a base with a **Dining
-  Area** restores 20% more hunger and thirst, rounded; a meal also restores
-  stamina and eases stress, see [base.md](base.md); trauma at max or health below 20: use
+  above 20, soonest-to-spoil first; trauma at max or health below 20: use
   medicine, lowest `heals` first, until trauma is below max and health is
   20+; each use also heals
   `medicineHealth(heals, user)` = heals × 15 + the user's **Medicine** skill
-  health (the hint shows the working; at a base with a **Clinic**, ×1.25 health and the
-  best Medicine skill at the base, and +1 trauma at level 2, see [base.md](base.md)); own inventory first, then the base's
+  health (the hint shows the working); own inventory first, then the base's
   if at base). The player can also use medicine by hand: clicking a
   medicine's name in a survivor's inventory (`applyMedicine`,
   `src/sim/medicine.ts`, instant; same healing; refused with nothing to
@@ -127,6 +115,6 @@ changes.
   stores nothing and also works for older saves: the day and time reached,
   survivors lost, how they died (causes, most common first), first and last to
   fall, the deadliest place (ties go to the first place to have a death), and
-  the longest-lived survivor (the hidden **time survived** stat, below), and
+  the longest-lived survivor (the hidden **time survived** stat, above), and
   the finished facilities with their levels. **Copy summary** puts a plain-text
   version (`summaryText`) on the clipboard, with the seed, for sharing.

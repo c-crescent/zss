@@ -1,7 +1,5 @@
 # Narrative
 
-Part of the game design notes indexed in [CLAUDE.md](../CLAUDE.md). Keep up to date.
-
 Story is told in dialogue pop-ups at set points. All the text lives in
 `src/content/narrative.ts` (`STORIES`: title, paragraphs, button label), written
 by hand by the designer. `StoryDialog` (`src/ui/components/StoryDialog.tsx`)

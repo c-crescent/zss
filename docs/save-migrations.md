@@ -1,8 +1,5 @@
 # Save migrations
 
-Part of the game design notes indexed in
-[CLAUDE.md](../CLAUDE.md), which holds the architecture and coding rules.
-
 When `SAVE_VERSION` (`src/sim/save.ts`) goes up, an autosave from an older
 build is upgraded step by step to the current version and the run carries on,
 instead of being thrown away for a fresh run. Saves from save version 89
@@ -155,22 +152,11 @@ A banner above the board, dismissed with **Dismiss**:
 
 ## Supported versions
 
-The game deploys on every push to `main`, so testers can hold any version. The
-tagged builds were:
-
-| Build                    | `SAVE_VERSION` |
-| ------------------------ | -------------- |
-| 0.7.0-beta               | 87             |
-| 0.7.3-beta to 0.7.6-beta | 89             |
-| 0.7.7-beta               | 93             |
-| 0.8.0-beta               | 94             |
-
-From 89 to 93 there was no schema change (90 to 93 only re-tuned the
-starting packages), so steps 89 to 92 are `newRunsOnly`. 93 to 94 is the
-first `format` step (`upgradedFrom`, see [Run reports](#run-reports)): an
-example of a small one, with its test in `migrations.test.ts`. 87 gave scheduled
-raids a type (`ScheduledEvent.raiders`), which a step would have to roll for
-raids already on the way, so 0.7.0 is left out.
+The game deploys on every push to `main`, so testers can hold any version.
+Upgrades start at 89 because 87 gave scheduled raids a type
+(`ScheduledEvent.raiders`), which a step would have to roll for raids already on
+the way. Step 93 (`upgradedFrom`, see [Run reports](#run-reports)) is an example of
+a small `format` step, with its test in `migrations.test.ts`.
 
 ## Run reports
 
@@ -188,18 +174,14 @@ report says the run was carried over and from where.
 
 - **Each step says `format` or `newRuns`**, and the save file holds no game version:
   the kind already tells the loader whether new runs start differently, and the sim
-  never reads the app version. A `newRuns` step has no `migrate`, because one that
-  changed data would skip the sample save a real format change needs.
+  never reads the app version. A `newRuns` step that changed data would skip the
+  sample save a real format change needs.
 - **`runMigrations` lives in `migrations.ts`**, not in `loadSave`, so tests can pass
   their own steps without that being part of the loader's API.
 - **The sample save is found, not fixed:** a fixed seed would stop having every
   feature as soon as generation changed. An old sample must come from the build of
   that version, never a current save with a changed number.
-- **Storage failures aren't unreadable saves:** the pre-migration copy and the re-save
-  run outside the `try` around `loadSave`.
 - **An older backup is upgraded but not re-saved**, and gives the `backup` notice, not
   `upgraded`: losing progress matters more to the player.
-- **`upgradedFrom` is set by `loadSave`, not by a step:** a step can't know where the
-  upgrade started.
 
 **Tests for a change here:** `npx vitest run src/sim/save src/sim/migrations src/persistence src/ui/components/SaveNotice`.

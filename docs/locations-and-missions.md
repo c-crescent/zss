@@ -2,10 +2,6 @@
 
 The weekly map, sending survivors out, vehicles and visits.
 
-Part of the game design notes indexed in [CLAUDE.md](../CLAUDE.md), which holds
-the architecture and coding rules. Keep this file up to date when the system
-changes.
-
 - **Locations:** the base (`BASE` in `src/content/locations/rules.ts`) is
   permanent; everyone not on a mission is there. There are always
   `LOCATION_RULES.count` (10) other normal locations, each on its own timer
@@ -128,8 +124,8 @@ changes.
   `startMissions`) costs each vehicle 1 durability, plus 1 per person without
   one, from the highest-durability vehicle each time (`wearVehicles`), never
   below 0, so a group always loses as much as it has people (no skill
-  changes it); a leg already under way finishes at its pace. A Gas Can
-  restores 40 durability to its carrier's vehicle (see [items.md](items.md)).
+  changes it); a leg already under way finishes at its pace. Gas Cans
+  restore durability (see [items.md](items.md)).
   A group coming home with more vehicles than the base has parking for
   leaves the extra behind (see Parking in [base.md](base.md)).
 - **Visits** (`kind: 'visit'`): travel the full distance each way and stay on

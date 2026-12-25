@@ -2,9 +2,6 @@
 
 Innate survivor modifiers, rolled once and kept for life. The 89 traits, with their kinds, rarities, numbers and exclusions, are in `src/content/humans/traits.ts` (`TRAITS`); this doc has the design and how traits fit the other rules.
 
-Part of the game design notes indexed in [CLAUDE.md](../CLAUDE.md), which holds
-the architecture and coding rules.
-
 ## Goals
 
 - **Personality, not power.** Attributes say how good someone is; traits say
@@ -42,8 +39,7 @@ the architecture and coding rules.
 - **Own derived stream.** Traits are rolled from `createRng((rng.state() ^ TRAITS_SALT) >>> 0)`
   in `generateHuman`, before the starting kit and with no draw from the
   survivor's main stream, so existing seeds keep their names, attributes and
-  skills. Recruits, radio recruits and NPC joiners all go through
-  `generateHuman`.
+  skills.
 - Occupations stay as they are. A trait with `attributes` changes starting
   attributes at generation, like an occupation (baked in, clamped to 1–20).
   Everything else is a **live modifier** read each time it matters, so the

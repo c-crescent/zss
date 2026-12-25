@@ -4,10 +4,6 @@ Wounds from the dead can turn a survivor. A bite starts a countdown the player
 can slow, cut out or end, but never ignore. Numbers live in
 `src/content/infection.ts` (`INFECTION_RULES`), the rules in `src/sim/infection/`.
 
-Part of the game design notes indexed in [CLAUDE.md](../CLAUDE.md), which holds
-the architecture and coding rules. Keep this file up to date when the system
-changes.
-
 ## Goals
 
 - **A wound that isn't just a number.** A bite adds a decision: spend scarce
@@ -220,7 +216,8 @@ Antibiotics, the fever, amputation, or the stress of being near the sick. See [t
 
 See **Infection** in [ui-layout.md](ui-layout.md): the stage and time left on the
 card, the infection bar and its buttons in the survivor's sheet, medicine
-tooltips, and the warning on a visit.
+tooltips, and the warning on a visit. End turn gives no extra warning for Critical
+survivors: the bar, the stage and the log carry it.
 
 ## Balance targets
 
@@ -242,12 +239,3 @@ whole runs). What to aim for:
   it should still be survivable.
 
 All numbers are in content; the designer can rebalance without touching logic.
-
-## Decisions
-
-- **Cure:** only the Serum, from a Field Hospital cache. No other pill.
-- **Countdown:** exact time left, always shown.
-- **Who treats:** the holder. No medic action.
-- **End Turn:** no extra warning for Critical survivors; the bar, the stage and
-  the log carry it.
-- **Fight bites** use the horde's threat before the fight, not what's left.

@@ -2,10 +2,6 @@
 
 Survivors' attributes, skills, statistic maximums, experience, recruitment and relationships.
 
-Part of the game design notes indexed in [CLAUDE.md](../CLAUDE.md), which holds
-the architecture and coding rules. Keep this file up to date when the system
-changes.
-
 Every character is a human. Zombies aren't characters: they're hordes, with a size and
 traits (see [encounters.md](encounters.md)).
 
@@ -90,9 +86,7 @@ traits (see [encounters.md](encounters.md)).
   **Teamwork** (`teamwork()`, `src/sim/encounters/chances.ts`): on a visit,
   every relationship between group members adds its tier's `teamwork`
   (Distant 0 … Partners 4; a pair counts both ways) to the group fight score
-  and flee target, and takes it off the alert chance. A **Mess Hall** (Dining
-  Area level 2) adds +1 towards everyone else at the base each time a survivor
-  eats or drinks there (`bondOverMeal`, see [base.md](base.md)).
+  and flee target, and takes it off the alert chance.
 - **Grief** (`src/sim/grief.ts`, numbers in `GRIEF_RULES`,
   `src/content/humans/relationships.ts`): when a survivor is lost (any death,
   turning and exile, or being put down), everyone who felt **Friend or
@@ -123,9 +117,6 @@ traits (see [encounters.md](encounters.md)).
   relationships, the `fallen` cause is **"Exiled"** (`EXILE_CAUSE`, beside
   "Exiled after a bite") and the log reads "{name} was exiled from {place}."
   (`danger`).
-- **Infection** (`Human.infection`, [infection.md](infection.md)): `null`, or a bite's countdown
-  (`bittenAtTurn`, `incubation`, `site`, `cutAttempted`, `suppressedFor`, `suppressedTotal`). Stage and time
-  left are derived (`src/sim/infection/clock.ts`). When it runs out the survivor is exiled (`removeSurvivor`).
 - **Colour tags** (opt-in, cosmetic): `Human.colourTag` is one of the 20
   `COLOUR_TAGS` (`src/content/humans/colourTags.ts`) or null; every survivor
   starts untagged. `setColourTag()` (instant, `src/sim/colourTag.ts`) sets or
@@ -140,7 +131,3 @@ traits (see [encounters.md](encounters.md)).
   oldest picture nobody uses). Any survivor can reuse a library picture;
   clearing a survivor's picture keeps it in the library; `removeThumbnail()`
   deletes it from the library and from every survivor using it.
-
-## Traits
-
-Every survivor has two innate traits (a boon slot and a flaw slot), rolled at generation and never changed. See [traits.md](traits.md); `traitMod(human, key)` reads their live modifiers.

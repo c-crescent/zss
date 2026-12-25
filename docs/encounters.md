@@ -2,10 +2,6 @@
 
 Looting, horde fights and other survivors met on visits.
 
-Part of the game design notes indexed in [CLAUDE.md](../CLAUDE.md), which holds
-the architecture and coding rules. Keep this file up to date when the system
-changes.
-
 - **Looting and hordes** (`src/sim/encounters/`; numbers in
   `src/content/combat.ts` and the zombie tiers' `tier` / `stealthChance`):
   `dropAllOf()` (instant, no alert roll) moves every stack of one item when the visit is quiet (`visitIsQuiet`: alert chance 0%); `lootAllOf()` ("Take all similar", always offered while looting is allowed) takes every stack of the same category as the item (all the food, all the medicine, ...): no roll on a quiet visit, otherwise one alert roll per stack taken, as if Take had been pressed on each, stopping at the first alert; `lootStack()` (instant) moves items to a survivor on site, then rolls a
@@ -54,8 +50,7 @@ changes.
   **Siege**, only at the base. Armour, night stalkers and weather-bound change `fightScore`; the
   weapon wear, swarmers and screamers rules are in `combat.ts`.
 - **Sickness** (`fightScore`, [infection.md](infection.md)): after the dark rule, a Feverish survivor's
-  fight score is ×0.75 (rounded) and a Critical one's is 0, so they add nothing to a fight or to the base's
-  defence. A Critical survivor can't be sent on a mission (`canAssign`), but a group already out keeps them.
+  fight score is reduced and a Critical one adds nothing, here and in the base's defence.
 - **Dark** (the `night` time slot; `COMBAT_RULES.night`, `isNight(turn)` in `chances.ts`): in the
   night time slot (`getClock(turnsElapsed).slot`) it is easier to sneak and
   flee but harder to fight. The alert chance is 10 percentage points lower
@@ -108,5 +103,3 @@ changes.
   visiting group (not survivors who stayed home), and +20
   (`persuadeRelationshipBonus`) instead with whoever's Charm won a neutral
   survivor over (the group's best; the first on a tie).
-  (Survivors can also come to the base by answering a radio tower's call:
-  see Radio tower in [base.md](base.md).)
